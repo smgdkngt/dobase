@@ -90,7 +90,7 @@
   }
 
   .compose-back {
-    @apply hidden max-lg:flex items-center justify-center w-8 h-8 -ms-1 rounded-lg shrink-0 text-text-secondary hover:bg-background-tertiary transition-colors;
+    @apply hidden items-center justify-center w-8 h-8 -ms-1 rounded-lg shrink-0 text-text-secondary hover:bg-background-tertiary transition-colors;
   }
 
   .compose-body {
@@ -661,6 +661,12 @@ rhino-editor.compose-editor .trix-content {
 .mail-layout.mail-detail-open > .mail-topbar {
   @variant narrow {
     @apply hidden;
+  }
+}
+
+.compose-back {
+  @variant narrow {
+    @apply flex;
   }
 }
 

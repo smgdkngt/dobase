@@ -26,7 +26,7 @@ module Tools
         format.html do
           # A discarded draft is read in the trash, like other mail there
           if @message.draft? && !@message.trashed?
-            redirect_to new_tool_mail_path(@tool, draft_id: @message.id)
+            redirect_to new_tool_mail_path(@tool, draft_id: @message.id, folder: params[:folder])
           else
             @selected_message = @message
             @current_folder = params[:folder] || "inbox"

@@ -28,6 +28,8 @@ export default class extends Controller {
     this._saveTimer = null
     this._waitingToSubmit = false
     this._doneWaiting = false
+    this._leaving = false
+    this._doneLeaving = false
     this._discarded = false
 
     // Leaving the page: what isn't saved yet goes now, in a request that outlives the
@@ -365,6 +367,33 @@ export default class extends Controller {
   _formSnapshot(form = new FormData(this.element)) {
     const fields = ["to", "cc", "bcc", "subject", "body", "quoted_message_id", "quote_html"].map(name => form.get(name))
     return JSON.stringify([...fields, form.getAll("forward_attachment_ids[]").length, form.getAll("remove_attachment_ids[]")])
+  }
+
+  async leave(event) {
+    if (this._doneLeaving || event.defaultPrevented) return
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+    if (this.files.length > 0 || !this._mustAsk()) return
+
+    event.preventDefault()
+    event.stopPropagation()
+    if (this._leaving) return
+
+    this._leaving = true
+    const link = event.currentTarget
+    try {
+      const saving = this._save()
+      if (saving) await settlesWithin(saving, SEND_WAIT)
+    } finally {
+      this._leaving = false
+    }
+    if (!link.isConnected) return
+
+    this._doneLeaving = true
+    try {
+      link.click()
+    } finally {
+      this._doneLeaving = false
+    }
   }
 
   discard() {

@@ -290,6 +290,21 @@ class MailAutosaveTest < ApplicationSystemTestCase
     assert_no_selector "[data-compose-target='saveStatus']", text: "Not saved"
   end
 
+  test "on a phone pressing back saves what was typed in the draft without asking" do
+    page.driver.browser.manage.window.resize_to(390, 844)
+    draft = mails_messages(:draft_message)
+    visit new_tool_mail_path(@tool, draft_id: draft.id, folder: "drafts")
+    wait_for_compose_editor
+
+    find("input[name='subject']").set("Updated on phone")
+    find(".compose-back").click
+
+    assert_selector ".mail-list-item", text: "Updated on phone"
+    assert_db_change -> { draft.reload.subject == "Updated on phone" }
+  ensure
+    page.driver.browser.manage.window.resize_to(1400, 1400)
+  end
+
   private
 
   def compose

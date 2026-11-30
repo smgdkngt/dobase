@@ -106,6 +106,43 @@ module Tools
 
         assert_enqueued_with job: SyncDraftJob, args: [ draft.id ]
       end
+
+      test "create keeps the folder on redirect" do
+        post tool_mail_drafts_path(@tool), params: { subject: "Plans", folder: "drafts" }
+
+        draft = ::Mails::Message.drafts.order(:created_at).last
+        assert_redirected_to new_tool_mail_path(@tool, draft_id: draft.id, folder: "drafts")
+      end
+
+      test "create keeps the folder when saving fails" do
+        invalid = Module.new do
+          define_method(:new_draft) { |**attributes| super(**attributes).tap { |draft| draft.message_id = nil } }
+        end
+        ::Mails::Account.prepend(invalid)
+
+        post tool_mail_drafts_path(@tool), params: { subject: "Plans", folder: "drafts" }
+
+        assert_redirected_to new_tool_mail_path(@tool, folder: "drafts")
+      ensure
+        invalid&.remove_method(:new_draft)
+      end
+
+      test "update keeps the folder on redirect" do
+        draft = mails_messages(:draft_message)
+
+        patch tool_mail_draft_path(@tool, draft), params: { subject: "Changed", folder: "drafts" }
+
+        assert_redirected_to new_tool_mail_path(@tool, draft_id: draft.id, folder: "drafts")
+      end
+
+      test "update keeps the folder when saving fails" do
+        draft = mails_messages(:draft_message)
+        draft.update_column(:message_id, "")
+
+        patch tool_mail_draft_path(@tool, draft), params: { subject: "Changed", folder: "drafts" }
+
+        assert_redirected_to new_tool_mail_path(@tool, draft_id: draft.id, folder: "drafts")
+      end
     end
   end
 end

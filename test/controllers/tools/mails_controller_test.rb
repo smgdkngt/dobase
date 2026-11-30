@@ -455,6 +455,12 @@ module Tools
       assert_redirected_to new_tool_mail_path(@tool, draft_id: draft.id)
     end
 
+    test "show redirects drafts to the compose form keeping the folder" do
+      draft = mails_messages(:draft_message)
+      get tool_mail_path(@tool, draft, folder: "drafts")
+      assert_redirected_to new_tool_mail_path(@tool, draft_id: draft.id, folder: "drafts")
+    end
+
     test "show offers to add a pending invite to the user's writable calendars" do
       msg = mails_messages(:inbox_unread)
       invite = msg.calendar_invites.create!(uid: "planning@example.com", method: "REQUEST", summary: "Quarterly planning",

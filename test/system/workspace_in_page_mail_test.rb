@@ -53,6 +53,61 @@ class WorkspaceInPageMailTest < ApplicationSystemTestCase
     assert_current_path workspace_path
   end
 
+  test "in a narrow tile a draft opened from Drafts shows a way back to Drafts" do
+    beside_another_tile
+    find("#{MAIL} button[popovertarget='mail-folder-menu']").click
+    within("#{MAIL} #mail-folder-menu") { click_on "Drafts" }
+    assert_selector "#{MAIL} .mail-list-item", text: "Draft email"
+
+    find("#{MAIL} .mail-list-item a", text: "Draft email").click
+    assert_selector "#{MAIL} .compose-header h1", text: "Edit Draft"
+    assert_selector "#{MAIL} .compose-back", visible: true
+    assert_no_selector "#{MAIL} .compose-header a[title='Close']", visible: true
+    assert_no_selector "#{MAIL} .mail-list-item", visible: true
+
+    find("#{MAIL} .compose-back").click
+    assert_selector "#{MAIL} .mail-list-item", text: "Draft email"
+    assert_selector "#{MAIL} .mail-folder-picker button", text: "Drafts"
+    assert_no_selector "#{MAIL} .compose-header", visible: true
+    assert_selector MAIL, count: 1
+    assert_current_path workspace_path
+  end
+
+  test "in a narrow tile a draft opened without a folder goes back to the inbox" do
+    draft = mails_messages(:draft_message)
+    visit workspace_path(open: new_tool_mail_path(@tool, draft_id: draft.id))
+    wait_for_stimulus "workspace"
+    assert_selector "#{MAIL} .compose-header h1", text: "Edit Draft"
+    wait_for_stimulus "compose"
+    beside_another_tile
+
+    assert_selector "#{MAIL} .compose-back", visible: true
+    find("#{MAIL} .compose-back").click
+
+    assert_selector "#{MAIL} .mail-list-item", text: "Welcome to Dobase"
+    assert_selector "#{MAIL} .mail-folder-picker button", text: "Inbox"
+    assert_selector MAIL, count: 1
+    assert_current_path workspace_path
+  end
+
+  test "in a narrow tile typing in a draft and pressing back saves it without asking" do
+    draft = mails_messages(:draft_message)
+    beside_another_tile
+    find("#{MAIL} button[popovertarget='mail-folder-menu']").click
+    within("#{MAIL} #mail-folder-menu") { click_on "Drafts" }
+    find("#{MAIL} .mail-list-item a", text: "Draft email").click
+    assert_selector "#{MAIL} form[data-controller~='compose']"
+    wait_for_compose_editor
+
+    find("#{MAIL} input[name='subject']").set("Updated before leaving")
+    find("#{MAIL} .compose-back").click
+
+    assert_selector "#{MAIL} .mail-list-item", text: "Updated before leaving"
+    assert_db_change -> { draft.reload.subject == "Updated before leaving" }
+    assert_selector MAIL, count: 1
+    assert_current_path workspace_path
+  end
+
   # Archive and Delete are links Turbo sends as a form it makes outside the tile: the
   # workspace still knows which tile pressed them (workspace_controller.js#tileFrameOf),
   # and takes that tile on to the conversation below, instead of drawing it again where it was
@@ -192,5 +247,13 @@ class WorkspaceInPageMailTest < ApplicationSystemTestCase
     page.execute_script("window.dispatchEvent(new CustomEvent('workspace:open', { detail: { url: arguments[0] } }))", tool_path(tools(:my_room)))
     assert_selector "#{TILE} > iframe", count: 1
     find("#{MAIL} .tile-page").execute_script("this.focus()")
+  end
+
+  def wait_for_compose_editor
+    wait_for_stimulus "compose"
+    page.document.synchronize do
+      raise Capybara::ExpectationNotMet unless evaluate_script("Boolean(document.querySelector('rhino-editor')?.hasInitialized)")
+    end
+    page.evaluate_async_script("requestAnimationFrame(() => requestAnimationFrame(arguments[0]))")
   end
 end
