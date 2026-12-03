@@ -22,7 +22,7 @@
         <div class="mail-message-avatar"><%= email_message.display_from.to_s[0]&.upcase %></div>
       <% end %>
     </div>
-    <button type="button" class="mail-message-toggle" data-action="click->collapse#toggle">
+    <button type="button" class="mail-message-toggle" aria-expanded="<%= open ? "true" : "false" %>" data-collapse-target="trigger" data-action="click->collapse#toggle">
       <span class="mail-message-line">
         <span class="mail-message-from"><%= email_message.display_from %></span>
         <% if email_message.draft? %>

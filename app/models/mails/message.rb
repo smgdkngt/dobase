@@ -45,7 +45,7 @@ module Mails
     before_save :set_thread_id
 
     # What the search index holds of a message
-    SEARCHED = %w[subject from_name from_address to_addresses cc_addresses bcc_addresses body_plain].freeze
+    SEARCHED = %w[subject from_name from_address to_addresses cc_addresses bcc_addresses recipient_names body_plain].freeze
     # Every new message, also one saved again in the same transaction (its last changes are then those)
     after_create_commit -> { SearchIndex.write(id) }
     after_update_commit -> { SearchIndex.write(id) }, if: -> { saved_changes.keys.intersect?(SEARCHED) }
@@ -84,6 +84,35 @@ module Mails
     # Everyone it went to
     def recipient_addresses
       to_addresses_list + cc_addresses_list + bcc_addresses_list
+    end
+
+    def recipient_names=(names)
+      normalized = if names.is_a?(Hash)
+        names.each_with_object({}) do |(address, name), cleaned|
+          key = address.to_s.strip.downcase
+          value = name.to_s.strip
+          cleaned[key] = value if key.present? && value.present? && !value.casecmp?(key)
+        end
+      end
+      super(normalized.presence)
+    end
+
+    def recipient_names_hash
+      names = {}
+      recipient_addresses.each do |entry|
+        next unless entry.to_s.include?("<")
+
+        recipient = Recipient.from(entry.to_s)
+        names[recipient.address.downcase] = recipient.name if recipient.name.present? && !recipient.name.casecmp?(recipient.address)
+      end
+      if recipient_names.is_a?(Hash)
+        recipient_names.each do |address, name|
+          key = address.to_s.strip.downcase
+          value = name.to_s.strip
+          names[key] = value if key.present? && value.present? && !value.casecmp?(key)
+        end
+      end
+      names
     end
 
     # A draft about something dropped on the mail tool (Dropped): its title, a link back

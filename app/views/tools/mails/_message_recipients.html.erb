@@ -1,13 +1,51 @@
 <%# Everyone an open message went to, in full. Locals: recipients (mail_recipients), hidden %>
-<%= tag.dl class: [ "mail-recipients", ("hidden" if hidden) ], data: { collapse_target: "content" } do %>
+<%
+  limit = 3
+  total = recipients.values.sum(&:size)
+  overflow = total - limit
+  seen = 0
+  compose_label = _("New mail")
+%>
+<%= tag.dl class: [ "mail-recipients", ("hidden" if hidden) ],
+      data: { controller: "mail-recipients", collapse_target: "content" } do %>
   <% recipients.each do |header, people| %>
-    <dt><%= _(header) %></dt>
-    <dd>
+    <% header_overflow = seen >= limit %>
+    <%= tag.dt _(header), data: ({ mail_recipients_target: "overflow" } if header_overflow) %>
+    <%= tag.dd data: ({ mail_recipients_target: "overflow" } if header_overflow) do %>
       <%# Someone is a name and an address, or an address alone; the comma stands against them %>
       <% people.each_with_index do |person, index| %>
-        <% named = person.name.present? && !person.name.casecmp?(person.address) %>
-        <span class="mail-recipient"><% if named %><span class="mail-recipient-name"><%= person.name %></span> <%= person.address %><% else %><span class="text-text-secondary"><%= person.address %></span><% end %><%= "," unless index == people.size - 1 %></span>
+        <%
+          position = seen
+          seen += 1
+          person_overflow = position >= limit
+          named = person.name.present? && !person.name.casecmp?(person.address)
+          cutoff = overflow.positive? && position == limit - 1
+          comma = index < people.size - 1
+          to_param = named ? person.to_s : person.address
+        %>
+        <%= tag.span class: "mail-recipient", data: ({ mail_recipients_target: "overflow" } if person_overflow) do %><%
+          if person.valid? && named
+        %><%= link_to new_tool_mail_path(@tool, to: to_param, folder: @current_folder),
+              class: "mail-recipient-link", draggable: "false",
+              data: { turbo_frame: "_top", action: "click->mail-recipients#follow" } do %><span class="mail-recipient-name"><%= person.name %></span><% end %> <span class="mail-recipient-address"><%= person.address %></span><%
+          elsif person.valid?
+        %><span class="mail-recipient-alone"><%= person.address %></span><%= link_to new_tool_mail_path(@tool, to: to_param, folder: @current_folder),
+              class: "mail-recipient-compose", draggable: "false",
+              title: compose_label, aria: { label: "#{compose_label}: #{person.address}" },
+              data: { turbo_frame: "_top" } do %><%= render "shared/icon", name: "edit", size: 12 %><% end %><%
+          elsif named
+        %><span class="mail-recipient-name"><%= person.name %></span> <span class="mail-recipient-address"><%= person.address %></span><%
+          else
+        %><span class="mail-recipient-alone"><%= person.address %></span><%
+          end
+        %><% if comma && cutoff %><span data-mail-recipients-target="overflow">,</span><% elsif comma %>,<% end %><% end %>
+        <% if cutoff %>
+          <%= tag.button _("+%{count} more", count: overflow), type: "button",
+                class: "mail-recipients-more",
+                aria: { expanded: "false" },
+                data: { mail_recipients_target: "more", action: "click->mail-recipients#expand" } %>
+        <% end %>
       <% end %>
-    </dd>
+    <% end %>
   <% end %>
 <% end %>

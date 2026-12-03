@@ -119,5 +119,66 @@ module Mails
 
       assert_equal({ "ann@example.com" => "Ann Lee", "joe@example.com" => "Joe Bloggs" }, @account.contacts.pluck(:email_address, :name).to_h)
     end
+
+    test "names_for knows people who only appeared as named recipients in To or Cc, with latest sent_at winning" do
+      @account.messages.create!(message_id: "<cc-old@example.com>", folder: "INBOX", from_address: "alice@example.com",
+        to_addresses: [ @account.email_address ].to_json, cc_addresses: [ "ann@example.com", "bob@example.com" ].to_json,
+        recipient_names: { "ann@example.com" => "Ann", "bob@example.com" => "Bob Stone" }, sent_at: 2.days.ago)
+      @account.messages.create!(message_id: "<cc-new@example.com>", folder: "INBOX", from_address: "alice@example.com",
+        to_addresses: [ "ann@example.com" ].to_json,
+        recipient_names: { "ann@example.com" => "Ann Lee" }, sent_at: 1.day.ago)
+      mails_messages(:other_inbox).update!(recipient_names: { "secret@example.com" => "Other Account" })
+
+      assert_equal({ "ann@example.com" => "Ann Lee", "bob@example.com" => "Bob Stone" },
+        @account.names_for([ "Ann@Example.com", "bob@example.com", "secret@example.com", "stranger@example.com" ]))
+    end
+
+    test "names_for prefers contact names over sender names over recipient names" do
+      @account.record_contact("sender@example.com", "Sandy")
+      @account.messages.create!(message_id: "<cc-prec@example.com>", folder: "INBOX", from_address: "alice@example.com",
+        to_addresses: [ @account.email_address ].to_json,
+        cc_addresses: [ "sender@example.com", "reports@example.com", "ann@example.com" ].to_json,
+        recipient_names: { "sender@example.com" => "Sender From Cc", "reports@example.com" => "Reports From Cc", "ann@example.com" => "Ann Lee" },
+        sent_at: 1.minute.from_now)
+
+      assert_equal({ "sender@example.com" => "Sandy", "reports@example.com" => "Reports Bot", "ann@example.com" => "Ann Lee" },
+        @account.names_for([ "sender@example.com", "reports@example.com", "ann@example.com" ]))
+    end
+
+    test "names_for handles mixed-case keys and malformed recipient_names safely" do
+      mixed = @account.messages.create!(message_id: "<mixed@example.com>", folder: "INBOX", from_address: "alice@example.com", sent_at: 1.hour.ago)
+      mixed.update_column(:recipient_names, { "Ann@Example.com" => "Ann Lee", "same@example.com" => "Same@Example.com" })
+      broken = @account.messages.create!(message_id: "<broken@example.com>", folder: "INBOX", from_address: "alice@example.com", sent_at: 2.hours.ago)
+      Message.where(id: broken.id).update_all("recipient_names = 'not json'")
+
+      assert_equal({ "ann@example.com" => "Ann Lee" }, @account.names_for([ "ann@example.com", "same@example.com" ]))
+    end
+
+    test "names_in knows recipients from the conversation, respects precedence, and stays scoped to the conversation" do
+      @account.record_contact("contact@example.com", "Contact Name")
+      @account.messages.create!(message_id: "<outside@example.com>", folder: "INBOX", from_address: "alice@example.com",
+        cc_addresses: [ "outside@example.com" ].to_json, recipient_names: { "outside@example.com" => "Outside Person" }, sent_at: 1.hour.ago)
+
+      first = @account.messages.create!(message_id: "<conv-1@example.com>", folder: "INBOX", thread_id: "conv-names",
+        from_address: "alice@example.com", from_name: "Alice",
+        to_addresses: [ @account.email_address, "contact@example.com" ].to_json,
+        cc_addresses: [ "ann@example.com", "bob@example.com" ].to_json,
+        recipient_names: { @account.email_address => "Wrong Self", "contact@example.com" => "Wrong Contact", "ann@example.com" => "Ann", "bob@example.com" => "Bob From Cc" },
+        sent_at: 2.hours.ago)
+      second = @account.messages.create!(message_id: "<conv-2@example.com>", folder: "INBOX", thread_id: "conv-names",
+        from_address: "bob@example.com", from_name: "Bob Real",
+        to_addresses: [ "alice@example.com" ].to_json, cc_addresses: [ "ann@example.com", "Carol Ray <carol@example.com>" ].to_json,
+        recipient_names: { "ann@example.com" => "Ann Lee" }, sent_at: 1.hour.ago)
+
+      names = @account.names_in([ first, second ])
+
+      assert_equal "Test User", names[@account.email_address]
+      assert_equal "Contact Name", names["contact@example.com"]
+      assert_equal "Bob Real", names["bob@example.com"]
+      assert_equal "Alice", names["alice@example.com"]
+      assert_equal "Ann Lee", names["ann@example.com"]
+      assert_equal "Carol Ray", names["carol@example.com"]
+      assert_not names.key?("outside@example.com")
+    end
   end
 end

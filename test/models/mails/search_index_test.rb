@@ -45,10 +45,11 @@ module Mails
     test "a new message is found by its people, its text and its files" do
       message = @account.messages.create!(message_id: "<invoice@example.com>", folder: "Receipts", subject: "March",
         from_name: "Ann Lee", from_address: "ann@supplier.example", to_addresses: [ "books@example.com" ].to_json,
+        cc_addresses: [ "carol@example.com" ].to_json, recipient_names: { "carol@example.com" => "Carol Vance" },
         body_plain: "Please find the invoice attached.", sent_at: Time.current)
       message.attachments.create!(filename: "factuur-2026-03.pdf", content_type: "application/pdf")
 
-      [ "Ann", "supplier", "books@example.com", "invoice attached", "factuur 2026" ].each do |query|
+      [ "Ann", "supplier", "books@example.com", "Carol Vance", "invoice attached", "factuur 2026" ].each do |query|
         assert_includes @account.messages.search(query).to_a, message, "found by #{query}"
       end
     end

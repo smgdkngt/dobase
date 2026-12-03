@@ -21,7 +21,7 @@ module Mails
       SELECT m.id,
         coalesce(m.subject, ''),
         coalesce(m.from_name, '') || ' ' || coalesce(m.from_address, '') || ' ' || coalesce(m.to_addresses, '') || ' ' ||
-          coalesce(m.cc_addresses, '') || ' ' || coalesce(m.bcc_addresses, ''),
+          coalesce(m.cc_addresses, '') || ' ' || coalesce(m.bcc_addresses, '') || ' ' || coalesce(m.recipient_names, ''),
         substr(coalesce(m.body_plain, ''), 1, #{BODY_LIMIT}),
         coalesce((SELECT group_concat(a.filename, ' ') FROM mail_attachments a WHERE a.mail_message_id = m.id), '')
       FROM mail_messages m

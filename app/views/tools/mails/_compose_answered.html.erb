@@ -1,12 +1,16 @@
 <%# The mail a reply answers, where the reply doesn't quote it: to read while writing. It is
     no part of what is sent: nothing in here is a field of the form. Locals: message %>
-<details class="compose-answered">
-  <summary class="compose-answered-toggle" title="<%= _("Read the mail you are answering. It is not quoted, so it isn't sent along.") %>">
-    <%= render "shared/icon", name: "chevron-right", size: 14, class: "compose-answered-chevron" %>
-    <span class="min-w-0 truncate"><%= _("In reply to %{display_from}, %{sent_at}", display_from: message.display_from, sent_at: format_datetime(message.sent_at)) %></span>
-    <%= render "components/badge", text: _("Not sent along"), variant: :muted, size: :sm %>
-  </summary>
-  <div class="compose-answered-content">
-    <%= render "tools/mails/email_body", message: message, trust_actions: false %>
-  </div>
-</details>
+<div class="flex flex-wrap items-center gap-x-3 gap-y-1 mx-4 mb-4" data-compose-target="answered">
+  <details class="compose-answered m-0 min-w-0 max-w-full open:basis-full">
+    <summary class="compose-answered-toggle" title="<%= _("Read the mail you are answering. It is not quoted, so it isn't sent along.") %>">
+      <%= render "shared/icon", name: "chevron-right", size: 14, class: "compose-answered-chevron" %>
+      <span class="min-w-0 truncate"><%= _("In reply to %{display_from}, %{sent_at}", display_from: message.display_from, sent_at: format_datetime(message.sent_at)) %></span>
+      <%= render "components/badge", text: _("Not sent along"), variant: :muted, size: :sm %>
+    </summary>
+    <div class="compose-answered-content">
+      <%= render "tools/mails/email_body", message: message, trust_actions: false %>
+    </div>
+  </details>
+  <%= render "components/button", text: _("Quote it after all"), variant: :ghost, size: :sm, type: :button,
+        data: { action: "compose#restoreQuote", compose_quote_url_param: tool_mail_quote_path(message.account.tool, message) } %>
+</div>

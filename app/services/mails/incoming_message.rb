@@ -71,6 +71,7 @@ module Mails
 
       to_list = addresses_of(envelope.to)
       cc_list = addresses_of(envelope.cc)
+      recipient_names = recipient_names_of(envelope.cc, envelope.to)
 
       sent_at = begin
         Time.parse(envelope.date.to_s)
@@ -119,6 +120,7 @@ module Mails
         from_name: from_name,
         to_addresses: to_list.to_json,
         cc_addresses: cc_list.to_json,
+        recipient_names: recipient_names.presence,
         body_plain: safe_utf8(parsed[:plain]),
         body_html: safe_utf8(parsed[:html]),
         read: flags.include?(:Seen),
@@ -152,6 +154,16 @@ module Mails
     # end without a host, around its members: those two aren't addresses
     def addresses_of(list)
       (list || []).select { |addr| addr.mailbox.present? && addr.host.present? }.map { |addr| "#{addr.mailbox}@#{addr.host}" }
+    end
+
+    def recipient_names_of(*lists)
+      lists.flatten.compact.each_with_object({}) do |addr, names|
+        next unless addr.mailbox.present? && addr.host.present?
+
+        address = "#{addr.mailbox}@#{addr.host}".downcase
+        name = unquote(decode_rfc2047(addr.name))&.strip
+        names[address] = name if name.present? && !name.casecmp?(address)
+      end
     end
 
     def detect_calendar_invite(email, calendar_data = nil)

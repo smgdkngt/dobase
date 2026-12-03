@@ -287,9 +287,17 @@ module Mails
       addresses = addresses.map { |address| address.to_s.downcase }.uniq
       return {} if addresses.empty?
 
-      signed = messages.where("LOWER(from_address) IN (?)", addresses).where.not(from_name: [ nil, "" ])
+      known = contacts.where(email_address: addresses).where.not(name: [ nil, "" ]).pluck(:email_address, :name).to_h
+      remaining = addresses - known.keys
+      return known if remaining.empty?
+
+      signed = messages.where("LOWER(from_address) IN (?)", remaining).where.not(from_name: [ nil, "" ])
         .order(:sent_at).pluck(Arel.sql("LOWER(from_address)"), :from_name).to_h
-      signed.merge(contacts.where(email_address: addresses).where.not(name: [ nil, "" ]).pluck(:email_address, :name).to_h)
+      known = signed.merge(known)
+      remaining = addresses - known.keys
+      return known if remaining.empty?
+
+      recipient_names_for(remaining).merge(known)
     end
 
     # The same for a conversation that is being read, from what is at hand. names_for reads
@@ -297,10 +305,12 @@ module Mails
     # (a tenth of a second on 25,000 messages): here that is how they sign in the
     # conversation itself, last of all, and the account's own name.
     def names_in(conversation)
+      mentioned = conversation.each_with_object({}) { |message, names| names.merge!(message.recipient_names_hash) }
       signed = conversation.select { |message| message.from_name.present? }
         .to_h { |message| [ message.from_address.to_s.downcase, message.from_name ] }
-      addresses = conversation.flat_map(&:recipient_addresses).map { |address| address.to_s.downcase }.uniq
-      { email_address.downcase => display_name }.compact_blank.merge(signed)
+      addresses = (conversation.flat_map(&:recipient_addresses).map { |entry| (entry.to_s.include?("<") ? Recipient.from(entry.to_s).address : entry.to_s).downcase } + mentioned.keys).uniq
+      mentioned.merge({ email_address.downcase => display_name }.compact_blank)
+        .merge(signed)
         .merge(contacts.where(email_address: addresses).where.not(name: [ nil, "" ]).pluck(:email_address, :name).to_h)
     end
 
@@ -313,6 +323,15 @@ module Mails
     end
 
     private
+
+    def recipient_names_for(addresses)
+      messages.where.not(recipient_names: nil)
+        .joins("JOIN json_each(CASE WHEN json_valid(mail_messages.recipient_names) THEN mail_messages.recipient_names ELSE '{}' END) AS named")
+        .where("named.type = 'text' AND LOWER(named.key) IN (?) AND TRIM(named.value) != '' AND LOWER(TRIM(named.value)) != LOWER(named.key)", addresses)
+        .order(:sent_at)
+        .pluck(Arel.sql("LOWER(named.key)"), Arel.sql("TRIM(named.value)"))
+        .to_h
+    end
 
     def unarchive_on_server(message)
       return unless message.uid.present?

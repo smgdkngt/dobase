@@ -3,11 +3,12 @@
     frame that runs no scripts, whose text the page makes editable. What the frame holds
     is what goes out (compose_controller.js). Locals: quote (Mails::Quote) %>
 <% message = quote.message %>
+<% answered_url = tool_mail_quote_path(message.account.tool, message, excluded: 1) unless quote.forward? %>
 <% images = message.shows_images? %>
 <% document = mail_frame_document(quote.to_editable_html(remote_images: images), remote_content: images,
      styles: "body { min-height: 1.5em; outline: none; cursor: text; } body > :first-child { margin-top: 0; } body > :last-child { margin-bottom: 0; }") %>
 <%= hidden_field_tag :quoted_message_id, message.id, data: { compose_target: "quotedMessage" } %>
-<details class="compose-quote" data-compose-target="quote" <%= "open" if quote.edited? %>>
+<details class="compose-quote" data-compose-target="quote" <%= "open" if quote.edited? || local_assigns[:open] %>>
   <summary class="compose-quote-toggle" title="<%= _("Show the quoted mail") %>" aria-label="<%= _("Show the quoted mail") %>">
     <%= render "shared/icon", name: "more-horizontal", size: 14 %>
   </summary>
@@ -28,5 +29,6 @@
       ></iframe>
     </div>
   </div>
-  <button type="button" class="compose-quote-remove" data-action="compose#removeQuote"><%= _("Remove quote") %></button>
+  <%= tag.button _("Remove quote"), type: :button, class: "compose-quote-remove",
+        data: { action: "compose#removeQuote", compose_answered_url_param: answered_url }.compact %>
 </details>

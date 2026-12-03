@@ -110,5 +110,23 @@ module Mails
 
       assert_equal "", account.messages.new.snippet
     end
+
+    test "recipient_names normalizes keys, drops blanks and address-only names, and stores nil when empty" do
+      @message.update!(recipient_names: { " Ann@Example.com " => " Ann Lee ", "same@example.com" => "SAME@EXAMPLE.COM", "blank@example.com" => "  " })
+      assert_equal({ "ann@example.com" => "Ann Lee" }, @message.reload.recipient_names)
+
+      @message.update!(recipient_names: { "same@example.com" => "same@example.com" })
+      assert_nil @message.reload.recipient_names
+
+      @message.update!(recipient_names: {})
+      assert_nil @message.reload.recipient_names
+    end
+
+    test "recipient_names_hash reads stored names and inline formatted addresses case-insensitively" do
+      @message.update!(cc_addresses: [ "Carol Ray <Carol@Example.com>", "bare@example.com" ].to_json)
+      @message.update_column(:recipient_names, { "Ann@Example.com" => "Ann Lee", "carol@example.com" => "Carol R." })
+
+      assert_equal({ "carol@example.com" => "Carol R.", "ann@example.com" => "Ann Lee" }, @message.reload.recipient_names_hash)
+    end
   end
 end

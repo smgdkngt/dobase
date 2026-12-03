@@ -12,7 +12,7 @@ const FILE_ICON = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" s
 const NO_RECIPIENTS = "Add a recipient: To, Cc or Bcc is empty."
 
 export default class extends Controller {
-  static targets = ["to", "ccField", "bccField", "fileInput", "attachmentsList", "quote", "quotedMessage", "quoteFrame", "gone", "send",
+  static targets = ["to", "ccField", "bccField", "fileInput", "attachmentsList", "quote", "quotedMessage", "quoteFrame", "answered", "gone", "send",
     "draftId", "saveDraft", "discard", "saveStatus"]
   // draftsUrl and mailsUrl: where a draft is saved (Tools::Mails::DraftsController) and
   // deleted, a draft's id appended
@@ -31,6 +31,8 @@ export default class extends Controller {
     this._leaving = false
     this._doneLeaving = false
     this._discarded = false
+    this._quoteAsLoaded ??= null
+    this._quoteRequestId = 0
 
     // Leaving the page: what isn't saved yet goes now, in a request that outlives the
     // page, and the browser still asks, since it may not get there
@@ -365,7 +367,7 @@ export default class extends Controller {
   // files a forward carries count by their number: their ids become the draft's copies'
   // once it is saved (_carryOnDraft), which changes nothing in the mail.
   _formSnapshot(form = new FormData(this.element)) {
-    const fields = ["to", "cc", "bcc", "subject", "body", "quoted_message_id", "quote_html"].map(name => form.get(name))
+    const fields = ["to", "cc", "bcc", "subject", "body", "quoted_message_id", "quote_html"].map(name => form.get(name) ?? "")
     return JSON.stringify([...fields, form.getAll("forward_attachment_ids[]").length, form.getAll("remove_attachment_ids[]")])
   }
 
@@ -416,10 +418,59 @@ export default class extends Controller {
   }
 
   // The reply goes out without the mail it answers
-  removeQuote() {
-    this.quotedMessageTarget.value = ""
+  async removeQuote({ params: { answeredUrl } = {} } = {}) {
+    this.startEditing()
+    const anchor = this.quotedMessageTarget
+    anchor.value = ""
+    this._quoteAsLoaded = null
     this.quoteTarget.remove()
     this.changed()
+
+    if (!answeredUrl) return
+
+    const requestId = ++this._quoteRequestId
+    const html = await this._fetchQuotePart(answeredUrl)
+    if (!html || !this.element.isConnected || this._submitting || requestId !== this._quoteRequestId) return
+
+    if (this.hasAnsweredTarget) this.answeredTarget.remove()
+    anchor.insertAdjacentHTML("afterend", html)
+  }
+
+  async restoreQuote({ currentTarget, params: { quoteUrl } = {} } = {}) {
+    if (!quoteUrl) return
+
+    this.startEditing()
+    const requestId = ++this._quoteRequestId
+    if (currentTarget) currentTarget.disabled = true
+
+    const html = await this._fetchQuotePart(quoteUrl)
+    if (!this.element.isConnected || this._submitting || requestId !== this._quoteRequestId) return
+
+    if (!html) {
+      if (currentTarget?.isConnected) currentTarget.disabled = false
+      return
+    }
+
+    const answered = this.hasAnsweredTarget ? this.answeredTarget : null
+    if (!answered) return
+
+    if (this.hasQuotedMessageTarget) this.quotedMessageTarget.remove()
+    this._quoteAsLoaded = null
+    answered.insertAdjacentHTML("afterend", html)
+    answered.remove()
+    this.changed()
+  }
+
+  async _fetchQuotePart(url) {
+    try {
+      const response = await fetch(url, {
+        headers: { Accept: "text/html", "X-Requested-With": "XMLHttpRequest" }
+      })
+      if (!response.ok) return null
+      return await response.text()
+    } catch {
+      return null
+    }
   }
 
   // The quoted mail is changed where it shows: in its frame, which runs no scripts of its
@@ -437,7 +488,7 @@ export default class extends Controller {
   // fall behind what shows. A quote nobody touched isn't sent at all: the server quotes the
   // mail as it was written, as it always did.
   addQuote({ formData }) {
-    if (!this.hasQuoteFrameTarget || !formData.get("quoted_message_id")) return
+    if (!this.hasQuoteFrameTarget || !formData.get("quoted_message_id") || this._quoteAsLoaded == null) return
 
     const html = this._quoteHtml()
     if (html === null || html === this._quoteAsLoaded) return
@@ -453,7 +504,7 @@ export default class extends Controller {
 
   _makeQuoteEditable(frame) {
     const page = frame.contentDocument
-    if (!page?.body) return
+    if (!page?.body || page.URL !== "about:srcdoc" || page.readyState === "loading") return
 
     page.body.contentEditable = "true"
     this._quoteAsLoaded = this._quoteHtml()
@@ -479,10 +530,10 @@ export default class extends Controller {
   // The quote as it goes out: a picture by the address it is sent with (data-src,
   // Mails::Quote#to_editable_html), not by the one it shows with here
   _quoteHtml() {
-    const body = this.hasQuoteFrameTarget && this.quoteFrameTarget.contentDocument?.body
-    if (!body) return null
+    const page = this.hasQuoteFrameTarget && this.quoteFrameTarget.contentDocument
+    if (!page?.body || page.URL !== "about:srcdoc") return null
 
-    const copy = body.cloneNode(true)
+    const copy = page.body.cloneNode(true)
     for (const picture of copy.querySelectorAll("img[data-src]")) {
       picture.setAttribute("src", picture.dataset.src)
       picture.removeAttribute("data-src")

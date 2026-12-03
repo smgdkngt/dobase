@@ -817,6 +817,29 @@ class ImapSyncServiceTest < ActiveSupport::TestCase
     email = @account.messages.find_by!(message_id: "groups-8@example.com")
     assert_equal [], email.to_addresses_list
     assert_equal %w[ann@example.com bob@example.com cc@example.com], email.cc_addresses_list
+    assert_nil email.recipient_names
+  end
+
+  test "names from To and Cc of incoming mail are kept for names_for and names_in while addresses stay bare" do
+    incoming_message.send(:save_email, fetch_data(19, mail_with_id("named-cc").to_s,
+      to: [ [ "me", "example.com", "Me Myself" ], [ "Ann", "Example.com", '"Ann Example \\(Acme\\)"' ], [ "same", "example.com", "same@example.com" ] ],
+      cc: [ [ "team", nil ], [ "ann", "example.com", "Ann Old" ], [ "zoe", "example.com", "=?UTF-8?B?Wm/DqyBFeA==?=" ], [ "plain", "example.com", nil ], [ nil, nil ] ]), "INBOX")
+
+    email = @account.messages.find_by!(message_id: "named-cc@example.com")
+    assert_equal %w[me@example.com Ann@Example.com same@example.com], email.to_addresses_list
+    assert_equal %w[ann@example.com zoe@example.com plain@example.com], email.cc_addresses_list
+    assert_equal({ "me@example.com" => "Me Myself", "ann@example.com" => "Ann Example (Acme)", "zoe@example.com" => "Zoë Ex" }, email.recipient_names)
+    assert_equal({ "zoe@example.com" => "Zoë Ex", "me@example.com" => "Me Myself" }, @account.names_for([ "Zoe@example.com", "me@example.com", "same@example.com", "plain@example.com" ]))
+    assert_equal "Zoë Ex", @account.names_in([ email ])["zoe@example.com"]
+  end
+
+  test "a named recipient in Cc is kept when the same address appears unnamed in To" do
+    incoming_message.send(:save_email, fetch_data(20, mail_with_id("cc-only-name").to_s,
+      to: [ [ "ann", "example.com", nil ] ],
+      cc: [ [ "ann", "example.com", "Ann Lee" ] ]), "INBOX")
+
+    email = @account.messages.find_by!(message_id: "cc-only-name@example.com")
+    assert_equal({ "ann@example.com" => "Ann Lee" }, email.recipient_names)
   end
 
   test "a mail with only HTML gets the HTML's text as its text" do
@@ -1178,7 +1201,7 @@ class ImapSyncServiceTest < ActiveSupport::TestCase
 
   # to and cc: [mailbox, host] pairs, as the server lists them in the envelope
   def fetch_data(uid, raw, from_name: "Ann", message_id: "<#{Mail.new(raw).message_id}>", to: [ %w[me example.com] ], cc: nil)
-      to, cc = [ to, cc ].map { |addresses| addresses&.map { |mailbox, host| Net::IMAP::Address.new(nil, nil, mailbox, host) } }
+      to, cc = [ to, cc ].map { |addresses| addresses&.map { |mailbox, host, name = nil| Net::IMAP::Address.new(name, nil, mailbox, host) } }
       envelope = Net::IMAP::Envelope.new(
         nil, Mail.new(raw).subject || "Test", [ Net::IMAP::Address.new(from_name, nil, "ann", "example.com") ], nil, nil,
         to, cc, nil, nil, message_id

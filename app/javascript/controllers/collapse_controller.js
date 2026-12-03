@@ -1,7 +1,7 @@
 import { Controller } from "@hotwired/stimulus"
 
 export default class extends Controller {
-  static targets = ["content", "preview", "icon"]
+  static targets = ["content", "preview", "icon", "trigger"]
   // keep: what shows stays as it is when the page draws itself again, whatever the
   // server drew (a conversation, whose unread messages open once and are read by then)
   static values = { open: Boolean, keep: Boolean }
@@ -44,6 +44,7 @@ export default class extends Controller {
 
     const shown = [...this.contentTargets, ...this.previewTargets, ...this.iconTargets]
     if (detail.attributeName === "class" && shown.includes(target)) event.preventDefault()
+    if (detail.attributeName === "aria-expanded" && this.triggerTargets.includes(target)) event.preventDefault()
   }
 
   // What shows while it is open can be in several places (a mail's text, and above it
@@ -52,5 +53,6 @@ export default class extends Controller {
     this.contentTargets.forEach(content => content.classList.toggle("hidden", !this.openValue))
     this.previewTargets.forEach(preview => preview.classList.toggle("hidden", this.openValue))
     if (this.hasIconTarget) this.iconTarget.classList.toggle("rotate-180", this.openValue)
+    this.triggerTargets.forEach(trigger => trigger.setAttribute("aria-expanded", String(this.openValue)))
   }
 }

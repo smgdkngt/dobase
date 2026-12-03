@@ -182,6 +182,7 @@ Rails.application.routes.draw do
           resource :move, only: :create
           resource :trusted_sender, only: %i[create destroy]
           resource :body, only: :show
+          resource :quote, only: :show
           # Mail that is being sent, taken back before it went out: a draft again
           resource :sending, only: :destroy
         end

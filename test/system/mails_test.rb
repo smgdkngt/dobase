@@ -1324,13 +1324,21 @@ class MailsTest < ApplicationSystemTestCase
 
   test "at a phone's width everyone an open message went to has the width, and a long address breaks" do
     long = "partnerships-and-sponsoring-europe@a-rather-long-company-name-international.example"
-    mails_messages(:sent_message).update!(to_addresses: [ "reports@example.com", long, *(1..9).map { |number| "guest#{number}@example.com" } ].to_json)
+    message = mails_messages(:sent_message)
+    message.update!(to_addresses: [ "reports@example.com", long, *(1..9).map { |number| "guest#{number}@example.com" } ].to_json)
     # (a window of Chrome's own goes no narrower than 500px, where the people still stand beside the face)
     page.driver.browser.execute_cdp("Emulation.setDeviceMetricsOverride", width: 390, height: 844, deviceScaleFactor: 1, mobile: false)
-    visit tool_mail_path(@tool, mails_messages(:sent_message))
+    visit tool_mail_path(@tool, message)
     wait_for_stimulus "collapse"
+    wait_for_stimulus "mail-recipients", "#mail-message-#{message.id} .mail-recipients"
 
     assert_equal 390, page.evaluate_script("window.innerWidth")
+    assert_selector ".mail-recipients .mail-recipient", count: 3
+    assert_selector "button.mail-recipients-more[aria-expanded='false']", text: "+8 more"
+
+    click_button "+8 more"
+
+    assert_no_selector "button.mail-recipients-more"
     assert_selector ".mail-recipients .mail-recipient", count: 11
     face, people, reader = [ ".mail-message-face", ".mail-recipients", "[data-mail-keyboard-target=reader]" ].map do |part|
       all(part).last.evaluate_script("(({ left, right, top, bottom }) => ({ left, right, top, bottom }))(this.getBoundingClientRect())")

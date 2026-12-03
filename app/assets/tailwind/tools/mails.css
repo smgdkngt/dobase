@@ -377,6 +377,30 @@
     @apply font-medium text-text-secondary;
   }
 
+  .mail-recipient-alone {
+    @apply text-text-secondary;
+  }
+
+  .mail-recipient-link {
+    @apply no-underline text-inherit rounded-sm hover:underline hover:text-accent focus-visible:outline-2 focus-visible:outline-accent focus-visible:outline-offset-1;
+    -webkit-user-select: text;
+    user-select: text;
+  }
+
+  .mail-recipient-link:hover .mail-recipient-name {
+    @apply text-accent;
+  }
+
+  .mail-recipient-compose {
+    @apply inline-flex items-center align-[-2px] ms-0.5 text-text-tertiary rounded-sm
+           hover:text-accent focus-visible:outline-2 focus-visible:outline-accent focus-visible:outline-offset-1;
+  }
+
+  .mail-recipients-more {
+    @apply hidden bg-transparent border-none p-0 text-xs font-medium text-accent cursor-pointer hover:underline rounded-sm
+           focus-visible:outline-2 focus-visible:outline-accent focus-visible:outline-offset-1;
+  }
+
   /* Where a message is as narrow as a phone, the people have its width: under the
      sender's face, not beside it, and in line with the text of the mail. Asked of the
      message itself, which is that narrow in a small tile too and not in every window
@@ -698,6 +722,18 @@ body:has(.mail-layout) .flash-toast {
 .mail-layout:not(.mail-detail-open) > .mail-content {
   @variant narrow {
     @apply hidden;
+  }
+}
+
+.mail-recipients:not([data-mail-recipients-expanded-value="true"]) [data-mail-recipients-target="overflow"] {
+  @variant narrow {
+    @apply hidden;
+  }
+}
+
+.mail-recipients:not([data-mail-recipients-expanded-value="true"]) .mail-recipients-more {
+  @variant narrow {
+    @apply inline-block;
   }
 }
 
