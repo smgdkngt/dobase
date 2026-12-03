@@ -90,7 +90,7 @@ class FileViewerTest < ApplicationSystemTestCase
   end
 
   # Turbo draws a file a moment after it arrived, and closing the viewer can't stop that
-  # any more. Closing as the answer comes in puts the close before the drawing every time.
+  # any more. Closing as the answer is about to be drawn puts the close before the drawing every time.
   test "a file that arrives as the viewer closes is not put in the closed viewer" do
     message = mails_messages(:inbox_unread)
     attach(message, "figures.csv", "Month;Total\nOctober;42\n")
@@ -99,7 +99,7 @@ class FileViewerTest < ApplicationSystemTestCase
     execute_script(<<~JS)
       const viewer = document.getElementById("file-viewer")
       const frame = document.getElementById("file_viewer")
-      frame.addEventListener("turbo:before-fetch-response", () => viewer.close(), { once: true })
+      frame.addEventListener("turbo:before-frame-render", () => viewer.close(), { once: true })
       frame.addEventListener("turbo:frame-load", () => { document.body.dataset.fileArrived = "" }, { once: true })
       document.querySelector('a[data-turbo-frame="file_viewer"][title="figures.csv"]').click()
     JS
