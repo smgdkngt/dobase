@@ -169,4 +169,14 @@ class UserTest < ActiveSupport::TestCase
     assert_nil user.otp_secret
     assert_nil user.otp_recovery_codes
   end
+
+  test "sole_owned_shared_tools lists only shared tools with no other owner" do
+    user = users(:one)
+    assert_equal [ tools(:shared_board), tools(:shared_docs) ], user.sole_owned_shared_tools.to_a
+    assert_equal 1, user.sole_owned_shared_collaborator_count
+
+    tools(:shared_board).collaborators.find_by!(user: users(:two)).update!(role: "owner")
+    assert_equal [ tools(:shared_docs) ], user.sole_owned_shared_tools.to_a
+    assert_equal 1, user.sole_owned_shared_collaborator_count
+  end
 end

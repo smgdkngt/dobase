@@ -83,8 +83,11 @@ class ToolsController < ApplicationController
   end
 
   def destroy
+    tool_id = @tool.id
     name = @tool.name
+    recipients = @tool.collaborators.includes(:user).where.not(user_id: current_user.id).map(&:user)
     @tool.destroy
+    Tool.notify_deleted(tool_id: tool_id, tool_name: name, recipients: recipients, deleted_by: current_user)
     redirect_to root_path, notice: _("%{name} deleted successfully.", name: name)
   end
 

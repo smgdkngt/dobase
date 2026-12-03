@@ -32,25 +32,6 @@
       <%= render "shared/icon", name: "key-round", size: 16 %>
       <span>API</span>
     </button>
-
-    <div class="mt-auto pt-2 border-t border-border-light flex flex-col gap-1 max-lg:hidden">
-      <%= render "components/button",
-            text: _("Delete account"),
-            variant: :ghost,
-            icon: "trash-2",
-            size: :sm,
-            class: "text-error w-full justify-start",
-            href: profile_path,
-            method: :delete,
-            turbo_confirm: _("Are you sure you want to delete your account? All your data will be permanently removed. This cannot be undone."),
-            data: { turbo_frame: "_top", turbo_confirm_button: _("Delete account") } %>
-    </div>
-    <%= link_to profile_path,
-          class: "tab tab-danger w-full justify-start lg:hidden",
-          data: { turbo_method: :delete, turbo_confirm: _("Are you sure you want to delete your account? All your data will be permanently removed. This cannot be undone."), turbo_confirm_button: _("Delete account"), turbo_frame: "_top" } do %>
-      <%= render "shared/icon", name: "trash-2", size: 16 %>
-      <span><%= _("Delete") %></span>
-    <% end %>
   </div>
 
   <%# Panel content %>
@@ -97,11 +78,28 @@
           </div>
         </div>
 
-        <div class="form-field mb-4">
-          <label for="user_email_address" class="label"><%= _("Email") %></label>
-          <%= f.email_field :email_address,
-            class: "input #{user.errors[:email_address].any? ? 'input-error' : ''}",
-            required: true, autocomplete: "email", readonly: Demo.enabled? %>
+        <div data-controller="email-change" data-email-change-original-value="<%= user.email_address_in_database %>">
+          <div class="form-field mb-4">
+            <label for="user_email_address" class="label"><%= _("Email") %></label>
+            <%= f.email_field :email_address,
+              class: "input #{user.errors[:email_address].any? ? 'input-error' : ''}",
+              required: true, autocomplete: "email", readonly: Demo.enabled?,
+              data: { email_change_target: "email", action: "input->email-change#toggle" } %>
+          </div>
+
+          <% unless Demo.enabled? %>
+            <div class="form-field mb-4<%= ' hidden' unless @require_password_for_email %>" data-email-change-target="passwordField">
+              <label for="user_email_current_password" class="label"><%= _("Current password") %></label>
+              <%= password_field_tag "user[current_password]", nil,
+                id: "user_email_current_password",
+                class: "input",
+                placeholder: _("Enter your current password"),
+                autocomplete: "current-password",
+                required: @require_password_for_email || nil,
+                data: { email_change_target: "password" } %>
+              <p class="help-text"><%= _("Required to change your email address.") %></p>
+            </div>
+          <% end %>
         </div>
 
         <div class="form-field">
@@ -301,6 +299,18 @@
             data: { turbo_frame: "profile-form" } %>
         </div>
       <% end %>
+
+      <hr class="my-6 border-border-light">
+
+      <h3 class="text-sm font-semibold text-error mb-1"><%= _("Danger zone") %></h3>
+      <p class="text-xs text-text-tertiary mb-3"><%= _("Permanently delete your account and all tools only you own.") %></p>
+      <%= render "components/button",
+        text: _("Delete account"),
+        variant: :danger,
+        size: :sm,
+        icon: "trash-2",
+        href: new_profile_deletion_path,
+        data: { turbo_frame: (in_dialog ? "profile-form" : "_top") } %>
     </div>
 
     <%# Sessions panel %>

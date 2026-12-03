@@ -20,24 +20,61 @@ class ProfilesController < ApplicationController
   def update
     @user = current_user
     new_password = profile_params[:password].present?
+    old_email = @user.email_address
+    new_email = profile_params[:email_address].present? &&
+      profile_params[:email_address].to_s.strip.downcase != old_email
 
-    if new_password && !@user.authenticate(params[:user][:current_password].to_s)
+    if (new_password || new_email) && !@user.authenticate(params.dig(:user, :current_password).to_s)
+      @user.email_address = profile_params[:email_address] if new_email
+      @require_password_for_email = new_email
       return refuse_update(_("Your current password is incorrect."))
     end
 
     if @user.update(profile_params)
       # A new password ends the other sessions, so someone who got into one can't stay
       @user.sessions.where.not(id: Current.session.id).destroy_all if new_password
+      unless Demo.enabled?
+        SecurityMailer.password_changed(@user).deliver_later if new_password
+        if new_email
+          SecurityMailer.email_changed(@user, old_email, old_email).deliver_later
+          SecurityMailer.email_changed(@user, old_email, @user.email_address).deliver_later
+        end
+      end
       redirect_to root_path, notice: new_password ? _("Password updated. Other sessions have been signed out.") : _("Profile updated.")
     else
+      @require_password_for_email = new_email
       refuse_update
     end
   end
 
   def destroy
-    user = current_user
+    @user = current_user
+
+    unless Demo.enabled?
+      unless @user.authenticate(params[:password].to_s)
+        return refuse_destroy(_("Incorrect password."))
+      end
+
+      if @user.otp_required?
+        code = params[:code].to_s.strip
+        unless @user.verify_otp(code) || @user.verify_recovery_code(code)
+          return refuse_destroy(_("Invalid code. Please try again."))
+        end
+      end
+    end
+
+    actor_name = @user.name
+    sole_tools = @user.sole_owned_shared_tools.map do |tool|
+      [ tool.id, tool.name, tool.collaborators.includes(:user).where.not(user_id: @user.id).map(&:user) ]
+    end
+
     terminate_session
-    user.destroy!
+    @user.destroy!
+
+    sole_tools.each do |tool_id, tool_name, recipients|
+      Tool.notify_deleted(tool_id: tool_id, tool_name: tool_name, recipients: recipients, deleted_by_name: actor_name)
+    end
+
     redirect_to new_session_path, notice: _("Your account has been deleted.")
   end
 
@@ -65,6 +102,23 @@ class ProfilesController < ApplicationController
         end
       end
       format.html { render :edit, status: :unprocessable_entity }
+    end
+  end
+
+  def refuse_destroy(alert)
+    flash.now[:alert] = alert
+    @sole_owned_shared_tools = @user.sole_owned_shared_tools.to_a
+    @affected_people_count = @user.sole_owned_shared_collaborator_count(@sole_owned_shared_tools)
+
+    respond_to do |format|
+      if params[:dialog].present?
+        format.turbo_stream do
+          render turbo_stream: turbo_stream.update("profile-form", partial: "profiles/deletions/form",
+            locals: { user: @user, sole_owned_shared_tools: @sole_owned_shared_tools, affected_people_count: @affected_people_count, in_dialog: true }),
+            status: :unprocessable_entity
+        end
+      end
+      format.html { render "profiles/deletions/new", status: :unprocessable_entity }
     end
   end
 

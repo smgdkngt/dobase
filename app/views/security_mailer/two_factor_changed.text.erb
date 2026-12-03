@@ -1,0 +1,11 @@
+<%= @enabled ? _("Two-factor authentication enabled") : _("Two-factor authentication disabled") %>
+
+<%= @enabled ? _("Two-factor authentication was turned on for your %{app_name} account (%{email_address}).", app_name: app_name, email_address: @user.email_address) : _("Two-factor authentication was turned off for your %{app_name} account (%{email_address}).", app_name: app_name, email_address: @user.email_address) %>
+
+<%= _("Security settings") %>:
+<%= edit_profile_url(tab: "security") %>
+
+<%= _("If you didn't make this change, reset your password right away and review your security settings.") %>
+
+--
+<%= _("Sent by %{app_name}", app_name: app_name) %>

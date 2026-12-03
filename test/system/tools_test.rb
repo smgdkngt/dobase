@@ -16,7 +16,7 @@ class ToolsTest < ApplicationSystemTestCase
     end
 
     within "dialog#turbo-confirm-dialog" do
-      assert_text "Are you sure you want to delete this tool?"
+      assert_text "Delete My Files (3 files, 3 folders)? This cannot be undone."
       assert_selector "button[value='confirm']", text: "Delete"
       click_on "Cancel"
     end

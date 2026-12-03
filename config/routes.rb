@@ -33,6 +33,7 @@ Rails.application.routes.draw do
 
   resource :profile, only: %i[show edit update destroy] do
     scope module: :profiles do
+      resource :deletion, only: :new
       resources :access_tokens, only: %i[create update destroy]
       resource :mcp_access, only: :update
       resource :time_zone, only: :update

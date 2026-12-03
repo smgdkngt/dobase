@@ -33,7 +33,7 @@ class User < ApplicationRecord
   NOTIFIERS_FOR_YOU = %w[MentionNotifier CardAssignmentNotifier TodoAssignmentNotifier ToolInvitationNotifier].freeze
   # What tells you something of yours went wrong (a mail that wasn't sent, an account
   # that stopped syncing), which nobody else will tell you: heard at every level
-  NOTIFIERS_ALWAYS = %w[MailNotSentNotifier SyncStalledNotifier].freeze
+  NOTIFIERS_ALWAYS = %w[MailNotSentNotifier SyncStalledNotifier ToolDeletedNotifier].freeze
 
   has_one_attached :avatar
 
@@ -285,6 +285,20 @@ class User < ApplicationRecord
     grouped_ids = sidebar_groups.joins(:memberships).pluck("sidebar_memberships.tool_id")
     scope = sidebar_tools.includes(:tool_type, :mail_account)
     grouped_ids.any? ? scope.where.not(id: grouped_ids) : scope
+  end
+
+  def sole_owned_shared_tools
+    other_owner_tool_ids = Collaborator.owners.where.not(user_id: id).select(:tool_id)
+    shared_tool_ids = Collaborator.where.not(user_id: id).select(:tool_id)
+
+    owned_tools.where(id: shared_tool_ids).where.not(id: other_owner_tool_ids).includes(:tool_type, :collaborators).order(:name)
+  end
+
+  def sole_owned_shared_collaborator_count(tools = sole_owned_shared_tools)
+    tool_ids = tools.map(&:id)
+    return 0 if tool_ids.empty?
+
+    Collaborator.where(tool_id: tool_ids).where.not(user_id: id).distinct.count(:user_id)
   end
 
   # --- Two-factor authentication ---

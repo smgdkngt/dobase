@@ -2,7 +2,10 @@ import { Controller } from "@hotwired/stimulus"
 import consumer from "channels/consumer"
 import { applyTheme, refreshTheme } from "services/theme"
 import { play } from "services/sound"
+import { showFlash } from "services/flash"
 import { _ } from "services/i18n"
+
+const handledDeletedTools = new Set()
 
 export default class extends Controller {
   static targets = ["badge", "badgeStatus", "trigger", "popover", "list", "markAllRead", "desktopOffer"]
@@ -21,6 +24,8 @@ export default class extends Controller {
     this.channel = consumer.subscriptions.create(
       { channel: "NotificationChannel" },
       {
+        connected: () => { this.connected = true },
+        disconnected: () => { this.connected = false },
         received: (data) => this.handleNotification(data)
       }
     )
@@ -63,6 +68,21 @@ export default class extends Controller {
       this.unreadCountValue = data.count
       this.updateBadge()
       if (this.hasListTarget) this.reloadList()
+      return
+    }
+
+    if (data.type === "tool_deleted") {
+      if (handledDeletedTools.has(data.tool_id)) return
+      handledDeletedTools.add(data.tool_id)
+
+      document.querySelectorAll(`[data-tool-id="${data.tool_id}"]`).forEach((el) => el.remove())
+
+      if (document.body.hasAttribute("data-workspace")) {
+        window.dispatchEvent(new CustomEvent("workspace:tool-deleted", { detail: data }))
+      } else if (new RegExp(`^/tools/${data.tool_id}(/|$)`).test(location.pathname)) {
+        document.addEventListener("turbo:load", () => showFlash(data.message, "alert"), { once: true })
+        Turbo.visit("/", { action: "replace" })
+      }
       return
     }
 

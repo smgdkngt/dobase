@@ -3,6 +3,8 @@
 require "test_helper"
 
 class ToolsControllerTest < ActionDispatch::IntegrationTest
+  include ActionCable::TestHelper
+
   setup { sign_in_as users(:one) }
 
   test "index runs the same number of queries however many tools the user has" do
@@ -109,5 +111,35 @@ class ToolsControllerTest < ActionDispatch::IntegrationTest
     get tools_path
 
     assert_select "#new-tool-modal input[type=radio][name='tool[tool_type_id]'][required]", count: ToolType.enabled.count
+  end
+
+  test "tool settings delete confirmation includes tool name, content counts, and shared count" do
+    tool = tools(:shared_board)
+    column = boards(:shared).columns.create!(name: "Doing", position: 0)
+    2.times { |i| column.cards.create!(title: "Card #{i}", position: i) }
+
+    get edit_tool_path(tool), headers: { "Turbo-Frame" => "edit-tool-form" }
+
+    assert_response :success
+    assert_select "a[href='#{tool_path(tool)}'][data-turbo-confirm]", count: 2 do |links|
+      links.each do |link|
+        assert_equal "Delete Shared Board (2 cards, shared with 1 person)? This cannot be undone.", link["data-turbo-confirm"]
+      end
+    end
+  end
+
+  test "deleting a shared tool notifies collaborators and broadcasts tool_deleted" do
+    tool = tools(:shared_board)
+    other = users(:two)
+
+    assert_broadcast_on("notifications:#{other.id}", type: "tool_deleted", tool_id: tool.id, tool_name: tool.name, message: "User One deleted Shared Board") do
+      delete tool_path(tool)
+    end
+
+    assert_redirected_to root_path
+    assert_not Tool.exists?(tool.id)
+    notification = other.notifications.joins(:event).find_by(noticed_events: { type: "ToolDeletedNotifier" })
+    assert notification
+    assert_equal "User One deleted Shared Board", notification.message
   end
 end

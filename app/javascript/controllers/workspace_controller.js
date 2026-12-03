@@ -3,7 +3,7 @@ import { pathOf, toolIdOf, toolFrame, pageFrame, inPage, frameAddress, sendFrame
 import { workspaceCommand, renameWorkspaceKeys, workspaceKey } from "services/workspace_keys"
 import { apiPost, csrfToken } from "services/api"
 import { typing } from "services/typing"
-import { showFlashesOf } from "services/flash"
+import { showFlash, showFlashesOf } from "services/flash"
 import { _ } from "services/i18n"
 import {
   GAP, MIN_TILE, DESKS, DESK_NAME_LENGTH, NOTHING_OPEN,
@@ -164,6 +164,7 @@ export default class extends Controller {
     this.listen(window, "workspace:kept", (event) => {
       if (event.detail.by !== this.client && event.detail.revision > this.revision && !document.hidden) this.catchUp()
     })
+    this.listen(window, "workspace:tool-deleted", (event) => this.toolDeleted(event.detail))
     this.listen(window, "pageshow", (event) => { if (event.persisted) this.catchUp() })
     this.listen(window, "online", () => this.catchUp())
     this.listen(document, "visibilitychange", () => {
@@ -1402,6 +1403,17 @@ export default class extends Controller {
     if (here && new URL(here.url).pathname !== location.pathname) return window.location.reload()
 
     this.drop(id)
+  }
+
+  toolDeleted({ tool_id, message } = {}) {
+    const target = String(tool_id)
+    const open = Object.entries(this.state.tiles)
+      .filter(([, tile]) => toolIdOf(tile.url) === target)
+      .map(([ id ]) => id)
+
+    for (const id of open) this.drop(id)
+    if (open.length > 0 && message) showFlash(message, "alert")
+    this.freshen({ evenIfBusy: true })
   }
 
   // F6: on to the next tile, with Shift back to the one before

@@ -1,3 +1,16 @@
+<%
+  owners_count = local_assigns[:owners_count] || tool.collaborators.owners.count
+  assigned_count = local_assigns[:assigned_counts] ? local_assigns[:assigned_counts][collaborator.user_id].to_i : 0
+  remove_confirm = if assigned_count.positive? && tool.tool_type.slug == "boards"
+    _("Remove %{name} from %{tool}? They will lose access and their %{work} will be unassigned.",
+      name: collaborator.user.name, tool: tool.name, work: n_("%{count} card", "%{count} cards", assigned_count))
+  elsif assigned_count.positive? && tool.tool_type.slug == "todos"
+    _("Remove %{name} from %{tool}? They will lose access and their %{work} will be unassigned.",
+      name: collaborator.user.name, tool: tool.name, work: n_("%{count} todo", "%{count} todos", assigned_count))
+  else
+    _("Remove %{name} from %{tool}? They will lose access to this tool.", name: collaborator.user.name, tool: tool.name)
+  end
+%>
 <div class="collaborator-row" id="collaborator-<%= collaborator.id %>">
   <div class="collaborator-info">
     <%= render "shared/avatar", user: collaborator.user, size: :md %>
@@ -11,18 +24,42 @@
       <div class="collaborator-email"><%= collaborator.user.email_address %></div>
     </div>
   </div>
-  <% if tool.owned_by?(current_user) && collaborator.role != "owner" %>
-    <div class="flex items-center gap-2">
-      <%= button_to tool_collaborator_path(tool, collaborator),
-            method: :patch,
-            class: "collaborator-action" do %>
-        <%= _("Make owner") %>
-      <% end %>
-      <%= button_to tool_collaborator_path(tool, collaborator),
-            method: :delete,
-            class: "collaborator-remove" do %>
-        <%= _("Remove") %>
-      <% end %>
-    </div>
+  <% if tool.owned_by?(current_user) %>
+    <% if collaborator.role != "owner" %>
+      <div class="flex items-center gap-2">
+        <%= button_to tool_collaborator_path(tool, collaborator),
+              method: :patch,
+              params: { role: "owner" },
+              class: "collaborator-action",
+              data: {
+                turbo_confirm: _("Make %{name} an owner of %{tool}? Owners can manage collaborators and delete this tool.", name: collaborator.user.name, tool: tool.name),
+                turbo_confirm_button: _("Make owner")
+              } do %>
+          <%= _("Make owner") %>
+        <% end %>
+        <%= button_to tool_collaborator_path(tool, collaborator),
+              method: :delete,
+              class: "collaborator-remove",
+              data: {
+                turbo_confirm: remove_confirm,
+                turbo_confirm_button: _("Remove")
+              } do %>
+          <%= _("Remove") %>
+        <% end %>
+      </div>
+    <% elsif owners_count > 1 %>
+      <div class="flex items-center gap-2">
+        <%= button_to tool_collaborator_path(tool, collaborator),
+              method: :patch,
+              params: { role: "collaborator" },
+              class: "collaborator-action",
+              data: {
+                turbo_confirm: _("Make %{name} a collaborator on %{tool}? They will no longer be able to manage collaborators or delete this tool.", name: collaborator.user.name, tool: tool.name),
+                turbo_confirm_button: _("Make collaborator")
+              } do %>
+          <%= _("Make collaborator") %>
+        <% end %>
+      </div>
+    <% end %>
   <% end %>
 </div>

@@ -52,8 +52,18 @@ module Tools
 
     def update
       collaborator = @tool.collaborators.find(params[:id])
-      collaborator.update!(role: "owner")
-      redirect_to edit_tool_path(@tool, tab: "collaborators"), notice: _("%{name} is now an owner.", name: collaborator.user.name)
+      role = params[:role].presence_in(Collaborator::ROLES) || "owner"
+
+      if role == "collaborator" && collaborator.role == "owner" && @tool.collaborators.owners.count <= 1
+        redirect_to edit_tool_path(@tool, tab: "collaborators"), alert: _("At least one owner is required.")
+        return
+      end
+
+      collaborator.update!(role: role)
+      notice = role == "owner" ?
+        _("%{name} is now an owner.", name: collaborator.user.name) :
+        _("%{name} is now a collaborator.", name: collaborator.user.name)
+      redirect_to edit_tool_path(@tool, tab: "collaborators"), notice: notice
     end
 
     def destroy

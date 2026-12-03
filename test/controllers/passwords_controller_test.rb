@@ -40,9 +40,11 @@ class PasswordsControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "update" do
-    assert_changes -> { @user.reload.password_digest } do
-      put password_path(@user.password_reset_token), params: { password: "new_password", password_confirmation: "new_password" }
-      assert_redirected_to new_session_path
+    assert_enqueued_email_with SecurityMailer, :password_changed, args: [ @user ] do
+      assert_changes -> { @user.reload.password_digest } do
+        put password_path(@user.password_reset_token), params: { password: "new_password", password_confirmation: "new_password" }
+        assert_redirected_to new_session_path
+      end
     end
 
     follow_redirect!

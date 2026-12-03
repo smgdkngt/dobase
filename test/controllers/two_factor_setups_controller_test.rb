@@ -22,7 +22,9 @@ class TwoFactorSetupsControllerTest < ActionDispatch::IntegrationTest
     totp = ROTP::TOTP.new(secret)
     valid_code = totp.now
 
-    post two_factor_setup_path, params: { code: valid_code }
+    assert_enqueued_email_with SecurityMailer, :two_factor_changed, args: [ @user, true ] do
+      post two_factor_setup_path, params: { code: valid_code }
+    end
     assert_response :success
 
     @user.reload
@@ -44,7 +46,9 @@ class TwoFactorSetupsControllerTest < ActionDispatch::IntegrationTest
   test "destroy with correct password disables 2FA" do
     @user.update!(otp_secret: ROTP::Base32.random, otp_required: true)
 
-    delete two_factor_setup_path, params: { password: "password" }
+    assert_enqueued_email_with SecurityMailer, :two_factor_changed, args: [ @user, false ] do
+      delete two_factor_setup_path, params: { password: "password" }
+    end
     assert_redirected_to edit_profile_path(tab: "security")
 
     @user.reload

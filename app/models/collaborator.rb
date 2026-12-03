@@ -11,6 +11,7 @@ class Collaborator < ApplicationRecord
 
   before_create :place_last_in_sidebar
 
+  after_update :hand_over_tool, if: -> { saved_change_to_role?(from: "owner", to: "collaborator") }
   after_destroy :delete_tool_notifications
   after_destroy :unassign_tool_work
   after_destroy :hand_over_tool

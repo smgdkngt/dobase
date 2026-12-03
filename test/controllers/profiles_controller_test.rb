@@ -61,16 +61,92 @@ class ProfilesControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "update password with valid confirmation" do
-    patch profile_path, params: { user: { first_name: @user.first_name, last_name: @user.last_name, email_address: @user.email_address, password: "newpassword123", password_confirmation: "newpassword123", current_password: "password" } }
+    assert_enqueued_email_with SecurityMailer, :password_changed, args: [ @user ] do
+      patch profile_path, params: { user: { first_name: @user.first_name, last_name: @user.last_name, email_address: @user.email_address, password: "newpassword123", password_confirmation: "newpassword123", current_password: "password" } }
+    end
     assert_redirected_to root_path
 
     @user.reload
     assert @user.authenticate("newpassword123")
   end
 
-  test "destroy deletes account and redirects to login" do
-    assert_difference "User.count", -1 do
+  test "changing email address requires the current password" do
+    old_email = @user.email_address
+
+    assert_no_enqueued_emails do
+      patch profile_path, params: { tab: "profile", user: { email_address: "new@example.com" } }
+    end
+
+    assert_response :unprocessable_entity
+    assert_equal old_email, @user.reload.email_address
+    assert_includes response.body, "Your current password is incorrect"
+  end
+
+  test "changing email address with current password notifies both old and new addresses" do
+    old_email = @user.email_address
+
+    assert_enqueued_emails 2 do
+      patch profile_path, params: { tab: "profile", user: { email_address: "new@example.com", current_password: "password" } }
+    end
+
+    assert_redirected_to root_path
+    assert_equal "new@example.com", @user.reload.email_address
+    assert_enqueued_email_with SecurityMailer, :email_changed, args: [ @user, old_email, old_email ]
+    assert_enqueued_email_with SecurityMailer, :email_changed, args: [ @user, old_email, "new@example.com" ]
+  end
+
+  test "deletion page lists sole-owned shared tools with links to make someone owner" do
+    get new_profile_deletion_path
+    assert_response :success
+    assert_includes response.body, "2 tools you are the sole owner of will be deleted for 1 other person."
+    assert_select "a[href='#{edit_tool_path(tools(:shared_board), tab: "collaborators")}']", text: "Make someone owner"
+    assert_select "a[href='#{edit_tool_path(tools(:shared_docs), tab: "collaborators")}']", text: "Make someone owner"
+  end
+
+  test "destroy requires current password" do
+    assert_no_difference "User.count" do
       delete profile_path
+    end
+    assert_response :unprocessable_entity
+    assert_includes response.body, "Incorrect password"
+    assert User.exists?(@user.id)
+  end
+
+  test "destroy with wrong password in dialog returns turbo stream error" do
+    assert_no_difference "User.count" do
+      delete profile_path, params: { dialog: "1", password: "wrong" }, as: :turbo_stream
+    end
+    assert_response :unprocessable_entity
+    assert_select "turbo-stream[action=update][target=profile-form] template" do
+      assert_select ".flash-alert", text: /Incorrect password/
+    end
+  end
+
+  test "destroy deletes account with password and notifies collaborators of sole-owned tools" do
+    shared = tools(:shared_board)
+    other = users(:two)
+
+    assert_difference "User.count", -1 do
+      delete profile_path, params: { password: "password" }
+    end
+    assert_redirected_to new_session_path
+    assert_not Tool.exists?(shared.id)
+    assert other.notifications.joins(:event).where(noticed_events: { type: "ToolDeletedNotifier" }).exists?
+  end
+
+  test "destroy with two-factor authentication requires a valid verification code" do
+    otp_user = users(:with_otp)
+    sign_in_as otp_user
+
+    assert_no_difference "User.count" do
+      delete profile_path, params: { password: "password", code: "000000" }
+    end
+    assert_response :unprocessable_entity
+    assert_includes response.body, "Invalid code"
+
+    valid_code = otp_user.otp.now
+    assert_difference "User.count", -1 do
+      delete profile_path, params: { password: "password", code: valid_code }
     end
     assert_redirected_to new_session_path
   end
@@ -81,7 +157,7 @@ class ProfilesControllerTest < ActionDispatch::IntegrationTest
     card = tool.board.columns.create!(name: "Doing", position: 0).cards.create!(title: "Plan", created_by: @user, updated_by: @user)
 
     assert_difference "User.count", -1 do
-      delete profile_path
+      delete profile_path, params: { password: "password" }
     end
 
     assert_redirected_to new_session_path
@@ -181,6 +257,13 @@ class ProfilesControllerTest < ActionDispatch::IntegrationTest
     assert_select "form[action='#{profile_path}']" do |forms|
       forms.each { |form| assert_select form, "input[type=hidden][name=tab]" }
     end
+  end
+
+  test "delete account lives in the security danger zone and not in the tab bar" do
+    get edit_profile_path
+
+    assert_select ".edit-modal-tabs a[href='#{profile_path}']", count: 0
+    assert_select "[data-tab='security'] a[href='#{new_profile_deletion_path}']", text: "Delete account"
   end
 
   private

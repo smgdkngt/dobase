@@ -86,4 +86,13 @@ class CollaboratorTest < ActiveSupport::TestCase
 
     assert_nil card.reload.assigned_user
   end
+
+  test "demoting the tool creator hands tool owner_id to another owner" do
+    tool = tools(:shared_board)
+    @collaborator.update!(role: "owner")
+
+    collaborators(:one_shared_board).update!(role: "collaborator")
+
+    assert_equal users(:two), tool.reload.owner
+  end
 end

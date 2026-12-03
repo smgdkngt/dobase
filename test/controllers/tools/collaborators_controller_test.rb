@@ -101,5 +101,53 @@ module Tools
       assert_redirected_to edit_tool_path(@tool, tab: "collaborators")
       assert_equal "declined", declined.reload.status
     end
+
+    test "an owner can demote another owner to collaborator" do
+      other = collaborators(:two_shared_board)
+      other.update!(role: "owner")
+      sign_in_as users(:one)
+
+      patch tool_collaborator_path(@tool, other), params: { role: "collaborator" }
+
+      assert_redirected_to edit_tool_path(@tool, tab: "collaborators")
+      assert_equal "collaborator", other.reload.role
+      assert_equal "User Two is now a collaborator.", flash[:notice]
+    end
+
+    test "cannot demote the only owner" do
+      sole_owner = collaborators(:one_shared_board)
+      sign_in_as users(:one)
+
+      patch tool_collaborator_path(@tool, sole_owner), params: { role: "collaborator" }
+
+      assert_redirected_to edit_tool_path(@tool, tab: "collaborators")
+      assert_equal "owner", sole_owner.reload.role
+      assert_equal "At least one owner is required.", flash[:alert]
+    end
+
+    test "demoting the tool creator hands tool ownership to a remaining owner" do
+      collaborators(:two_shared_board).update!(role: "owner")
+      sign_in_as users(:two)
+
+      patch tool_collaborator_path(@tool, collaborators(:one_shared_board)), params: { role: "collaborator" }
+
+      assert_equal "collaborator", collaborators(:one_shared_board).reload.role
+      assert_equal users(:two), @tool.reload.owner
+    end
+
+    test "collaborator rows include confirmations for make owner, make collaborator, and remove" do
+      @card.update!(assigned_user: users(:two))
+      sign_in_as users(:one)
+
+      get edit_tool_path(@tool, tab: "collaborators")
+      assert_response :success
+      assert_select "#collaborator-#{collaborators(:two_shared_board).id} button[data-turbo-confirm]", count: 2
+      assert_includes response.body, "Owners can manage collaborators and delete this tool."
+      assert_includes response.body, "their 1 card will be unassigned."
+
+      collaborators(:two_shared_board).update!(role: "owner")
+      get edit_tool_path(@tool, tab: "collaborators")
+      assert_select "#collaborator-#{collaborators(:two_shared_board).id} button[data-turbo-confirm]", text: "Make collaborator"
+    end
   end
 end

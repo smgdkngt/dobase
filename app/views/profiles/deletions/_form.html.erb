@@ -1,0 +1,86 @@
+<div class="space-y-5">
+  <div class="flex items-start gap-3">
+    <div class="flex items-center justify-center w-10 h-10 rounded-full bg-error/10 text-error flex-shrink-0">
+      <%= render "shared/icon", name: "alert-circle", size: 20 %>
+    </div>
+    <div class="min-w-0">
+      <h3 class="text-base font-semibold text-text-primary"><%= _("Delete your account") %></h3>
+      <p class="text-sm text-text-secondary mt-1"><%= _("This permanently removes your account and all tools only you own. This cannot be undone.") %></p>
+    </div>
+  </div>
+
+  <% if sole_owned_shared_tools.any? %>
+    <div class="rounded-lg border border-error/20 bg-error/10 p-4 space-y-3">
+      <% others_text = n_("%{count} other person", "%{count} other people", affected_people_count) %>
+      <p class="text-sm font-medium text-error">
+        <%= n_(
+          "%{count} tool you are the sole owner of will be deleted for %{others}.",
+          "%{count} tools you are the sole owner of will be deleted for %{others}.",
+          sole_owned_shared_tools.size,
+          others: others_text
+        ) %>
+      </p>
+      <ul class="divide-y divide-border-light bg-surface rounded-lg border border-border-light">
+        <% sole_owned_shared_tools.each do |tool| %>
+          <% tool_others = tool.collaborators.count { |c| c.user_id != user.id } %>
+          <li class="flex items-center gap-3 px-3 py-2">
+            <%= render "shared/icon", name: tool.tool_type.icon, size: 16, class: "text-text-secondary" %>
+            <div class="flex-1 min-w-0">
+              <p class="text-sm font-medium text-text-primary truncate"><%= tool.name %></p>
+              <p class="text-xs text-text-tertiary"><%= n_("shared with %{count} person", "shared with %{count} people", tool_others) %></p>
+            </div>
+            <%= link_to _("Make someone owner"),
+                  edit_tool_path(tool, tab: "collaborators"),
+                  class: "text-xs text-accent hover:underline font-medium shrink-0",
+                  data: { turbo_frame: "_top" } %>
+          </li>
+        <% end %>
+      </ul>
+    </div>
+  <% end %>
+
+  <%= render "shared/flash", position: :inline %>
+
+  <%= form_with url: profile_path, method: :delete, class: "space-y-4", data: { turbo_frame: "_top" } do |f| %>
+    <%= hidden_field_tag :dialog, "1", id: nil if in_dialog %>
+
+    <% unless Demo.enabled? %>
+      <div class="form-field">
+        <label for="delete_account_password" class="label"><%= _("Current password") %></label>
+        <%= password_field_tag :password, nil,
+          id: "delete_account_password",
+          class: "input",
+          required: true,
+          placeholder: _("Enter your current password"),
+          autocomplete: "current-password" %>
+      </div>
+
+      <% if user.otp_required? %>
+        <div class="form-field">
+          <label for="delete_account_code" class="label"><%= _("Verification code") %></label>
+          <%= text_field_tag :code, nil,
+            id: "delete_account_code",
+            class: "input tracking-widest",
+            required: true,
+            placeholder: "000 000",
+            autocomplete: "one-time-code",
+            inputmode: "numeric",
+            maxlength: 8 %>
+          <p class="help-text"><%= _("Enter a 6-digit code from your authenticator app or a recovery code.") %></p>
+        </div>
+      <% end %>
+    <% end %>
+
+    <div class="flex items-center justify-end gap-2 pt-2 border-t border-border-light">
+      <%= render "components/button",
+        text: _("Cancel"),
+        variant: :secondary,
+        href: edit_profile_path(tab: "security"),
+        data: { turbo_frame: (in_dialog ? "profile-form" : "_top") } %>
+      <%= render "components/button",
+        text: _("Delete account"),
+        variant: :danger,
+        icon: "trash-2" %>
+    </div>
+  <% end %>
+</div>

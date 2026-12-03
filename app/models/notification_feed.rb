@@ -13,7 +13,7 @@
 # `unread_first: true` (the bell) puts what you haven't seen above what you have.
 class NotificationFeed
   # Who did it, by the parameter each notifier names them with
-  ACTOR_PARAMS = %i[sender commenter mentioner assigner mover creator uploader completer invited_by].freeze
+  ACTOR_PARAMS = %i[sender commenter mentioner assigner mover creator uploader completer invited_by deleted_by].freeze
   EXCERPT_LENGTH = 120
 
   Entry = Data.define(:notifications, :actors, :tool, :url, :icon, :message, :excerpt, :created_at) do

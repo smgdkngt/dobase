@@ -1,0 +1,17 @@
+<% unless turbo_frame_request? %>
+  <% content_for :title, _("Delete account - %{app_name}", app_name: app_name) %>
+  <div class="p-6"><div class="max-w-lg mx-auto card overflow-hidden">
+    <div class="card-header"><h2 class="text-lg font-semibold text-error"><%= _("Delete account") %></h2></div>
+    <div class="card-body">
+<% end %>
+<%= turbo_frame_tag "profile-form" do %>
+  <%= render "profiles/deletions/form",
+        user: @user,
+        sole_owned_shared_tools: @sole_owned_shared_tools,
+        affected_people_count: @affected_people_count,
+        in_dialog: turbo_frame_request? %>
+<% end %>
+<% unless turbo_frame_request? %>
+    </div>
+  </div></div>
+<% end %>

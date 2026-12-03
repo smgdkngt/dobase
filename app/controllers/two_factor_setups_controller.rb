@@ -21,6 +21,7 @@ class TwoFactorSetupsController < ApplicationController
       current_user.update!(otp_secret: secret, otp_required: true)
       @recovery_codes = current_user.generate_recovery_codes
       session.delete(:pending_otp_secret)
+      SecurityMailer.two_factor_changed(current_user, true).deliver_later unless Demo.enabled?
     else
       @otp_secret = secret
       @qr_svg = generate_qr_svg(secret)
@@ -45,6 +46,7 @@ class TwoFactorSetupsController < ApplicationController
     end
 
     current_user.reset_two_factor!
+    SecurityMailer.two_factor_changed(current_user, false).deliver_later unless Demo.enabled?
     redirect_to edit_profile_path(tab: "security")
   end
 

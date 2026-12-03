@@ -78,6 +78,34 @@ class Tool < ApplicationRecord
     emoji_icon ? nil : tool_type.icon
   end
 
+  def deletion_confirmation(by:)
+    parts = deletion_content_parts
+    others_count = collaborators.where.not(user_id: by.id).count
+    parts << n_("shared with %{count} person", "shared with %{count} people", others_count) if others_count.positive?
+
+    if parts.any?
+      _("Delete %{name} (%{details})? This cannot be undone.", name: name, details: parts.join(_(", ")))
+    else
+      _("Delete %{name}? This cannot be undone.", name: name)
+    end
+  end
+
+  def self.notify_deleted(tool_id:, tool_name:, recipients:, deleted_by: nil, deleted_by_name: nil)
+    return if recipients.empty?
+
+    actor_name = deleted_by&.name || deleted_by_name
+    ToolDeletedNotifier.with(tool_name: tool_name, deleted_by: deleted_by, deleted_by_name: actor_name).deliver(recipients)
+
+    recipients.each do |recipient|
+      recipient.prune_notifications!
+      locale = Translation.supported(recipient.try(:locale)) || I18n.default_locale
+      message = I18n.with_locale(locale) do
+        Translation.translate("%{person} deleted %{tool}", person: actor_name || Translation.translate("Someone"), tool: tool_name)
+      end
+      ActionCable.server.broadcast("notifications:#{recipient.id}", { type: "tool_deleted", tool_id: tool_id, tool_name: tool_name, message: message })
+    end
+  end
+
   # Returns a Set of tool IDs that have activity since the user last visited.
   # Skips mail (has its own unread badge) and room (no async content).
   def self.unread_tool_ids_for(user)
@@ -166,6 +194,36 @@ class Tool < ApplicationRecord
   end
 
   private
+
+  def deletion_content_parts
+    parts = []
+    case tool_type.slug
+    when "boards"
+      count = board&.cards&.count.to_i
+      parts << n_("%{count} card", "%{count} cards", count) if count.positive?
+    when "todos"
+      count = Todos::Item.joins(:list).where(todo_lists: { tool_id: id }).count
+      parts << n_("%{count} todo", "%{count} todos", count) if count.positive?
+    when "files"
+      files_count = file_items.count
+      folders_count = file_folders.count
+      parts << n_("%{count} file", "%{count} files", files_count) if files_count.positive?
+      parts << n_("%{count} folder", "%{count} folders", folders_count) if folders_count.positive?
+    when "docs"
+      count = documents.count
+      parts << n_("%{count} document", "%{count} documents", count) if count.positive?
+    when "chat"
+      count = chat&.messages&.count.to_i
+      parts << n_("%{count} message", "%{count} messages", count) if count.positive?
+    when "calendar"
+      count = calendar_account&.events&.count.to_i
+      parts << n_("%{count} event", "%{count} events", count) if count.positive?
+    when "mail"
+      count = mail_account&.messages&.count.to_i
+      parts << n_("%{count} email", "%{count} emails", count) if count.positive?
+    end
+    parts
+  end
 
   def boards_tool?
     tool_type.slug == "boards"

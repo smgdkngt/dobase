@@ -30,6 +30,7 @@ class ApiCoverageTest < ActiveSupport::TestCase
   # (CLAUDE.md, "JSON API & CLI")
   NEVER_A_TOKENS = %w[
     profiles#edit
+    profiles/deletions#new
     two_factor_setups#new
     tools/mails/accounts#new
     tools/calendars/accounts#new
