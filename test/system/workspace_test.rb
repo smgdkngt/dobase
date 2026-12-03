@@ -718,7 +718,7 @@ class WorkspaceTest < ApplicationSystemTestCase
     # The card about the desktop names what is on it; a click goes straight to the tile
     find(".workspace-desk[data-desk='2']").hover
     within ".workspace-desk-card" do
-      assert_text "DESKTOP 2"
+      assert_text "Desktop 2"
       assert_selector ".workspace-desk-card-row[data-unread]", text: @todos.name
       find(".workspace-desk-card-go", text: @todos.name).click
     end
