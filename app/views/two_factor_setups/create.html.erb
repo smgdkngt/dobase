@@ -1,36 +1,4 @@
-<%= turbo_frame_tag "profile-form" do %>
-  <div class="space-y-6">
-    <div class="text-center">
-      <div class="inline-flex items-center justify-center w-12 h-12 rounded-full bg-success/10 text-success mb-3">
-        <%= render "shared/icon", name: "check", size: 24 %>
-      </div>
-      <h3 class="text-lg font-semibold text-text-primary"><%= _("Two-factor authentication enabled") %></h3>
-      <p class="text-sm text-text-secondary mt-1"><%= _("Save these recovery codes in a safe place") %></p>
-    </div>
-
-    <div class="bg-background-secondary rounded-lg p-4" data-controller="clipboard">
-      <p class="text-sm text-text-secondary mb-3">
-        <%= _("Use these codes to sign in if you lose access to your authenticator app. Each code can only be used once.") %>
-      </p>
-      <div class="grid grid-cols-2 gap-2">
-        <% @recovery_codes.each do |code| %>
-          <code class="px-3 py-2 bg-surface rounded text-sm font-mono text-text-primary text-center select-all"><%= code %></code>
-        <% end %>
-      </div>
-      <textarea class="hidden" data-clipboard-target="source"><%= @recovery_codes.join("\n") %></textarea>
-      <button type="button"
-              class="btn btn-primary btn-sm w-full mt-3"
-              data-clipboard-target="button"
-              data-action="clipboard#copy">
-        <%= _("Copy all codes") %>
-      </button>
-    </div>
-
-    <div class="flex justify-end">
-      <%= render "components/button",
-        text: _("Done"),
-        href: edit_profile_path(tab: "security"),
-        data: { turbo_frame: "profile-form" } %>
-    </div>
-  </div>
-<% end %>
+<%= render "two_factor_setups/recovery_codes",
+  recovery_codes: @recovery_codes,
+  title: _("Two-factor authentication enabled"),
+  subtitle: _("Save these recovery codes in a safe place") %>

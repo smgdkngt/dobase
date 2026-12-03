@@ -37,6 +37,9 @@ production:
   purge_mcp:
     class: PurgeMcpJob
     schedule: every day at 4:45am
+  purge_sessions:
+    class: PurgeSessionsJob
+    schedule: every day at 5am
   demo_cleanup:
     class: Demo::CleanupJob
     schedule: every hour at minute 30

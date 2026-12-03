@@ -564,6 +564,10 @@ body[data-workspace] {
     @apply shrink-0 self-center w-9 h-1 mt-2 -mb-1 rounded-full bg-border;
   }
 
+  .modal-dialog:has([data-modal-locked])::before {
+    @apply hidden;
+  }
+
   .modal-body {
     @apply max-h-[calc(92dvh-60px)];
   }

@@ -237,6 +237,8 @@
           <%= f.password_field :password,
             class: "input",
             placeholder: _("Enter new password"),
+            minlength: 8,
+            maxlength: 72,
             autocomplete: "new-password" %>
           <p class="help-text"><%= _("At least 8 characters") %></p>
         </div>
@@ -246,6 +248,8 @@
           <%= f.password_field :password_confirmation,
             class: "input",
             placeholder: _("Confirm new password"),
+            minlength: 8,
+            maxlength: 72,
             autocomplete: "new-password" %>
         </div>
 
@@ -259,7 +263,7 @@
       <h3 class="text-sm font-semibold text-text-primary mb-3"><%= _("Two-factor authentication") %></h3>
 
       <% if user.otp_required? %>
-        <div class="flex items-center gap-3 mb-3">
+        <div class="flex items-center gap-3 mb-4">
           <div class="flex items-center justify-center w-8 h-8 rounded-full bg-success/10 text-success flex-shrink-0">
             <%= render "shared/icon", name: "check", size: 16 %>
           </div>
@@ -268,20 +272,47 @@
             <p class="text-xs text-text-tertiary"><%= _("Your account is protected with an authenticator app") %></p>
           </div>
         </div>
-        <%= form_with url: two_factor_setup_path, method: :delete, class: "flex items-center gap-2", data: { turbo_frame: "profile-form" } do |f| %>
-          <%# So a failed attempt can re-render the edit page on the Security tab %>
-          <input type="hidden" name="tab" value="security">
-          <%= f.password_field :password,
-            class: "input flex-1 !py-1.5 text-xs",
-            "aria-label": _("Password, to disable two-factor authentication"),
-            required: true,
-            placeholder: _("Enter password to disable"),
-            autocomplete: "current-password" %>
-          <%= render "components/button",
-            text: _("Disable"),
-            variant: :danger,
-            size: :sm %>
-        <% end %>
+
+        <div class="pt-4 border-t border-border-light mb-4">
+          <p class="text-sm font-medium text-text-primary mb-1">
+            <%= _("Recovery codes: %{remaining} of %{total} remaining", remaining: user.recovery_codes_remaining, total: User::RECOVERY_CODE_COUNT) %>
+          </p>
+          <p class="text-xs text-text-tertiary mb-3">
+            <%= _("Generating new codes replaces any remaining unused codes.") %>
+          </p>
+          <%= form_with url: profile_recovery_codes_path, method: :post, class: "flex items-center gap-2", data: { turbo_frame: "profile-form" } do |f| %>
+            <input type="hidden" name="tab" value="security">
+            <%= f.password_field :password,
+              id: "recovery_codes_password",
+              class: "input flex-1 !py-1.5 text-xs",
+              "aria-label": _("Password, to generate new recovery codes"),
+              required: true,
+              placeholder: _("Enter password to generate new codes"),
+              autocomplete: "current-password" %>
+            <%= render "components/button",
+              text: _("Generate new codes"),
+              variant: :secondary,
+              size: :sm %>
+          <% end %>
+        </div>
+
+        <div class="pt-4 border-t border-border-light">
+          <%= form_with url: two_factor_setup_path, method: :delete, class: "flex items-center gap-2", data: { turbo_frame: "profile-form" } do |f| %>
+            <%# So a failed attempt can re-render the edit page on the Security tab %>
+            <input type="hidden" name="tab" value="security">
+            <%= f.password_field :password,
+              id: "disable_two_factor_password",
+              class: "input flex-1 !py-1.5 text-xs",
+              "aria-label": _("Password, to disable two-factor authentication"),
+              required: true,
+              placeholder: _("Enter password to disable"),
+              autocomplete: "current-password" %>
+            <%= render "components/button",
+              text: _("Disable"),
+              variant: :danger,
+              size: :sm %>
+          <% end %>
+        </div>
       <% else %>
         <div class="flex items-center gap-3">
           <div class="flex items-center justify-center w-8 h-8 rounded-full bg-background-secondary text-text-tertiary flex-shrink-0">
@@ -315,8 +346,22 @@
 
     <%# Sessions panel %>
     <div data-tabs-target="panel" data-tab="sessions" class="hidden">
-      <h3 class="text-sm font-semibold text-text-primary mb-1"><%= _("Active sessions") %></h3>
-      <p class="text-xs text-text-tertiary mb-4"><%= _("Devices where you're currently signed in") %></p>
+      <div class="flex items-start justify-between gap-3 mb-4">
+        <div>
+          <h3 class="text-sm font-semibold text-text-primary mb-1"><%= _("Active sessions") %></h3>
+          <p class="text-xs text-text-tertiary"><%= _("Devices where you're currently signed in") %></p>
+        </div>
+        <% if @sessions.size > 1 %>
+          <%= render "components/button",
+            text: _("Sign out all other sessions"),
+            variant: :secondary,
+            size: :sm,
+            href: profile_other_sessions_path,
+            method: :delete,
+            turbo_confirm: _("Sign out all other devices? You will stay signed in here."),
+            data: { turbo_frame: "profile-form", turbo_confirm_button: _("Sign out others") } %>
+        <% end %>
+      </div>
 
       <div class="space-y-3">
         <% @sessions.each do |s| %>
@@ -327,7 +372,7 @@
             </div>
             <div class="flex-1 min-w-0">
               <div class="flex items-center gap-2">
-                <p class="text-sm font-medium text-text-primary truncate"><%= browser_name(s.user_agent) %></p>
+                <p class="text-sm font-medium text-text-primary truncate"><%= session_device_label(s.user_agent) %></p>
                 <% if is_current %>
                   <span class="text-[10px] font-semibold text-accent bg-accent/10 px-1.5 py-px rounded-full uppercase tracking-wide"><%= _("Current") %></span>
                 <% end %>
@@ -335,7 +380,13 @@
               <p class="text-xs text-text-tertiary">
                 <%= s.ip_address || _("Unknown IP") %>
                 &middot;
-                <%= ago(s.created_at) %>
+                <% if is_current %>
+                  <%= _("Active now") %>
+                <% elsif s.last_active_at %>
+                  <%= _("Active %{time}", time: ago(s.last_active_at)) %>
+                <% else %>
+                  <%= _("Signed in %{time}", time: ago(s.created_at)) %>
+                <% end %>
               </p>
             </div>
             <% unless is_current %>

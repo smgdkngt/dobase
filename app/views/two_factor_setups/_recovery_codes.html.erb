@@ -1,0 +1,66 @@
+<% unless turbo_frame_request? %>
+  <% content_for :title, _("Profile - %{app_name}", app_name: app_name) %>
+  <div class="p-6"><div class="max-w-3xl mx-auto card overflow-hidden">
+    <div class="card-header"><h2 class="text-lg font-semibold"><%= _("Profile") %></h2></div>
+    <div class="p-6">
+<% end %>
+<%= turbo_frame_tag "profile-form" do %>
+  <%
+    download_content = "#{_("%{app_name} recovery codes", app_name: app_name)}\n#{current_user.email_address}\n\n#{recovery_codes.join("\n")}\n"
+    download_filename = "#{app_name.parameterize}-recovery-codes.txt"
+  %>
+  <div class="space-y-6"
+       data-modal-locked=""
+       data-controller="clipboard recovery-codes"
+       data-recovery-codes-filename-value="<%= download_filename %>"
+       data-recovery-codes-content-value="<%= download_content %>">
+    <div class="text-center">
+      <div class="inline-flex items-center justify-center w-12 h-12 rounded-full bg-success/10 text-success mb-3">
+        <%= render "shared/icon", name: "check", size: 24 %>
+      </div>
+      <h3 class="text-lg font-semibold text-text-primary"><%= title %></h3>
+      <p class="text-sm text-text-secondary mt-1"><%= subtitle %></p>
+    </div>
+
+    <div class="bg-background-secondary rounded-lg p-4">
+      <p class="text-sm text-text-secondary mb-3">
+        <%= _("Use these codes to sign in if you lose access to your authenticator app. Each code can only be used once.") %>
+      </p>
+      <div class="grid grid-cols-2 gap-2">
+        <% recovery_codes.each do |code| %>
+          <code class="px-3 py-2 bg-surface rounded text-sm font-mono text-text-primary text-center select-all"><%= code %></code>
+        <% end %>
+      </div>
+      <textarea class="hidden" data-clipboard-target="source"><%= recovery_codes.join("\n") %></textarea>
+      <div class="flex flex-wrap gap-2 mt-3">
+        <%= render "components/button",
+          text: _("Copy all codes"),
+          variant: :secondary,
+          size: :sm,
+          icon: "copy",
+          type: :button,
+          class: "flex-1",
+          data: { clipboard_target: "button", action: "clipboard#copy" } %>
+        <%= render "components/button",
+          text: _("Download .txt"),
+          variant: :secondary,
+          size: :sm,
+          icon: "download",
+          type: :button,
+          class: "flex-1",
+          data: { action: "recovery-codes#download" } %>
+      </div>
+    </div>
+
+    <div class="flex justify-end">
+      <%= render "components/button",
+        text: _("Done"),
+        href: edit_profile_path(tab: "security"),
+        data: { turbo_frame: "profile-form" } %>
+    </div>
+  </div>
+<% end %>
+<% unless turbo_frame_request? %>
+    </div>
+  </div></div>
+<% end %>

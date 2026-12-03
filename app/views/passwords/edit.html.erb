@@ -19,6 +19,7 @@
             required: true,
             autofocus: true,
             autocomplete: "new-password",
+            minlength: 8,
             maxlength: 72
           %>
           <p class="help-text"><%= _("Must be at least 8 characters") %></p>
@@ -31,6 +32,7 @@
             placeholder: _("Confirm your new password"),
             required: true,
             autocomplete: "new-password",
+            minlength: 8,
             maxlength: 72
           %>
         </div>

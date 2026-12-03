@@ -31,6 +31,10 @@ class TwoFactorSetupsControllerTest < ActionDispatch::IntegrationTest
     assert @user.otp_required?
     assert @user.otp_secret.present?
     assert @user.otp_recovery_codes.present?
+    assert_select "[data-modal-locked]"
+    assert_select "button", text: "Download .txt"
+    assert_select "button", text: "Copy all codes"
+    assert_select "a", text: "Done"
   end
 
   test "create with invalid code re-renders setup" do

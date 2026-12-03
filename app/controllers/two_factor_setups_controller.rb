@@ -38,8 +38,9 @@ class TwoFactorSetupsController < ApplicationController
       # the toast lives outside the frame — it would never actually be seen.
       # Render inline instead, like a normal failed-form response.
       @user = current_user
-      @sessions = current_user.sessions.order(created_at: :desc)
+      @sessions = current_user.sessions.ordered
       @access_tokens = current_user.access_tokens.newest_first
+      @open_tab = "security"
       flash.now[:alert] = _("Incorrect password.")
       render "profiles/edit", status: :unprocessable_entity
       return

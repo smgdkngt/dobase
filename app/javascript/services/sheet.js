@@ -44,7 +44,7 @@ export function listen(document) {
   document.addEventListener("touchstart", (event) => {
     const target = /** @type {Element} */ (event.target)
     const sheet = /** @type {HTMLDialogElement | null} */ (target.closest?.("dialog.modal-dialog[open]"))
-    if (!sheet || event.touches.length !== 1 || !matchMedia(PHONE).matches) return
+    if (!sheet || sheet.querySelector("[data-modal-locked]") || event.touches.length !== 1 || !matchMedia(PHONE).matches) return
     // A field or an editor keeps its own gestures (selecting text)
     if (target.closest("input, textarea, select, [contenteditable=true], rhino-editor")) return
 

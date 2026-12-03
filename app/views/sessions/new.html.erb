@@ -33,7 +33,7 @@
             class: "input",
             placeholder: "you@example.com",
             required: true,
-            autofocus: true,
+            autofocus: params[:email_address].blank?,
             autocomplete: "email",
             value: params[:email_address]
           %>
@@ -42,12 +42,13 @@
         <div>
           <div class="flex items-center justify-between mb-1.5">
             <label for="password" class="label !mb-0"><%= _("Password") %></label>
-            <%= link_to _("Forgot password?"), new_password_path, class: "text-xs text-accent hover:underline" %>
+            <%= link_to _("Forgot password?"), new_password_path(email_address: params[:email_address].presence), class: "text-xs text-accent hover:underline" %>
           </div>
           <%= f.password_field :password,
             class: "input",
             placeholder: _("Enter your password"),
             required: true,
+            autofocus: params[:email_address].present?,
             autocomplete: "current-password",
             maxlength: 72
           %>

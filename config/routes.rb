@@ -37,6 +37,8 @@ Rails.application.routes.draw do
       resources :access_tokens, only: %i[create update destroy]
       resource :mcp_access, only: :update
       resource :time_zone, only: :update
+      resource :recovery_codes, only: :create
+      resource :other_sessions, only: :destroy
     end
   end
   # MCP for Claude and the dobase CLI (Mcp::Endpoint), and OAuth 2.1 for the clients that connect to it

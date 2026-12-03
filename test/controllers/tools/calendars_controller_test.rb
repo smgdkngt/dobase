@@ -26,6 +26,7 @@ module Tools
 
       # Still Tuesday in New York, Wednesday in UTC
       travel_to Time.utc(2030, 1, 9, 2) do
+        sign_in_as users(:one)
         get tool_calendar_path(@tool, week_start: "2030-01-07")
       end
 
@@ -70,6 +71,7 @@ module Tools
 
     test "the new event form repeats on the start's weekday and never ends, until told otherwise" do
       travel_to Time.utc(2030, 1, 9, 10, 30) do
+        sign_in_as users(:one)
         get tool_calendar_path(@tool)
       end
 

@@ -131,19 +131,39 @@ module ApplicationHelper
 
     case user_agent
     when /Edg\//i then "Microsoft Edge"
+    when /Opera|OPR\//i then "Opera"
     when /Chrome\//i then "Google Chrome"
     when /Firefox\//i then "Mozilla Firefox"
     when /Safari\//i then "Safari"
-    when /Opera|OPR\//i then "Opera"
     else _("Unknown browser")
     end
+  end
+
+  def platform_name(user_agent)
+    return if user_agent.blank?
+
+    case user_agent
+    when /iPhone|iPod/i then "iPhone"
+    when /iPad/i then "iPad"
+    when /Android/i then "Android"
+    when /CrOS/i then "ChromeOS"
+    when /Windows/i then "Windows"
+    when /Macintosh|Mac OS X/i then "macOS"
+    when /Linux/i then "Linux"
+    end
+  end
+
+  def session_device_label(user_agent)
+    browser = browser_name(user_agent)
+    platform = platform_name(user_agent)
+    platform ? _("%{browser} on %{platform}", browser: browser, platform: platform) : browser
   end
 
   def device_icon(user_agent)
     return "monitor" if user_agent.blank?
 
     case user_agent
-    when /iPhone|Android.*Mobile|Mobile/i then "smartphone"
+    when /iPhone|iPod|Android.*Mobile|Mobile/i then "smartphone"
     when /iPad|Tablet/i then "tablet"
     else "monitor"
     end

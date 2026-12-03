@@ -17,6 +17,7 @@ class TwoFactorChallengesController < ApplicationController
       start_new_session_for @user
       redirect_to after_authentication_url
     else
+      @recovery_mode = params[:mode] == "recovery"
       flash.now[:alert] = _("Invalid code. Please try again.")
       render :new, status: :unprocessable_entity
     end

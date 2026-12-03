@@ -63,4 +63,16 @@ class TwoFactorChallengesControllerTest < ActionDispatch::IntegrationTest
     assert_redirected_to new_two_factor_challenge_path
     assert_nil cookies[:session_id].presence
   end
+
+  test "invalid recovery code re-renders in recovery mode" do
+    post session_path, params: { email_address: @user.email_address, password: "password" }
+    follow_redirect!
+
+    post two_factor_challenge_path, params: { code: "wrongcode", mode: "recovery" }
+
+    assert_response :unprocessable_entity
+    assert_select "h1", text: "Enter a recovery code"
+    assert_select "label[for=code]", text: "Recovery code"
+    assert_select "input[name=mode][value=recovery]"
+  end
 end

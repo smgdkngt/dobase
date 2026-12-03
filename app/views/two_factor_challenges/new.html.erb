@@ -1,26 +1,40 @@
 <% content_for :title, _("Verify your identity - %{app_name}", app_name: app_name) %>
 
-<div class="w-full max-w-sm">
+<div class="w-full max-w-sm"
+     data-controller="recovery-code"
+     data-recovery-code-otp-heading-value="<%= _("Check your authenticator app") %>"
+     data-recovery-code-otp-subtitle-value="<%= _("Enter the 6-digit code to continue signing in") %>"
+     data-recovery-code-otp-label-value="<%= _("Verification code") %>"
+     data-recovery-code-recovery-heading-value="<%= _("Enter a recovery code") %>"
+     data-recovery-code-recovery-subtitle-value="<%= _("Enter one of your saved recovery codes to sign in") %>"
+     data-recovery-code-recovery-label-value="<%= _("Recovery code") %>">
   <div class="text-center mb-8">
     <%= render "shared/logo", class: "w-16 h-16 mx-auto mb-4" %>
-    <h1 class="text-2xl font-semibold text-text-primary"><%= _("Check your authenticator app") %></h1>
-    <p class="text-text-secondary mt-1"><%= _("Enter the 6-digit code to continue signing in") %></p>
+    <h1 class="text-2xl font-semibold text-text-primary" data-recovery-code-target="heading">
+      <%= @recovery_mode ? _("Enter a recovery code") : _("Check your authenticator app") %>
+    </h1>
+    <p class="text-text-secondary mt-1" data-recovery-code-target="subtitle">
+      <%= @recovery_mode ? _("Enter one of your saved recovery codes to sign in") : _("Enter the 6-digit code to continue signing in") %>
+    </p>
   </div>
 
   <div class="auth-card">
-    <div class="card-body" data-controller="recovery-code">
+    <div class="card-body">
       <%= render "shared/flash", position: :inline %>
       <%= form_with url: two_factor_challenge_path, method: :post, class: "space-y-4" do |f| %>
+        <%= hidden_field_tag :mode, (@recovery_mode ? "recovery" : "otp"), id: nil, data: { recovery_code_target: "mode" } %>
         <div>
-          <label for="code" class="label"><%= _("Verification code") %></label>
+          <label for="code" class="label" data-recovery-code-target="label">
+            <%= @recovery_mode ? _("Recovery code") : _("Verification code") %>
+          </label>
           <%= f.text_field :code,
             class: "input text-center text-lg tracking-widest",
-            placeholder: "000 000",
+            placeholder: (@recovery_mode ? "a1b2c3d4" : "000 000"),
             required: true,
             autofocus: true,
-            autocomplete: "one-time-code",
-            inputmode: "numeric",
-            maxlength: 8,
+            autocomplete: (@recovery_mode ? "off" : "one-time-code"),
+            inputmode: (@recovery_mode ? nil : "numeric"),
+            maxlength: (@recovery_mode ? 20 : 8),
             data: { recovery_code_target: "field" }
           %>
         </div>
@@ -28,10 +42,17 @@
         <%= render "components/button", text: _("Verify"), full_width: true %>
       <% end %>
 
-      <p class="text-center text-sm text-text-tertiary mt-3" data-recovery-code-target="prompt">
+      <p class="text-center text-sm text-text-tertiary mt-3 <%= "hidden" if @recovery_mode %>" data-recovery-code-target="prompt">
         <%= _("Lost your device?") %>
         <button type="button" class="text-accent hover:underline" data-action="recovery-code#reveal">
           <%= _("Use a recovery code") %>
+        </button>
+      </p>
+
+      <p class="text-center text-sm text-text-tertiary mt-3 <%= "hidden" unless @recovery_mode %>" data-recovery-code-target="backPrompt">
+        <%= _("Have your authenticator app?") %>
+        <button type="button" class="text-accent hover:underline" data-action="recovery-code#useAuthenticator">
+          <%= _("Use a 6-digit code") %>
         </button>
       </p>
     </div>

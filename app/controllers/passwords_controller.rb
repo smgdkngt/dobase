@@ -11,7 +11,7 @@ class PasswordsController < ApplicationController
       PasswordsMailer.reset(user).deliver_later
     end
 
-    redirect_to new_session_path, notice: _("Password reset instructions sent (if user with that email address exists).")
+    redirect_to new_session_path, notice: _("If there's an account for that email address, we've sent a reset link.")
   end
 
   def edit
@@ -21,7 +21,13 @@ class PasswordsController < ApplicationController
     if @user.update(params.permit(:password, :password_confirmation))
       @user.sessions.destroy_all
       SecurityMailer.password_changed(@user).deliver_later unless Demo.enabled?
-      redirect_to new_session_path, notice: _("Password has been reset.")
+      if @user.otp_required?
+        session[:otp_user_id] = @user.id
+        redirect_to new_two_factor_challenge_path, notice: _("Password has been reset. Enter your verification code to sign in.")
+      else
+        start_new_session_for @user
+        redirect_to root_path, notice: _("Password has been reset.")
+      end
     else
       redirect_to edit_password_path(params[:token]), alert: @user.errors.full_messages.to_sentence
     end

@@ -1,7 +1,7 @@
 require "test_helper"
 
 class PasswordsControllerTest < ActionDispatch::IntegrationTest
-  setup { @user = User.take }
+  setup { @user = users(:one) }
 
   test "new" do
     get new_password_path
@@ -14,7 +14,7 @@ class PasswordsControllerTest < ActionDispatch::IntegrationTest
     assert_redirected_to new_session_path
 
     follow_redirect!
-    assert_notice "reset instructions sent"
+    assert_notice "sent a reset link"
   end
 
   test "create for an unknown user redirects but sends no mail" do
@@ -23,12 +23,14 @@ class PasswordsControllerTest < ActionDispatch::IntegrationTest
     assert_redirected_to new_session_path
 
     follow_redirect!
-    assert_notice "reset instructions sent"
+    assert_notice "sent a reset link"
   end
 
   test "edit" do
     get edit_password_path(@user.password_reset_token)
     assert_response :success
+    assert_select "input[name=password][minlength='8']"
+    assert_select "input[name=password_confirmation][minlength='8']"
   end
 
   test "edit with invalid password reset token" do
@@ -39,16 +41,31 @@ class PasswordsControllerTest < ActionDispatch::IntegrationTest
     assert_notice "reset link is invalid"
   end
 
-  test "update" do
+  test "update signs the user in, revokes prior sessions, and sends the security mail" do
+    prior_session = @user.sessions.create!
+
     assert_enqueued_email_with SecurityMailer, :password_changed, args: [ @user ] do
       assert_changes -> { @user.reload.password_digest } do
         put password_path(@user.password_reset_token), params: { password: "new_password", password_confirmation: "new_password" }
-        assert_redirected_to new_session_path
+        assert_redirected_to root_path
       end
     end
 
-    follow_redirect!
-    assert_notice "Password has been reset"
+    assert_not Session.exists?(prior_session.id)
+    assert cookies[:session_id].present?
+    assert_equal "Password has been reset.", flash[:notice]
+  end
+
+  test "update with two-factor authentication requires verification before signing in" do
+    otp_user = users(:with_otp)
+
+    assert_changes -> { otp_user.reload.password_digest } do
+      put password_path(otp_user.password_reset_token), params: { password: "new_password", password_confirmation: "new_password" }
+      assert_redirected_to new_two_factor_challenge_path
+    end
+
+    assert_nil cookies[:session_id].presence
+    assert_equal otp_user.id, session[:otp_user_id]
   end
 
   test "update with non matching passwords" do

@@ -65,6 +65,26 @@ class ApplicationHelperTest < ActionView::TestCase
     end
   end
 
+  test "session device labels include browser and platform" do
+    assert_equal "Google Chrome on macOS", session_device_label("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 Chrome/135.0.0.0 Safari/537.36")
+    assert_equal "Safari on iPhone", session_device_label("Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Version/18.0 Mobile/15E148 Safari/604.1")
+    assert_equal "Safari on iPad", session_device_label("Mozilla/5.0 (iPad; CPU OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Version/18.0 Mobile/15E148 Safari/604.1")
+    assert_equal "Mozilla Firefox on Linux", session_device_label("Mozilla/5.0 (X11; Linux x86_64; rv:144.0) Gecko/20100101 Firefox/144.0")
+    assert_equal "Microsoft Edge on Windows", session_device_label("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0")
+    assert_equal "Opera on Windows", session_device_label("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/135.0.0.0 Safari/537.36 OPR/117.0.0.0")
+    assert_equal "Google Chrome on Android", session_device_label("Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 Chrome/135.0.0.0 Mobile Safari/537.36")
+    assert_equal "Google Chrome on ChromeOS", session_device_label("Mozilla/5.0 (X11; CrOS x86_64 14541.0.0) AppleWebKit/537.36 Chrome/135.0.0.0 Safari/537.36")
+    assert_equal "Unknown browser", session_device_label(nil)
+  end
+
+  test "device_icon picks smartphone, tablet, or monitor" do
+    assert_equal "smartphone", device_icon("Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)")
+    assert_equal "smartphone", device_icon("Mozilla/5.0 (Linux; Android 15) Mobile")
+    assert_equal "tablet", device_icon("Mozilla/5.0 (iPad; CPU OS 18_0 like Mac OS X)")
+    assert_equal "monitor", device_icon("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)")
+    assert_equal "monitor", device_icon(nil)
+  end
+
   private
 
   # Every element with the names of its attributes, in document order

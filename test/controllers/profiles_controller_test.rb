@@ -38,13 +38,13 @@ class ProfilesControllerTest < ActionDispatch::IntegrationTest
 
     patch profile_path, params: { tab: "notifications", user: { notification_level: "mentions" } }
 
-    assert_redirected_to root_path
+    assert_redirected_to edit_profile_path(tab: "notifications")
     assert_equal "mentions", @user.reload.notification_level
   end
 
   test "update profile details without password" do
-    patch profile_path, params: { user: { first_name: "Updated", last_name: "Name", email_address: @user.email_address, password: "", password_confirmation: "" } }
-    assert_redirected_to root_path
+    patch profile_path, params: { tab: "profile", user: { first_name: "Updated", last_name: "Name", email_address: @user.email_address, password: "", password_confirmation: "" } }
+    assert_redirected_to edit_profile_path(tab: "profile")
 
     @user.reload
     assert_equal "Updated", @user.first_name
@@ -54,7 +54,7 @@ class ProfilesControllerTest < ActionDispatch::IntegrationTest
     original_digest = @user.password_digest
 
     patch profile_path, params: { user: { first_name: @user.first_name, last_name: @user.last_name, email_address: @user.email_address, password: "", password_confirmation: "" } }
-    assert_redirected_to root_path
+    assert_redirected_to edit_profile_path
 
     @user.reload
     assert_equal original_digest, @user.password_digest
@@ -62,9 +62,9 @@ class ProfilesControllerTest < ActionDispatch::IntegrationTest
 
   test "update password with valid confirmation" do
     assert_enqueued_email_with SecurityMailer, :password_changed, args: [ @user ] do
-      patch profile_path, params: { user: { first_name: @user.first_name, last_name: @user.last_name, email_address: @user.email_address, password: "newpassword123", password_confirmation: "newpassword123", current_password: "password" } }
+      patch profile_path, params: { tab: "security", user: { first_name: @user.first_name, last_name: @user.last_name, email_address: @user.email_address, password: "newpassword123", password_confirmation: "newpassword123", current_password: "password" } }
     end
-    assert_redirected_to root_path
+    assert_redirected_to edit_profile_path(tab: "security")
 
     @user.reload
     assert @user.authenticate("newpassword123")
@@ -89,7 +89,7 @@ class ProfilesControllerTest < ActionDispatch::IntegrationTest
       patch profile_path, params: { tab: "profile", user: { email_address: "new@example.com", current_password: "password" } }
     end
 
-    assert_redirected_to root_path
+    assert_redirected_to edit_profile_path(tab: "profile")
     assert_equal "new@example.com", @user.reload.email_address
     assert_enqueued_email_with SecurityMailer, :email_changed, args: [ @user, old_email, old_email ]
     assert_enqueued_email_with SecurityMailer, :email_changed, args: [ @user, old_email, "new@example.com" ]
@@ -177,9 +177,9 @@ class ProfilesControllerTest < ActionDispatch::IntegrationTest
   test "a new password signs the other sessions out" do
     other = @user.sessions.create!(user_agent: "Another browser", ip_address: "10.0.0.9")
 
-    patch profile_path, params: { user: { password: "brand-new-secret", password_confirmation: "brand-new-secret", current_password: "password" } }
+    patch profile_path, params: { tab: "security", user: { password: "brand-new-secret", password_confirmation: "brand-new-secret", current_password: "password" } }
 
-    assert_redirected_to root_path
+    assert_redirected_to edit_profile_path(tab: "security")
     assert @user.reload.authenticate("brand-new-secret")
     assert_not Session.exists?(other.id)
     assert Session.exists?(Current.session&.id || @user.sessions.first.id)
@@ -188,7 +188,7 @@ class ProfilesControllerTest < ActionDispatch::IntegrationTest
   test "the rest of the profile saves without a password" do
     patch profile_path, params: { user: { first_name: "Renamed" } }
 
-    assert_redirected_to root_path
+    assert_redirected_to edit_profile_path
     assert_equal "Renamed", @user.reload.first_name
   end
 
@@ -264,6 +264,33 @@ class ProfilesControllerTest < ActionDispatch::IntegrationTest
 
     assert_select ".edit-modal-tabs a[href='#{profile_path}']", count: 0
     assert_select "[data-tab='security'] a[href='#{new_profile_deletion_path}']", text: "Delete account"
+  end
+
+  test "security tab shows remaining recovery codes and regeneration form when 2FA is enabled" do
+    @user.update!(otp_secret: ROTP::Base32.random, otp_required: true)
+    codes = @user.generate_recovery_codes
+    @user.verify_recovery_code(codes.first)
+
+    get edit_profile_path(tab: "security")
+
+    assert_includes response.body, "Recovery codes: 7 of 8 remaining"
+    assert_select "form[action='#{profile_recovery_codes_path}']"
+    assert_select "input[name='user[password]'][minlength='8']"
+  end
+
+  test "sessions tab shows platform, activity, and sign out all other sessions" do
+    @user.sessions.create!(
+      user_agent: "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 Chrome/135.0.0.0 Safari/537.36",
+      ip_address: "198.51.100.2",
+      last_active_at: 10.minutes.ago
+    )
+
+    get edit_profile_path(tab: "sessions")
+
+    assert_includes response.body, "Google Chrome on macOS"
+    assert_includes response.body, "Active now"
+    assert_includes response.body, "Active 10 minutes ago"
+    assert_select "a[href='#{profile_other_sessions_path}'][data-turbo-method='delete']", text: "Sign out all other sessions"
   end
 
   private

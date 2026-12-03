@@ -68,6 +68,8 @@ class DialogMessagesTest < ApplicationSystemTestCase
       fill_in "Current password", with: "password"
       fill_in "New password", with: "short"
       fill_in "Confirm password", with: "short"
+      assert_selector "input[name='user[password]'][minlength='8']"
+      page.execute_script("document.querySelectorAll('#profile-modal input[minlength]').forEach(field => field.removeAttribute('minlength'))")
       click_on "Update password"
 
       assert_selector ".flash-error", text: "too short"

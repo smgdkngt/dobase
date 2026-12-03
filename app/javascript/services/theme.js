@@ -46,7 +46,10 @@ export function rememberTheme() {
     localStorage.setItem("dobase:theme", JSON.stringify({
       background: style.getPropertyValue("--color-background").trim(),
       text: style.getPropertyValue("--color-text-primary").trim(),
-      muted: style.getPropertyValue("--color-text-tertiary").trim()
+      muted: style.getPropertyValue("--color-text-tertiary").trim(),
+      accent: style.getPropertyValue("--color-accent").trim(),
+      logo: style.getPropertyValue("--color-logo").trim(),
+      "logo-ink": style.getPropertyValue("--color-logo-ink").trim()
     }))
   } catch {
     // No storage (private browsing, a full disk): the offline page keeps its own colours

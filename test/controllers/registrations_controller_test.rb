@@ -162,6 +162,24 @@ class RegistrationsControllerTest < ActionDispatch::IntegrationTest
     assert_select "a[href='#{signup_path}']", text: "Sign up"
   end
 
+  test "sign-up form sets password minlength and automatic altcha on submit" do
+    get invitation_acceptance_path(token: @invitation.token)
+    get signup_path
+
+    assert_select "input[name='user[password]'][minlength='8']"
+    assert_select "input[name='user[password_confirmation]'][minlength='8']"
+    assert_select "altcha-widget[auto='onsubmit']"
+  end
+
+  test "first user validation error re-renders without altcha" do
+    ActiveRecord::Base.connection.disable_referential_integrity { User.delete_all }
+
+    post signup_path, params: { user: new_user_params(email_address: "first@example.com").merge(password_confirmation: "mismatch") }
+
+    assert_response :unprocessable_entity
+    assert_select "altcha-widget", count: 0
+  end
+
   private
 
   def reload_registrations_controller!

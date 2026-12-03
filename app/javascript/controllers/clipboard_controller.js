@@ -51,9 +51,10 @@ export default class extends Controller {
   }
 
   _say(message) {
-    this._label ??= this.buttonTarget.textContent
-    this.buttonTarget.textContent = message
+    const label = this.buttonTarget.querySelector("span") || this.buttonTarget
+    this._label ??= label.textContent
+    label.textContent = message
     clearTimeout(this._restore)
-    this._restore = setTimeout(() => { this.buttonTarget.textContent = this._label }, 1500)
+    this._restore = setTimeout(() => { label.textContent = this._label }, 1500)
   }
 }

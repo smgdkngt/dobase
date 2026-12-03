@@ -28,8 +28,33 @@ class SessionsControllerTest < ActionDispatch::IntegrationTest
   test "create with invalid credentials" do
     post session_path, params: { email_address: @user.email_address, password: "wrong" }
 
-    assert_redirected_to new_session_path
+    assert_redirected_to new_session_path(email_address: @user.email_address)
     assert_nil cookies[:session_id]
+
+    follow_redirect!
+    assert_select "input[name=email_address][value=?]", @user.email_address
+  end
+
+  test "stale session is rejected and removed" do
+    sign_in_as(@user)
+    stale_session = Current.session
+    stale_session.update_column(:last_active_at, 91.days.ago)
+
+    get edit_profile_path
+
+    assert_redirected_to new_session_path
+    assert_not Session.exists?(stale_session.id)
+  end
+
+  test "active session updates last_active_at" do
+    sign_in_as(@user)
+    active_session = Current.session
+    active_session.update_column(:last_active_at, 10.minutes.ago)
+
+    get edit_profile_path
+
+    assert_response :success
+    assert_operator active_session.reload.last_active_at, :>, 1.minute.ago
   end
 
   test "destroy" do

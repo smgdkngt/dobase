@@ -323,11 +323,29 @@ class User < ApplicationRecord
     otp.verify(code.to_s.delete(" "), drift_behind: 15, drift_ahead: 15).present?
   end
 
+  def recovery_codes_remaining
+    return 0 if otp_recovery_codes.blank?
+
+    JSON.parse(otp_recovery_codes).size
+  rescue JSON::ParserError
+    0
+  end
+
   def verify_recovery_code(code)
     return false if otp_recovery_codes.blank?
 
+    normalized = code.to_s.strip.downcase
+    return false if normalized.empty?
+
     codes = JSON.parse(otp_recovery_codes)
-    match_index = codes.index { |hashed| BCrypt::Password.new(hashed) == code.to_s.strip.downcase }
+    digest = recovery_code_digest(normalized)
+    match_index = codes.index do |stored|
+      if stored.start_with?("$2a$", "$2b$", "$2y$")
+        BCrypt::Password.new(stored) == normalized
+      else
+        ActiveSupport::SecurityUtils.secure_compare(stored, digest)
+      end
+    end
     return false unless match_index
 
     codes.delete_at(match_index)
@@ -337,12 +355,16 @@ class User < ApplicationRecord
 
   def generate_recovery_codes
     plain_codes = RECOVERY_CODE_COUNT.times.map { SecureRandom.hex(4) }
-    hashed = plain_codes.map { |c| BCrypt::Password.create(c).to_s }
+    hashed = plain_codes.map { |c| recovery_code_digest(c) }
     update_column(:otp_recovery_codes, hashed.to_json)
     plain_codes
   end
 
   private
+
+  def recovery_code_digest(code)
+    OpenSSL::Digest::SHA256.hexdigest(code)
+  end
 
   def end_connections
     access_tokens.connections.destroy_all

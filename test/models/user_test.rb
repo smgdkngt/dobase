@@ -179,4 +179,32 @@ class UserTest < ActiveSupport::TestCase
     assert_equal [ tools(:shared_docs) ], user.sole_owned_shared_tools.to_a
     assert_equal 1, user.sole_owned_shared_collaborator_count
   end
+
+  test "recovery codes are stored as SHA-256 digests and consumed once" do
+    user = users(:with_otp)
+    codes = user.generate_recovery_codes
+
+    assert_equal User::RECOVERY_CODE_COUNT, codes.size
+    assert_equal User::RECOVERY_CODE_COUNT, user.recovery_codes_remaining
+
+    stored = JSON.parse(user.otp_recovery_codes)
+    assert stored.all? { |digest| digest.match?(/\A[0-9a-f]{64}\z/) }
+
+    assert user.verify_recovery_code(" #{codes.first.upcase} ")
+    assert_equal User::RECOVERY_CODE_COUNT - 1, user.reload.recovery_codes_remaining
+    assert_not user.verify_recovery_code(codes.first)
+    assert_not user.verify_recovery_code("not-a-code")
+    assert_not user.verify_recovery_code("")
+  end
+
+  test "legacy bcrypt recovery codes remain verifiable" do
+    user = users(:with_otp)
+    legacy_codes = [ "abcd1234", "ef567890" ]
+    user.update_column(:otp_recovery_codes, legacy_codes.map { |c| BCrypt::Password.create(c).to_s }.to_json)
+
+    assert_equal 2, user.recovery_codes_remaining
+    assert user.verify_recovery_code("abcd1234")
+    assert_equal 1, user.reload.recovery_codes_remaining
+    assert_not user.verify_recovery_code("abcd1234")
+  end
 end

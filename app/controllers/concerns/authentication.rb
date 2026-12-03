@@ -52,7 +52,16 @@ module Authentication
       return if access_token_request?
 
       session = Session.find_by(id: cookies.signed[:session_id]) if cookies.signed[:session_id]
-      session if session&.user&.active?
+      return unless session&.user&.active?
+
+      if session.stale?
+        session.destroy
+        cookies.delete(:session_id)
+        return nil
+      end
+
+      session.record_activity
+      session
     end
 
     def access_token_request?

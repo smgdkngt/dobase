@@ -13,7 +13,7 @@ class ProfilesController < ApplicationController
 
   def edit
     @user = current_user
-    @sessions = current_user.sessions.order(created_at: :desc)
+    @sessions = current_user.sessions.ordered
     @access_tokens = current_user.access_tokens.newest_first
   end
 
@@ -40,7 +40,7 @@ class ProfilesController < ApplicationController
           SecurityMailer.email_changed(@user, old_email, @user.email_address).deliver_later
         end
       end
-      redirect_to root_path, notice: new_password ? _("Password updated. Other sessions have been signed out.") : _("Profile updated.")
+      redirect_to edit_profile_path(tab: params[:tab].presence_in(TABS)), notice: new_password ? _("Password updated. Other sessions have been signed out.") : _("Profile updated.")
     else
       @require_password_for_email = new_email
       refuse_update
@@ -87,7 +87,7 @@ class ProfilesController < ApplicationController
   # dialog is over (the workspace) stays as it was.
   def refuse_update(alert = nil)
     flash.now[:alert] = alert if alert
-    @sessions = current_user.sessions.order(created_at: :desc)
+    @sessions = current_user.sessions.ordered
     @access_tokens = current_user.access_tokens.newest_first
     @open_tab = params[:tab].presence_in(TABS) || "profile"
 

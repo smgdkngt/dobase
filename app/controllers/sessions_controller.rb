@@ -24,7 +24,7 @@ class SessionsController < ApplicationController
         redirect_to after_authentication_url
       end
     else
-      redirect_to new_session_path, alert: _("Try another email address or password.")
+      redirect_to new_session_path(email_address: params[:email_address].presence), alert: _("Try another email address or password.")
     end
   end
 
@@ -33,7 +33,7 @@ class SessionsController < ApplicationController
       # Revoke a specific other session
       session_to_revoke = current_user.sessions.find(params[:id])
       session_to_revoke.destroy
-      redirect_to edit_profile_path(tab: "sessions"), notice: _("Session revoked.")
+      redirect_to edit_profile_path(tab: "sessions"), notice: _("Session revoked."), status: :see_other
     else
       # Log out current session
       terminate_session

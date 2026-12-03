@@ -458,6 +458,10 @@
     @apply flex items-center justify-between px-5 py-4 border-b border-border-light;
   }
 
+  .modal-dialog:has([data-modal-locked]) .modal-header button {
+    @apply hidden;
+  }
+
   .modal-body {
     @apply px-5 py-4;
   }

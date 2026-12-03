@@ -6,7 +6,9 @@ export default class extends Controller {
     this.closeForVisit = this.closeForNavigation.bind(this)
     this.handleBeforeRender = this.handleBeforeRender.bind(this)
     this.handleSubmitEnd = this.handleSubmitEnd.bind(this)
+    this.handleCancel = this.handleCancel.bind(this)
 
+    this.element.addEventListener("cancel", this.handleCancel)
     document.addEventListener("turbo:visit", this.closeForVisit)
     document.addEventListener("turbo:morph", this.closeOnNavigate)
     document.addEventListener("turbo:before-morph", this.closeOnNavigate)
@@ -15,6 +17,7 @@ export default class extends Controller {
   }
 
   disconnect() {
+    this.element.removeEventListener("cancel", this.handleCancel)
     document.removeEventListener("turbo:visit", this.closeForVisit)
     document.removeEventListener("turbo:morph", this.closeOnNavigate)
     document.removeEventListener("turbo:before-morph", this.closeOnNavigate)
@@ -22,11 +25,20 @@ export default class extends Controller {
     document.removeEventListener("turbo:submit-end", this.handleSubmitEnd)
   }
 
+  get locked() {
+    return Boolean(this.element.querySelector("[data-modal-locked]"))
+  }
+
+  handleCancel(event) {
+    if (this.locked) event.preventDefault()
+  }
+
   open() {
     this.element.showModal()
   }
 
   close() {
+    if (this.locked) return
     this.element.close()
   }
 

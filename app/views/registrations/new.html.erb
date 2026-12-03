@@ -57,6 +57,8 @@
             class: "input #{@user.errors[:password].any? ? 'input-error' : ''}",
             placeholder: _("At least 8 characters"),
             required: true,
+            minlength: 8,
+            maxlength: 72,
             autocomplete: "new-password"
           %>
           <p class="help-text"><%= _("Must be at least 8 characters") %></p>
@@ -68,13 +70,15 @@
             class: "input",
             placeholder: _("Confirm your password"),
             required: true,
+            minlength: 8,
+            maxlength: 72,
             autocomplete: "new-password"
           %>
         </div>
 
         <% unless @first_user %>
           <div class="mb-6">
-            <altcha-widget challengeurl="/altcha/challenge" name="altcha"></altcha-widget>
+            <altcha-widget challengeurl="/altcha/challenge" name="altcha" auto="onsubmit"></altcha-widget>
           </div>
         <% end %>
 

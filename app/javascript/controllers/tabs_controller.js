@@ -32,11 +32,28 @@ export default class extends Controller {
 
   show(tabName) {
     this.current = tabName
+    let activeTab = null
     this.tabTargets.forEach(tab => {
-      tab.classList.toggle("active", tab.dataset.tab === tabName)
+      const isActive = tab.dataset.tab === tabName
+      tab.classList.toggle("active", isActive)
+      if (isActive) activeTab = tab
     })
     this.panelTargets.forEach(panel => {
       panel.classList.toggle("hidden", panel.dataset.tab !== tabName)
     })
+    if (activeTab) this.revealTab(activeTab)
+  }
+
+  revealTab(tab, retry = true) {
+    const strip = tab.parentElement
+    if (!strip) return
+
+    if (strip.clientWidth === 0) {
+      if (retry) requestAnimationFrame(() => this.revealTab(tab, false))
+      return
+    }
+    if (strip.scrollWidth > strip.clientWidth) {
+      tab.scrollIntoView({ inline: "center", block: "nearest" })
+    }
   }
 }
