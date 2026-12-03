@@ -10,28 +10,28 @@ class ToolTest < ActiveSupport::TestCase
     column = boards(:shared).columns.create!(name: "To Do", position: 0)
     3.times { |i| column.cards.create!(title: "Card #{i}", position: i) }
 
-    assert_equal "Delete Shared Board (3 cards, shared with 1 person)? This cannot be undone.",
+    assert_equal "Delete Shared Board (3 cards, shared with 1 person)? You can restore it from Trash within 30 days.",
       board.deletion_confirmation(by: users(:one))
   end
 
   test "deletion_confirmation omits content when empty and sharing when solo" do
-    assert_equal "Delete Team Standup? This cannot be undone.",
+    assert_equal "Delete Team Standup? You can restore it from Trash within 30 days.",
       tools(:my_room).deletion_confirmation(by: users(:one))
   end
 
   test "deletion_confirmation counts files and folders" do
-    assert_equal "Delete My Files (3 files, 3 folders)? This cannot be undone.",
+    assert_equal "Delete My Files (3 files, 3 folders)? You can restore it from Trash within 30 days.",
       tools(:my_files).deletion_confirmation(by: users(:one))
   end
 
   test "deletion_confirmation counts todos, docs, events, and emails" do
-    assert_match(/\ADelete My Todos \(\d+ todos?\)\? This cannot be undone\.\z/,
+    assert_match(/\ADelete My Todos \(\d+ todos?\)\? You can restore it from Trash within 30 days\.\z/,
       tools(:my_todos).deletion_confirmation(by: users(:one)))
-    assert_match(/\ADelete My Documents \(\d+ documents?\)\? This cannot be undone\.\z/,
+    assert_match(/\ADelete My Documents \(\d+ documents?\)\? You can restore it from Trash within 30 days\.\z/,
       tools(:my_docs).deletion_confirmation(by: users(:one)))
-    assert_match(/\ADelete My Calendar \(\d+ events?\)\? This cannot be undone\.\z/,
+    assert_match(/\ADelete My Calendar \(\d+ events?\)\? You can restore it from Trash within 30 days\.\z/,
       tools(:my_calendar).deletion_confirmation(by: users(:one)))
-    assert_match(/\ADelete My Mail \(\d+ emails?\)\? This cannot be undone\.\z/,
+    assert_match(/\ADelete My Mail \(\d+ emails?\)\? You can restore it from Trash within 30 days\.\z/,
       tools(:my_mail).deletion_confirmation(by: users(:one)))
   end
 

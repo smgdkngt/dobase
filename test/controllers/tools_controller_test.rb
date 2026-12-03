@@ -123,7 +123,7 @@ class ToolsControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "a[href='#{tool_path(tool)}'][data-turbo-confirm]", count: 2 do |links|
       links.each do |link|
-        assert_equal "Delete Shared Board (2 cards, shared with 1 person)? This cannot be undone.", link["data-turbo-confirm"]
+        assert_equal "Delete Shared Board (2 cards, shared with 1 person)? You can restore it from Trash within 30 days.", link["data-turbo-confirm"]
       end
     end
   end
@@ -137,7 +137,7 @@ class ToolsControllerTest < ActionDispatch::IntegrationTest
     end
 
     assert_redirected_to root_path
-    assert_not Tool.exists?(tool.id)
+    assert tool.reload.deleted?
     notification = other.notifications.joins(:event).find_by(noticed_events: { type: "ToolDeletedNotifier" })
     assert notification
     assert_equal "User One deleted Shared Board", notification.message
