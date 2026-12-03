@@ -31,6 +31,7 @@ export default class extends Controller {
     // (on the document: a key pressed while the keyboard was nowhere is this tile's
     // too, once the workspace has put the keyboard back in it)
     document.addEventListener("keydown", (event) => this.keyed(event), options)
+    window.addEventListener("keydown", (event) => this.escaped(event), options)
     this.element.addEventListener("click", (event) => this.clicked(event), { ...options, capture: true })
     this.element.addEventListener("turbo:frame-load", (event) => this.wentOn(event), options)
     // The page took something out of its address (services/tile.js#forgetInAddress)
@@ -133,20 +134,22 @@ export default class extends Controller {
     ].filter(([ holder ]) => holder)
   }
 
+  // Escape lets go of one thing at a time. A dialog or a menu closes by itself, and
+  // a view that had something to let go of took the key before it got here. Then
+  // the keyboard leaves what it is on, and with nothing left it leaves the tool:
+  // it is on the tile then (workspace_controller.js)
+  escaped(event) {
+    if (event.key !== "Escape" || !this.element.contains(document.activeElement)) return
+    if (event.defaultPrevented || typing(event)) return
+    if (document.querySelector("dialog[open], :popover-open")) return
+
+    event.preventDefault()
+    document.activeElement === this.element ? this.say("escape") : this.element.focus({ preventScroll: true })
+  }
+
   keyed(event) {
     if (!this.element.contains(document.activeElement)) return
-    if (event.defaultPrevented || typing(event)) return
-
-    // Escape lets go of one thing at a time. A dialog or a menu closes by itself, and
-    // a view that had something to let go of took the key before it got here. Then
-    // the keyboard leaves what it is on, and with nothing left it leaves the tool:
-    // it is on the tile then (workspace_controller.js)
-    if (event.key === "Escape") {
-      if (document.querySelector("dialog[open], :popover-open")) return
-
-      event.preventDefault()
-      return document.activeElement === this.element ? this.say("escape") : this.element.focus({ preventScroll: true })
-    }
+    if (event.defaultPrevented || typing(event) || event.key === "Escape") return
 
     const pressed = eventToHotkeyString(event)
     const shortcut = Array.from(this.element.querySelectorAll("[data-hotkey]")).find((element) => element.dataset.hotkey.split(/(?<!\+),/).some((key) => normalizeHotkey(key) === pressed))

@@ -53,6 +53,39 @@ class WorkspaceInPageMailTest < ApplicationSystemTestCase
     assert_current_path workspace_path
   end
 
+  test "in a narrow tile Escape goes from a conversation back to the list before it leaves the tool" do
+    beside_another_tile
+    find("#{MAIL} .mail-list-item", text: "Welcome to Dobase").click
+    assert_selector "#{MAIL} .mail-detail-header h1", text: "Welcome to Dobase"
+    assert_no_selector "#{MAIL} .mail-list-item", visible: true
+
+    page.send_keys(:escape)
+    assert_selector "#{MAIL} .mail-list-item", text: "Welcome to Dobase"
+    assert_no_selector "#{MAIL} .mail-detail-header", visible: true
+    assert_no_selector "#{TILE}:focus"
+
+    page.send_keys(:escape)
+    page.send_keys(:escape)
+    assert_selector "#{TILE}:focus"
+    assert_selector MAIL, count: 1
+  end
+
+  test "in a narrow tile Escape goes from a draft back to the list before it leaves the tool" do
+    beside_another_tile
+    find("#{MAIL} button[popovertarget='mail-folder-menu']").click
+    within("#{MAIL} #mail-folder-menu") { click_on "Drafts" }
+    find("#{MAIL} .mail-list-item a", text: "Draft email").click
+    assert_selector "#{MAIL} .compose-header h1", text: "Edit Draft"
+    wait_for_compose_editor
+    find("#{MAIL} .tile-page").execute_script("this.focus()")
+
+    page.send_keys(:escape)
+    assert_selector "#{MAIL} .mail-list-item", text: "Draft email"
+    assert_no_selector "#{MAIL} .compose-header", visible: true
+    assert_no_selector "#{TILE}:focus"
+    assert_selector MAIL, count: 1
+  end
+
   test "in a narrow tile a draft opened from Drafts shows a way back to Drafts" do
     beside_another_tile
     find("#{MAIL} button[popovertarget='mail-folder-menu']").click
