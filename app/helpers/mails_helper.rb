@@ -65,6 +65,11 @@ module MailsHelper
     "<!DOCTYPE html><html><head><meta charset=\"utf-8\">#{mail_frame_policy(images_from) unless remote_content}<base target=\"_blank\"><style>#{MAIL_FRAME_STYLES}#{styles}</style></head><body>#{body}</body></html>"
   end
 
+  def mail_body_html(message, fold_quote: false)
+    sanitized = Mails::ReadableHtml.from(message) { |image| file_download_path(message.account.tool, image.file) }
+    fold_quote ? Mails::TrailingQuote.fold_html(sanitized) : sanitized
+  end
+
   # A mail of text's quote at its end, behind a button of three dots (Mails::TrailingQuote)
   def mail_quote_fold(quote)
     tag.details(class: "mail-quote") do

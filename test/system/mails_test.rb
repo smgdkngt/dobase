@@ -1198,8 +1198,12 @@ class MailsTest < ApplicationSystemTestCase
     visit tool_mail_path(@tool, message)
     wait_for_stimulus "email-frame"
 
+    assert_no_selector "[data-email-frame-full-srcdoc-value]"
+    assert_not_includes find("iframe[data-email-frame-target=frame]")["srcdoc"], "images.example.invalid"
+
     click_on "Show images"
     assert_no_text "Images are hidden"
+    assert_includes find("iframe[data-email-frame-target=frame]")["srcdoc"], %(src="https://images.example.invalid/logo.png")
     auto_refresh_mail
 
     assert @tool.mail_account.reload.syncing?

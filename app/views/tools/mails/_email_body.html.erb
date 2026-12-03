@@ -6,23 +6,24 @@
   <%
     # Only the attributes Mails::ReadableHtml allows are left: no event handlers
     # Its pictures are fetched by the frame, behind the same check as their download arrow
-    sanitized = Mails::ReadableHtml.from(message) { |image| file_download_path(message.account.tool, image.file) }
     # The quote folds by itself (<details>): the frame runs no scripts
-    sanitized = Mails::TrailingQuote.fold_html(sanitized) if fold_quote
+    sanitized = mail_body_html(message, fold_quote: fold_quote)
 
     # Strip remote images: replace src with blank, track if any were found
     has_remote_images = sanitized.match?(/<img\b[^>]*?\bsrc\s*=\s*["']https?:\/\//i) || sanitized.match?(/url\(\s*["']?\s*https?:/i) ||
       sanitized.match?(/\bbackground\s*=\s*["']?\s*https?:/i)
-    images_stripped = sanitized.gsub(/(<img\b[^>]*?)\bsrc\s*=\s*["']https?:\/\/[^"']*["']/i, '\1data-blocked-src=""')
-
-    safe_srcdoc = mail_frame_document(images_stripped, images_from: mail_images_from(message.account.tool))
-    full_srcdoc = mail_frame_document(sanitized, remote_content: true)
     images_trusted = has_remote_images && message.shows_images?
+    srcdoc = if images_trusted
+      mail_frame_document(sanitized, remote_content: true)
+    else
+      images_stripped = has_remote_images ? sanitized.gsub(/(<img\b[^>]*?)\bsrc\s*=\s*["']https?:\/\/[^"']*["']/i, '\1data-blocked-src=""') : sanitized
+      mail_frame_document(images_stripped, images_from: mail_images_from(message.account.tool))
+    end
+    images_url = tool_mail_body_path(message.account.tool, message, fold_quote: (1 if fold_quote)) if has_remote_images && !images_trusted
     # Junk can say it's from anyone: images from its sender are shown one mail at a time
     can_trust_sender = local_assigns.fetch(:trust_actions, true) && !message.junk? && message.from_address.present? && !message.from_address.casecmp?(message.account.email_address)
   %>
-  <div data-controller="email-frame"
-       data-email-frame-full-srcdoc-value="<%= full_srcdoc %>">
+  <%= tag.div data: { controller: "email-frame", email_frame_images_url_value: images_url }.compact do %>
     <% if images_trusted %>
       <% if can_trust_sender %>
         <%# Nothing to decide here any more: a quiet line, not a box above every mail of theirs %>
@@ -50,12 +51,12 @@
     <div class="email-frame" data-email-frame-target="card">
       <iframe
         sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox"
-        srcdoc="<%= images_trusted ? full_srcdoc : safe_srcdoc %>"
+        srcdoc="<%= srcdoc %>"
         data-email-frame-target="frame"
         style="width: 100%; border: none; height: 0; overflow: hidden; display: block;"
       ></iframe>
     </div>
-  </div>
+  <% end %>
 <% elsif message.body_plain.present? %>
   <% text, quote = fold_quote ? Mails::TrailingQuote.split_text(message.body_plain) : [ message.body_plain, nil ] %>
   <div class="mail-plain-text whitespace-pre-wrap text-text-primary text-sm"><%=

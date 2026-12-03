@@ -2,7 +2,7 @@ import { Controller } from "@hotwired/stimulus"
 
 export default class extends Controller {
   static targets = ["frame", "banner", "card"]
-  static values = { fullSrcdoc: String }
+  static values = { imagesUrl: String }
 
   connect() {
     this._keepThroughRefresh = this._keepThroughRefresh.bind(this)
@@ -32,15 +32,29 @@ export default class extends Controller {
 
   // The banner is hidden rather than removed: a morph refresh matches elements by their
   // place, and with one gone it would take the frame for the banner and build a new frame
-  showImages() {
-    if (!this.fullSrcdocValue) return
+  async showImages() {
+    const url = this.imagesUrlValue
+    if (!url || this._loading || this.showingImages) return
 
-    const previousDoc = this.frameTarget.contentDocument
-    this.frameTarget.srcdoc = this.fullSrcdocValue
-    this._shown = this.fullSrcdocValue
-    this._waitForDocument(this.frameTarget, previousDoc)
+    this._loading = true
+    try {
+      const response = await fetch(url, { headers: { Accept: "application/json" } })
+      if (!response.ok) return
 
-    if (this.hasBannerTarget) this.bannerTarget.hidden = true
+      const { srcdoc } = await response.json()
+      if (!srcdoc || !this.element.isConnected || this.imagesUrlValue !== url || !this.hasFrameTarget) return
+
+      const previousDoc = this.frameTarget.contentDocument
+      this.frameTarget.srcdoc = srcdoc
+      this._shown = url
+      this._waitForDocument(this.frameTarget, previousDoc)
+
+      if (this.hasBannerTarget) this.bannerTarget.hidden = true
+    } catch {
+      return
+    } finally {
+      this._loading = false
+    }
   }
 
   _waitForDocument(iframe, previousDoc = null) {
@@ -68,7 +82,7 @@ export default class extends Controller {
   // Only for the same email: after a refresh this frame can hold another message of the
   // conversation
   get showingImages() {
-    return Boolean(this._shown) && this._shown === this.fullSrcdocValue
+    return Boolean(this._shown) && this._shown === this.imagesUrlValue
   }
 
   // A morph refresh (the mail page's own every minute, or after starring) puts back what

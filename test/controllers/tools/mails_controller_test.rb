@@ -301,16 +301,23 @@ module Tools
 
     test "show keeps remote content out of an email until the reader asks for it" do
       msg = mails_messages(:inbox_unread)
-      msg.update!(body_html: %(<style>body { background: url(https://tracker.example/open.gif) }</style><p>Hi</p><img src="https://tracker.example/pixel.gif">))
+      msg.update!(body_html: %(<style>body { background: url(https://tracker.example/open.gif) }</style><p>Unique body text</p><img src="https://tracker.example/pixel.gif">))
 
       get tool_mail_path(@tool, msg)
 
       assert_includes response.body, "Images are hidden"
+      assert_equal 1, response.body.scan("Unique body text").size
+      assert_select "[data-email-frame-full-srcdoc-value]", count: 0
       shown = css_select("iframe[data-email-frame-target='frame']").first["srcdoc"]
       assert_includes shown, %(content="default-src 'none'; img-src data: cid: http://www.example.com/tools/#{@tool.id}/file_downloads/;)
       assert_not_includes shown, "https://tracker.example/pixel.gif"
+      assert_not_includes response.body, "https://tracker.example/pixel.gif"
 
-      on_request = css_select("[data-email-frame-full-srcdoc-value]").first["data-email-frame-full-srcdoc-value"]
+      images_url = css_select("[data-email-frame-images-url-value]").first["data-email-frame-images-url-value"]
+      assert_equal tool_mail_body_path(@tool, msg, fold_quote: 1), images_url
+      get images_url, as: :json
+      assert_response :success
+      on_request = response.parsed_body["srcdoc"]
       assert_not_includes on_request, "Content-Security-Policy"
       assert_includes on_request, "https://tracker.example/pixel.gif"
     end
@@ -334,7 +341,9 @@ module Tools
       get tool_mail_path(@tool, msg)
 
       frame = css_select("iframe[data-email-frame-target='frame']").first
-      [ frame["srcdoc"], frame.parent.parent["data-email-frame-full-srcdoc-value"] ].each do |shown|
+      get frame.parent.parent["data-email-frame-images-url-value"], as: :json
+      assert_response :success
+      [ frame["srcdoc"], response.parsed_body["srcdoc"] ].each do |shown|
         assert_includes shown, "<p>Totaal onkosten = 45,00 euro</p>"
         assert_includes shown, %(<b>online = "ja"</b>)
         assert_not_includes shown, "alert"
