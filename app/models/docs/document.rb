@@ -15,7 +15,24 @@ module Docs
     validates :title, presence: true
 
     # Most recently edited first, by the time the documents list shows (edited_at)
+    scope :active, -> { where(trashed_at: nil) }
+    scope :trashed, -> { where.not(trashed_at: nil) }
+    scope :recently_trashed, -> { trashed.order(trashed_at: :desc, id: :desc) }
     scope :ordered, -> { order(Arel::Nodes::NamedFunction.new("COALESCE", [ arel_table[:last_edited_at], arel_table[:updated_at] ]).desc, id: :desc) }
+
+    def trashed? = trashed_at.present?
+
+    def trash!(at: Time.current)
+      return if trashed?
+
+      update!(trashed_at: at, locked_by: nil, locked_at: nil)
+    end
+
+    def restore!
+      return unless trashed?
+
+      update!(trashed_at: nil)
+    end
 
     # How long someone counts as still having the document open after the last
     # word from their browser

@@ -78,4 +78,31 @@ class ToolsApiTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_equal "boards", board.reload.tool_type.slug
   end
+
+  test "trash lists deleted owned tools, and tokens cannot delete, restore or purge whole tools" do
+    board = tools(:project_board)
+
+    delete tool_path(board), headers: @headers, as: :json
+    assert_response :forbidden
+    assert board.reload.active?
+
+    board.soft_delete!
+
+    get tools_trash_path, headers: @headers
+    assert_response :success
+    assert_equal [ board.id ], response.parsed_body["tools"].pluck("id")
+    assert response.parsed_body["tools"].first["deleted_at"].present?
+
+    post tool_restoration_path(board), headers: @headers, as: :json
+    assert_response :forbidden
+    assert board.reload.deleted?
+
+    delete tool_purge_path(board), headers: @headers, as: :json
+    assert_response :forbidden
+    assert Tool.exists?(board.id)
+
+    delete tools_trash_path, headers: @headers, as: :json
+    assert_response :forbidden
+    assert Tool.exists?(board.id)
+  end
 end

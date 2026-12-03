@@ -7,7 +7,16 @@
     <h1 class="text-xl font-semibold text-text-primary"><%= _("All Tools") %></h1>
     <p class="text-text-secondary"><%= _("Manage all your tools in one place.") %></p>
   </div>
-  <%= render "components/button", text: _("Add Tool"), icon: "plus", href: new_tool_path %>
+  <div class="flex items-center gap-2">
+    <%= link_to tools_trash_path, class: "btn btn-secondary" do %>
+      <%= render "shared/icon", name: "trash-2", size: 16 %>
+      <span><%= _("Trash") %></span>
+      <% if @deleted_tools_count.to_i > 0 %>
+        <%= render "components/badge", text: Translation.digits(@deleted_tools_count), variant: :muted, size: :sm %>
+      <% end %>
+    <% end %>
+    <%= render "components/button", text: _("Add Tool"), icon: "plus", href: new_tool_path %>
+  </div>
 </div>
 
 <% if @tools.any? %>

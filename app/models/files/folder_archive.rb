@@ -42,7 +42,7 @@ module Files
     private
 
     def files
-      Files::Item.joins(:file_blob).where(tool_id: tool_id, folder_id: folder_paths.keys)
+      Files::Item.active.joins(:file_blob).where(tool_id: tool_id, folder_id: folder_paths.keys)
     end
 
     # Where each folder of the tree goes inside the zip, by folder id. Takes one
@@ -53,7 +53,7 @@ module Files
         parent_ids = paths.keys
 
         while parent_ids.any?
-          children = Files::Folder.where(tool_id: tool_id, parent_id: parent_ids).where.not(id: paths.keys).pluck(:id, :parent_id, :name)
+          children = Files::Folder.active.where(tool_id: tool_id, parent_id: parent_ids).where.not(id: paths.keys).pluck(:id, :parent_id, :name)
           children.each { |id, parent_id, name| paths[id] = "#{paths[parent_id]}#{path_segment(name)}/" }
           parent_ids = children.map(&:first)
         end

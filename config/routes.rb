@@ -95,8 +95,14 @@ Rails.application.routes.draw do
   # What happened in them, by number, for a listener outside the browser (`dobase events`)
   resources :events, only: :index
 
+  namespace :tools do
+    resource :trash, only: %i[show destroy]
+  end
+
   resources :tools do
     scope module: :tools do
+      resource :restoration, only: :create
+      resource :purge, only: :destroy
       resources :collaborators, only: %i[create update destroy] do
         delete :leave, on: :collection
       end
@@ -132,17 +138,23 @@ Rails.application.routes.draw do
             scope module: :folders do
               resource :download, only: :show
               resource :share, only: %i[show create destroy]
+              resource :restoration, only: :create
+              resource :purge, only: :destroy
             end
           end
           resources :items, only: %i[show update destroy] do
             scope module: :items do
               resource :download, only: :show
               resource :share, only: %i[show create destroy]
+              resource :restoration, only: :create
+              resource :purge, only: :destroy
             end
           end
           resources :uploads, only: :create
           resource :download, only: :create
           resource :deletion, only: :create
+          resource :restoration, only: :create
+          resource :trash, only: %i[show destroy]
         end
       end
 
@@ -162,8 +174,11 @@ Rails.application.routes.draw do
           resources :documents, only: %i[show edit create update destroy] do
             scope module: :documents do
               resources :mentions, only: :create
+              resource :restoration, only: :create
+              resource :purge, only: :destroy
             end
           end
+          resource :trash, only: %i[show destroy]
         end
       end
 

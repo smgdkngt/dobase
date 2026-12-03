@@ -179,7 +179,7 @@ class WorkspaceSearch
   end
 
   def document_scope
-    Docs::Document.where(tool_id: tools.keys)
+    Docs::Document.active.where(tool_id: tools.keys)
       .where(*every_word_in("documents.title", rich_text("Docs::Document", "documents.id", "content")))
       .ordered
   end
@@ -195,7 +195,7 @@ class WorkspaceSearch
   end
 
   def folder_scope
-    Files::Folder.where(tool_id: tools.keys).where(*every_word_in("file_folders.name")).order(updated_at: :desc)
+    Files::Folder.active.where(tool_id: tools.keys).where(*every_word_in("file_folders.name")).order(updated_at: :desc)
   end
 
   def folder_hits(folders)
@@ -203,7 +203,7 @@ class WorkspaceSearch
   end
 
   def file_scope
-    Files::Item.where(tool_id: tools.keys).where(*every_word_in("file_items.name")).order(updated_at: :desc)
+    Files::Item.active.where(tool_id: tools.keys).where(*every_word_in("file_items.name")).order(updated_at: :desc)
   end
 
   def file_hits(files)

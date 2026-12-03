@@ -172,5 +172,29 @@ module Docs
         document.reset_shared_copy!
       end
     end
+
+    test "trash! sets trashed_at, clears edit lock, and hides the document from active scope" do
+      document = docs_documents(:meeting_notes)
+      document.update!(locked_by: users(:one), locked_at: Time.current)
+
+      document.trash!
+
+      assert document.trashed?
+      assert_nil document.locked_by_id
+      assert_nil document.locked_at
+      assert_not_includes Docs::Document.active, document
+      assert_includes Docs::Document.trashed, document
+    end
+
+    test "restore! clears trashed_at and returns the document to active scope" do
+      document = docs_documents(:meeting_notes)
+      document.trash!
+
+      document.restore!
+
+      assert_not document.trashed?
+      assert_includes Docs::Document.active, document
+      assert_not_includes Docs::Document.trashed, document
+    end
   end
 end

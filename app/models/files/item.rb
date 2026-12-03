@@ -26,8 +26,28 @@ module Files
     # was uploaded with, so a rename is held to the blocked types as well
     validate :name_type_allowed, if: :will_save_change_to_name?
 
+    scope :active, -> { where(trashed_at: nil) }
+    scope :trashed, -> { where.not(trashed_at: nil) }
+    scope :trashed_roots, -> {
+      trashed.where("file_items.folder_id IS NULL OR NOT EXISTS (SELECT 1 FROM file_folders f WHERE f.id = file_items.folder_id AND f.trashed_at IS NOT NULL)")
+    }
+    scope :recently_trashed, -> { trashed.order(trashed_at: :desc, id: :desc) }
     scope :roots, -> { where(folder_id: nil) }
     scope :ordered, -> { order(:position, :name) }
+
+    def trashed? = trashed_at.present?
+
+    def trash!(at: Time.current)
+      return if trashed?
+
+      update!(trashed_at: at)
+    end
+
+    def restore!
+      return unless trashed?
+
+      update!(trashed_at: nil, folder_id: (folder&.trashed? ? nil : folder_id))
+    end
 
     before_save :cache_file_metadata, if: -> { file.attached? }
     # A file added is heard outside the browser (Event): its name, where it is and how big

@@ -90,7 +90,7 @@ module Tools
     end
 
     def set_tool
-      @tool = Tool.find(params[:tool_id])
+      @tool = Tool.active.find(params[:tool_id])
     end
 
     def notify_invitation(invitation, email)

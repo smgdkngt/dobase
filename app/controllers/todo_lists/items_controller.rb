@@ -36,6 +36,7 @@ module TodoLists
 
     def set_tool
       @tool = @list.tool
+      raise ActiveRecord::RecordNotFound if @tool.deleted?
     end
 
     def item_params

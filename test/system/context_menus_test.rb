@@ -122,7 +122,7 @@ class ContextMenusTest < ApplicationSystemTestCase
     within("dialog#turbo-confirm-dialog[open]") { click_on "Delete" }
 
     assert_no_selector "[data-document-id='#{document.id}']"
-    assert_not Docs::Document.exists?(document.id)
+    assert document.reload.trashed?
   end
 
   test "an appointment's menu opens it" do

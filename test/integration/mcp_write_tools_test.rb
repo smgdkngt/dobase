@@ -130,7 +130,9 @@ class McpWriteToolsTest < ActionDispatch::IntegrationTest
     call!("doc_update", tool_id: docs.id, document_id: record.id, content: "<h1>Plan</h1>", html: true)
     assert_includes record.reload.content.to_s, "<h1>Plan</h1>"
     call!("doc_delete", tool_id: docs.id, document_id: record.id, confirm: true)
-    assert_not Docs::Document.exists?(record.id)
+    assert record.reload.trashed?
+    call!("doc_restore", tool_id: docs.id, document_id: record.id)
+    assert_not record.reload.trashed?
   end
 
   test "chat" do
@@ -200,8 +202,14 @@ class McpWriteToolsTest < ActionDispatch::IntegrationTest
     assert_equal other["id"], Files::Folder.find(folder["id"]).parent_id
 
     call!("file_delete", tool_id: files.id, file_id: file["id"], confirm: true)
+    assert Files::Item.find(file["id"]).trashed?
+    call!("file_restore", tool_id: files.id, file_id: file["id"])
+    assert_not Files::Item.find(file["id"]).trashed?
+
     call!("folder_delete", tool_id: files.id, folder_id: other["id"], confirm: true)
-    assert_not Files::Folder.exists?(folder["id"])
+    assert Files::Folder.find(folder["id"]).trashed?
+    call!("folder_restore", tool_id: files.id, folder_id: other["id"])
+    assert_not Files::Folder.find(folder["id"]).trashed?
   end
 
   test "mail: flags, folders and the trash" do

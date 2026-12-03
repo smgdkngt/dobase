@@ -12,6 +12,7 @@ class ToolsController < ApplicationController
   def index
     @tools = current_user.accessible_tools.includes(:tool_type).order(updated_at: :desc)
     @owned_tool_ids = Collaborator.where(user: current_user, role: "owner").pluck(:tool_id).to_set
+    @deleted_tools_count = current_user.deleted_owned_tools.count if request.format.html?
   end
 
   def show
@@ -86,15 +87,16 @@ class ToolsController < ApplicationController
     tool_id = @tool.id
     name = @tool.name
     recipients = @tool.collaborators.includes(:user).where.not(user_id: current_user.id).map(&:user)
-    @tool.destroy
+    @tool.soft_delete!
     Tool.notify_deleted(tool_id: tool_id, tool_name: name, recipients: recipients, deleted_by: current_user)
-    redirect_to root_path, notice: _("%{name} deleted successfully.", name: name)
+    offer_undo(tool_restoration_path(@tool), method: :post)
+    redirect_to root_path, notice: _("%{name} moved to trash.", name: name)
   end
 
   private
 
   def set_tool
-    @tool = Tool.find(params[:id])
+    @tool = Tool.active.find(params[:id])
   end
 
   # API clients name the tool type by its slug ("boards", "todos", ...). The type

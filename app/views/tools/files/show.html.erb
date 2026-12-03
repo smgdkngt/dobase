@@ -65,6 +65,16 @@
           <%= render "shared/icon", name: "list", size: 16 %>
         <% end %>
       </div>
+      <%= link_to tool_files_trash_path(@tool),
+          class: "btn btn-sm btn-ghost",
+          title: _("Trash"),
+          "aria-label": _("Trash") do %>
+        <%= render "shared/icon", name: "trash-2", size: 16 %>
+        <span class="hidden @3xl:inline"><%= _("Trash") %></span>
+        <% if @trash_count.to_i > 0 %>
+          <%= render "components/badge", text: Translation.digits(@trash_count), variant: :muted, size: :sm %>
+        <% end %>
+      <% end %>
       <% if @images.present? %>
         <%= render "components/button",
             text: _("View"),

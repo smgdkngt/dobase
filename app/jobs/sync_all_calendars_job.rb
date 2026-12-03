@@ -5,7 +5,7 @@ class SyncAllCalendarsJob < ApplicationJob
   skip_in_demo
 
   def perform
-    Calendars::Account.where.not(provider: "local").find_each do |account|
+    Calendars::Account.joins(:tool).merge(Tool.active).where.not(provider: "local").find_each do |account|
       account.tell_owners_of_stall
       next if account.waiting_after_refused_login?
 

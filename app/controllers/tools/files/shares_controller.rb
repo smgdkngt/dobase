@@ -8,8 +8,8 @@ module Tools
       def show
         if @share.folder?
           @folder = @share.shareable
-          @folders = @folder.children.ordered
-          @files = @folder.files.ordered
+          @folders = @folder.children.active.ordered
+          @files = @folder.files.active.ordered
           @images = @folder.image_files
         else
           @file = @share.shareable

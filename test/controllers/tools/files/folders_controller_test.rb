@@ -69,11 +69,12 @@ module Tools
         assert_empty foreign_folder.children
       end
 
-      test "destroy removes folder" do
+      test "destroy moves folder to trash" do
         folder = file_folders(:photos)
-        assert_difference "::Files::Folder.count", -1 do
+        assert_difference "::Files::Folder.active.count", -1 do
           delete tool_files_folder_path(@tool, folder)
         end
+        assert folder.reload.trashed?
       end
     end
   end

@@ -79,7 +79,7 @@ class WorkspaceInPageFilesTest < ApplicationSystemTestCase
     within("dialog#turbo-confirm-dialog[open]") { click_on "Delete" }
 
     assert_no_selector "#{FILES} #{item(readme)}"
-    assert_not ::Files::Item.exists?(readme.id)
+    assert readme.reload.trashed?
     assert_current_path workspace_path
   end
 

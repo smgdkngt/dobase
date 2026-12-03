@@ -222,8 +222,8 @@ class FilesTest < ApplicationSystemTestCase
     assert_no_selector item_selector(readme)
     assert_no_selector item_selector(documents)
     assert_no_text "2 selected"
-    assert_not ::Files::Folder.exists?(documents.id)
-    assert_not ::Files::Item.exists?(report.id)
+    assert documents.reload.trashed?
+    assert report.reload.trashed?
 
     # The deleted items don't linger in the selection
     find(item_selector(file_folders(:photos))).click(:meta)

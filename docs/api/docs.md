@@ -79,5 +79,15 @@ was being typed in it at that moment is dropped.
 
 ## Delete a document
 
-`DELETE /tools/:tool_id/docs/documents/:id` returns `204`. Like an update, it
-answers `409` while someone else has the document open in the editor.
+`DELETE /tools/:tool_id/docs/documents/:id` moves the document to the trash (kept
+for 30 days) and returns `204`. Like an update, it answers `409` while someone
+else has the document open in the editor.
+
+## Trash and restore
+
+- `GET /tools/:tool_id/docs/trash` returns trashed documents, newest first, each
+  with `trashed_at`.
+- `POST /tools/:tool_id/docs/documents/:document_id/restoration` restores a
+  trashed document and returns it.
+- Emptying the trash and permanently deleting a trashed document stay browser-only
+  (tokens get `403`).

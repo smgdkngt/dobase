@@ -29,6 +29,7 @@ module TodoLists
 
     def set_tool
       @tool = @list.tool
+      raise ActiveRecord::RecordNotFound if @tool.deleted?
     end
 
     # With the assignee filter on, the request only lists the items that were shown.

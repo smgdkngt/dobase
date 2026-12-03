@@ -1,0 +1,24 @@
+<% menu_id = "document-actions-#{@tool.id}-#{@document.id}" %>
+<% anchor = "--doc-actions-#{@tool.id}-#{@document.id}" %>
+<div class="relative">
+  <button type="button"
+          class="icon-btn"
+          title="<%= _("More actions") %>"
+          aria-label="<%= _("More actions") %>"
+          aria-haspopup="menu"
+          popovertarget="<%= menu_id %>"
+          style="anchor-name: <%= anchor %>">
+    <%= render "shared/icon", name: "more-vertical", size: 16 %>
+  </button>
+  <div id="<%= menu_id %>" popover="auto" class="popover-menu" role="menu"
+       style="position-anchor: <%= anchor %>; position-area: block-end span-inline-start">
+    <%= render "components/menu_item",
+          text: _("Delete"),
+          icon: "trash-2",
+          variant: :danger,
+          href: tool_docs_document_path(@tool, @document),
+          method: :delete,
+          turbo_confirm: _("Delete “%{title}”?", title: @document.title),
+          data: { turbo_confirm_button: _("Delete"), sound: "trash" } %>
+  </div>
+</div>

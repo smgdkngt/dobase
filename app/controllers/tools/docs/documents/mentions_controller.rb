@@ -33,7 +33,7 @@ module Tools
         private
 
         def set_document
-          @document = @tool.documents.find(params[:document_id])
+          @document = @tool.documents.active.find(params[:document_id])
         end
       end
     end

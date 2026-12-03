@@ -7,9 +7,9 @@
 # writers meet.
 class DocumentChannel < ApplicationCable::Channel
   def subscribed
-    @document = Docs::Document.find_by(id: params[:document_id])
+    @document = Docs::Document.active.find_by(id: params[:document_id])
     reject and return unless @document
-    reject and return unless @document.tool.accessible_by?(current_user)
+    reject and return unless @document.tool.active? && @document.tool.accessible_by?(current_user)
 
     stream_for @document
   end

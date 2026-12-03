@@ -151,11 +151,12 @@ module Tools
       assert_nil @readme.reload.folder_id
     end
 
-    test "destroy deletes a file" do
+    test "destroy moves a file to trash" do
       delete tool_files_item_path(@tool, @readme), headers: @headers, as: :json
 
       assert_response :no_content
-      assert_not ::Files::Item.exists?(@readme.id)
+      assert @readme.reload.trashed?
+      assert_not ::Files::Item.active.exists?(@readme.id)
     end
 
     test "uploading a single file returns it" do
@@ -259,9 +260,45 @@ module Tools
       delete tool_files_folder_path(@tool, @documents), headers: @headers, as: :json
 
       assert_response :no_content
-      assert_not ::Files::Folder.exists?(folder_id)
-      assert_not ::Files::Folder.exists?(subfolder.id)
-      assert_not ::Files::Item.exists?(@report.id)
+      assert ::Files::Folder.find(folder_id).trashed?
+      assert subfolder.reload.trashed?
+      assert @report.reload.trashed?
+    end
+
+    test "trash lists trashed folders and files and restoration restores them" do
+      @readme.trash!
+      @documents.trash!
+
+      get tool_files_trash_path(@tool), headers: @headers
+      assert_response :success
+      assert_equal [ @documents.id ], response.parsed_body["folders"].pluck("id")
+      assert_equal [ @readme.id ], response.parsed_body["files"].pluck("id")
+
+      post tool_files_item_restoration_path(@tool, @readme), headers: @headers, as: :json
+      assert_response :success
+      assert_not @readme.reload.trashed?
+
+      post tool_files_folder_restoration_path(@tool, @documents), headers: @headers, as: :json
+      assert_response :success
+      assert_not @documents.reload.trashed?
+      assert_not @report.reload.trashed?
+    end
+
+    test "tokens cannot permanently delete or empty files trash" do
+      @readme.trash!
+      @documents.trash!
+
+      delete tool_files_item_purge_path(@tool, @readme), headers: @headers, as: :json
+      assert_response :forbidden
+      assert ::Files::Item.exists?(@readme.id)
+
+      delete tool_files_folder_purge_path(@tool, @documents), headers: @headers, as: :json
+      assert_response :forbidden
+      assert ::Files::Folder.exists?(@documents.id)
+
+      delete tool_files_trash_path(@tool), headers: @headers, as: :json
+      assert_response :forbidden
+      assert ::Files::Item.exists?(@readme.id)
     end
 
     test "creating a folder in a folder of another tool is not found" do

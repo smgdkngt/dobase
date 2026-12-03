@@ -44,7 +44,7 @@ class PresenceChannel < ApplicationCable::Channel
   private_class_method :avatar_url
 
   def subscribed
-    tool = Tool.find_by(id: params[:tool_id])
+    tool = Tool.active.find_by(id: params[:tool_id])
     reject and return unless tool&.accessible_by?(current_user)
 
     @tool = tool

@@ -30,8 +30,8 @@ class DocumentSyncChannel < ApplicationCable::Channel
   LEAVING = Mutex.new
 
   def subscribed
-    document = Docs::Document.find_by(id: params[:document_id])
-    reject and return unless document&.tool&.accessible_by?(current_user)
+    document = Docs::Document.active.find_by(id: params[:document_id])
+    reject and return unless document&.tool&.active? && document.tool.accessible_by?(current_user)
 
     @document = document
     stream_for @document

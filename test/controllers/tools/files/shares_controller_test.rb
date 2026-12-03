@@ -105,6 +105,19 @@ module Tools
 
         assert_response :gone
       end
+
+      test "a link to a trashed file or a file in a deleted tool is not found" do
+        @file.trash!
+
+        get share_path(@share.token)
+        assert_response :not_found
+
+        @file.restore!
+        @file.tool.soft_delete!
+
+        get share_path(@share.token)
+        assert_response :not_found
+      end
     end
   end
 end

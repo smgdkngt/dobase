@@ -72,3 +72,9 @@ browser.
 
 `PATCH /tools/:id` with `{"tool": {"name": "Roadmap"}}`. Owners only. A tool's
 type is settled when it's created and can't be changed afterwards.
+
+## Trashed tools
+
+`GET /tools/trash` lists tools you own that were moved to the trash (kept for
+30 days), each with `deleted_at`. Deleting, restoring, and permanently removing
+a whole tool stay browser-only (tokens get `403`).

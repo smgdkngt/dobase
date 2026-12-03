@@ -12,7 +12,7 @@ module Tools
           before_action :require_folder_share
 
           def show
-            file = @share.shareable.files.find_by(id: params[:file_id])
+            file = @share.shareable.files.active.find_by(id: params[:file_id])
             return render_share_not_found unless file
 
             @share.increment_download!

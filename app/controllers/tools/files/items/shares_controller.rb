@@ -46,7 +46,7 @@ module Tools
         private
 
         def set_file
-          @file = @tool.file_items.find(params[:item_id])
+          @file = @tool.file_items.active.find(params[:item_id])
         end
 
         def share_params

@@ -202,7 +202,8 @@ module ApplicationHelper
   # is new in their own way (chat, a document that is open) or are a form: a mail that
   # is being written is `tools/mails#new`, and never drawn again under its writer.
   LIVE_PAGES = %w[
-    tools/boards#show tools/todos#show tools/files#show tools/docs#show tools/calendars#show
+    tools/boards#show tools/todos#show tools/files#show tools/files/trashes#show
+    tools/docs#show tools/docs/trashes#show tools/calendars#show
     tools/mails#index tools/mails#show
   ].freeze
 

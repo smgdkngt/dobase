@@ -14,6 +14,7 @@ module Tools
 
       respond_to do |format|
         format.html do
+          @trash_count = @tool.file_folders.trashed_roots.count + @tool.file_items.trashed_roots.count
           @ancestors = @folder&.breadcrumbs || []
           @view_mode = params[:view].presence_in(%w[grid list]) || cookies[:files_view] || "grid"
           # The gallery's large view / slideshow steps through these, in the same order as the grid
@@ -31,15 +32,15 @@ module Tools
     private
 
     def set_folder
-      @folder = @tool.file_folders.find(params[:folder_id]) if params[:folder_id].present?
+      @folder = @tool.file_folders.active.find(params[:folder_id]) if params[:folder_id].present?
     end
 
     def current_folders
-      @folder ? @folder.children : @tool.file_folders.roots
+      @folder ? @folder.children.active : @tool.file_folders.active.roots
     end
 
     def current_files
-      @folder ? @folder.files : @tool.file_items.roots
+      @folder ? @folder.files.active : @tool.file_items.active.roots
     end
   end
 end

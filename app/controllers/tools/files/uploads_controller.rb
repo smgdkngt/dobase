@@ -14,7 +14,7 @@ module Tools
       # file is saved or, when one of them is refused, none are. Or `dropped`: the
       # files of what was dragged here (a file elsewhere, a mail's attachments).
       def create
-        folder = params[:folder_id].present? ? @tool.file_folders.find(params[:folder_id]) : nil
+        folder = params[:folder_id].present? ? @tool.file_folders.active.find(params[:folder_id]) : nil
         @files = build_files(folder)
         errors = upload_errors
 
@@ -42,7 +42,7 @@ module Tools
         else
           Array(params[:files].presence || params[:file]).select { |uploaded_file| uploaded_file.respond_to?(:original_filename) }
         end
-        base_position = (folder&.files || @tool.file_items.roots).maximum(:position).to_i
+        base_position = (folder&.files&.active || @tool.file_items.active.roots).maximum(:position).to_i
 
         uploaded_files.each_with_index.map do |uploaded_file, index|
           file_item = @tool.file_items.new(

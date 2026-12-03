@@ -134,8 +134,16 @@ class ChangesAnnouncedTest < ActionDispatch::IntegrationTest
       announced(tool) { post tool_files_item_share_path(tool, file) },
       announced(tool) { delete tool_files_item_share_path(tool, file) },
       announced(tool) { post tool_files_deletion_path(tool), params: { file_ids: [ file_items(:report).id ] } },
+      announced(tool) { post tool_files_restoration_path(tool), params: { file_ids: [ file_items(:report).id ] } },
       announced(tool) { delete tool_files_item_path(tool, file), as: :json },
-      announced(tool) { delete tool_files_folder_path(tool, folder), as: :json }
+      announced(tool) { post tool_files_item_restoration_path(tool, file), as: :json },
+      announced(tool) { delete tool_files_item_path(tool, file), as: :json },
+      announced(tool) { delete tool_files_item_purge_path(tool, file) },
+      announced(tool) { delete tool_files_folder_path(tool, folder), as: :json },
+      announced(tool) { post tool_files_folder_restoration_path(tool, folder), as: :json },
+      announced(tool) { delete tool_files_folder_path(tool, folder), as: :json },
+      announced(tool) { delete tool_files_folder_purge_path(tool, folder) },
+      announced(tool) { delete tool_files_trash_path(tool) }
     ]
 
     assert_empty writes_of("tools/files") - tried, "These change what is in a files tool and aren't tried here"
@@ -148,7 +156,11 @@ class ChangesAnnouncedTest < ActionDispatch::IntegrationTest
     tried = [
       announced(tool) { post tool_docs_documents_path(tool), params: { docs_document: { title: "New" } }, as: :json },
       announced(tool) { patch tool_docs_document_path(tool, document), params: { docs_document: { title: "Minutes" } }, as: :json },
-      announced(tool) { delete tool_docs_document_path(tool, document), as: :json }
+      announced(tool) { delete tool_docs_document_path(tool, document), as: :json },
+      announced(tool) { post tool_docs_document_restoration_path(tool, document), as: :json },
+      announced(tool) { delete tool_docs_document_path(tool, document), as: :json },
+      announced(tool) { delete tool_docs_document_purge_path(tool, document) },
+      announced(tool) { delete tool_docs_trash_path(tool) }
     ]
 
     assert_empty writes_of("tools/docs") - tried, "These change a documents list and aren't tried here"

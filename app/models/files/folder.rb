@@ -20,8 +20,52 @@ module Files
     before_save :set_depth
     after_update :restamp_subtree_depth, if: :saved_change_to_depth?
 
+    scope :active, -> { where(trashed_at: nil) }
+    scope :trashed, -> { where.not(trashed_at: nil) }
+    scope :trashed_roots, -> {
+      trashed.where("file_folders.parent_id IS NULL OR NOT EXISTS (SELECT 1 FROM file_folders p WHERE p.id = file_folders.parent_id AND p.trashed_at IS NOT NULL)")
+    }
+    scope :recently_trashed, -> { trashed.order(trashed_at: :desc, id: :desc) }
     scope :roots, -> { where(parent_id: nil) }
     scope :ordered, -> { order(:position, :name) }
+
+    def trashed? = trashed_at.present?
+
+    def descendant_ids
+      ids = []
+      level = Folder.where(parent_id: id).pluck(:id)
+
+      while level.any?
+        ids.concat(level)
+        level = Folder.where(parent_id: level).where.not(id: ids).pluck(:id)
+      end
+
+      ids
+    end
+
+    def trash!(at: Time.current)
+      return if trashed?
+
+      transaction do
+        folder_ids = [ id ] + descendant_ids
+        Folder.active.where(id: folder_ids).update_all(trashed_at: at)
+        Item.active.where(folder_id: folder_ids).update_all(trashed_at: at)
+        reload
+      end
+    end
+
+    def restore!
+      return unless trashed?
+
+      stamped_at = trashed_at
+      transaction do
+        folder_ids = [ id ] + descendant_ids
+        Folder.where(id: folder_ids, trashed_at: stamped_at).update_all(trashed_at: nil)
+        Item.where(folder_id: folder_ids, trashed_at: stamped_at).update_all(trashed_at: nil)
+        reload
+        update!(parent: nil) if parent&.trashed?
+      end
+    end
 
     def ancestors
       return [] unless parent
@@ -35,7 +79,7 @@ module Files
     # The images the share page shows, which are the ones its gallery can open:
     # a subfolder's files have no page of their own behind a share link.
     def image_files
-      files.select(&:image?)
+      files.active.select(&:image?)
     end
 
     private

@@ -22,6 +22,25 @@ class Tool < ApplicationRecord
 
   validates :name, presence: true
 
+  scope :active, -> { where(deleted_at: nil) }
+  scope :deleted, -> { where.not(deleted_at: nil) }
+  scope :recently_deleted, -> { deleted.order(deleted_at: :desc, id: :desc) }
+
+  def active? = deleted_at.nil?
+  def deleted? = deleted_at.present?
+
+  def soft_delete!(at: Time.current)
+    return if deleted?
+
+    update!(deleted_at: at)
+  end
+
+  def restore!
+    return unless deleted?
+
+    update!(deleted_at: nil)
+  end
+
   before_destroy :cleanup_notifications
 
   after_create :add_creator_as_owner
@@ -84,9 +103,9 @@ class Tool < ApplicationRecord
     parts << n_("shared with %{count} person", "shared with %{count} people", others_count) if others_count.positive?
 
     if parts.any?
-      _("Delete %{name} (%{details})? This cannot be undone.", name: name, details: parts.join(_(", ")))
+      _("Delete %{name} (%{details})? You can restore it from Trash within 30 days.", name: name, details: parts.join(_(", ")))
     else
-      _("Delete %{name}? This cannot be undone.", name: name)
+      _("Delete %{name}? You can restore it from Trash within 30 days.", name: name)
     end
   end
 
@@ -115,8 +134,7 @@ class Tool < ApplicationRecord
 
     # Exclude mail and room tools
     skip_slugs = %w[mail room]
-    skip_ids = Tool.where(id: tool_ids).joins(:tool_type).where(tool_types: { slug: skip_slugs }).pluck(:id)
-    candidate_ids = tool_ids - skip_ids
+    candidate_ids = Tool.active.where(id: tool_ids).joins(:tool_type).where.not(tool_types: { slug: skip_slugs }).pluck(:id)
     return Set.new if candidate_ids.empty?
 
     unread = Set.new
@@ -145,7 +163,7 @@ class Tool < ApplicationRecord
 
     # Documents key off updated_at, so the person who counts is whoever edited
     # last, falling back to whoever wrote the document.
-    Docs::Document.where(tool_id: candidate_ids)
+    Docs::Document.active.where(tool_id: candidate_ids)
       .where("COALESCE(documents.updated_by_id, documents.created_by_id) IS NULL OR COALESCE(documents.updated_by_id, documents.created_by_id) != ?", user.id)
       .group(:tool_id)
       .maximum(:updated_at)
@@ -155,7 +173,7 @@ class Tool < ApplicationRecord
       end
 
     # Files. What you upload yourself counts as read the moment it lands.
-    Files::Item.where(tool_id: candidate_ids)
+    Files::Item.active.where(tool_id: candidate_ids)
       .where("file_items.created_by_id IS NULL OR file_items.created_by_id != ?", user.id)
       .group(:tool_id)
       .maximum(:created_at)

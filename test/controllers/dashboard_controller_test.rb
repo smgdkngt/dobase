@@ -85,7 +85,7 @@ class DashboardControllerTest < ActionDispatch::IntegrationTest
     follow_redirect! while response.redirect?
 
     assert_response :success
-    assert_select "#flash .flash", text: /Scratch deleted successfully/
+    assert_select "#flash .flash", text: /Scratch moved to trash/
   end
 
   test "a message for the start page reaches the workspace" do

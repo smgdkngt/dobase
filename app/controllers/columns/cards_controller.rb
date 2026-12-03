@@ -36,6 +36,7 @@ module Columns
 
     def set_tool
       @tool = @column.board.tool
+      raise ActiveRecord::RecordNotFound if @tool.deleted?
     end
 
     def card_params

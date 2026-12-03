@@ -25,8 +25,8 @@ module Tools
       private
 
       def set_selection
-        @files = @tool.file_items.where(id: params[:file_ids]).to_a
-        @folders = @tool.file_folders.where(id: params[:folder_ids]).to_a
+        @files = @tool.file_items.active.where(id: params[:file_ids]).to_a
+        @folders = @tool.file_folders.active.where(id: params[:folder_ids]).to_a
         raise ActiveRecord::RecordNotFound if @files.none? && @folders.none?
       end
 

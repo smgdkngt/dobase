@@ -69,12 +69,13 @@ class WorkspaceInPageDocsTest < ApplicationSystemTestCase
 
   test "a document is deleted from the tile, and the list is what is left" do
     within(DOCS) { click_on @document.title, match: :first }
-    within(DOCS) { find("a[title='Delete document'], button[title='Delete document']").click }
+    within(DOCS) { find("button[aria-label='More actions']").click }
+    within(DOCS) { find(".popover-menu [role=menuitem]", text: "Delete").click }
     find("dialog#turbo-confirm-dialog[open] button[value='confirm']").click
 
     assert_selector "#{DOCS} .tile-page h1", text: @tool.name
     assert_no_selector "#{DOCS} [data-document-id='#{@document.id}']"
-    assert_not Docs::Document.exists?(@document.id)
+    assert @document.reload.trashed?
     assert_current_path workspace_path
   end
 

@@ -1,0 +1,115 @@
+<% content_for(:title) { "#{_("Trash")} - #{@tool.name} - #{app_name}" } %>
+
+<%
+  entries = @folders.map { |folder| [ folder.trashed_at, :folder, folder ] } +
+            @files.map { |file| [ file.trashed_at, :file, file ] }
+  entries.sort_by! { |trashed_at, _, record| [ -(trashed_at&.to_f || 0), -record.id ] }
+%>
+
+<div class="tool-layout @container flex flex-col h-full">
+  <%= render "components/tool_topbar",
+      title: _("Trash"),
+      tool: @tool,
+      back_path: tool_files_path(@tool),
+      back_label: _("Back") do %>
+    <% if entries.any? %>
+      <%= render "components/button",
+          text: _("Empty Trash"),
+          icon: "trash-2",
+          size: :sm,
+          variant: :danger,
+          href: tool_files_trash_path(@tool),
+          method: :delete,
+          turbo_confirm: _("Permanently delete everything in Trash?"),
+          data: { turbo_confirm_button: _("Empty trash") } %>
+    <% end %>
+  <% end %>
+
+  <% if entries.any? %>
+    <div class="flex items-center justify-between gap-3 px-4 py-2.5 bg-warning-light border-b border-warning text-[0.8125rem] text-warning">
+      <span><%= _("Items in Trash are deleted forever after 30 days.") %></span>
+    </div>
+  <% end %>
+
+  <div class="tool-scroll-area flex-1 overflow-y-auto p-3 @min-[40rem]:p-6">
+    <% if entries.empty? %>
+      <%= render "components/empty_state",
+          icon: "trash-2",
+          title: _("Trash is empty"),
+          description: _("Items in Trash are deleted forever after 30 days."),
+          size: :md %>
+    <% else %>
+      <div class="flex flex-col divide-y divide-border-light bg-surface border border-border-light rounded-lg overflow-hidden">
+        <% entries.each do |_, kind, record| %>
+          <% if kind == :folder %>
+            <div class="flex items-center gap-3 px-4 py-3" data-trashed-folder-id="<%= record.id %>" data-arrow-keys-target="item" tabindex="0">
+              <div class="flex-shrink-0 w-9 h-9 flex items-center justify-center rounded-lg folder-icon">
+                <%= render "shared/icon", name: "folder", size: 18 %>
+              </div>
+              <div class="flex-1 min-w-0">
+                <p class="font-medium text-sm text-text-primary truncate" dir="auto"><%= record.name %></p>
+                <p class="text-xs text-text-tertiary truncate mt-0.5">
+                  <%= _("Folder") %> &middot; <%= _("Deleted %{time}", time: ago(record.trashed_at)) %>
+                  <% if record.parent && !record.parent.trashed? %>
+                    &middot; <%= record.parent.breadcrumbs.map(&:name).join(" / ") %>
+                  <% end %>
+                </p>
+              </div>
+              <div class="flex items-center gap-1.5 flex-shrink-0">
+                <%= render "components/button",
+                    text: _("Restore"),
+                    icon: "rotate-ccw",
+                    size: :sm,
+                    variant: :secondary,
+                    href: tool_files_folder_restoration_path(@tool, record),
+                    method: :post %>
+                <%= render "components/icon_button",
+                    icon: "trash-2",
+                    title: _("Delete forever"),
+                    size: :sm,
+                    variant: :danger,
+                    href: tool_files_folder_purge_path(@tool, record),
+                    method: :delete,
+                    turbo_confirm: _("Permanently delete “%{name}”?", name: record.name),
+                    data: { turbo_confirm_button: _("Delete forever") } %>
+              </div>
+            </div>
+          <% else %>
+            <div class="flex items-center gap-3 px-4 py-3" data-trashed-file-id="<%= record.id %>" data-arrow-keys-target="item" tabindex="0">
+              <div class="flex-shrink-0 w-9 h-9 flex items-center justify-center rounded-lg file-icon">
+                <%= render "shared/icon", name: record.icon_name, size: 18 %>
+              </div>
+              <div class="flex-1 min-w-0">
+                <p class="font-medium text-sm text-text-primary truncate" dir="auto"><%= record.name %></p>
+                <p class="text-xs text-text-tertiary truncate mt-0.5">
+                  <% if record.file_size.present? %><%= record.human_file_size %> &middot; <% end %><%= _("Deleted %{time}", time: ago(record.trashed_at)) %>
+                  <% if record.folder && !record.folder.trashed? %>
+                    &middot; <%= record.folder.breadcrumbs.map(&:name).join(" / ") %>
+                  <% end %>
+                </p>
+              </div>
+              <div class="flex items-center gap-1.5 flex-shrink-0">
+                <%= render "components/button",
+                    text: _("Restore"),
+                    icon: "rotate-ccw",
+                    size: :sm,
+                    variant: :secondary,
+                    href: tool_files_item_restoration_path(@tool, record),
+                    method: :post %>
+                <%= render "components/icon_button",
+                    icon: "trash-2",
+                    title: _("Delete forever"),
+                    size: :sm,
+                    variant: :danger,
+                    href: tool_files_item_purge_path(@tool, record),
+                    method: :delete,
+                    turbo_confirm: _("Permanently delete “%{name}”?", name: record.name),
+                    data: { turbo_confirm_button: _("Delete forever") } %>
+              </div>
+            </div>
+          <% end %>
+        <% end %>
+      </div>
+    <% end %>
+  </div>
+</div>

@@ -172,7 +172,7 @@
       <% end %>
 
       <%# Tools muted in their own settings (Tools::MutesController), to be found again %>
-      <% muted = user.collaborations.muted.includes(:tool).map(&:tool).compact.sort_by(&:name) %>
+      <% muted = user.collaborations.muted.joins(:tool).merge(Tool.active).includes(:tool).map(&:tool).compact.sort_by(&:name) %>
       <% if muted.any? %>
         <div class="mt-6 pt-6 border-t border-border-light">
           <h3 class="text-sm font-semibold text-text-primary mb-1"><%= _("Muted tools") %></h3>

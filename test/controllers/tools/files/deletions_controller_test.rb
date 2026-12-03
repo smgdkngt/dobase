@@ -12,19 +12,26 @@ module Tools
         sign_in_as users(:one)
       end
 
-      test "deletes the selected files and folders, with everything in the folders" do
+      test "trashes the selected files and folders with everything in them, and offers undo" do
         subfolder, report = file_folders(:nested_folder), file_items(:report)
 
         post tool_files_deletion_path(@tool), params: { file_ids: [ @readme.id ], folder_ids: [ @documents.id ] },
           headers: { "Referer" => tool_files_url(@tool, view: "list") }
 
         assert_redirected_to tool_files_url(@tool, view: "list")
-        assert_not ::Files::Item.exists?(@readme.id)
-        assert_not ::Files::Folder.exists?(@documents.id)
-        assert_not ::Files::Folder.exists?(subfolder.id)
-        assert_not ::Files::Item.exists?(report.id)
-        assert ::Files::Folder.exists?(file_folders(:photos).id)
-        assert ::Files::Item.exists?(file_items(:photo).id)
+        assert @readme.reload.trashed?
+        assert @documents.reload.trashed?
+        assert subfolder.reload.trashed?
+        assert report.reload.trashed?
+        assert_not file_folders(:photos).reload.trashed?
+        assert_not file_items(:photo).reload.trashed?
+        assert_equal tool_files_restoration_path(@tool), flash[:undo]["url"]
+
+        post flash[:undo]["url"], params: flash[:undo]["params"]
+        assert_not @readme.reload.trashed?
+        assert_not @documents.reload.trashed?
+        assert_not subfolder.reload.trashed?
+        assert_not report.reload.trashed?
       end
 
       test "leaves items of another tool alone" do
@@ -33,8 +40,8 @@ module Tools
         post tool_files_deletion_path(@tool), params: { file_ids: [ @readme.id, planted.id ] }
 
         assert_redirected_to tool_files_path(@tool)
-        assert_not ::Files::Item.exists?(@readme.id)
-        assert ::Files::Item.exists?(planted.id)
+        assert @readme.reload.trashed?
+        assert_not planted.reload.trashed?
       end
 
       test "a selection with nothing left to delete is not found" do

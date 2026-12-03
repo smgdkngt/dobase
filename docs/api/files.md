@@ -136,9 +136,13 @@ address in every tool, with that tool's id.
 the file, and `{"folder_id": 3}` moves it into folder 3. Use `null` to move it
 to the top level. A folder of another tool is `404`. Returns the file.
 
-### Delete
+### Delete and restore
 
-`DELETE /tools/:tool_id/files/items/:id` returns `204`.
+- `DELETE /tools/:tool_id/files/items/:id` moves the file to the trash (kept for
+  30 days) and returns `204`.
+- `POST /tools/:tool_id/files/items/:item_id/restoration` restores a trashed file
+  and returns it. If its folder is still in the trash, the file lands at the top
+  level.
 
 ## Folders
 
@@ -149,8 +153,13 @@ to the top level. A folder of another tool is `404`. Returns the file.
   renames it, and `{"parent_id": 1}` moves it into folder 1 (`null` for the top
   level). Returns the folder. Moving a folder into itself or one of its
   subfolders is `422`. Folders nest at most 10 levels deep.
-- `DELETE /tools/:tool_id/files/folders/:id` deletes the folder with everything
-  in it, and returns `204`.
+- `DELETE /tools/:tool_id/files/folders/:id` moves the folder with everything in
+  it to the trash (kept for 30 days), and returns `204`.
+- `POST /tools/:tool_id/files/folders/:folder_id/restoration` restores a trashed
+  folder with everything trashed along with it, and returns the folder.
+- `GET /tools/:tool_id/files/trash` lists top-level trashed folders and files,
+  each with `trashed_at`. Emptying the trash and permanently deleting trashed
+  items stay browser-only (tokens get `403`).
 - `GET /tools/:tool_id/files/folders/:folder_id/download` sends a zip of the
   folder, subfolders included. Zips are limited to 1 GB and 1,000 files; a
   larger folder is `413` with an `error` saying so.

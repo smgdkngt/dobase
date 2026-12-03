@@ -11,8 +11,8 @@ module Tools
       before_action :set_folder, only: %i[update destroy]
 
       def create
-        parent = params[:parent_id].present? ? @tool.file_folders.find(params[:parent_id]) : nil
-        position = (parent&.children || @tool.file_folders.roots).maximum(:position).to_i + 1
+        parent = params[:parent_id].present? ? @tool.file_folders.active.find(params[:parent_id]) : nil
+        position = (parent&.children&.active || @tool.file_folders.active.roots).maximum(:position).to_i + 1
 
         @folder = @tool.file_folders.new(
           name: params[:name].presence || "New Folder",
@@ -43,10 +43,13 @@ module Tools
 
       def destroy
         parent_id = @folder.parent_id
-        @folder.destroy!
+        @folder.trash!
 
         respond_to do |format|
-          format.html { redirect_to tool_files_path(@tool, folder_id: parent_id) }
+          format.html do
+            offer_undo(tool_files_folder_restoration_path(@tool, @folder), method: :post)
+            redirect_to tool_files_path(@tool, folder_id: parent_id), notice: _("Folder moved to trash.")
+          end
           format.json { head :no_content }
         end
       end
@@ -54,13 +57,13 @@ module Tools
       private
 
       def set_folder
-        @folder = @tool.file_folders.find(params[:id])
+        @folder = @tool.file_folders.active.find(params[:id])
       end
 
       # A folder can only move into another folder of this tool. A blank parent_id is the top level.
       def folder_params
         params.require(:folder).permit(:name, :parent_id).tap do |permitted|
-          permitted[:parent_id] = @tool.file_folders.find(permitted[:parent_id]).id if permitted[:parent_id].present?
+          permitted[:parent_id] = @tool.file_folders.active.find(permitted[:parent_id]).id if permitted[:parent_id].present?
         end
       end
     end

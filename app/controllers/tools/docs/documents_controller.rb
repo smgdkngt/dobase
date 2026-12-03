@@ -76,10 +76,13 @@ module Tools
       end
 
       def destroy
-        @document.destroy
+        @document.trash!
 
         respond_to do |format|
-          format.html { redirect_to tool_docs_path(@tool), notice: _("Document deleted.") }
+          format.html do
+            offer_undo(tool_docs_document_restoration_path(@tool, @document), method: :post)
+            redirect_to tool_docs_path(@tool), notice: _("Document moved to trash.")
+          end
           format.json { head :no_content }
         end
       end
@@ -95,7 +98,7 @@ module Tools
       end
 
       def set_document
-        @document = @tool.documents.find(params[:id])
+        @document = @tool.documents.active.find(params[:id])
       end
 
       def document_params

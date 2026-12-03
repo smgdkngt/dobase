@@ -10,7 +10,7 @@ class SyncAllEmailsJob < ApplicationJob
   class SyncStalled < StandardError; end
 
   def perform
-    Mails::Account.find_each do |account|
+    Mails::Account.joins(:tool).merge(Tool.active).find_each do |account|
       SyncEmailsJob.perform_later(account.id)
       report_stalled(account)
       account.tell_owners_of_stall

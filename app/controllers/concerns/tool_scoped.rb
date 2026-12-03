@@ -16,6 +16,6 @@ module ToolScoped
   private
 
   def set_tool
-    @tool = Tool.find(params[:tool_id])
+    @tool = Tool.active.find(params[:tool_id])
   end
 end

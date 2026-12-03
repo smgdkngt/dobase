@@ -53,6 +53,7 @@ class McpReadToolsTest < ActionDispatch::IntegrationTest
     assert_includes mcp_call(@token, @session, "doc_list", tool_id: docs.id)["documents"].pluck("id"), docs_documents(:meeting_notes).id
     assert_equal docs_documents(:meeting_notes).title,
       mcp_call(@token, @session, "doc_show", tool_id: docs.id, document_id: docs_documents(:meeting_notes).id)["title"]
+    assert_kind_of Array, mcp_call(@token, @session, "doc_trash", tool_id: docs.id)["documents"]
   end
 
   test "chat" do
@@ -107,6 +108,9 @@ class McpReadToolsTest < ActionDispatch::IntegrationTest
     preview_id = shown["preview_url"][%r{file_previews/(\d+)}, 1].to_i
     read = mcp_call(@token, @session, "file_read", tool_id: files.id, preview_id:)
     assert_includes read["text"], "Hello."
+    trash = mcp_call(@token, @session, "file_trash", tool_id: files.id)
+    assert_kind_of Array, trash["files"]
+    assert_kind_of Array, trash["folders"]
   end
 
   test "another person's tool is not found, and the refusal is logged" do

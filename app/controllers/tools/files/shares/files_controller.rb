@@ -10,7 +10,7 @@ module Tools
 
         def show
           @folder = @share.shareable
-          @file = @folder.files.find_by(id: params[:id])
+          @file = @folder.files.active.find_by(id: params[:id])
           return render_share_not_found unless @file
 
           @images = @folder.image_files

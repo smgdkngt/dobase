@@ -18,6 +18,7 @@ module ShareAuthentication
 
   def set_share
     @share = ::Files::Share.find_by!(token: params[:share_token] || params[:token])
+    raise ActiveRecord::RecordNotFound if @share.shareable.nil? || @share.shareable.trashed? || @share.tool&.deleted?
   rescue ActiveRecord::RecordNotFound
     @share_not_found = true
   end

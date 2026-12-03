@@ -19,7 +19,7 @@ module Files
 
     # Picked files outside the picked folders have no folder path, so they go at the top of the zip.
     def files
-      super.or(Files::Item.joins(:file_blob).where(tool_id: tool_id, id: @picked_files))
+      super.or(Files::Item.active.joins(:file_blob).where(tool_id: tool_id, id: @picked_files))
     end
 
     def top_folder_paths

@@ -33,7 +33,7 @@ class Invitation < ApplicationRecord
   end
 
   def acceptable?
-    pending? && !expired?
+    pending? && !expired? && tool&.active?
   end
 
   # An invitation is for its email address: only the account with that address may use it.

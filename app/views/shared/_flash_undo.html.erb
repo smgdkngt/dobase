@@ -8,7 +8,13 @@
 %>
 <%= form_with url: undo["url"], method: undo["method"], class: "flash-undo", data: { flash_undo: true } do %>
   <% Hash(undo["params"]).each do |name, value| %>
-    <%= hidden_field_tag name, value, id: nil %>
+    <% if value.is_a?(Array) %>
+      <% value.each do |entry| %>
+        <%= hidden_field_tag "#{name}[]", entry, id: nil %>
+      <% end %>
+    <% else %>
+      <%= hidden_field_tag name, value, id: nil %>
+    <% end %>
   <% end %>
   <%= render "components/button", text: _("Undo"), variant: :ghost, size: :sm, title: _("Undo (z)"),
         data: { controller: "hotkey", hotkey: "z" } %>

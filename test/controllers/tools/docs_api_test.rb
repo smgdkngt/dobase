@@ -245,11 +245,38 @@ module Tools
       assert_equal "Typing", @document.content.to_plain_text
     end
 
-    test "destroy returns no content" do
+    test "destroy moves document to trash and returns no content" do
       delete tool_docs_document_path(@tool, @document), headers: @headers, as: :json
 
       assert_response :no_content
-      assert_not ::Docs::Document.exists?(@document.id)
+      assert @document.reload.trashed?
+      assert_not ::Docs::Document.active.exists?(@document.id)
+    end
+
+    test "trash lists trashed documents and restoration restores one" do
+      @document.trash!
+
+      get tool_docs_trash_path(@tool), headers: @headers
+      assert_response :success
+      assert_equal [ @document.id ], response.parsed_body["documents"].pluck("id")
+      assert response.parsed_body["documents"].first["trashed_at"].present?
+
+      post tool_docs_document_restoration_path(@tool, @document), headers: @headers, as: :json
+      assert_response :success
+      assert_equal @document.id, response.parsed_body["id"]
+      assert_not @document.reload.trashed?
+    end
+
+    test "tokens cannot permanently delete or empty docs trash" do
+      @document.trash!
+
+      delete tool_docs_document_purge_path(@tool, @document), headers: @headers, as: :json
+      assert_response :forbidden
+      assert ::Docs::Document.exists?(@document.id)
+
+      delete tool_docs_trash_path(@tool), headers: @headers, as: :json
+      assert_response :forbidden
+      assert ::Docs::Document.exists?(@document.id)
     end
 
     test "tokens can't open the editor or take the lock" do

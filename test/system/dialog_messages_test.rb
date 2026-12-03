@@ -118,9 +118,9 @@ class DialogMessagesTest < ApplicationSystemTestCase
       break if has_no_selector?(confirm, wait: 3)
     end
 
-    assert_selector ".flash-toast .flash", text: "Scratch deleted successfully."
+    assert_selector ".flash-toast .flash", text: "Scratch moved to trash."
     assert_selector ".workspace-bar"
-    assert_not Tool.exists?(tool.id)
+    assert tool.reload.deleted?
   end
 
   private

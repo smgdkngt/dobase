@@ -12,7 +12,7 @@ class ChatChannel < ApplicationCable::Channel
 
   def subscribed
     chat = Chats::Chat.find_by(id: params[:chat_id])
-    reject and return unless chat&.tool&.accessible_by?(current_user)
+    reject and return unless chat&.tool&.active? && chat.tool.accessible_by?(current_user)
 
     @chat = chat
     ChatPresence.connect(@chat.id, current_user.id)

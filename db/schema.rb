@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_03_130000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_03_140000) do
   create_table "access_tokens", force: :cascade do |t|
     t.datetime "created_at", null: false
     t.datetime "last_used_at"
@@ -332,10 +332,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_130000) do
     t.integer "updated_by_id"
     t.integer "word_count", default: 0, null: false
     t.integer "shared_copy_generation", default: 0, null: false
+    t.datetime "trashed_at"
     t.index ["created_by_id"], name: "index_documents_on_created_by_id"
     t.index ["locked_by_id"], name: "index_documents_on_locked_by_id"
     t.index ["tool_id", "updated_at"], name: "index_documents_on_tool_id_and_updated_at"
     t.index ["tool_id"], name: "index_documents_on_tool_id"
+    t.index ["trashed_at"], name: "index_documents_on_trashed_at"
     t.index ["updated_by_id"], name: "index_documents_on_updated_by_id"
   end
 
@@ -363,10 +365,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_130000) do
     t.bigint "tool_id", null: false
     t.datetime "updated_at", null: false
     t.integer "updated_by_id"
+    t.datetime "trashed_at"
     t.index ["created_by_id"], name: "index_file_folders_on_created_by_id"
     t.index ["parent_id"], name: "index_file_folders_on_parent_id"
     t.index ["tool_id", "parent_id", "position"], name: "index_file_folders_on_tool_id_and_parent_id_and_position"
     t.index ["tool_id"], name: "index_file_folders_on_tool_id"
+    t.index ["trashed_at"], name: "index_file_folders_on_trashed_at"
     t.index ["updated_by_id"], name: "index_file_folders_on_updated_by_id"
   end
 
@@ -381,10 +385,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_130000) do
     t.bigint "tool_id", null: false
     t.datetime "updated_at", null: false
     t.integer "updated_by_id"
+    t.datetime "trashed_at"
     t.index ["created_by_id"], name: "index_file_items_on_created_by_id"
     t.index ["folder_id"], name: "index_file_items_on_folder_id"
     t.index ["tool_id", "folder_id", "position"], name: "index_file_items_on_tool_id_and_folder_id_and_position"
     t.index ["tool_id"], name: "index_file_items_on_tool_id"
+    t.index ["trashed_at"], name: "index_file_items_on_trashed_at"
     t.index ["updated_by_id"], name: "index_file_items_on_updated_by_id"
   end
 
@@ -743,6 +749,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_130000) do
     t.bigint "owner_id", null: false
     t.bigint "tool_type_id", null: false
     t.datetime "updated_at", null: false
+    t.datetime "deleted_at"
+    t.index ["deleted_at"], name: "index_tools_on_deleted_at"
     t.index ["owner_id", "tool_type_id"], name: "index_tools_on_owner_id_and_tool_type_id"
     t.index ["owner_id"], name: "index_tools_on_owner_id"
     t.index ["tool_type_id"], name: "index_tools_on_tool_type_id"

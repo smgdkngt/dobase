@@ -42,8 +42,17 @@ module Mcp
         patch Docs.path(self), docs_document: attributes
       end
 
-      tool "doc_delete", "Delete a document", "Deletes a document for good.", params: document, destructive: true do
+      tool "doc_trash", "List trashed documents", "Trashed documents in a docs tool, newest first (kept for 30 days).",
+        params: { tool_id: tool_id("docs") }, read_only: true do
+        get "/tools/#{arg(:tool_id)}/docs/trash"
+      end
+
+      tool "doc_delete", "Delete a document", "Moves a document to the trash (kept for 30 days).", params: document, destructive: true do
         delete Docs.path(self)
+      end
+
+      tool "doc_restore", "Restore a document", "Restores a trashed document.", params: document do
+        post "#{Docs.path(self)}/restoration"
       end
     end
   end

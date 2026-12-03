@@ -7,7 +7,7 @@
 module FileOfATool
   def self.tool_of(record)
     case record
-    when ::Files::Item then record.tool
+    when ::Files::Item then record.tool unless record.trashed?
     when ::Mails::Attachment then record.message.account.tool
     when ::Boards::Attachment then record.card.column.board.tool
     when ::Todos::Attachment then record.item.list.tool

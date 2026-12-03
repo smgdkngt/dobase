@@ -239,7 +239,7 @@ class User < ApplicationRecord
 
   # Unread mail in the inboxes of the user's mail tools, counted like the sidebar counts it
   def unread_mail_count
-    Mails::Message.inbox.not_archived.unread.joins(:account).where(mail_accounts: { tool_id: collaborations.select(:tool_id) }).count
+    Mails::Message.inbox.not_archived.unread.joins(account: :tool).merge(Tool.active).where(mail_accounts: { tool_id: collaborations.select(:tool_id) }).count
   end
 
   # Whether a notification of this kind (a notifier's class name) reaches this person
@@ -271,13 +271,17 @@ class User < ApplicationRecord
   end
 
   def accessible_tools
-    Tool.joins(:collaborators).where(collaborators: { user_id: id }).distinct
+    Tool.active.joins(:collaborators).where(collaborators: { user_id: id }).distinct
+  end
+
+  def deleted_owned_tools
+    Tool.deleted.joins(:collaborators).where(collaborators: { user_id: id, role: "owner" }).distinct
   end
 
   # Accessible tools in this user's own sidebar order, which lives on their
   # collaborator record so it is theirs alone.
   def sidebar_tools
-    Tool.joins(:collaborators).where(collaborators: { user_id: id })
+    Tool.active.joins(:collaborators).where(collaborators: { user_id: id })
         .order(Collaborator.arel_table[:sidebar_position].asc, Tool.arel_table[:id].asc)
   end
 

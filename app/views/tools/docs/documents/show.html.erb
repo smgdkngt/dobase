@@ -37,14 +37,7 @@
         <%= _("Edit") %>
       </a>
 
-      <%= render "components/icon_button",
-            icon: "trash-2",
-            title: _("Delete document"),
-            variant: :ghost,
-            href: tool_docs_document_path(@tool, @document),
-            method: :delete,
-            turbo_confirm: _("Are you sure? This document will be permanently deleted."),
-            data: { turbo_confirm_button: _("Delete") } %>
+      <%= render "tools/docs/documents/actions_menu" %>
     </div>
   <% end %>
 

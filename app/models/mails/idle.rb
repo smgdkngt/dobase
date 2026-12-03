@@ -52,6 +52,7 @@ module Mails
       def wanted_account_ids
         accounts = Mails::Account
           .joins(tool: :collaborators)
+          .merge(Tool.active)
           .where(collaborators: { last_seen_at: RECENTLY_USED.ago.. })
           .group("mail_accounts.id")
           .order(Arel.sql("MAX(collaborators.last_seen_at) DESC"))

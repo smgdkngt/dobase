@@ -28,9 +28,10 @@ class Dropped
   def self.find(sgid, user:)
     record = GlobalID::Locator.locate_signed(sgid.to_s, for: PURPOSE) if sgid.present?
     return unless record && KINDS.key?(record.class.name)
+    return if record.respond_to?(:trashed?) && record.trashed?
 
     dropped = new(record)
-    dropped if dropped.tool&.accessible_by?(user)
+    dropped if dropped.tool&.active? && dropped.tool.accessible_by?(user)
   end
 
   attr_reader :record

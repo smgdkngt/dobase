@@ -46,7 +46,7 @@ module Tools
         private
 
         def set_folder
-          @folder = @tool.file_folders.find(params[:folder_id])
+          @folder = @tool.file_folders.active.find(params[:folder_id])
         end
 
         def share_params

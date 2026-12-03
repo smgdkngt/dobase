@@ -39,6 +39,7 @@ module Columns
 
     def set_tool
       @tool = @column.board.tool
+      raise ActiveRecord::RecordNotFound if @tool.deleted?
     end
 
     # The requested card ids, in order, limited to cards already on this board.

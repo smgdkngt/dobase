@@ -63,8 +63,17 @@ module Mcp
         patch Files.file_path(self), folder_id: arg(:to_folder_id)
       end
 
-      tool "file_delete", "Delete a file", "Deletes a file for good.", params: file, destructive: true do
+      tool "file_trash", "List trashed files and folders", "Trashed folders and files in a files tool, newest first (kept for 30 days).",
+        params: { tool_id: tool_id("files") }, read_only: true do
+        get "/tools/#{arg(:tool_id)}/files/trash"
+      end
+
+      tool "file_delete", "Delete a file", "Moves a file to the trash (kept for 30 days).", params: file, destructive: true do
         delete Files.file_path(self)
+      end
+
+      tool "file_restore", "Restore a file", "Restores a trashed file.", params: file do
+        post "#{Files.file_path(self)}/restoration"
       end
 
       tool "folder_create", "Add a folder", "Adds a folder, at the top or inside another.",
@@ -81,9 +90,13 @@ module Mcp
         patch Files.folder_path(self), parent_id: arg(:to_folder_id)
       end
 
-      tool "folder_delete", "Delete a folder", "Deletes a folder with everything in it, for good.",
+      tool "folder_delete", "Delete a folder", "Moves a folder with everything in it to the trash (kept for 30 days).",
         params: folder, destructive: true do
         delete Files.folder_path(self)
+      end
+
+      tool "folder_restore", "Restore a folder", "Restores a trashed folder with everything in it.", params: folder do
+        post "#{Files.folder_path(self)}/restoration"
       end
     end
   end

@@ -49,7 +49,9 @@ class Event < ApplicationRecord
   # Of the tools someone is on now, and from when they came on
   scope :visible_to, ->(user) {
     joins("INNER JOIN collaborators ON collaborators.tool_id = events.tool_id")
+      .joins("INNER JOIN tools ON tools.id = events.tool_id")
       .where(collaborators: { user_id: user.id })
+      .where(tools: { deleted_at: nil })
       .where("events.created_at >= collaborators.created_at")
   }
   # "mail" is every kind of mail event, "card.moved" that one kind

@@ -15,7 +15,7 @@ module Tools
         current_user.read_notifications_about!(records: [ @file ]) if request.format.html?
 
         respond_to do |format|
-          format.html { @siblings = (@file.folder&.files || @tool.file_items.roots).ordered.where.not(id: @file.id) }
+          format.html { @siblings = (@file.folder&.files&.active || @tool.file_items.active.roots).ordered.where.not(id: @file.id) }
           format.json
         end
       end
@@ -30,10 +30,13 @@ module Tools
 
       def destroy
         folder_id = @file.folder_id
-        @file.destroy!
+        @file.trash!
 
         respond_to do |format|
-          format.html { redirect_to tool_files_path(@tool, folder_id: folder_id) }
+          format.html do
+            offer_undo(tool_files_item_restoration_path(@tool, @file), method: :post)
+            redirect_to tool_files_path(@tool, folder_id: folder_id), notice: _("File moved to trash.")
+          end
           format.json { head :no_content }
         end
       end
@@ -41,13 +44,13 @@ module Tools
       private
 
       def set_file
-        @file = @tool.file_items.find(params[:id])
+        @file = @tool.file_items.active.find(params[:id])
       end
 
       # A file can only move into a folder of this tool. A blank folder_id is the top level.
       def file_params
         params.require(:file).permit(:name, :folder_id).tap do |permitted|
-          permitted[:folder_id] = @tool.file_folders.find(permitted[:folder_id]).id if permitted[:folder_id].present?
+          permitted[:folder_id] = @tool.file_folders.active.find(permitted[:folder_id]).id if permitted[:folder_id].present?
         end
       end
     end
