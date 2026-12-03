@@ -36,6 +36,7 @@ class ApiCoverageTest < ActiveSupport::TestCase
     tools/calendars/accounts#edit
     oauth/authorizations#new
     oauth/devices#new
+    people#index
   ].freeze
 
   # About the window a browser has open: where it goes when it opens the app, how its

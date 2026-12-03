@@ -17,7 +17,7 @@ module ApplicationCable
             access_token.record_usage
             self.current_user = access_token.user
           end
-        elsif session = Session.find_by(id: cookies.signed[:session_id])
+        elsif (session = Session.find_by(id: cookies.signed[:session_id])) && session.user.active?
           self.current_user = session.user
         end
       end

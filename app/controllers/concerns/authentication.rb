@@ -51,7 +51,8 @@ module Authentication
       # A request that carries a token is authenticated by that token alone.
       return if access_token_request?
 
-      Session.find_by(id: cookies.signed[:session_id]) if cookies.signed[:session_id]
+      session = Session.find_by(id: cookies.signed[:session_id]) if cookies.signed[:session_id]
+      session if session&.user&.active?
     end
 
     def access_token_request?

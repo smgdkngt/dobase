@@ -1,0 +1,11 @@
+<%= _("You're invited") %>
+
+<%= _("%{inviter} invited you to join %{app_name}.", inviter: @inviter.name, app_name: app_name) %>
+
+<%= _("Accept the invitation:") %>
+<%= @accept_url %>
+
+<%= _("This invitation expires in 7 days.") %>
+
+--
+<%= _("Sent by %{app_name}", app_name: app_name) %>

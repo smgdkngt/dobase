@@ -5,7 +5,7 @@ class NotificationDigestJob < ApplicationJob
   skip_in_demo
 
   def perform
-    User.where.not(notification_digest: "off").find_each do |user|
+    User.active.where.not(notification_digest: "off").find_each do |user|
       next unless digest_due?(user)
 
       notifications = unread_notifications_since(user)

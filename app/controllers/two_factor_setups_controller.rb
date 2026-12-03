@@ -44,7 +44,7 @@ class TwoFactorSetupsController < ApplicationController
       return
     end
 
-    current_user.update!(otp_secret: nil, otp_required: false, otp_recovery_codes: nil)
+    current_user.reset_two_factor!
     redirect_to edit_profile_path(tab: "security")
   end
 

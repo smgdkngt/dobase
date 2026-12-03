@@ -40,4 +40,36 @@ class SessionsControllerTest < ActionDispatch::IntegrationTest
     assert_redirected_to new_session_path
     assert_empty cookies[:session_id]
   end
+
+  test "deactivated user cannot sign in and existing session is rejected" do
+    user = users(:two)
+    sign_in_as(user)
+    user.update!(deactivated_at: Time.current)
+    Current.reset
+
+    get edit_profile_path
+    assert_redirected_to new_session_path
+
+    post session_path, params: { email_address: user.email_address, password: "password" }
+    assert_redirected_to new_session_path
+    assert_equal "This account has been deactivated.", flash[:alert]
+
+    user.reactivate!
+    post session_path, params: { email_address: user.email_address, password: "password" }
+    assert_redirected_to root_path
+  end
+
+  test "deactivated user cannot reset password" do
+    user = users(:two)
+    token = user.password_reset_token
+    user.deactivate!
+
+    assert_enqueued_emails 0 do
+      post passwords_path, params: { email_address: user.email_address }
+    end
+
+    get edit_password_path(token)
+    assert_redirected_to new_session_path
+    assert_equal "This account has been deactivated.", flash[:alert]
+  end
 end

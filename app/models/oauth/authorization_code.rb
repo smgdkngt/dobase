@@ -44,7 +44,7 @@ module Oauth
     end
 
     def connect
-      return unless user.mcp_enabled?
+      return unless user.mcp_enabled? && user.active?
 
       user.access_tokens.create!(
         name: client.name, permission:, agent:, oauth_client: client, expires_at: AccessToken::CONNECTION_LIFETIME.from_now

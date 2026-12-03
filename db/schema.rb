@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_03_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_03_130000) do
   create_table "access_tokens", force: :cascade do |t|
     t.datetime "created_at", null: false
     t.datetime "last_used_at"
@@ -26,6 +26,20 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_120000) do
     t.index ["oauth_client_id"], name: "index_access_tokens_on_oauth_client_id"
     t.index ["token_digest"], name: "index_access_tokens_on_token_digest", unique: true
     t.index ["user_id"], name: "index_access_tokens_on_user_id"
+  end
+
+  create_table "account_invitations", force: :cascade do |t|
+    t.string "email", null: false
+    t.string "token", null: false
+    t.bigint "invited_by_id", null: false
+    t.string "status", default: "pending", null: false
+    t.datetime "expires_at", null: false
+    t.datetime "accepted_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["email"], name: "idx_account_invitations_pending", unique: true, where: "status = 'pending'"
+    t.index ["invited_by_id"], name: "index_account_invitations_on_invited_by_id"
+    t.index ["token"], name: "index_account_invitations_on_token", unique: true
   end
 
   create_table "action_text_rich_texts", force: :cascade do |t|
@@ -390,6 +404,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_120000) do
     t.index ["token"], name: "index_file_shares_on_token", unique: true
   end
 
+  create_table "installations", force: :cascade do |t|
+    t.boolean "open_registration"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+  end
+
   create_table "invitations", force: :cascade do |t|
     t.datetime "accepted_at"
     t.datetime "created_at", null: false
@@ -750,6 +770,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_120000) do
     t.string "dark_theme_name"
     t.boolean "mcp_enabled", default: true, null: false
     t.string "notification_level", default: "all", null: false
+    t.boolean "admin", default: false, null: false
+    t.datetime "deactivated_at"
     t.index ["email_address"], name: "index_users_on_email_address", unique: true
   end
 
@@ -764,6 +786,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_120000) do
 
   add_foreign_key "access_tokens", "oauth_clients", on_delete: :cascade
   add_foreign_key "access_tokens", "users"
+  add_foreign_key "account_invitations", "users", column: "invited_by_id", on_delete: :cascade
   add_foreign_key "active_storage_attachments", "active_storage_blobs", column: "blob_id"
   add_foreign_key "active_storage_variant_records", "active_storage_blobs", column: "blob_id"
   add_foreign_key "boards", "tools"

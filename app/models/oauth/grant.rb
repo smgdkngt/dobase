@@ -45,7 +45,7 @@ module Oauth
         connection.destroy
         return
       end
-      return if connection.expired? || !connection.user.mcp_enabled?
+      return if connection.expired? || !connection.user.mcp_enabled? || connection.user.deactivated?
 
       connection.update!(expires_at: AccessToken::CONNECTION_LIFETIME.from_now) if connection.renews?
       issue(connection)

@@ -6,6 +6,7 @@ one:
   last_name: One
   email_address: one@example.com
   password_digest: <%= password_digest %>
+  admin: true
 
 two:
   first_name: User

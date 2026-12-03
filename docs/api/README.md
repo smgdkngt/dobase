@@ -51,6 +51,7 @@ curl -H "Authorization: Bearer $DOBASE_TOKEN" -H "Accept: application/json" http
 A token acts as you inside your tools, with some limits. It cannot:
 
 - change your account (profile, password, two-factor, sessions or other tokens)
+- manage installation people, invitations or registration settings
 - connect or change mail and calendar accounts
 - invite or remove collaborators
 - create or remove public share links

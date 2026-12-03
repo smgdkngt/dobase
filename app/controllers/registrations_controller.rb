@@ -21,7 +21,9 @@ class RegistrationsController < ApplicationController
       return
     end
 
-    unless User.none? || verify_altcha
+    @first_user = User.none?
+
+    unless @first_user || verify_altcha
       @user = User.new(user_params)
       flash.now[:alert] = _("Please complete the verification.")
       return render :new, status: :unprocessable_entity
@@ -33,7 +35,12 @@ class RegistrationsController < ApplicationController
     # The zone the browser is in (time_zone_controller.js), so times are right from the start
     @user.timezone = User.time_zone_for(params[:time_zone]) || @user.timezone
 
-    if @user.save
+    saved = User.transaction do
+      @user.admin = true if User.none?
+      @user.save
+    end
+
+    if saved
       start_new_session_for(@user)
 
       if (redirect_path = accept_pending_invitation(@user))
@@ -56,7 +63,7 @@ class RegistrationsController < ApplicationController
     # Allow registration via a valid invitation link
     return true if pending_invitation
     # Otherwise closed unless explicitly enabled
-    ENV["OPEN_REGISTRATION"] == "true"
+    Installation.open_registration?
   end
 
   def verify_altcha
@@ -80,8 +87,11 @@ class RegistrationsController < ApplicationController
   def pending_invitation
     return @pending_invitation if defined?(@pending_invitation)
 
-    invitation = Invitation.find_by(token: session[:pending_invitation_token]) if session[:pending_invitation_token].present?
-    @pending_invitation = invitation if invitation&.acceptable?
+    if session[:pending_invitation_token].present?
+      token = session[:pending_invitation_token]
+      invitation = Invitation.find_by(token: token) || AccountInvitation.find_by(token: token)
+      @pending_invitation = invitation if invitation&.acceptable?
+    end
   end
   helper_method :pending_invitation
 
@@ -90,7 +100,12 @@ class RegistrationsController < ApplicationController
     session.delete(:pending_invitation_token)
     return unless invitation&.for?(user)
 
-    invitation.accept!(user)
-    tool_path(invitation.tool)
+    if invitation.is_a?(AccountInvitation)
+      invitation.accept!
+      nil
+    else
+      invitation.accept!(user)
+      tool_path(invitation.tool)
+    end
   end
 end

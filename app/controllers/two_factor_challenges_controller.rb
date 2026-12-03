@@ -27,7 +27,7 @@ class TwoFactorChallengesController < ApplicationController
   def ensure_otp_user
     @user = User.find_by(id: session[:otp_user_id])
 
-    unless @user&.otp_required?
+    unless @user&.active? && @user.otp_required?
       session.delete(:otp_user_id)
       redirect_to new_session_path
     end

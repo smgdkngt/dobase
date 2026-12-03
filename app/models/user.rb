@@ -19,6 +19,10 @@ class User < ApplicationRecord
 
   has_many :notifications, as: :recipient, dependent: :destroy, class_name: "Noticed::Notification"
 
+  scope :active, -> { where(deactivated_at: nil) }
+  scope :deactivated, -> { where.not(deactivated_at: nil) }
+  scope :admins, -> { where(admin: true) }
+
   NOTIFICATION_LIMIT = 100
   NOTIFICATION_DIGEST_OPTIONS = %w[off 1_hour 2_hours 4_hours daily].freeze
 
@@ -38,6 +42,27 @@ class User < ApplicationRecord
   validates :locale, inclusion: { in: Translation.locales }, allow_nil: true
 
   def name = "#{first_name} #{last_name}".strip
+
+  def active? = deactivated_at.nil?
+
+  def deactivated? = deactivated_at.present?
+
+  def deactivate!
+    transaction do
+      update!(deactivated_at: Time.current)
+      sessions.destroy_all
+      access_tokens.destroy_all
+    end
+    ActionCable.server.remote_connections.where(current_user: self, access_token: nil).disconnect(reconnect: false)
+  end
+
+  def reactivate!
+    update!(deactivated_at: nil)
+  end
+
+  def reset_two_factor!
+    update!(otp_secret: nil, otp_required: false, otp_recovery_codes: nil)
+  end
 
   # The colours this person sees the app in: a palette of their own, a built-in
   # theme, or nil for the app's own look. Someone can have one theme for when their

@@ -68,7 +68,7 @@ module Oauth
       update!(polled_at: Time.current)
       return "slow_down" if too_fast
       return "authorization_pending" if status == "pending"
-      return "access_denied" unless user.mcp_enabled?
+      return "access_denied" unless user.mcp_enabled? && user.active?
 
       update!(status: "used")
       user.access_tokens.create!(name: client.name, permission:, agent:, oauth_client: client, renews: true,

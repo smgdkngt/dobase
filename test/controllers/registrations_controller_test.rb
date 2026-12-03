@@ -113,6 +113,55 @@ class RegistrationsControllerTest < ActionDispatch::IntegrationTest
     assert_redirected_to root_path
   end
 
+  test "the first user becomes an installation admin and later users do not" do
+    ActiveRecord::Base.connection.disable_referential_integrity { User.delete_all }
+
+    post signup_path, params: { user: new_user_params(email_address: "owner@example.com") }
+
+    owner = User.find_by!(email_address: "owner@example.com")
+    assert owner.admin?
+    delete logout_path
+
+    invitation = AccountInvitation.create!(email: "teammate@example.com", invited_by: owner)
+    get invitation_acceptance_path(token: invitation.token)
+    assert_redirected_to signup_path
+
+    post signup_path, params: { user: new_user_params(email_address: "ignored@example.com"), altcha: altcha_payload }
+
+    teammate = User.find_by!(email_address: "teammate@example.com")
+    assert_not teammate.admin?
+    assert_equal "accepted", invitation.reload.status
+    assert_redirected_to root_path
+  end
+
+  test "registration/new redirects to signup" do
+    get "/registration/new"
+
+    assert_redirected_to "/signup"
+  end
+
+  test "open registration toggled in installation settings opens signup" do
+    get signup_path
+    assert_redirected_to login_path
+
+    Installation.set_open_registration!(true)
+
+    get signup_path
+    assert_response :success
+  end
+
+  test "sign-in page says accounts are by invitation when closed and links to sign up when open" do
+    get new_session_path
+    assert_includes response.body, "Accounts here are by invitation."
+    assert_select "a[href='#{signup_path}']", count: 0
+
+    Installation.set_open_registration!(true)
+
+    get new_session_path
+    assert_not_includes response.body, "Accounts here are by invitation."
+    assert_select "a[href='#{signup_path}']", text: "Sign up"
+  end
+
   private
 
   def reload_registrations_controller!

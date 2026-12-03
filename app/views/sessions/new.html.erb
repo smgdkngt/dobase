@@ -58,11 +58,17 @@
     </div>
   </div>
 
-  <% if !Demo.enabled? && (ENV["OPEN_REGISTRATION"] == "true" || User.none?) %>
-    <p class="text-center text-sm text-text-secondary mt-6">
-      <%= _("Don't have an account?") %>
-      <%= link_to _("Sign up"), signup_path, class: "text-accent hover:underline font-medium" %>
-    </p>
+  <% unless Demo.enabled? %>
+    <% if Installation.open_registration? || User.none? %>
+      <p class="text-center text-sm text-text-secondary mt-6">
+        <%= _("Don't have an account?") %>
+        <%= link_to _("Sign up"), signup_path, class: "text-accent hover:underline font-medium" %>
+      </p>
+    <% else %>
+      <p class="text-center text-sm text-text-secondary mt-6">
+        <%= _("Accounts here are by invitation.") %>
+      </p>
+    <% end %>
   <% end %>
   <p class="text-center text-xs text-text-tertiary mt-4">
     <%= _("Powered by") %> <a href="https://dobase.co" class="hover:underline" target="_blank"><%= _("Dobase") %></a>

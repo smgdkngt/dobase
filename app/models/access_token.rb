@@ -34,7 +34,7 @@ class AccessToken < ApplicationRecord
     return if token.blank?
 
     access_token = find_by(token_digest: digest(token)) || Oauth::Grant.authenticate(token)
-    access_token unless access_token&.expired?
+    access_token if access_token && !access_token.expired? && access_token.user.active?
   end
 
   def self.digest(token)

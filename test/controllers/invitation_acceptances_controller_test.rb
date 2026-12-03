@@ -34,6 +34,33 @@ class InvitationAcceptancesControllerTest < ActionDispatch::IntegrationTest
     assert_equal "pending", invitation.reload.status
   end
 
+  test "account invitation sends a new visitor to signup" do
+    invitation = AccountInvitation.create!(email: "priya@example.com", invited_by: users(:one))
+
+    get invitation_acceptance_path(token: invitation.token)
+
+    assert_redirected_to signup_path
+  end
+
+  test "account invitation tells another signed-in user to sign out" do
+    invitation = AccountInvitation.create!(email: "priya@example.com", invited_by: users(:one))
+    sign_in_as users(:two)
+
+    get invitation_acceptance_path(token: invitation.token)
+
+    assert_response :success
+    assert_includes response.body, "Sign out to create an account with priya@example.com"
+  end
+
+  test "declining an account invitation marks it declined" do
+    invitation = AccountInvitation.create!(email: "priya@example.com", invited_by: users(:one))
+
+    delete invitation_acceptance_path(token: invitation.token)
+
+    assert_redirected_to root_path
+    assert_equal "declined", invitation.reload.status
+  end
+
   private
 
   def invite(email)

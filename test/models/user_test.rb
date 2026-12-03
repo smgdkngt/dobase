@@ -139,4 +139,34 @@ class UserTest < ActiveSupport::TestCase
     assert_nil User.time_zone_for("../../etc/passwd")
     assert_nil User.time_zone_for("Europe/" + "x" * 500)
   end
+
+  test "deactivate! signs out sessions, revokes tokens, and blocks authentication" do
+    user = users(:two)
+    session = user.sessions.create!
+    token = user.access_tokens.create!(name: "CLI")
+    plaintext = token.token
+
+    user.deactivate!
+
+    assert user.reload.deactivated?
+    assert_not user.active?
+    assert_not Session.exists?(session.id)
+    assert_not AccessToken.exists?(token.id)
+    assert_nil AccessToken.authenticate(plaintext)
+
+    user.reactivate!
+    assert user.reload.active?
+  end
+
+  test "reset_two_factor! clears otp secret, flag, and recovery codes" do
+    user = users(:with_otp)
+    user.generate_recovery_codes
+
+    user.reset_two_factor!
+
+    user.reload
+    assert_not user.otp_required?
+    assert_nil user.otp_secret
+    assert_nil user.otp_recovery_codes
+  end
 end

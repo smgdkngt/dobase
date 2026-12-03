@@ -17,6 +17,7 @@ Rails.application.routes.draw do
   delete "logout", to: "sessions#destroy"
   get "signup", to: "registrations#new"
   post "signup", to: "registrations#create"
+  get "registration/new", to: redirect("/signup")
   get "altcha/challenge", to: "altcha#challenge"
 
   # A throwaway workspace for visitors of a demo instance (DEMO_MODE=true)
@@ -55,6 +56,17 @@ Rails.application.routes.draw do
   # The logo in a theme's colours, as a picture a mail can show: /logos/7aa2f7-1a1b26.png
   resources :logos, only: :show
   resource :two_factor_setup, only: %i[new create destroy]
+
+  namespace :people do
+    resources :invitations, only: %i[create update destroy]
+    resource :registration, only: :update
+  end
+  resources :people, only: :index do
+    scope module: :people do
+      resource :deactivation, only: %i[create destroy]
+      resource :two_factor, only: :destroy
+    end
+  end
 
   # Notifications
   resources :notifications, only: :index do

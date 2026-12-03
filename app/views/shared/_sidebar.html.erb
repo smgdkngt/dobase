@@ -231,6 +231,12 @@
         <%= render "shared/icon", name: "user", size: 16 %>
         <span><%= _("Profile") %></span>
       </button>
+      <% if current_user.admin? && !Demo.enabled? %>
+        <%= link_to people_path, class: "dropdown-item flex items-center gap-2" do %>
+          <%= render "shared/icon", name: "users", size: 16 %>
+          <span><%= _("People") %></span>
+        <% end %>
+      <% end %>
       <div class="dropdown-divider"></div>
       <%= button_to logout_path, method: :delete, class: "dropdown-item flex items-center gap-2 text-error" do %>
         <%= render "shared/icon", name: "log-out", size: 16 %>
