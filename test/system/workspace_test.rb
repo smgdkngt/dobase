@@ -1038,8 +1038,6 @@ class WorkspaceTest < ApplicationSystemTestCase
   def elsewhere(&block)
     using_session("elsewhere") do
       unless @elsewhere
-        page.driver.browser.execute_cdp("Page.addScriptToEvaluateOnNewDocument",
-          source: "navigator.serviceWorker.register = () => Promise.resolve()")
         sign_in_as users(:one)
         page.driver.browser.manage.delete_cookie("workspace")
         visit workspace_path

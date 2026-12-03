@@ -19,13 +19,6 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
     options.add_preference("profile.password_manager_leak_detection", false)
   end
 
-  # When the service worker installed on the first page takes control of it, Chrome drops
-  # the next click now and then. The tests don't need it.
-  setup do
-    page.driver.browser.execute_cdp("Page.addScriptToEvaluateOnNewDocument",
-      source: "navigator.serviceWorker.register = () => Promise.resolve()")
-  end
-
   # The browser is in UTC, as the fixtures' people are, wherever the machine is: a
   # browser somewhere else is offered its zone on every page (shared/time_zone_notice)
   # Every test starts at the window size above: a test that tries a phone's width and
