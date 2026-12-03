@@ -406,6 +406,7 @@ class ScreenshotScenes < ApplicationSystemTestCase
     fill_in "Password", with: "password"
     click_on "Sign In"
     assert_no_current_path new_session_path, wait: 15
+    page.driver.browser.action.move_to_location(0, 0).perform
   end
 
   # ── The picture ──

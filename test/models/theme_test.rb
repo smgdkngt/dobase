@@ -15,6 +15,11 @@ class ThemeTest < ActiveSupport::TestCase
         assert_operator color(tokens[name]).contrast(surface), :>=, 4.5, "#{theme.name} #{name}"
       end
 
+      canvas = color(tokens["--color-canvas"])
+      %w[--color-text-primary --color-text-secondary --color-text-tertiary --color-accent].each do |name|
+        assert_operator color(tokens[name]).contrast(canvas), :>=, 4.5, "#{theme.name} #{name} on the canvas"
+      end
+
       on_button = color(tokens["--color-text-inverse"])
       assert_operator on_button.contrast(color(tokens["--color-accent-solid"])), :>=, 4.5, "#{theme.name} accent button"
       assert_operator on_button.contrast(color(tokens["--color-error-solid"])), :>=, 4.5, "#{theme.name} danger button"
@@ -74,7 +79,7 @@ class ThemeTest < ActiveSupport::TestCase
   test "a sparse palette still gets status and code colours" do
     theme = Theme.new(name: "bare", palette: { "background" => "#fafafa", "foreground" => "#111111", "accent" => "#3264eb" })
 
-    assert_equal 49, theme.tokens.size
+    assert_equal 53, theme.tokens.size
     assert theme.tokens.values.all?(&:present?)
   end
 

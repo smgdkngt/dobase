@@ -116,7 +116,10 @@ class Theme
     step = ->(amount) { page.mix(text, amount) }
     secondary = step.(dark? ? 0.07 : 0.045)
     tertiary = step.(dark? ? 0.13 : 0.09)
-    readable = ->(color) { color.readable_on(secondary, READABLE, dark: dark?) }
+    # What the workspace's sheets lie on: a step down from the page, darker in the dark.
+    # The bar's text sits on it, so text is readable there too.
+    canvas = dark? ? page.mix(Color::BLACK, 0.35) : step.(0.055)
+    readable = ->(color) { color.readable_on(secondary, READABLE, dark: dark?).readable_on(canvas, READABLE, dark: dark?) }
 
     sidebar = palette["dark_background"] || (dark? ? page.mix(Color::BLACK, 0.25) : step.(0.045))
     sidebar_hover = sidebar.mix(text, 0.08)
@@ -146,6 +149,9 @@ class Theme
       "--color-border" => step.(dark? ? 0.22 : 0.18),
       "--color-border-light" => step.(dark? ? 0.13 : 0.09),
       "--color-divider" => step.(dark? ? 0.22 : 0.18),
+
+      "--color-canvas" => canvas,
+      "--color-hairline" => step.(dark? ? 0.1 : 0.075),
 
       "--color-accent" => readable.(accent),
       "--color-accent-hover" => readable.(accent).mix(text, 0.2),
@@ -198,7 +204,10 @@ class Theme
       "--shadow-sm" => "0 1px 2px rgba(0, 0, 0, #{strength[0]})",
       "--shadow-md" => "0 4px 12px rgba(0, 0, 0, #{strength[1]})",
       "--shadow-lg" => "0 8px 24px rgba(0, 0, 0, #{strength[2]})",
-      "--shadow-xl" => "0 16px 48px rgba(0, 0, 0, #{strength[3]})"
+      "--shadow-xl" => "0 16px 48px rgba(0, 0, 0, #{strength[3]})",
+      "--shadow-sheet" => dark? ? "0 1px 2px rgba(0, 0, 0, 0.3)" : "0 1px 2px rgba(20, 22, 28, 0.05)",
+      "--shadow-sheet-current" => dark? ? "0 1px 2px rgba(0, 0, 0, 0.35), 0 12px 32px -8px rgba(0, 0, 0, 0.6)" :
+        "0 1px 2px rgba(20, 22, 28, 0.05), 0 10px 30px -10px rgba(20, 22, 28, 0.16)"
     }
   end
 end

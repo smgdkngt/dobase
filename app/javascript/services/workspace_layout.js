@@ -13,7 +13,7 @@ import { pathOf, toolIdOf } from "services/tool_frame"
  * @typedef {"left" | "right" | "up" | "down"} Direction
  */
 
-export const GAP = 6
+export const GAP = 10
 // Dragging a split never leaves a tile narrower or lower than this
 export const MIN_TILE = 220
 // The narrowest window that tiles (1024px) must still fit two tools side by side:

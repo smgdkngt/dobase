@@ -61,7 +61,7 @@ const TILE_DRAG_TIMEOUT_MS = 10_000
 const INTERACTIVE = "a, button, input, select, textarea, label, [contenteditable], [role='button'], [role='menuitem'], [draggable='true']"
 
 export default class extends Controller {
-  static targets = ["tiles", "tileTemplate", "tileMenu", "empty", "desks", "newDesk", "deskCard", "title", "menu", "hint", "status"]
+  static targets = ["tiles", "tileTemplate", "tileMenu", "empty", "desks", "newDesk", "deskCard", "title", "menu", "search", "hint", "status"]
   static values = { userId: Number, appName: String, start: String, kept: Object, revision: Number, hintDismissed: Boolean, hintUrl: String }
 
   connect() {
@@ -951,8 +951,9 @@ export default class extends Controller {
 
       button.dataset.drawn = drawn
       const more = tiles.length - TOOLS_IN_THE_BAR
-      button.replaceChildren(String(number), ...(name ? [ note(name, "workspace-desk-name") ] : []),
-        ...tiles.slice(0, TOOLS_IN_THE_BAR).map((tile) => this.markOf(tile)), ...(more > 0 ? [ `+${more}` ] : []))
+      button.replaceChildren(note(String(number), "workspace-desk-number"),
+        ...tiles.slice(0, TOOLS_IN_THE_BAR).map((tile) => this.markOf(tile)), ...(more > 0 ? [ note(`+${more}`, "workspace-desk-more") ] : []),
+        ...(name ? [ note(name, "workspace-desk-name") ] : []))
     })
 
     if (this.hasNewDeskTarget) this.newDeskTarget.hidden = !free
@@ -1599,13 +1600,13 @@ export default class extends Controller {
 
   // The menu's button: pressed with the keyboard on it, the keyboard comes back to it
   menuAsked(event) {
-    this.menuReturnsToButton = event.isTrusted && event.detail === 0
+    this.menuReturnsToButton = event.isTrusted && event.detail === 0 ? event.currentTarget : null
   }
 
   closeMenu({ toTheTile = false } = {}) {
     if (!this.menuOpen) return
 
-    if (toTheTile) this.menuReturnsToButton = false
+    if (toTheTile) this.menuReturnsToButton = null
     const around = this.element.closest("[data-controller~='mobile-sidebar']")
     this.application.getControllerForElementAndIdentifier(around, "mobile-sidebar")?.close()
   }
@@ -1629,7 +1630,7 @@ export default class extends Controller {
     if (open === Boolean(this.menuWasOpen)) return
 
     this.menuWasOpen = open
-    this.menuTarget.setAttribute("aria-expanded", open)
+    for (const button of [ this.menuTarget, ...this.searchTargets ]) button.setAttribute("aria-expanded", open)
     this.tilesTarget.inert = open
     // Its search starts empty, coming and going
     window.dispatchEvent(new CustomEvent("workspace:menu", { detail: { open } }))
@@ -1637,9 +1638,9 @@ export default class extends Controller {
       (this.menu.querySelector("[data-command-palette-target='input']") || this.menu.querySelector("[data-sidebar-tool-link]"))?.focus()
     } else {
       if (!document.querySelector("dialog[open]")) {
-        this.menuReturnsToButton ? this.menuTarget.focus() : this.grabFocus()
+        this.menuReturnsToButton ? this.menuReturnsToButton.focus() : this.grabFocus()
       }
-      this.menuReturnsToButton = false
+      this.menuReturnsToButton = null
       this.freshen()
     }
   }

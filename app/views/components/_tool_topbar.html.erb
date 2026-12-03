@@ -9,6 +9,7 @@
     back_path: Path for back button (optional)
     back_label: Accessible name for the back button (default: "Back")
     title_html: Custom HTML for title area (optional, replaces title)
+    overflow: components/menu_item entries for a ⋯ menu after the actions (optional)
 
   Yields:
     &block: Additional content (buttons, search, tabs) rendered in the actions area
@@ -17,11 +18,15 @@
     render "components/tool_topbar", title: @tool.name, tool: @tool do
       render "components/button", text: "Add Column", icon: "plus", size: :sm, variant: :secondary
     end
+
+    render "components/tool_topbar", title: @tool.name, tool: @tool,
+      overflow: capture { render "components/menu_item", text: "Edit", icon: "pencil", href: edit_path }
 %>
+<% overflow_label = local_assigns[:title] ? _("More actions for %{name}", name: title) : _("Actions") %>
 <div class="tool-topbar">
-  <div class="flex items-center gap-2 flex-1 min-w-0">
+  <div class="tool-topbar-start">
     <% if local_assigns[:back_path] %>
-      <%= link_to back_path, class: "touch-target p-1.5 -ms-1.5 text-text-tertiary hover:text-text-primary rounded-lg hover:bg-background-tertiary transition-colors",
+      <%= link_to back_path, class: "tool-topbar-back touch-target",
             title: local_assigns[:back_label] || _("Back"), "aria-label": local_assigns[:back_label] || _("Back"),
             data: { arrow_keys_target: "back" } do %>
         <%= render "shared/icon", name: "arrow-left", size: 18 %>
@@ -38,5 +43,11 @@
       <%= render "components/tool_members", tool: tool %>
     <% end %>
     <%= yield if block_given? %>
+    <% if local_assigns[:overflow].present? %>
+      <%= tag.div class: "tool-topbar-more", data: { context_menu: true } do %>
+        <%= render "components/icon_button", icon: "more-horizontal", title: overflow_label, data: { action: "context-menu#show" } %>
+        <%= render("components/context_menu", label: overflow_label) { overflow } %>
+      <% end %>
+    <% end %>
   </div>
 </div>

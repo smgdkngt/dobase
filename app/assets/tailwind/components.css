@@ -209,15 +209,36 @@
 
   /* Tool Topbar */
   .tool-topbar {
-    @apply flex items-center justify-between px-4 py-1 bg-surface border-b border-border-light min-h-[53px];
+    @apply flex items-center justify-between gap-2 ps-5 pe-2.5 py-1 bg-surface border-b min-h-12;
+    border-bottom-color: var(--color-hairline);
+  }
+
+  .tool-topbar-start {
+    @apply flex items-center gap-2 flex-1 min-w-0;
+  }
+
+  .tool-topbar-back {
+    @apply p-1.5 -ms-1.5 rounded-lg text-text-tertiary hover:text-text-primary hover:bg-background-tertiary transition-colors;
   }
 
   .tool-topbar-title {
-    @apply text-lg font-semibold text-text-primary;
+    @apply min-w-0 truncate text-base leading-6 font-semibold tracking-[-0.01em] text-text-primary;
   }
 
   .tool-topbar-actions {
-    @apply flex items-center gap-2;
+    @apply flex items-center gap-1;
+  }
+
+  .tool-topbar-actions :is(.btn-secondary, .btn-ghost) {
+    @apply bg-transparent border-transparent text-text-secondary hover:bg-background-tertiary hover:text-text-primary;
+  }
+
+  .tool-topbar-actions .icon-btn:not(.icon-btn-accent, .icon-btn-danger) {
+    @apply text-text-tertiary hover:bg-background-tertiary hover:text-text-primary;
+  }
+
+  .tool-topbar-more {
+    @apply flex;
   }
 
   /* Card */

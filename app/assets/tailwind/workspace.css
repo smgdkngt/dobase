@@ -2,40 +2,76 @@
 
 @layer components {
   .workspace {
-    @apply relative flex flex-col h-full bg-background-secondary;
+    @apply relative flex flex-col h-full;
+    background: var(--color-canvas);
+    --workspace-hover: color-mix(in srgb, var(--color-text-primary) 7%, var(--color-canvas));
   }
 
-  /* A slim bar along the top: the menu, the desktops, what you are on, and yourself */
+  /* One quiet line along the top: the menu, the desktops, the search in the middle,
+     and yourself */
   .workspace-bar {
     @apply grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 px-2 shrink-0 h-9;
+    --color-logo: var(--color-text-primary);
+    --color-logo-ink: var(--color-canvas);
   }
 
-  /* Left and right of the title, as wide as each other: the title is in the middle
+  /* Left and right of the search, as wide as each other: the search is in the middle
      of the window */
   .workspace-bar-side {
     @apply flex items-center gap-1 min-w-0;
   }
 
   .workspace-bar-btn {
-    @apply flex items-center justify-center w-7 h-7 rounded-md text-text-secondary
-           hover:bg-background-tertiary hover:text-text-primary transition-colors cursor-pointer;
+    @apply flex items-center justify-center shrink-0 w-7 h-7 rounded-lg text-text-tertiary
+           hover:text-text-primary transition-colors cursor-pointer;
+  }
+
+  .workspace-bar-btn:hover {
+    background: var(--workspace-hover);
   }
 
   .workspace-bar-btn .avatar {
     @apply w-5 h-5 text-[0.5625rem];
   }
 
+  /* The menu as a field: what it is for, and its key */
+  .workspace-bar-search {
+    @apply flex items-center gap-2 w-[22.5rem] max-w-[34vw] h-7 px-2.5 rounded-lg bg-background text-[0.8125rem] text-text-tertiary
+           hover:text-text-secondary transition-colors cursor-pointer;
+    box-shadow: var(--shadow-sheet);
+  }
+
+  .workspace-bar-search[aria-expanded="true"] {
+    @apply text-text-secondary;
+  }
+
+  .workspace-bar-search-text {
+    @apply min-w-0 truncate;
+  }
+
+  .workspace-bar-search-key {
+    @apply shrink-0 ms-auto font-[inherit] text-xs text-text-tertiary;
+  }
+
   .workspace-desks {
     @apply flex items-center gap-0.5 ms-1;
   }
 
-  /* A desktop: its number, and the tools on it */
+  /* A desktop: its number, the tools on it, and its name */
   .workspace-desk {
-    @apply inline-flex items-center justify-center gap-1.5 min-w-6 h-6 px-1.5 rounded-md text-xs font-medium tabular-nums text-text-secondary
-           hover:bg-background-tertiary hover:text-text-primary transition-colors cursor-pointer;
+    @apply inline-flex items-center justify-center gap-1.5 h-7 ps-1.5 pe-2 rounded-lg text-xs tabular-nums text-text-tertiary
+           hover:text-text-secondary transition-colors cursor-pointer;
   }
 
-  /* The name a desktop was given, beside its number */
+  .workspace-desk:hover {
+    background: var(--workspace-hover);
+  }
+
+  .workspace-desk-number {
+    @apply inline-grid place-items-center shrink-0 w-4 h-4 rounded-full text-xs font-semibold leading-none;
+  }
+
+  /* The name a desktop was given */
   .workspace-desk-name {
     @apply max-w-28 truncate;
   }
@@ -45,25 +81,30 @@
   }
 
   .workspace-new-desk {
-    @apply inline-flex items-center justify-center shrink-0 w-6 h-6 rounded-md text-text-secondary
-           hover:bg-background-tertiary hover:text-text-primary transition-colors cursor-pointer;
+    @apply inline-flex items-center justify-center shrink-0 w-7 h-7 rounded-lg text-text-tertiary
+           hover:text-text-primary transition-colors cursor-pointer;
+  }
+
+  .workspace-new-desk:hover {
+    background: var(--workspace-hover);
   }
 
   .workspace-new-desk[hidden] {
     @apply hidden;
   }
 
-  .workspace-desk[data-empty] {
-    @apply text-text-tertiary;
-  }
-
   /* Something new on it: not one to overlook */
   .workspace-desk[data-unread] {
+    @apply text-text-secondary;
+  }
+
+  /* The one you are on: its number filled in ink */
+  .workspace-desk[aria-current="true"] {
     @apply text-text-primary;
   }
 
-  .workspace-desk[aria-current="true"] {
-    @apply bg-accent-solid text-text-inverse;
+  .workspace-desk[aria-current="true"] .workspace-desk-number {
+    @apply bg-text-primary text-background;
   }
 
   /* A tool on a desktop, by the icon it has in the menu. The one you would land on is
@@ -90,18 +131,13 @@
     @apply absolute -top-1 -end-1 w-[0.4375rem] h-[0.4375rem] rounded-full;
     content: "";
     background: var(--color-accent);
-    box-shadow: 0 0 0 1.5px var(--color-background-secondary);
+    box-shadow: 0 0 0 1.5px var(--color-canvas);
     animation: workspace-news-in 320ms var(--ease-out-back) both;
   }
 
   .workspace-desk-tool[data-in-call]::after {
     background: var(--color-success);
     animation: pulse-call 2s ease-in-out infinite;
-  }
-
-  .workspace-desk[aria-current="true"] .workspace-desk-tool::after {
-    background: var(--color-text-inverse);
-    box-shadow: 0 0 0 1.5px var(--color-accent-solid);
   }
 
   /* The menu's button: something new in a tool that isn't open anywhere */
@@ -113,7 +149,7 @@
     @apply absolute top-0.5 end-0.5 w-2 h-2 rounded-full;
     content: "";
     background: var(--color-accent);
-    box-shadow: 0 0 0 1.5px var(--color-background-secondary);
+    box-shadow: 0 0 0 1.5px var(--color-canvas);
     animation: workspace-news-in 320ms var(--ease-out-back) both;
   }
 
@@ -128,16 +164,16 @@
   }
 
   .workspace-desk-card-title {
-    @apply flex items-center justify-between gap-2 px-2 pt-1 pb-1.5 text-xs font-semibold uppercase tracking-wider text-text-tertiary;
+    @apply flex items-center justify-between gap-2 px-2 pt-1 pb-1.5 text-xs text-text-tertiary;
   }
 
   .workspace-desk-card-title kbd {
-    @apply normal-case tracking-normal font-normal;
+    @apply font-normal;
   }
 
   /* The desktop's name in its card is what renames it */
   .workspace-desk-card-rename {
-    @apply min-w-0 truncate -mx-1 px-1 rounded text-start uppercase tracking-wider font-semibold cursor-text hover:bg-background-tertiary hover:text-text-primary;
+    @apply min-w-0 truncate -mx-1 px-1 rounded text-start cursor-text hover:bg-background-tertiary hover:text-text-primary;
   }
 
   .workspace-desk-card-field {
@@ -186,8 +222,9 @@
     @apply block px-2 py-1.5 text-xs text-text-tertiary;
   }
 
+  /* Which tile you are on, among several: quietly, before yourself */
   .workspace-bar-title {
-    @apply min-w-0 max-w-[40vw] truncate text-center text-xs text-text-tertiary;
+    @apply flex-1 min-w-0 me-1 truncate text-end text-xs text-text-tertiary;
   }
 
   /* A toast lies in the middle of the bar, over the title: the one place in the window
@@ -226,9 +263,13 @@
     @apply absolute inset-0;
   }
 
+  /* A tile is a sheet on the canvas: no edge, a shadow, its corners rounded */
   .workspace-tile {
-    @apply absolute overflow-hidden rounded-lg bg-background border border-border-light;
+    @apply absolute overflow-hidden bg-background;
+    border-radius: 12px;
+    box-shadow: var(--shadow-sheet);
     transform-origin: 0 0;
+    transition: box-shadow 200ms ease;
   }
 
   .workspace-tile[hidden],
@@ -237,36 +278,44 @@
     @apply hidden;
   }
 
-  /* The one the keyboard is in, when there is more than one: its edge twice as heavy */
-  .workspace-tile[data-focused] {
-    border-color: var(--color-accent);
-    box-shadow: 0 0 0 1px var(--color-accent);
-  }
-
-  .workspace-tile {
-    transition: border-color 120ms ease, box-shadow 120ms ease;
-  }
-
-  /* The keyboard is at one of two levels (workspace_controller.js). In a tile's tool:
-     the tile's edge is heavier, also when it is the only tile. On the tile itself,
-     where the arrows go from tile to tile and Enter goes in: a thin edge, and what is
-     in the tile steps back. */
-  .workspace-tile:has(> iframe:focus),
-  .workspace-tile:has(> .tile-frame:focus-within) {
-    border-color: var(--color-accent);
-    box-shadow: 0 0 0 2px var(--color-accent);
-  }
-
-  .workspace-tile:focus {
-    @apply z-1 outline-none shadow-none;
-    border-color: var(--color-accent);
+  /* The one you are in lies a little higher, its title at full weight. The others
+     step back until the pointer is on them. */
+  .workspace-tile[aria-current="true"] {
+    @apply z-1;
+    box-shadow: var(--shadow-sheet-current);
   }
 
   .workspace-tile > :is(iframe, .tile-frame) {
-    transition: opacity 120ms ease;
+    transition: opacity 200ms ease;
   }
 
-  .workspace-tile:focus > :is(iframe, .tile-frame) {
+  .workspace-tile:not([aria-current="true"]):not(:hover) > :is(iframe, .tile-frame) {
+    opacity: var(--workspace-dim);
+  }
+
+  .workspace-tile:not([aria-current="true"]) .tool-topbar-title {
+    @apply font-normal text-text-secondary;
+  }
+
+  .workspace-tile:has(> iframe:focus),
+  .workspace-tile:has(> .tile-frame:focus-within) {
+    box-shadow: var(--shadow-sheet-current);
+  }
+
+  .workspace-tile:has(> iframe:focus)::before,
+  .workspace-tile:has(> .tile-frame:focus-within)::before {
+    content: "";
+    @apply absolute inset-x-0 top-0 z-20 pointer-events-none;
+    height: 2px;
+    background: var(--color-accent);
+  }
+
+  .workspace-tile:focus {
+    @apply z-1 outline-none;
+    box-shadow: var(--shadow-sheet-current);
+  }
+
+  .workspace-tile:focus[data-keyboard-focus] > :is(iframe, .tile-frame) {
     @apply opacity-60;
   }
 
@@ -301,7 +350,7 @@
   }
 
   .workspace-tile > :is(iframe, .tile-frame) {
-    @apply block w-full h-full border-0;
+    @apply block w-full h-full border-0 outline-none;
   }
 
   /* Close, zoom, and options sit in the corner of the tool's own top bar, which keeps room for them (below) */
@@ -361,6 +410,8 @@
   /* The gaps between tiles, to drag */
   .workspace-split {
     @apply absolute z-10 rounded-full transition-colors duration-150;
+    background-color: transparent;
+    background-clip: content-box;
     touch-action: none;
   }
 
@@ -380,6 +431,7 @@
 
   .workspace-split[data-split="row"] {
     @apply cursor-col-resize;
+    padding-inline: 4px;
   }
 
   .workspace-split[data-split="row"]::after {
@@ -389,6 +441,7 @@
 
   .workspace-split[data-split="column"] {
     @apply cursor-row-resize;
+    padding-block: 4px;
   }
 
   .workspace-split[data-split="column"]::after {
@@ -586,6 +639,21 @@
 @media (pointer: coarse) {
   :root {
     --workspace-controls-width: 8.5rem;
+  }
+}
+
+:root {
+  /* How far a tile you are not in steps back */
+  --workspace-dim: 0.78;
+}
+
+:root[data-theme-mode="dark"] {
+  --workspace-dim: 0.7;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme-mode="light"]) {
+    --workspace-dim: 0.7;
   }
 }
 

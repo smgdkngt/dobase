@@ -33,7 +33,7 @@
               data-workspace-target="menu"
               data-action="click->mobile-sidebar#toggle click->workspace#menuAsked">
         <%# As large as a desktop's button beside it, with its corners %>
-        <%= render "shared/logo", class: "w-6 h-6 rounded-md" %>
+        <%= render "shared/logo", class: "w-5 h-5 rounded-md" %>
       </button>
 
       <nav class="workspace-desks" aria-label="<%= _("Desktops") %>" data-workspace-target="desks"></nav>
@@ -50,9 +50,18 @@
            data-action="pointerenter->workspace#keepDeskCard pointerleave->workspace#hideDeskCardSoon"></div>
     </div>
 
-    <p class="workspace-bar-title" data-workspace-target="title"></p>
+    <button type="button" class="workspace-bar-search" title="<%= _("Menu (%{key})", key: launcher_key) %>"
+            aria-expanded="false" aria-controls="sidebar"
+            data-workspace-target="search"
+            data-action="click->mobile-sidebar#toggle click->workspace#menuAsked">
+      <%= render "shared/icon", name: "search", size: 14 %>
+      <span class="workspace-bar-search-text"><%= _("Open a tool, or search everything…") %></span>
+      <kbd class="workspace-bar-search-key" aria-hidden="true"><%= launcher_key %></kbd>
+    </button>
 
     <div class="workspace-bar-side justify-end">
+      <p class="workspace-bar-title" data-workspace-target="title"></p>
+
       <% unread_count = current_user.notifications.unread.count %>
       <div class="relative flex"
            data-controller="notifications"

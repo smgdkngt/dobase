@@ -217,19 +217,19 @@ test("tiles fill the room, with a gap between them", () => {
 
   const { tiles, splits } = place(state.desks[1], WIDE)
 
-  assert.deepEqual(tiles.get("a"), { x: 6, y: 0, width: 691, height: 900 })
-  assert.deepEqual(tiles.get("b"), { x: 703, y: 0, width: 691, height: 447 })
-  assert.deepEqual(tiles.get("c"), { x: 703, y: 453, width: 691, height: 447 })
+  assert.deepEqual(tiles.get("a"), { x: 10, y: 0, width: 689, height: 900 })
+  assert.deepEqual(tiles.get("b"), { x: 709, y: 0, width: 689, height: 445 })
+  assert.deepEqual(tiles.get("c"), { x: 709, y: 455, width: 689, height: 445 })
   assert.deepEqual(splits.map((split) => split.rect), [
-    { x: 703, y: 447, width: 691, height: 6 },
-    { x: 697, y: 0, width: 6, height: 900 }
+    { x: 709, y: 445, width: 689, height: 10 },
+    { x: 699, y: 0, width: 10, height: 900 }
   ])
 })
 
 test("a split gives its first half the share its ratio says", () => {
   const state = arranged({ 1: row("a", "b", 0.25) })
 
-  const { tiles } = place(state.desks[1], { x: 0, y: 0, width: 1006, height: 500 })
+  const { tiles } = place(state.desks[1], { x: 0, y: 0, width: 1010, height: 500 })
 
   assert.equal(tiles.get("a")?.width, 250)
   assert.equal(tiles.get("b")?.width, 750)

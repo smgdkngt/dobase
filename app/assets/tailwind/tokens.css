@@ -25,6 +25,10 @@
   --color-border-light: #e8e8ed;
   --color-divider: #d2d2d7;
 
+  /* What the workspace's tiles lie on, and the finest line between things on a sheet */
+  --color-canvas: #efeff1;
+  --color-hairline: #e9e9ed;
+
   /* --color-accent is the accent as *text and outline*, so it has to carry
      4.5:1 against the page. --color-accent-solid is the accent as a *filled
      background* with white on top, which pulls the other way — in dark mode
@@ -126,6 +130,10 @@
   --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.08);
   --shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.12);
   --shadow-xl: 0 16px 48px rgba(0, 0, 0, 0.16);
+
+  /* A sheet on the canvas: at rest, and the one you work in */
+  --shadow-sheet: 0 1px 2px rgba(20, 22, 28, 0.05);
+  --shadow-sheet-current: 0 1px 2px rgba(20, 22, 28, 0.05), 0 10px 30px -10px rgba(20, 22, 28, 0.16);
 
   /* Transitions */
   --transition-fast: 150ms ease;
@@ -261,6 +269,9 @@
       --color-border-light: #3a3a3c;
       --color-divider: #48484a;
 
+      --color-canvas: #121214;
+      --color-hairline: #2e2e31;
+
       --color-accent: #4aa3ff;
       --color-accent-hover: #6fb6ff;
       --color-accent-solid: #0064d2;
@@ -293,6 +304,8 @@
       --shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.5);
       --shadow-xl: 0 16px 48px rgba(0, 0, 0, 0.6);
 
+      --shadow-sheet: 0 1px 2px rgba(0, 0, 0, 0.3);
+      --shadow-sheet-current: 0 1px 2px rgba(0, 0, 0, 0.35), 0 12px 32px -8px rgba(0, 0, 0, 0.6);
     }
   }
 
