@@ -16,7 +16,7 @@ class ToolsTest < ApplicationSystemTestCase
     end
 
     within "dialog#turbo-confirm-dialog" do
-      assert_text "Delete My Files (3 files, 3 folders)? This cannot be undone."
+      assert_text "Delete My Files (3 files, 3 folders)? You can restore it from Trash within 30 days."
       assert_selector "button[value='confirm']", text: "Delete"
       click_on "Cancel"
     end
