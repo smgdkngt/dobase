@@ -1193,12 +1193,57 @@
 @layer components {
   :is(.trix-content, .rich-text-content) :is(p, li, h1, h2, h3, h4, h5, h6, blockquote),
   .trix-content > div,
-  input:is([type="text"], [type="search"], :not([type])),
-  textarea {
+  input:is([type="text"], [type="search"], [type="email"], [type="url"], :not([type])),
+  textarea,
+  .truncate,
+  .assignee-filter-item-label,
+  .file-viewer-name,
+  .sidebar-jump-pill-label,
+  .sidebar-user-name,
+  .demo-banner-text,
+  .demo-together-name,
+  .recipient-name,
+  .recipient-option-name,
+  .recipient-option-address,
+  .mail-message-from,
+  .mail-message-address,
+  .mail-message-snippet,
+  .mail-topbar-title,
+  .workspace-bar-title,
+  .workspace-desk-name,
+  .workspace-desk-card-rename,
+  .workspace-desk-card-note,
+  .room-participant-row-name,
+  .theme-slot-when,
+  .theme-slot-theme,
+  .notification-excerpt {
     unicode-bidi: plaintext;
   }
 
-  :is(.trix-content, .rich-text-content) :is(p, h1, h2, h3, h4, h5, h6, blockquote) {
+  :is(.trix-content, .rich-text-content) :is(p, h1, h2, h3, h4, h5, h6, blockquote),
+  input:is([type="text"], [type="search"], [type="email"], [type="url"], :not([type])),
+  textarea,
+  .truncate,
+  .assignee-filter-item-label,
+  .file-viewer-name,
+  .sidebar-jump-pill-label,
+  .sidebar-user-name,
+  .demo-banner-text,
+  .demo-together-name,
+  .recipient-name,
+  .recipient-option-name,
+  .recipient-option-address,
+  .mail-message-from,
+  .mail-message-address,
+  .mail-message-snippet,
+  .mail-topbar-title,
+  .workspace-desk-name,
+  .workspace-desk-card-rename,
+  .workspace-desk-card-note,
+  .room-participant-row-name,
+  .theme-slot-when,
+  .theme-slot-theme,
+  .notification-excerpt {
     text-align: start;
   }
 

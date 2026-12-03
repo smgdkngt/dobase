@@ -1362,6 +1362,36 @@ class MailsTest < ApplicationSystemTestCase
     assert_equal "imap.fixed.example.com", @tool.mail_account.reload.imap_host
   end
 
+  test "truncated English text in an RTL page takes ltr direction while Persian and the layout stay rtl" do
+    @user.update!(locale: "fa")
+    english = mails_messages(:inbox_unread)
+    persian = mails_messages(:starred_message)
+    english.update!(subject: "Quarterly Engineering Roadmap Review and Launch Timeline")
+    persian.update!(subject: "گزارش هفتگی تیم فنی برای بررسی در جلسه فردا")
+
+    visit tool_mails_path(@tool)
+    assert_selector "html[dir='rtl']"
+
+    english_subject = find("#conversation-#{english.id} .mail-list-subject .truncate")
+    persian_subject = find("#conversation-#{persian.id} .mail-list-subject .truncate")
+    sidebar_tool = find("[data-tool-id='#{@tool.id}'] [data-sidebar-tool-link] .truncate")
+
+    assert_equal "ltr", english_subject.evaluate_script("getComputedStyle(this).direction")
+    assert_equal "ellipsis", english_subject.evaluate_script("getComputedStyle(this).textOverflow")
+    assert_equal "rtl", persian_subject.evaluate_script("getComputedStyle(this).direction")
+    assert_equal "ltr", sidebar_tool.evaluate_script("getComputedStyle(this).direction")
+    assert_equal "rtl", find("#conversation-#{english.id}").evaluate_script("getComputedStyle(this).direction")
+    assert_equal "rtl", find(".sidebar").evaluate_script("getComputedStyle(this).direction")
+
+    search = find(".mail-topbar input[type='search']")
+    search.set("Weekly report")
+    assert_equal "ltr", search.evaluate_script("getComputedStyle(this).direction")
+    search.set("گزارش هفتگی")
+    assert_equal "rtl", search.evaluate_script("getComputedStyle(this).direction")
+  ensure
+    page.driver.browser.manage.delete_cookie("locale")
+  end
+
   private
 
   # What the auto-refresh timer does when its minute is up

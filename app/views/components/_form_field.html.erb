@@ -75,6 +75,7 @@
     disabled: local_assigns[:disabled] || nil,
     "aria-invalid": (has_error ? "true" : nil),
     "aria-describedby": description_id,
+    dir: ("auto" if %i[text search email url textarea].include?(type.to_sym)),
     data: local_assigns[:data]
   }.compact
 %>

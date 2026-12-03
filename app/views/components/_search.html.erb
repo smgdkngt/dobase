@@ -29,7 +29,7 @@
 <%= form_with url: url, method: :get, class: "search-form", role: "search", data: data do %>
   <%= render "shared/icon", name: "search", size: 14, class: "search-form-icon" %>
   <%= tag.input type: :search, name: name, value: local_assigns[:value], placeholder: placeholder,
-        class: "search-form-input", autocomplete: "off",
+        class: "search-form-input", autocomplete: "off", dir: "auto",
         "aria-label": local_assigns[:label] || placeholder,
         autofocus: local_assigns[:autofocus] || nil, data: input_data.presence %>
   <% hidden_fields.each do |field_name, field_value| %>
