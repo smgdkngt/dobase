@@ -117,14 +117,16 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
   def sign_in_as(user)
     visit new_session_path
     page.driver.browser.manage.add_cookie(name: "workspace", value: "off")
-    submit_sign_in(user)
     # A page the test before left can still be going somewhere when this one is drawn, and
     # draw the form again over what was typed: the form went off empty and came back
-    # (CI, 2026-11-03). Still on the form then, it is filled in once more.
-    unless page.has_selector?(".sidebar", wait: 15)
-      submit_sign_in(user) if page.has_button?("Sign In", wait: 0)
-      assert_selector ".sidebar", wait: 15
+    # (CI, 2026-11-03), and once more when it was filled in again (CI, 2026-12-01 and
+    # 2026-12-03). Each new try starts from a page of its own.
+    3.times do |attempt|
+      visit new_session_path if attempt.positive?
+      submit_sign_in(user) if page.has_button?("Sign In", wait: 5)
+      break if page.has_selector?(".sidebar", wait: 10)
     end
+    assert_selector ".sidebar", wait: 5
     # What a test before this one left in the browser (the tiles of a workspace, where
     # the arrow keys were) is not this test's: a page that is left writes it down as
     # it goes, which can be after the browser was wiped
