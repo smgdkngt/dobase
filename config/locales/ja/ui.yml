@@ -1469,3 +1469,48 @@ ja:
     "Signed in %{time}": "サインイン: %{time}"
     "Use a 6-digit code": "6桁のコードを使う"
     "Your old recovery codes no longer work. Save these in a safe place.": "以前のリカバリーコードは使用できなくなりました。これらを安全な場所に保管してください。"
+    "%{person} accepted your invitation to %{tool}": "%{person}さんが「%{tool}」への招待を承認しました"
+    "%{person} declined your invitation to %{tool}": "%{person}さんが「%{tool}」への招待を辞退しました"
+    "%{person} invited you to %{tool}": "%{person}さんがあなたを「%{tool}」に招待しました"
+    "Accept": "承認"
+    "Accept all": "すべて承認"
+    "Accepting adds this tool to your workspace.": "承認すると、このツールがワークスペースに追加されます。"
+    "Also share…": "他のツールも共有…"
+    "Decline all": "すべて辞退"
+    "Enter one or more email addresses…": "メールアドレスを1つ以上入力…"
+    "Expired": "期限切れ"
+    "Expired %{time} ago": "%{time}前に期限切れ"
+    "Expired invitations": "期限切れの招待"
+    "Invitation cancelled.": "招待を取り消しました。"
+    "Invitation removed.": "招待を削除しました。"
+    "Invited by %{person}": "%{person}さんからの招待"
+    "No new invitations were sent.": "新しい招待は送信されませんでした。"
+    "People you share tools with": "ツールを共有しているメンバー"
+    "Please enter an email address.": "メールアドレスを入力してください。"
+    "Select %{name}": "%{name}を選択"
+    "Select all": "すべて選択"
+    "Share Group": "グループを共有"
+    "These invitations expire in 7 days. If you don't have an account yet, you'll be able to create one when you accept.": "これらの招待は7日後に期限切れになります。まだアカウントをお持ちでない場合は、承認時に作成できます。"
+    "View invitations": "招待を見る"
+    "%{count} invitations declined.":
+      other: "%{count}件の招待を辞退しました。"
+    "%{person} accepted your invitations to %{count} tools":
+      other: "%{person}さんが%{count}件のツールへの招待を承認しました"
+    "%{person} declined your invitations to %{count} tools":
+      other: "%{person}さんが%{count}件のツールへの招待を辞退しました"
+    "%{person} invited you to collaborate on %{count} tools":
+      other: "%{person}さんがあなたを%{count}件のツールに招待しました"
+    "%{person} invited you to collaborate on %{count} tools in %{app_name}.":
+      other: "%{person}さんが%{app_name}の%{count}件のツールにあなたを招待しました。"
+    "Accepting adds these %{count} tools to your workspace.":
+      other: "承認すると、これら%{count}件のツールがワークスペースに追加されます。"
+    "Invitations sent to %{count} people.":
+      other: "%{count}人に招待を送信しました。"
+    "Invitations sent to %{email} for %{count} tools.":
+      other: "%{email}に%{count}件のツールの招待を送信しました。"
+    "Sent %{count} invitations to %{people} people.":
+      other: "%{people}人に%{count}件の招待を送信しました。"
+    "You are now a collaborator on %{count} tools!":
+      other: "%{count}件のツールのコラボレーターになりました！"
+    "You have %{count} open invitations":
+      other: "未回答の招待が%{count}件あります"

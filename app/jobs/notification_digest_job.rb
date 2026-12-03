@@ -8,6 +8,7 @@ class NotificationDigestJob < ApplicationJob
     User.active.where.not(notification_digest: "off").find_each do |user|
       next unless digest_due?(user)
 
+      Invitation.cleanup_notifications_for(user)
       notifications = unread_notifications_since(user)
       next if notifications.empty?
 

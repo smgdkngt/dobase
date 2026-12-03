@@ -9,6 +9,7 @@
 
   <div class="auth-card">
     <div class="card-body">
+      <%= render "shared/invitation_context", invitations: pending_invitations %>
       <%= render "shared/flash", position: :inline %>
       <%= form_with model: @user, url: signup_path, method: :post do |f| %>
         <%= render "shared/error_flash", object: @user %>

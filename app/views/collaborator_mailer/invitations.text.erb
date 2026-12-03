@@ -1,0 +1,15 @@
+<%= _("You're invited to collaborate") %>
+
+<%= n_("%{person} invited you to collaborate on %{count} tool in %{app_name}.", "%{person} invited you to collaborate on %{count} tools in %{app_name}.", @invitations.size, person: @inviter.name, app_name: app_name) %>
+
+<% @invitations.each do |invitation| %>
+- <%= invitation.tool.name %> (<%= invitation.tool.tool_type.human_name %>)
+<% end %>
+
+<%= _("View invitations") %>:
+<%= @accept_url %>
+
+<%= _("These invitations expire in 7 days. If you don't have an account yet, you'll be able to create one when you accept.") %>
+
+--
+<%= _("Sent by %{app_name}", app_name: app_name) %>

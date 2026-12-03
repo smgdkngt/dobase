@@ -126,10 +126,10 @@ class SafetyFlowsTest < ApplicationSystemTestCase
     wait_for_turbo
     click_on "Delete"
     within "dialog#turbo-confirm-dialog[open]" do
-      assert_text "Delete Shared Board (1 card, shared with 1 person)? This cannot be undone."
+      assert_text "Delete Shared Board (1 card, shared with 1 person)? You can restore it from Trash within 30 days."
       click_on "Delete"
     end
-    assert_text "Shared Board deleted successfully."
+    assert_text "Shared Board moved to trash."
 
     using_session("colleague") do
       assert_no_current_path tool_board_path(tool), wait: 5

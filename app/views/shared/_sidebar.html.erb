@@ -74,6 +74,7 @@
            data-sortable-enabled-value="false">
         <%# Asked once, not once a tool: the sidebar is on every page %>
         <% accessible_tool_ids = current_user.accessible_tools.pluck(:id).to_set %>
+        <% owned_tool_ids = current_user.collaborations.owners.where(tool_id: accessible_tool_ids.to_a).pluck(:tool_id).to_set %>
         <% current_user.sidebar_groups.ordered.includes(memberships: { tool: [:tool_type, :mail_account] }).each do |group| %>
           <div class="sidebar-group mt-2" data-sort-id="<%= group.id %>">
             <%# Group header %>
@@ -110,6 +111,16 @@
                 <%= render "shared/icon", name: "edit", size: 14 %>
                 <span><%= _("Rename") %></span>
               </button>
+              <% if (share_tool = group.memberships.map(&:tool).find { |tool| tool && owned_tool_ids.include?(tool.id) }) %>
+                <button type="button" class="dropdown-item flex items-center gap-2"
+                        data-action="click->sidebar#shareGroup"
+                        data-tool-id="<%= share_tool.id %>"
+                        data-group-id="<%= group.id %>"
+                        popovertarget="group-menu-<%= group.id %>" popovertargetaction="hide">
+                  <%= render "shared/icon", name: "users", size: 14 %>
+                  <span><%= _("Share Group") %></span>
+                </button>
+              <% end %>
               <div class="dropdown-divider"></div>
               <%= button_to sidebar_group_path(group), method: :delete,
                     class: "dropdown-item flex items-center gap-2 text-error",

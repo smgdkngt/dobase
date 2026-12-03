@@ -91,6 +91,17 @@ export default class extends Controller {
     if (dialog) dialog.showModal()
   }
 
+  shareGroup(event) {
+    event.stopPropagation()
+    event.preventDefault()
+    const { toolId, groupId } = event.currentTarget.dataset
+    if (!toolId) return
+    const frame = document.getElementById("edit-tool-form")
+    const dialog = document.getElementById("edit-tool-modal")
+    if (frame) frame.src = `/tools/${toolId}/edit?tab=collaborators&share_group_id=${groupId}`
+    if (dialog) dialog.showModal()
+  }
+
   // ── Reorder Mode ──
 
   toggleReorder() {

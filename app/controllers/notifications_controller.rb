@@ -10,10 +10,10 @@ class NotificationsController < ApplicationController
   allow_access_tokens
 
   def index
-    @notifications = current_user.notifications.includes(:event).newest_first
-
     respond_to do |format|
       format.html do
+        Invitation.cleanup_notifications_for(current_user)
+        @notifications = current_user.notifications.includes(:event).newest_first
         if turbo_frame_request?
           # The bell: what you haven't seen first, or only that
           @filter = params[:filter].presence_in(FILTERS) || "all"
@@ -26,6 +26,7 @@ class NotificationsController < ApplicationController
         end
       end
       format.json do
+        @notifications = current_user.notifications.includes(:event).newest_first
         @notifications = @notifications.unread if params[:unread] == "true"
         set_page(limit: (Integer(params[:limit], exception: false) || PER_PAGE).clamp(1, MAX_PER_PAGE))
       end

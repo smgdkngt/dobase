@@ -1505,3 +1505,59 @@ sv:
     "Signed in %{time}": "Inloggad %{time}"
     "Use a 6-digit code": "Använd en 6-siffrig kod"
     "Your old recovery codes no longer work. Save these in a safe place.": "Dina gamla återställningskoder fungerar inte längre. Spara dessa på en säker plats."
+    "%{person} accepted your invitation to %{tool}": "%{person} tackade ja till din inbjudan till %{tool}"
+    "%{person} declined your invitation to %{tool}": "%{person} tackade nej till din inbjudan till %{tool}"
+    "%{person} invited you to %{tool}": "%{person} bjöd in dig till %{tool}"
+    "Accept": "Acceptera"
+    "Accept all": "Acceptera alla"
+    "Accepting adds this tool to your workspace.": "Om du accepterar läggs verktyget till i din arbetsyta."
+    "Also share…": "Dela även…"
+    "Decline all": "Avböj alla"
+    "Enter one or more email addresses…": "Ange en eller flera e-postadresser…"
+    "Expired": "Utgången"
+    "Expired %{time} ago": "Gick ut för %{time} sedan"
+    "Expired invitations": "Utgångna inbjudningar"
+    "Invitation cancelled.": "Inbjudan återkallad."
+    "Invitation removed.": "Inbjudan borttagen."
+    "Invited by %{person}": "Inbjuden av %{person}"
+    "No new invitations were sent.": "Inga nya inbjudningar skickades."
+    "People you share tools with": "Personer du delar verktyg med"
+    "Please enter an email address.": "Ange en e-postadress."
+    "Select %{name}": "Välj %{name}"
+    "Select all": "Välj alla"
+    "Share Group": "Dela grupp"
+    "These invitations expire in 7 days. If you don't have an account yet, you'll be able to create one when you accept.": "De här inbjudningarna går ut om 7 dagar. Om du inte har ett konto än kan du skapa ett när du accepterar."
+    "View invitations": "Visa inbjudningar"
+    "%{count} invitations declined.":
+      one: "%{count} inbjudan avböjd."
+      other: "%{count} inbjudningar avböjda."
+    "%{person} accepted your invitations to %{count} tools":
+      one: "%{person} tackade ja till din inbjudan till %{count} verktyg"
+      other: "%{person} tackade ja till dina inbjudningar till %{count} verktyg"
+    "%{person} declined your invitations to %{count} tools":
+      one: "%{person} tackade nej till din inbjudan till %{count} verktyg"
+      other: "%{person} tackade nej till dina inbjudningar till %{count} verktyg"
+    "%{person} invited you to collaborate on %{count} tools":
+      one: "%{person} bjöd in dig att samarbeta i %{count} verktyg"
+      other: "%{person} bjöd in dig att samarbeta i %{count} verktyg"
+    "%{person} invited you to collaborate on %{count} tools in %{app_name}.":
+      one: "%{person} bjöd in dig att samarbeta i %{count} verktyg i %{app_name}."
+      other: "%{person} bjöd in dig att samarbeta i %{count} verktyg i %{app_name}."
+    "Accepting adds these %{count} tools to your workspace.":
+      one: "Om du accepterar läggs detta %{count} verktyg till i din arbetsyta."
+      other: "Om du accepterar läggs dessa %{count} verktyg till i din arbetsyta."
+    "Invitations sent to %{count} people.":
+      one: "Inbjudan skickad till %{count} person."
+      other: "Inbjudningar skickade till %{count} personer."
+    "Invitations sent to %{email} for %{count} tools.":
+      one: "Inbjudan skickad till %{email} för %{count} verktyg."
+      other: "Inbjudningar skickade till %{email} för %{count} verktyg."
+    "Sent %{count} invitations to %{people} people.":
+      one: "Skickade %{count} inbjudan till %{people} personer."
+      other: "Skickade %{count} inbjudningar till %{people} personer."
+    "You are now a collaborator on %{count} tools!":
+      one: "Du är nu medarbetare i %{count} verktyg!"
+      other: "Du är nu medarbetare i %{count} verktyg!"
+    "You have %{count} open invitations":
+      one: "Du har %{count} öppen inbjudan"
+      other: "Du har %{count} öppna inbjudningar"

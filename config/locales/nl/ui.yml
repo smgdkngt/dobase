@@ -1505,3 +1505,59 @@ nl:
     "Signed in %{time}": "Ingelogd %{time}"
     "Use a 6-digit code": "Gebruik een 6-cijferige code"
     "Your old recovery codes no longer work. Save these in a safe place.": "Je oude herstelcodes werken niet meer. Bewaar deze op een veilige plek."
+    "%{person} accepted your invitation to %{tool}": "%{person} heeft je uitnodiging voor %{tool} geaccepteerd"
+    "%{person} declined your invitation to %{tool}": "%{person} heeft je uitnodiging voor %{tool} afgewezen"
+    "%{person} invited you to %{tool}": "%{person} heeft je uitgenodigd voor %{tool}"
+    "Accept": "Accepteren"
+    "Accept all": "Alles accepteren"
+    "Accepting adds this tool to your workspace.": "Als je accepteert, wordt deze tool aan je werkruimte toegevoegd."
+    "Also share…": "Deel ook…"
+    "Decline all": "Alles afwijzen"
+    "Enter one or more email addresses…": "Vul een of meer e-mailadressen in…"
+    "Expired": "Verlopen"
+    "Expired %{time} ago": "%{time} geleden verlopen"
+    "Expired invitations": "Verlopen uitnodigingen"
+    "Invitation cancelled.": "Uitnodiging ingetrokken."
+    "Invitation removed.": "Uitnodiging verwijderd."
+    "Invited by %{person}": "Uitgenodigd door %{person}"
+    "No new invitations were sent.": "Er zijn geen nieuwe uitnodigingen verstuurd."
+    "People you share tools with": "Mensen met wie je tools deelt"
+    "Please enter an email address.": "Vul een e-mailadres in."
+    "Select %{name}": "Selecteer %{name}"
+    "Select all": "Alles selecteren"
+    "Share Group": "Deel deze groep"
+    "These invitations expire in 7 days. If you don't have an account yet, you'll be able to create one when you accept.": "Deze uitnodigingen verlopen over 7 dagen. Als je nog geen account hebt, kun je er een aanmaken wanneer je accepteert."
+    "View invitations": "Uitnodigingen bekijken"
+    "%{count} invitations declined.":
+      one: "%{count} uitnodiging afgewezen."
+      other: "%{count} uitnodigingen afgewezen."
+    "%{person} accepted your invitations to %{count} tools":
+      one: "%{person} heeft je uitnodiging voor %{count} tool geaccepteerd"
+      other: "%{person} heeft je uitnodigingen voor %{count} tools geaccepteerd"
+    "%{person} declined your invitations to %{count} tools":
+      one: "%{person} heeft je uitnodiging voor %{count} tool afgewezen"
+      other: "%{person} heeft je uitnodigingen voor %{count} tools afgewezen"
+    "%{person} invited you to collaborate on %{count} tools":
+      one: "%{person} heeft je uitgenodigd om samen te werken aan %{count} tool"
+      other: "%{person} heeft je uitgenodigd om samen te werken aan %{count} tools"
+    "%{person} invited you to collaborate on %{count} tools in %{app_name}.":
+      one: "%{person} heeft je uitgenodigd om samen te werken aan %{count} tool in %{app_name}."
+      other: "%{person} heeft je uitgenodigd om samen te werken aan %{count} tools in %{app_name}."
+    "Accepting adds these %{count} tools to your workspace.":
+      one: "Als je accepteert, wordt deze %{count} tool aan je werkruimte toegevoegd."
+      other: "Als je accepteert, worden deze %{count} tools aan je werkruimte toegevoegd."
+    "Invitations sent to %{count} people.":
+      one: "Uitnodiging verstuurd naar %{count} persoon."
+      other: "Uitnodigingen verstuurd naar %{count} mensen."
+    "Invitations sent to %{email} for %{count} tools.":
+      one: "Uitnodiging verstuurd naar %{email} voor %{count} tool."
+      other: "Uitnodigingen verstuurd naar %{email} voor %{count} tools."
+    "Sent %{count} invitations to %{people} people.":
+      one: "%{count} uitnodiging verstuurd naar %{people} mensen."
+      other: "%{count} uitnodigingen verstuurd naar %{people} mensen."
+    "You are now a collaborator on %{count} tools!":
+      one: "Je bent nu medewerker van %{count} tool!"
+      other: "Je bent nu medewerker van %{count} tools!"
+    "You have %{count} open invitations":
+      one: "Je hebt %{count} openstaande uitnodiging"
+      other: "Je hebt %{count} openstaande uitnodigingen"

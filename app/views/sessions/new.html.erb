@@ -25,6 +25,7 @@
 
   <div class="auth-card">
     <div class="card-body">
+      <%= render "shared/invitation_context", invitations: Array(@pending_invitations) %>
       <%= render "shared/flash", position: :inline %>
       <%= form_with url: session_path, method: :post, class: "space-y-4" do |f| %>
         <div>

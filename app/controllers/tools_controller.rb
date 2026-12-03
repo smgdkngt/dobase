@@ -65,6 +65,16 @@ class ToolsController < ApplicationController
   # The settings open in a dialog over the tool. With a tab named (a notification's
   # link to them) they are a page of their own.
   def edit
+    @open_tab = params[:tab].presence
+    if params[:share_group_id].present?
+      group = current_user.sidebar_groups.find_by(id: params[:share_group_id])
+      if group
+        @selected_tool_ids = group.tools.joins(:collaborators)
+          .where(collaborators: { user_id: current_user.id, role: "owner" })
+          .where.not(id: @tool.id)
+          .pluck(:id)
+      end
+    end
     redirect_to @tool unless turbo_frame_request? || params[:tab].present?
   end
 

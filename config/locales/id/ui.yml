@@ -1469,3 +1469,48 @@ id:
     "Signed in %{time}": "Masuk %{time}"
     "Use a 6-digit code": "Gunakan kode 6 digit"
     "Your old recovery codes no longer work. Save these in a safe place.": "Kode pemulihan lama Anda tidak lagi berlaku. Simpan kode ini di tempat yang aman."
+    "%{person} accepted your invitation to %{tool}": "%{person} menerima undangan Anda ke %{tool}"
+    "%{person} declined your invitation to %{tool}": "%{person} menolak undangan Anda ke %{tool}"
+    "%{person} invited you to %{tool}": "%{person} mengundang Anda ke %{tool}"
+    "Accept": "Terima"
+    "Accept all": "Terima semua"
+    "Accepting adds this tool to your workspace.": "Menerima akan menambahkan alat ini ke ruang kerja Anda."
+    "Also share…": "Bagikan juga…"
+    "Decline all": "Tolak semua"
+    "Enter one or more email addresses…": "Masukkan satu atau beberapa alamat email…"
+    "Expired": "Kedaluwarsa"
+    "Expired %{time} ago": "Kedaluwarsa %{time} yang lalu"
+    "Expired invitations": "Undangan kedaluwarsa"
+    "Invitation cancelled.": "Undangan dibatalkan."
+    "Invitation removed.": "Undangan dihapus."
+    "Invited by %{person}": "Diundang oleh %{person}"
+    "No new invitations were sent.": "Tidak ada undangan baru yang dikirim."
+    "People you share tools with": "Orang yang berbagi alat dengan Anda"
+    "Please enter an email address.": "Masukkan alamat email."
+    "Select %{name}": "Pilih %{name}"
+    "Select all": "Pilih semua"
+    "Share Group": "Bagikan grup"
+    "These invitations expire in 7 days. If you don't have an account yet, you'll be able to create one when you accept.": "Undangan ini kedaluwarsa dalam 7 hari. Jika Anda belum memiliki akun, Anda dapat membuatnya saat menerima."
+    "View invitations": "Lihat undangan"
+    "%{count} invitations declined.":
+      other: "%{count} undangan ditolak."
+    "%{person} accepted your invitations to %{count} tools":
+      other: "%{person} menerima undangan Anda ke %{count} alat"
+    "%{person} declined your invitations to %{count} tools":
+      other: "%{person} menolak undangan Anda ke %{count} alat"
+    "%{person} invited you to collaborate on %{count} tools":
+      other: "%{person} mengundang Anda berkolaborasi di %{count} alat"
+    "%{person} invited you to collaborate on %{count} tools in %{app_name}.":
+      other: "%{person} mengundang Anda berkolaborasi di %{count} alat di %{app_name}."
+    "Accepting adds these %{count} tools to your workspace.":
+      other: "Menerima akan menambahkan %{count} alat ini ke ruang kerja Anda."
+    "Invitations sent to %{count} people.":
+      other: "Undangan dikirim ke %{count} orang."
+    "Invitations sent to %{email} for %{count} tools.":
+      other: "Undangan dikirim ke %{email} untuk %{count} alat."
+    "Sent %{count} invitations to %{people} people.":
+      other: "Mengirim %{count} undangan ke %{people} orang."
+    "You are now a collaborator on %{count} tools!":
+      other: "Anda sekarang menjadi kolaborator di %{count} alat!"
+    "You have %{count} open invitations":
+      other: "Anda memiliki %{count} undangan terbuka"

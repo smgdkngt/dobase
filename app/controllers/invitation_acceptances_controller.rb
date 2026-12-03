@@ -14,6 +14,7 @@ class InvitationAcceptancesController < ApplicationController
 
       @tool = @invitation.tool if @invitation.respond_to?(:tool)
       @inviter = @invitation.invited_by
+      @invitations = @tool ? open_invitations_for(@invitation) : [ @invitation ]
     else
       redirect_to_authentication
     end
@@ -31,9 +32,16 @@ class InvitationAcceptancesController < ApplicationController
                     alert: _("This invitation is for %{email}. Sign in with that address to accept it.", email: @invitation.email)
       end
     elsif @invitation.for?(current_user)
-      @invitation.accept!(current_user)
-      redirect_to tool_path(@invitation.tool),
-                  notice: _("You are now a collaborator on %{name}!", name: @invitation.tool.name)
+      if params[:all].present?
+        accepted = Invitation.accept_all!(open_invitations_for(@invitation), current_user)
+        redirect_to tool_path(@invitation.tool),
+                    notice: n_("You are now a collaborator on %{count} tool!", "You are now a collaborator on %{count} tools!", accepted.size)
+      else
+        @invitation.accept!(current_user)
+        remaining = next_open_invitation_for(current_user)
+        target = remaining ? invitation_acceptance_path(token: remaining.token) : tool_path(@invitation.tool)
+        redirect_to target, notice: _("You are now a collaborator on %{name}!", name: @invitation.tool.name)
+      end
     else
       redirect_to invitation_acceptance_path(token: @invitation.token),
                   alert: _("This invitation is for %{email}. Sign in with that address to accept it.", email: @invitation.email)
@@ -41,11 +49,39 @@ class InvitationAcceptancesController < ApplicationController
   end
 
   def destroy
-    @invitation.decline!
-    redirect_to root_path, notice: _("Invitation declined.")
+    if @invitation.is_a?(AccountInvitation)
+      @invitation.decline!
+      redirect_to root_path, notice: _("Invitation declined.")
+      return
+    end
+
+    respondent = current_user if authenticated? && @invitation.for?(current_user)
+    if params[:all].present? && respondent
+      declined = Invitation.decline_all!(open_invitations_for(@invitation), respondent: respondent)
+      redirect_to root_path, notice: n_("%{count} invitation declined.", "%{count} invitations declined.", declined.size)
+    else
+      @invitation.decline!(respondent: respondent)
+      remaining = respondent ? next_open_invitation_for(respondent) : nil
+      target = remaining ? invitation_acceptance_path(token: remaining.token) : root_path
+      redirect_to target, notice: _("Invitation declined.")
+    end
   end
 
   private
+
+  def open_invitations_for(invitation)
+    others = Invitation.active
+      .where(email: invitation.email)
+      .where.not(id: invitation.id)
+      .includes(:invited_by, tool: :tool_type)
+      .order(:created_at)
+      .to_a
+    [ invitation, *others ]
+  end
+
+  def next_open_invitation_for(user)
+    Invitation.active.where(email: user.email_address).order(:created_at).first
+  end
 
   def set_invitation
     @invitation = Invitation.find_by(token: params[:token]) || AccountInvitation.find_by!(token: params[:token])

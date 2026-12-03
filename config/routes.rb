@@ -251,8 +251,9 @@ Rails.application.routes.draw do
           resources :invite_acceptances, only: :destroy
         end
       end
-      post   "invitations/:id/resend", to: "invitations#resend", as: :resend_invitation
-      delete "invitations/:id",        to: "invitations#cancel", as: :cancel_invitation
+      resources :invitations, only: :destroy do
+        resource :resend, only: :create, module: :invitations
+      end
     end
   end
 

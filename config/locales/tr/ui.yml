@@ -1505,3 +1505,59 @@ tr:
     "Signed in %{time}": "Giriş: %{time}"
     "Use a 6-digit code": "6 haneli kod kullan"
     "Your old recovery codes no longer work. Save these in a safe place.": "Eski kurtarma kodlarınız artık çalışmıyor. Bunları güvenli bir yerde saklayın."
+    "%{person} accepted your invitation to %{tool}": "%{person}, %{tool} davetinizi kabul etti"
+    "%{person} declined your invitation to %{tool}": "%{person}, %{tool} davetinizi reddetti"
+    "%{person} invited you to %{tool}": "%{person} sizi %{tool} aracına davet etti"
+    "Accept": "Kabul et"
+    "Accept all": "Tümünü kabul et"
+    "Accepting adds this tool to your workspace.": "Kabul ettiğinizde bu araç çalışma alanınıza eklenir."
+    "Also share…": "Şunları da paylaş…"
+    "Decline all": "Tümünü reddet"
+    "Enter one or more email addresses…": "Bir veya daha fazla e-posta adresi girin…"
+    "Expired": "Süresi doldu"
+    "Expired %{time} ago": "%{time} önce süresi doldu"
+    "Expired invitations": "Süresi dolan davetler"
+    "Invitation cancelled.": "Davet iptal edildi."
+    "Invitation removed.": "Davet kaldırıldı."
+    "Invited by %{person}": "%{person} tarafından davet edildi"
+    "No new invitations were sent.": "Yeni davet gönderilmedi."
+    "People you share tools with": "Araç paylaştığınız kişiler"
+    "Please enter an email address.": "Lütfen bir e-posta adresi girin."
+    "Select %{name}": "%{name} grubunu seç"
+    "Select all": "Tümünü seç"
+    "Share Group": "Grubu paylaş"
+    "These invitations expire in 7 days. If you don't have an account yet, you'll be able to create one when you accept.": "Bu davetlerin süresi 7 gün içinde dolar. Henüz bir hesabınız yoksa kabul ederken oluşturabilirsiniz."
+    "View invitations": "Davetleri görüntüle"
+    "%{count} invitations declined.":
+      one: "%{count} davet reddedildi."
+      other: "%{count} davet reddedildi."
+    "%{person} accepted your invitations to %{count} tools":
+      one: "%{person}, %{count} araç için davetinizi kabul etti"
+      other: "%{person}, %{count} araç için davetlerinizi kabul etti"
+    "%{person} declined your invitations to %{count} tools":
+      one: "%{person}, %{count} araç için davetinizi reddetti"
+      other: "%{person}, %{count} araç için davetlerinizi reddetti"
+    "%{person} invited you to collaborate on %{count} tools":
+      one: "%{person} sizi %{count} araçta iş birliği yapmaya davet etti"
+      other: "%{person} sizi %{count} araçta iş birliği yapmaya davet etti"
+    "%{person} invited you to collaborate on %{count} tools in %{app_name}.":
+      one: "%{person} sizi %{app_name} içindeki %{count} araçta iş birliği yapmaya davet etti."
+      other: "%{person} sizi %{app_name} içindeki %{count} araçta iş birliği yapmaya davet etti."
+    "Accepting adds these %{count} tools to your workspace.":
+      one: "Kabul ettiğinizde bu %{count} araç çalışma alanınıza eklenir."
+      other: "Kabul ettiğinizde bu %{count} araç çalışma alanınıza eklenir."
+    "Invitations sent to %{count} people.":
+      one: "%{count} kişiye davet gönderildi."
+      other: "%{count} kişiye davet gönderildi."
+    "Invitations sent to %{email} for %{count} tools.":
+      one: "%{email} adresine %{count} araç için davet gönderildi."
+      other: "%{email} adresine %{count} araç için davetler gönderildi."
+    "Sent %{count} invitations to %{people} people.":
+      one: "%{people} kişiye %{count} davet gönderildi."
+      other: "%{people} kişiye %{count} davet gönderildi."
+    "You are now a collaborator on %{count} tools!":
+      one: "Artık %{count} araçta iş birlikçisiniz!"
+      other: "Artık %{count} araçta iş birlikçisiniz!"
+    "You have %{count} open invitations":
+      one: "%{count} bekleyen davetiniz var"
+      other: "%{count} bekleyen davetiniz var"

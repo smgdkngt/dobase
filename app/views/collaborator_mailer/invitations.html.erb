@@ -1,0 +1,26 @@
+<% content_for :title, _("You're invited to collaborate") %>
+<% content_for :preheader, n_("%{person} invited you to collaborate on %{count} tool in %{app_name}.", "%{person} invited you to collaborate on %{count} tools in %{app_name}.", @invitations.size, person: @inviter.name, app_name: app_name) %>
+<% content_for :footer_context, app_name %>
+
+<h1 class="email-heading" style="margin: 0 0 16px; font-size: 19px; font-weight: 600; color: <%= mail_color(:text) %>;"><%= _("You're invited to collaborate") %></h1>
+
+<p style="margin: 0 0 16px;">
+  <%= n_("%{person} invited you to collaborate on %{count} tool in %{app_name}.", "%{person} invited you to collaborate on %{count} tools in %{app_name}.", @invitations.size, person: tag.strong(@inviter.name), app_name: app_name) %>
+</p>
+
+<ul style="margin: 0 0 24px; padding-inline-start: 20px; color: <%= mail_color(:text) %>;">
+  <% @invitations.each do |invitation| %>
+    <li style="margin: 0 0 6px;">
+      <strong><%= invitation.tool.name %></strong>
+      <span style="color: <%= mail_color(:muted) %>;">(<%= invitation.tool.tool_type.human_name %>)</span>
+    </li>
+  <% end %>
+</ul>
+
+<p style="margin: 0 0 28px;">
+  <%= render "shared/mailer_button", text: _("View invitations"), url: @accept_url %>
+</p>
+
+<p class="muted-text" style="margin: 0; font-size: 13px; color: <%= mail_color(:muted) %>;">
+  <%= _("These invitations expire in 7 days. If you don't have an account yet, you'll be able to create one when you accept.") %>
+</p>

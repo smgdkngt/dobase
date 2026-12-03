@@ -1,74 +1,155 @@
 <% content_for :title, _("Invitation - %{app_name}", app_name: app_name) %>
+<% inviters = @invitations.map(&:invited_by).uniq %>
 
-<div class="flex items-center justify-center min-h-full py-12">
-  <div class="w-full max-w-sm">
+<div class="flex items-center justify-center min-h-full py-12 px-4">
+  <div class="w-full <%= @invitations.many? ? 'max-w-md' : 'max-w-sm' %>">
     <div class="text-center mb-8">
       <%= render "shared/logo", class: "w-16 h-16 mx-auto mb-4" %>
       <h1 class="text-2xl font-semibold text-text-primary"><%= _("You're invited") %></h1>
       <p class="text-text-secondary mt-1">
-        <% if @tool %>
-          <strong><%= @inviter.name %></strong> <%= _("invited you to collaborate on") %>
-        <% else %>
+        <% if !@tool %>
           <%= _("%{inviter} invited you to join %{app_name}.", inviter: tag.strong(@inviter.name), app_name: app_name) %>
+        <% elsif @invitations.one? %>
+          <strong><%= @inviter.name %></strong> <%= _("invited you to collaborate on") %>
+        <% elsif inviters.one? %>
+          <%= n_("%{person} invited you to collaborate on %{count} tool", "%{person} invited you to collaborate on %{count} tools", @invitations.size, person: tag.strong(inviters.first.name)) %>
+        <% else %>
+          <%= n_("You have %{count} open invitation", "You have %{count} open invitations", @invitations.size) %>
         <% end %>
       </p>
     </div>
 
     <div class="auth-card">
-      <div class="card-body text-center">
-        <% if @tool %>
-          <div class="flex items-center justify-center gap-3 mb-4">
-            <% if @tool.emoji_icon %>
-              <div class="w-10 h-10 rounded-lg bg-accent/10 flex items-center justify-center text-xl">
-                <%= @tool.emoji_icon %>
+      <div class="card-body">
+        <% if !@tool %>
+          <div class="text-center">
+            <p class="text-sm text-text-secondary mb-6">
+              <%= _("This invitation is for %{invited}, and you're signed in as %{email_address}. Sign out to create an account with %{email}.", invited: tag.strong(@invitation.email), email_address: current_user.email_address, email: @invitation.email) %>
+            </p>
+
+            <div class="flex flex-col gap-2">
+              <%= render "components/button",
+                    text: _("Sign Out"),
+                    variant: :secondary,
+                    href: logout_path,
+                    method: :delete,
+                    full_width: true %>
+              <%= render "components/button",
+                    text: _("Decline"),
+                    variant: :ghost,
+                    href: invitation_acceptance_path(token: @invitation.token),
+                    method: :delete,
+                    full_width: true %>
+            </div>
+          </div>
+        <% elsif @invitations.one? %>
+          <div class="text-center">
+            <div class="flex items-center justify-center gap-3 mb-4">
+              <% if @tool.emoji_icon %>
+                <div class="w-10 h-10 rounded-lg bg-accent/10 flex items-center justify-center text-xl shrink-0">
+                  <%= @tool.emoji_icon %>
+                </div>
+              <% else %>
+                <div class="w-10 h-10 rounded-lg bg-accent/10 flex items-center justify-center shrink-0">
+                  <%= render "shared/icon", name: @tool.tool_type.icon, size: 20, class: "text-accent" %>
+                </div>
+              <% end %>
+              <div class="text-start min-w-0">
+                <div class="text-lg font-semibold text-text-primary truncate"><%= @tool.display_name %></div>
+                <div class="text-xs text-text-tertiary"><%= @tool.tool_type.human_name %></div>
               </div>
-            <% else %>
-              <div class="w-10 h-10 rounded-lg bg-accent/10 flex items-center justify-center">
-                <%= render "shared/icon", name: @tool.tool_type.icon, size: 20, class: "text-accent" %>
+            </div>
+
+            <p class="text-sm text-text-secondary mb-6">
+              <%= _("Accepting adds this tool to your workspace.") %>
+            </p>
+
+            <div class="flex flex-col gap-2">
+              <% if @invitation.for?(current_user) %>
+                <%= form_with url: invitation_acceptance_path(token: @invitation.token) do %>
+                  <%= render "components/button", text: _("Accept Invitation"), full_width: true %>
+                <% end %>
+              <% else %>
+                <p class="text-sm text-text-secondary mb-2">
+                  <%= _("This invitation is for %{invited}, and you're signed in as %{email_address}. Sign in with %{email} to accept it.", invited: tag.strong(@invitation.email), email_address: current_user.email_address, email: @invitation.email) %>
+                </p>
+              <% end %>
+              <%= render "components/button",
+                    text: _("Decline"),
+                    variant: :ghost,
+                    href: invitation_acceptance_path(token: @invitation.token),
+                    method: :delete,
+                    full_width: true %>
+            </div>
+          </div>
+        <% else %>
+          <div class="divide-y divide-border-light mb-4">
+            <% @invitations.each do |invitation| %>
+              <div class="invitation-list-row">
+                <div class="flex items-center gap-3 min-w-0">
+                  <% if invitation.tool.emoji_icon %>
+                    <div class="w-9 h-9 rounded-lg bg-accent/10 flex items-center justify-center text-lg shrink-0">
+                      <%= invitation.tool.emoji_icon %>
+                    </div>
+                  <% else %>
+                    <div class="w-9 h-9 rounded-lg bg-accent/10 flex items-center justify-center shrink-0">
+                      <%= render "shared/icon", name: invitation.tool.tool_type.icon, size: 18, class: "text-accent" %>
+                    </div>
+                  <% end %>
+                  <div class="min-w-0">
+                    <div class="text-sm font-semibold text-text-primary truncate"><%= invitation.tool.display_name %></div>
+                    <div class="text-xs text-text-tertiary truncate">
+                      <%= invitation.tool.tool_type.human_name %>
+                      <% if inviters.many? %>
+                        · <%= _("Invited by %{person}", person: invitation.invited_by.name) %>
+                      <% end %>
+                    </div>
+                  </div>
+                </div>
+                <% if @invitation.for?(current_user) %>
+                  <div class="flex items-center gap-1 shrink-0">
+                    <%= button_to invitation_acceptance_path(token: invitation.token),
+                          method: :post,
+                          class: "collaborator-action" do %>
+                      <%= _("Accept") %>
+                    <% end %>
+                    <%= button_to invitation_acceptance_path(token: invitation.token),
+                          method: :delete,
+                          class: "collaborator-remove" do %>
+                      <%= _("Decline") %>
+                    <% end %>
+                  </div>
+                <% end %>
               </div>
             <% end %>
-            <span class="text-lg font-semibold text-text-primary"><%= @tool.display_name %></span>
           </div>
 
-          <p class="text-sm text-text-secondary mb-6">
-            <%= _("Joining gives you access to this %{kind}.", kind: @tool.tool_type.human_name.downcase) %>
+          <p class="text-sm text-text-secondary text-center mb-5">
+            <%= n_("Accepting adds %{count} tool to your workspace.", "Accepting adds these %{count} tools to your workspace.", @invitations.size) %>
           </p>
 
           <div class="flex flex-col gap-2">
             <% if @invitation.for?(current_user) %>
-              <%= form_with url: invitation_acceptance_path(token: @invitation.token) do %>
-                <%= render "components/button", text: _("Accept Invitation"), full_width: true %>
+              <%= form_with url: invitation_acceptance_path(token: @invitation.token, all: 1) do %>
+                <%= render "components/button", text: _("Accept all"), full_width: true %>
               <% end %>
+              <%= render "components/button",
+                    text: _("Decline all"),
+                    variant: :ghost,
+                    href: invitation_acceptance_path(token: @invitation.token, all: 1),
+                    method: :delete,
+                    full_width: true %>
             <% else %>
-              <p class="text-sm text-text-secondary mb-2">
+              <p class="text-sm text-text-secondary text-center mb-2">
                 <%= _("This invitation is for %{invited}, and you're signed in as %{email_address}. Sign in with %{email} to accept it.", invited: tag.strong(@invitation.email), email_address: current_user.email_address, email: @invitation.email) %>
               </p>
+              <%= render "components/button",
+                    text: _("Decline"),
+                    variant: :ghost,
+                    href: invitation_acceptance_path(token: @invitation.token),
+                    method: :delete,
+                    full_width: true %>
             <% end %>
-            <%= render "components/button",
-                  text: _("Decline"),
-                  variant: :ghost,
-                  href: invitation_acceptance_path(token: @invitation.token),
-                  method: :delete,
-                  full_width: true %>
-          </div>
-        <% else %>
-          <p class="text-sm text-text-secondary mb-6">
-            <%= _("This invitation is for %{invited}, and you're signed in as %{email_address}. Sign out to create an account with %{email}.", invited: tag.strong(@invitation.email), email_address: current_user.email_address, email: @invitation.email) %>
-          </p>
-
-          <div class="flex flex-col gap-2">
-            <%= render "components/button",
-                  text: _("Sign Out"),
-                  variant: :secondary,
-                  href: logout_path,
-                  method: :delete,
-                  full_width: true %>
-            <%= render "components/button",
-                  text: _("Decline"),
-                  variant: :ghost,
-                  href: invitation_acceptance_path(token: @invitation.token),
-                  method: :delete,
-                  full_width: true %>
           </div>
         <% end %>
       </div>

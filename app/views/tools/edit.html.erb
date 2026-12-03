@@ -14,7 +14,21 @@
   end
   delete_confirm = @tool.deletion_confirmation(by: current_user) if @tool.owned_by?(current_user)
   pending_invitations = @tool.invitations.active.order(created_at: :desc)
+  expired_invitations = @tool.invitations.expired.order(expires_at: :desc)
   declined_invitations = @tool.invitations.declined.order(updated_at: :desc)
+  is_owner = @tool.owned_by?(current_user)
+  if is_owner
+    known_people = current_user.known_collaborators(excluding_tool: @tool).with_attached_avatar.limit(50).to_a
+    other_owned_tools = Tool.active.joins(:collaborators)
+      .where(collaborators: { user_id: current_user.id, role: "owner" })
+      .where.not(id: @tool.id)
+      .includes(:tool_type)
+      .order(Collaborator.arel_table[:sidebar_position].asc, Tool.arel_table[:id].asc)
+      .to_a
+    current_group = current_user.sidebar_groups.joins(:memberships).find_by(sidebar_memberships: { tool_id: @tool.id })
+    group_tool_ids = current_group ? (current_group.memberships.pluck(:tool_id) & other_owned_tools.map(&:id)) : []
+    selected_tool_ids = Array(@selected_tool_ids).map(&:to_i)
+  end
   is_mail_tool = @tool.tool_type.slug == "mail"
   mail_account = @tool.mail_account if is_mail_tool
   is_calendar_tool = @tool.tool_type.slug == "calendar"
@@ -435,54 +449,166 @@
           <div id="invitation-list" class="hidden"></div>
         <% end %>
 
+        <% if expired_invitations.any? %>
+          <div class="mb-2">
+            <h3 class="text-xs font-semibold text-text-tertiary uppercase tracking-wider mb-1"><%= _("Expired invitations") %></h3>
+            <div id="expired-invitation-list" class="divide-y divide-border-light">
+              <%= render partial: "shared/invitation_row",
+                    collection: expired_invitations, as: :invitation,
+                    locals: { tool: @tool } %>
+            </div>
+          </div>
+        <% end %>
+
         <%# Declined invitations %>
         <% if declined_invitations.any? %>
           <div class="mb-2">
             <h3 class="text-xs font-semibold text-text-tertiary uppercase tracking-wider mb-1"><%= _("Declined invitations") %></h3>
             <div id="declined-invitation-list" class="divide-y divide-border-light">
-              <% declined_invitations.each do |invitation| %>
-                <div class="flex items-center justify-between py-2 opacity-60">
-                  <div class="collaborator-info">
-                    <%= render "shared/avatar", initials: invitation.email[0].upcase, size: :md %>
-                    <div>
-                      <div class="collaborator-name">
-                        <%= invitation.email %>
-                        <span class="inline-block text-[0.625rem] font-semibold text-error bg-error/10 px-1.5 py-px rounded-full ms-1.5 uppercase tracking-wide"><%= _("Declined") %></span>
-                      </div>
-                      <div class="collaborator-email"><%= _("Declined %{updated_at} ago", updated_at: time_ago_in_words(invitation.updated_at)) %></div>
-                    </div>
-                  </div>
-                  <% if @tool.owned_by?(current_user) %>
-                    <%= button_to tool_resend_invitation_path(@tool, invitation),
-                          method: :post,
-                          class: "text-xs text-accent bg-transparent border-none cursor-pointer px-2 py-1 rounded-sm hover:bg-accent-light" do %>
-                      <%= _("Reinvite") %>
-                    <% end %>
-                  <% end %>
-                </div>
-              <% end %>
+              <%= render partial: "shared/invitation_row",
+                    collection: declined_invitations, as: :invitation,
+                    locals: { tool: @tool } %>
             </div>
           </div>
         <% end %>
 
         <%# Empty state %>
         <div id="collaborator-empty"
-             class="text-center py-3 text-text-tertiary text-sm <%= (collabs.any? || pending_invitations.any? || declined_invitations.any?) ? 'hidden' : '' %>">
+             class="text-center py-3 text-text-tertiary text-sm <%= (collabs.any? || pending_invitations.any? || expired_invitations.any? || declined_invitations.any?) ? 'hidden' : '' %>">
           <%= _("No collaborators yet. Add someone by email below.") %>
         </div>
 
         <%= render "shared/flash", position: :inline %>
 
-        <% if @tool.owned_by?(current_user) %>
+        <% if is_owner %>
           <%# Add collaborator form (owners only). How an invitation went is said
               right here (CollaboratorsController#create), and a refused address stays. %>
           <div class="mt-4 pt-4 border-t border-border-light"></div>
           <%= form_with url: tool_collaborators_path(@tool),
-                class: "flex gap-2 items-center" do |f| %>
-            <div class="flex-1">
-              <%= f.email_field :email, value: @email, class: "input", "aria-label": _("Collaborator email address"), placeholder: _("Enter email address…"), required: true %>
+                class: "space-y-3",
+                data: { controller: "invite-recipients" } do %>
+            <%= tag.input type: "hidden", name: "email", value: @email.presence, data: { invite_recipients_target: "hidden" } %>
+            <div class="flex gap-2 items-start">
+              <div class="relative flex-1 min-w-0">
+                <ul class="invite-field" data-invite-recipients-target="list" data-action="click->invite-recipients#focusInput">
+                  <li class="invite-entry" data-invite-recipients-target="entry">
+                    <%= tag.input type: "text",
+                          name: "email_entry",
+                          value: @email.presence,
+                          class: "invite-input",
+                          autocomplete: "off",
+                          autocapitalize: "off",
+                          autocorrect: "off",
+                          spellcheck: "false",
+                          inputmode: "email",
+                          role: "combobox",
+                          "aria-label": _("Collaborator email address"),
+                          "aria-autocomplete": "list",
+                          "aria-expanded": "false",
+                          placeholder: _("Enter one or more email addresses…"),
+                          data: {
+                            invite_recipients_target: "input",
+                            action: "input->invite-recipients#typed keydown->invite-recipients#inputKey paste->invite-recipients#pasted blur->invite-recipients#left"
+                          } %>
+                  </li>
+                </ul>
+
+                <% if known_people.any? %>
+                  <div class="invite-options" role="listbox" hidden data-invite-recipients-target="options">
+                    <% known_people.each do |person| %>
+                      <button type="button"
+                              class="invite-option"
+                              role="option"
+                              aria-selected="false"
+                              data-invite-recipients-target="option"
+                              data-address="<%= person.email_address %>"
+                              data-name="<%= person.name %>"
+                              data-action="mousedown->invite-recipients#keepFocus click->invite-recipients#chooseOption">
+                        <%= render "shared/avatar", user: person, size: :xs %>
+                        <span class="invite-option-name"><%= person.name %></span>
+                        <span class="invite-option-address"><%= person.email_address %></span>
+                      </button>
+                    <% end %>
+                  </div>
+                <% end %>
+              </div>
+              <%= render "components/button", text: _("Add"), icon: "plus" %>
             </div>
-            <%= render "components/button", text: _("Add"), icon: "plus" %>
+
+            <% if known_people.any? %>
+              <div class="space-y-1.5" data-invite-recipients-target="suggestions">
+                <p class="text-xs text-text-tertiary"><%= _("People you share tools with") %></p>
+                <div class="flex flex-wrap gap-1.5">
+                  <% known_people.first(6).each do |person| %>
+                    <button type="button"
+                            class="invite-suggestion"
+                            data-invite-recipients-target="suggestion"
+                            data-address="<%= person.email_address %>"
+                            data-name="<%= person.name %>"
+                            data-action="click->invite-recipients#pickSuggestion">
+                      <%= render "shared/avatar", user: person, size: :xs %>
+                      <span class="truncate"><%= person.name %></span>
+                    </button>
+                  <% end %>
+                </div>
+              </div>
+            <% end %>
+
+            <% if other_owned_tools.any? %>
+              <details class="invite-also-share" <%= "open" if selected_tool_ids.any? %>>
+                <summary class="invite-also-share-summary">
+                  <%= render "shared/icon", name: "chevron-right", size: 14, class: "invite-also-share-chevron" %>
+                  <span><%= _("Also share…") %></span>
+                  <span class="badge badge-sm <%= "hidden" if selected_tool_ids.empty? %>" data-invite-recipients-target="toolCount">+<%= selected_tool_ids.size %></span>
+                </summary>
+                <div class="mt-2 space-y-2">
+                  <div class="flex flex-wrap items-center gap-1">
+                    <% if current_group && group_tool_ids.any? %>
+                      <button type="button"
+                              class="collaborator-action"
+                              data-action="click->invite-recipients#selectGroup"
+                              data-invite-recipients-ids-param="<%= group_tool_ids.to_json %>">
+                        <%= _("Select %{name}", name: current_group.name) %>
+                      </button>
+                    <% end %>
+                    <button type="button" class="collaborator-action" data-action="click->invite-recipients#selectAllTools">
+                      <%= _("Select all") %>
+                    </button>
+                    <button type="button" class="collaborator-action" data-action="click->invite-recipients#clearTools">
+                      <%= _("Clear") %>
+                    </button>
+                  </div>
+                  <div class="invite-also-share-list">
+                    <% other_owned_tools.each do |other_tool| %>
+                      <label class="invite-also-share-item">
+                        <input type="checkbox"
+                               name="tool_ids[]"
+                               value="<%= other_tool.id %>"
+                               <%= "checked" if selected_tool_ids.include?(other_tool.id) %>
+                               class="w-4 h-4 rounded border-border text-accent shrink-0"
+                               data-invite-recipients-target="toolCheckbox"
+                               data-action="change->invite-recipients#updateToolCount">
+                        <% if other_tool.emoji_icon %>
+                          <span class="tool-emoji"><%= other_tool.emoji_icon %></span>
+                        <% else %>
+                          <%= render "shared/icon", name: other_tool.tool_type.icon, size: 14, class: "text-text-tertiary shrink-0" %>
+                        <% end %>
+                        <span class="truncate text-sm text-text-primary"><%= other_tool.display_name %></span>
+                      </label>
+                    <% end %>
+                  </div>
+                </div>
+              </details>
+            <% end %>
+
+            <template data-invite-recipients-target="template">
+              <li class="invite-token" data-invite-recipients-target="token">
+                <span class="invite-token-label" data-part="label"></span>
+                <button type="button" class="invite-token-remove" aria-label="<%= _("Remove") %>" data-action="click->invite-recipients#removeToken">
+                  <%= render "shared/icon", name: "x", size: 12 %>
+                </button>
+              </li>
+            </template>
           <% end %>
         <% end %>
       </div>

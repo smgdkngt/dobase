@@ -1,0 +1,42 @@
+<% if invitations.any? %>
+  <% inviters = invitations.map(&:invited_by).uniq %>
+  <div class="invitation-context">
+    <div class="flex items-center gap-2.5">
+      <% if inviters.one? %>
+        <%= render "shared/avatar", user: inviters.first, size: :sm %>
+      <% else %>
+        <div class="w-7 h-7 rounded-full bg-accent/10 flex items-center justify-center shrink-0">
+          <%= render "shared/icon", name: "users", size: 14, class: "text-accent" %>
+        </div>
+      <% end %>
+      <p class="text-sm text-text-primary min-w-0">
+        <% if invitations.one? %>
+          <%= _("%{person} invited you to %{tool}", person: tag.strong(invitations.first.invited_by.name), tool: tag.strong(invitations.first.tool.display_name)) %>
+        <% elsif inviters.one? %>
+          <%= n_("%{person} invited you to collaborate on %{count} tool", "%{person} invited you to collaborate on %{count} tools", invitations.size, person: tag.strong(inviters.first.name)) %>
+        <% else %>
+          <%= n_("You have %{count} open invitation", "You have %{count} open invitations", invitations.size) %>
+        <% end %>
+      </p>
+    </div>
+
+    <% if invitations.many? %>
+      <ul class="mt-2.5 space-y-1.5 border-t border-border-light pt-2.5">
+        <% invitations.each do |invitation| %>
+          <li class="flex items-center gap-2 text-xs text-text-secondary">
+            <% if invitation.tool.emoji_icon %>
+              <span class="tool-emoji"><%= invitation.tool.emoji_icon %></span>
+            <% else %>
+              <%= render "shared/icon", name: invitation.tool.tool_type.icon, size: 14, class: "text-accent shrink-0" %>
+            <% end %>
+            <span class="font-medium text-text-primary truncate"><%= invitation.tool.display_name %></span>
+            <span class="text-text-tertiary shrink-0"><%= invitation.tool.tool_type.human_name %></span>
+            <% if inviters.many? %>
+              <span class="text-text-tertiary truncate ms-auto"><%= invitation.invited_by.name %></span>
+            <% end %>
+          </li>
+        <% end %>
+      </ul>
+    <% end %>
+  </div>
+<% end %>

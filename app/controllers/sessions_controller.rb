@@ -8,6 +8,8 @@ class SessionsController < ApplicationController
     elsif User.none?
       # A new installation: nobody to sign in as yet, so the first account it is
       redirect_to signup_path
+    else
+      @pending_invitations = pending_invitations_from_return_to
     end
   end
 
@@ -39,5 +41,28 @@ class SessionsController < ApplicationController
       terminate_session
       redirect_to new_session_path, status: :see_other
     end
+  end
+
+  private
+
+  def pending_invitations_from_return_to
+    return [] if session[:return_to_after_authenticating].blank?
+
+    path = URI.parse(session[:return_to_after_authenticating]).path
+    match = path.match(%r{\A/invitations/([^/]+)/accept\z})
+    return [] unless match
+
+    invitation = Invitation.includes(:invited_by, tool: :tool_type).find_by(token: match[1])
+    return [] unless invitation&.acceptable?
+
+    others = Invitation.active
+      .where(email: invitation.email)
+      .where.not(id: invitation.id)
+      .includes(:invited_by, tool: :tool_type)
+      .order(:created_at)
+      .to_a
+    [ invitation, *others ]
+  rescue URI::InvalidURIError
+    []
   end
 end

@@ -71,7 +71,7 @@ class ModalClosingTest < ApplicationSystemTestCase
 
     within("#edit-tool-modal") do
       click_on "Collaborators"
-      find("input[name='email']", wait: 5).set("friend@example.com")
+      find("input[name='email_entry']", wait: 5).set("friend@example.com")
       click_on "Add"
     end
 

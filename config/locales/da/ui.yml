@@ -1505,3 +1505,59 @@ da:
     "Signed in %{time}": "Logget ind %{time}"
     "Use a 6-digit code": "Brug en 6-cifret kode"
     "Your old recovery codes no longer work. Save these in a safe place.": "Dine gamle gendannelseskoder virker ikke længere. Gem disse et sikkert sted."
+    "%{person} accepted your invitation to %{tool}": "%{person} accepterede din invitation til %{tool}"
+    "%{person} declined your invitation to %{tool}": "%{person} afslog din invitation til %{tool}"
+    "%{person} invited you to %{tool}": "%{person} inviterede dig til %{tool}"
+    "Accept": "Accepter"
+    "Accept all": "Accepter alle"
+    "Accepting adds this tool to your workspace.": "Når du accepterer, tilføjes dette værktøj til dit arbejdsområde."
+    "Also share…": "Del også…"
+    "Decline all": "Afslå alle"
+    "Enter one or more email addresses…": "Indtast en eller flere e-mailadresser…"
+    "Expired": "Udløbet"
+    "Expired %{time} ago": "Udløb for %{time} siden"
+    "Expired invitations": "Udløbne invitationer"
+    "Invitation cancelled.": "Invitation annulleret."
+    "Invitation removed.": "Invitation fjernet."
+    "Invited by %{person}": "Inviteret af %{person}"
+    "No new invitations were sent.": "Ingen nye invitationer blev sendt."
+    "People you share tools with": "Personer du deler værktøjer med"
+    "Please enter an email address.": "Indtast en e-mailadresse."
+    "Select %{name}": "Vælg %{name}"
+    "Select all": "Vælg alle"
+    "Share Group": "Del gruppe"
+    "These invitations expire in 7 days. If you don't have an account yet, you'll be able to create one when you accept.": "Disse invitationer udløber om 7 dage. Hvis du ikke har en konto endnu, kan du oprette en, når du accepterer."
+    "View invitations": "Se invitationer"
+    "%{count} invitations declined.":
+      one: "%{count} invitation afslået."
+      other: "%{count} invitationer afslået."
+    "%{person} accepted your invitations to %{count} tools":
+      one: "%{person} accepterede din invitation til %{count} værktøj"
+      other: "%{person} accepterede dine invitationer til %{count} værktøjer"
+    "%{person} declined your invitations to %{count} tools":
+      one: "%{person} afslog din invitation til %{count} værktøj"
+      other: "%{person} afslog dine invitationer til %{count} værktøjer"
+    "%{person} invited you to collaborate on %{count} tools":
+      one: "%{person} inviterede dig til at samarbejde om %{count} værktøj"
+      other: "%{person} inviterede dig til at samarbejde om %{count} værktøjer"
+    "%{person} invited you to collaborate on %{count} tools in %{app_name}.":
+      one: "%{person} inviterede dig til at samarbejde om %{count} værktøj i %{app_name}."
+      other: "%{person} inviterede dig til at samarbejde om %{count} værktøjer i %{app_name}."
+    "Accepting adds these %{count} tools to your workspace.":
+      one: "Når du accepterer, tilføjes dette %{count} værktøj til dit arbejdsområde."
+      other: "Når du accepterer, tilføjes disse %{count} værktøjer til dit arbejdsområde."
+    "Invitations sent to %{count} people.":
+      one: "Invitation sendt til %{count} person."
+      other: "Invitationer sendt til %{count} personer."
+    "Invitations sent to %{email} for %{count} tools.":
+      one: "Invitation sendt til %{email} for %{count} værktøj."
+      other: "Invitationer sendt til %{email} for %{count} værktøjer."
+    "Sent %{count} invitations to %{people} people.":
+      one: "Sendte %{count} invitation til %{people} personer."
+      other: "Sendte %{count} invitationer til %{people} personer."
+    "You are now a collaborator on %{count} tools!":
+      one: "Du er nu samarbejdspartner på %{count} værktøj!"
+      other: "Du er nu samarbejdspartner på %{count} værktøjer!"
+    "You have %{count} open invitations":
+      one: "Du har %{count} åben invitation"
+      other: "Du har %{count} åbne invitationer"

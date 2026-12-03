@@ -1534,3 +1534,59 @@ he:
     "Signed in %{time}": "התחבר %{time}"
     "Use a 6-digit code": "שימוש בקוד בן 6 ספרות"
     "Your old recovery codes no longer work. Save these in a safe place.": "קודי השחזור הישנים שלך כבר לא עובדים. שמור את אלה במקום בטוח."
+    "%{person} accepted your invitation to %{tool}": "%{person} אישר/ה את ההזמנה שלך ל-%{tool}"
+    "%{person} declined your invitation to %{tool}": "%{person} דחה/דחתה את ההזמנה שלך ל-%{tool}"
+    "%{person} invited you to %{tool}": "%{person} הזמין/ה אותך ל-%{tool}"
+    "Accept": "אישור"
+    "Accept all": "אישור הכול"
+    "Accepting adds this tool to your workspace.": "אישור ההזמנה יוסיף את הכלי הזה לסביבת העבודה שלך."
+    "Also share…": "שתף גם…"
+    "Decline all": "דחיית הכול"
+    "Enter one or more email addresses…": "הזן כתובת אימייל אחת או יותר…"
+    "Expired": "פג תוקף"
+    "Expired %{time} ago": "פג תוקף לפני %{time}"
+    "Expired invitations": "הזמנות שפג תוקפן"
+    "Invitation cancelled.": "ההזמנה בוטלה."
+    "Invitation removed.": "ההזמנה הוסרה."
+    "Invited by %{person}": "הוזמן על ידי %{person}"
+    "No new invitations were sent.": "לא נשלחו הזמנות חדשות."
+    "People you share tools with": "אנשים שאתם משתפים איתם כלים"
+    "Please enter an email address.": "נא להזין כתובת אימייל."
+    "Select %{name}": "בחר את %{name}"
+    "Select all": "בחר הכול"
+    "Share Group": "שתף קבוצה"
+    "These invitations expire in 7 days. If you don't have an account yet, you'll be able to create one when you accept.": "תוקף ההזמנות האלה יפוג בעוד 7 ימים. אם עדיין אין לך חשבון, תוכל ליצור אחד בעת האישור."
+    "View invitations": "צפייה בהזמנות"
+    "%{count} invitations declined.":
+      one: "הזמנה %{count} נדחתה."
+      other: "%{count} הזמנות נדחו."
+    "%{person} accepted your invitations to %{count} tools":
+      one: "%{person} אישר/ה את ההזמנה שלך לכלי %{count}"
+      other: "%{person} אישר/ה את ההזמנות שלך ל-%{count} כלים"
+    "%{person} declined your invitations to %{count} tools":
+      one: "%{person} דחה/דחתה את ההזמנה שלך לכלי %{count}"
+      other: "%{person} דחה/דחתה את ההזמנות שלך ל-%{count} כלים"
+    "%{person} invited you to collaborate on %{count} tools":
+      one: "%{person} הזמין/ה אותך לשתף פעולה בכלי %{count}"
+      other: "%{person} הזמין/ה אותך לשתף פעולה ב-%{count} כלים"
+    "%{person} invited you to collaborate on %{count} tools in %{app_name}.":
+      one: "%{person} הזמין/ה אותך לשתף פעולה בכלי %{count} ב-%{app_name}."
+      other: "%{person} הזמין/ה אותך לשתף פעולה ב-%{count} כלים ב-%{app_name}."
+    "Accepting adds these %{count} tools to your workspace.":
+      one: "אישור ההזמנה יוסיף כלי %{count} זה לסביבת העבודה שלך."
+      other: "אישור ההזמנה יוסיף את %{count} הכלים האלה לסביבת העבודה שלך."
+    "Invitations sent to %{count} people.":
+      one: "נשלחה הזמנה לאדם %{count}."
+      other: "נשלחו הזמנות ל-%{count} אנשים."
+    "Invitations sent to %{email} for %{count} tools.":
+      one: "נשלחה הזמנה אל %{email} עבור כלי %{count}."
+      other: "נשלחו הזמנות אל %{email} עבור %{count} כלים."
+    "Sent %{count} invitations to %{people} people.":
+      one: "נשלחה הזמנה %{count} אל %{people} אנשים."
+      other: "נשלחו %{count} הזמנות אל %{people} אנשים."
+    "You are now a collaborator on %{count} tools!":
+      one: "אתה כעת שותף בכלי %{count}!"
+      other: "אתה כעת שותף ב-%{count} כלים!"
+    "You have %{count} open invitations":
+      one: "יש לך הזמנה פתוחה %{count}"
+      other: "יש לך %{count} הזמנות פתוחות"

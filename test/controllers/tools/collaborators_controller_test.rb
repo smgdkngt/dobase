@@ -96,7 +96,7 @@ module Tools
       @tool.invitations.create!(email: "newcomer@example.com", invited_by: users(:one))
       sign_in_as users(:one)
 
-      post tool_resend_invitation_path(@tool, declined)
+      post tool_invitation_resend_path(@tool, declined)
 
       assert_redirected_to edit_tool_path(@tool, tab: "collaborators")
       assert_equal "declined", declined.reload.status
@@ -148,6 +148,113 @@ module Tools
       collaborators(:two_shared_board).update!(role: "owner")
       get edit_tool_path(@tool, tab: "collaborators")
       assert_select "#collaborator-#{collaborators(:two_shared_board).id} button[data-turbo-confirm]", text: "Make collaborator"
+    end
+
+    test "cancelling a pending invitation removes it instead of marking it declined" do
+      invitation = @tool.invitations.create!(email: "newcomer@example.com", invited_by: users(:one))
+      sign_in_as users(:one)
+
+      assert_difference -> { Invitation.count }, -1 do
+        delete tool_invitation_path(@tool, invitation)
+      end
+
+      assert_redirected_to edit_tool_path(@tool, tab: "collaborators")
+      assert_equal "Invitation cancelled.", flash[:notice]
+      assert_empty @tool.invitations.declined.where(email: "newcomer@example.com")
+    end
+
+    test "cancelling a pending invitation removes the invitee's notification" do
+      board = tools(:project_board)
+      sign_in_as users(:one)
+      post tool_collaborators_path(board), params: { email: users(:two).email_address }, headers: SETTINGS
+      invitation = board.invitations.active.find_by!(email: users(:two).email_address)
+      assert users(:two).notifications.joins(:event).where(noticed_events: { type: "ToolInvitationNotifier" }).exists?
+
+      delete tool_invitation_path(board, invitation)
+
+      assert_not users(:two).notifications.joins(:event).where(noticed_events: { type: "ToolInvitationNotifier" }).exists?
+    end
+
+    test "expired invitations appear with Resend and Remove, and resending reactivates them" do
+      board = tools(:project_board)
+      expired = board.invitations.create!(email: users(:two).email_address, invited_by: users(:one))
+      expired.update_column(:expires_at, 2.days.ago)
+      sign_in_as users(:one)
+
+      get edit_tool_path(board, tab: "collaborators"), headers: SETTINGS
+      assert_response :success
+      assert_select "#expired-invitation-list #invitation-#{expired.id}"
+      assert_select "#expired-invitation-list button", text: "Resend"
+      assert_select "#expired-invitation-list button", text: "Remove"
+
+      post tool_invitation_resend_path(board, expired)
+      assert_redirected_to edit_tool_path(board, tab: "collaborators")
+      assert expired.reload.acceptable?
+      assert users(:two).notifications.joins(:event).where(noticed_events: { type: "ToolInvitationNotifier" }).exists?
+    end
+
+    test "declined invitations can be removed" do
+      declined = @tool.invitations.create!(email: "newcomer@example.com", invited_by: users(:one), status: "declined")
+      sign_in_as users(:one)
+
+      assert_difference -> { Invitation.count }, -1 do
+        delete tool_invitation_path(@tool, declined)
+      end
+
+      assert_redirected_to edit_tool_path(@tool, tab: "collaborators")
+      assert_equal "Invitation removed.", flash[:notice]
+    end
+
+    test "inviting multiple people across multiple tools sends one email and one notification per person" do
+      board = tools(:project_board)
+      todos = tools(:my_todos)
+      other_users_tool = tools(:other_todos)
+      sign_in_as users(:one)
+
+      assert_enqueued_emails 2 do
+        post tool_collaborators_path(board),
+          params: {
+            email: "#{users(:two).email_address}, newcomer@example.com",
+            tool_ids: [ todos.id, other_users_tool.id ]
+          },
+          headers: SETTINGS
+      end
+
+      assert_response :success
+      assert board.invitations.active.exists?(email: users(:two).email_address)
+      assert todos.invitations.active.exists?(email: users(:two).email_address)
+      assert board.invitations.active.exists?(email: "newcomer@example.com")
+      assert todos.invitations.active.exists?(email: "newcomer@example.com")
+      assert_not other_users_tool.invitations.exists?
+
+      invite_notifications = users(:two).notifications.joins(:event).where(noticed_events: { type: "ToolInvitationNotifier" })
+      assert_equal 1, invite_notifications.count
+      assert_equal "User One invited you to collaborate on 2 tools", invite_notifications.first.message
+    end
+
+    test "collaborators settings suggest known collaborators and preselect a shared sidebar group" do
+      board = tools(:project_board)
+      todos = tools(:my_todos)
+      group = users(:one).sidebar_groups.create!(name: "Launch")
+      group.memberships.create!(tool: board)
+      group.memberships.create!(tool: todos)
+      sign_in_as users(:one)
+
+      get edit_tool_path(board, tab: "collaborators", share_group_id: group.id), headers: SETTINGS
+
+      assert_response :success
+      assert_select ".invite-suggestion[data-address='#{users(:two).email_address}']", text: /User Two/
+      assert_select "input[type=checkbox][name='tool_ids[]'][value='#{todos.id}'][checked]"
+    end
+
+    test "access tokens cannot manage invitations" do
+      invitation = @tool.invitations.create!(email: "newcomer@example.com", invited_by: users(:one))
+
+      delete tool_invitation_path(@tool, invitation), headers: api_headers(users(:one)), as: :json
+      assert_response :forbidden
+
+      post tool_invitation_resend_path(@tool, invitation), headers: api_headers(users(:one)), as: :json
+      assert_response :forbidden
     end
   end
 end

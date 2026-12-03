@@ -1505,3 +1505,59 @@ de:
     "Signed in %{time}": "Angemeldet %{time}"
     "Use a 6-digit code": "6-stelligen Code verwenden"
     "Your old recovery codes no longer work. Save these in a safe place.": "Deine alten Wiederherstellungscodes funktionieren nicht mehr. Bewahre diese sicher auf."
+    "%{person} accepted your invitation to %{tool}": "%{person} hat deine Einladung zu %{tool} angenommen"
+    "%{person} declined your invitation to %{tool}": "%{person} hat deine Einladung zu %{tool} abgelehnt"
+    "%{person} invited you to %{tool}": "%{person} hat dich zu %{tool} eingeladen"
+    "Accept": "Annehmen"
+    "Accept all": "Alle annehmen"
+    "Accepting adds this tool to your workspace.": "Durch das Annehmen wird dieses Tool deinem Arbeitsbereich hinzugefügt."
+    "Also share…": "Auch teilen…"
+    "Decline all": "Alle ablehnen"
+    "Enter one or more email addresses…": "Eine oder mehrere E-Mail-Adressen eingeben…"
+    "Expired": "Abgelaufen"
+    "Expired %{time} ago": "Vor %{time} abgelaufen"
+    "Expired invitations": "Abgelaufene Einladungen"
+    "Invitation cancelled.": "Einladung zurückgezogen."
+    "Invitation removed.": "Einladung entfernt."
+    "Invited by %{person}": "Eingeladen von %{person}"
+    "No new invitations were sent.": "Es wurden keine neuen Einladungen gesendet."
+    "People you share tools with": "Personen, mit denen du Tools teilst"
+    "Please enter an email address.": "Bitte gib eine E-Mail-Adresse ein."
+    "Select %{name}": "%{name} auswählen"
+    "Select all": "Alle auswählen"
+    "Share Group": "Gruppe teilen"
+    "These invitations expire in 7 days. If you don't have an account yet, you'll be able to create one when you accept.": "Diese Einladungen laufen in 7 Tagen ab. Wenn du noch kein Konto hast, kannst du beim Annehmen eines erstellen."
+    "View invitations": "Einladungen ansehen"
+    "%{count} invitations declined.":
+      one: "%{count} Einladung abgelehnt."
+      other: "%{count} Einladungen abgelehnt."
+    "%{person} accepted your invitations to %{count} tools":
+      one: "%{person} hat deine Einladung zu %{count} Tool angenommen"
+      other: "%{person} hat deine Einladungen zu %{count} Tools angenommen"
+    "%{person} declined your invitations to %{count} tools":
+      one: "%{person} hat deine Einladung zu %{count} Tool abgelehnt"
+      other: "%{person} hat deine Einladungen zu %{count} Tools abgelehnt"
+    "%{person} invited you to collaborate on %{count} tools":
+      one: "%{person} hat dich zur Zusammenarbeit an %{count} Tool eingeladen"
+      other: "%{person} hat dich zur Zusammenarbeit an %{count} Tools eingeladen"
+    "%{person} invited you to collaborate on %{count} tools in %{app_name}.":
+      one: "%{person} hat dich zur Zusammenarbeit an %{count} Tool in %{app_name} eingeladen."
+      other: "%{person} hat dich zur Zusammenarbeit an %{count} Tools in %{app_name} eingeladen."
+    "Accepting adds these %{count} tools to your workspace.":
+      one: "Durch das Annehmen wird dieses %{count} Tool deinem Arbeitsbereich hinzugefügt."
+      other: "Durch das Annehmen werden diese %{count} Tools deinem Arbeitsbereich hinzugefügt."
+    "Invitations sent to %{count} people.":
+      one: "Einladung an %{count} Person gesendet."
+      other: "Einladungen an %{count} Personen gesendet."
+    "Invitations sent to %{email} for %{count} tools.":
+      one: "Einladung an %{email} für %{count} Tool gesendet."
+      other: "Einladungen an %{email} für %{count} Tools gesendet."
+    "Sent %{count} invitations to %{people} people.":
+      one: "%{count} Einladung an %{people} Personen gesendet."
+      other: "%{count} Einladungen an %{people} Personen gesendet."
+    "You are now a collaborator on %{count} tools!":
+      one: "Du bist jetzt Mitarbeiter in %{count} Tool!"
+      other: "Du bist jetzt Mitarbeiter in %{count} Tools!"
+    "You have %{count} open invitations":
+      one: "Du hast %{count} offene Einladung"
+      other: "Du hast %{count} offene Einladungen"

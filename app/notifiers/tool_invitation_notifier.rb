@@ -12,12 +12,18 @@ class ToolInvitationNotifier < Noticed::Event
   notification_methods do
     def message
       inviter = event.params[:invited_by]
-      tool = event.params[:tool]
-      _("%{person} invited you to collaborate on %{tool}", person: inviter&.name || _("Someone"), tool: tool&.name || _("a tool"))
+      active = active_invitations
+      if active.size > 1
+        n_("%{person} invited you to collaborate on %{count} tool", "%{person} invited you to collaborate on %{count} tools",
+          active.size, person: inviter&.name || _("Someone"))
+      else
+        tool = active.first&.tool || event.params[:tool]
+        _("%{person} invited you to collaborate on %{tool}", person: inviter&.name || _("Someone"), tool: tool&.name || _("a tool"))
+      end
     end
 
     def url
-      invitation = event.params[:invitation]
+      invitation = active_invitations.first || event.params[:invitation]
       invitation ? invitation_acceptance_path(token: invitation.token) : root_path
     end
 
@@ -36,6 +42,18 @@ class ToolInvitationNotifier < Noticed::Event
         read_at: read_at,
         created_at: created_at.iso8601
       }
+    end
+
+    private
+
+    def active_invitations
+      tool_ids = Array(event.params[:tool_ids]).map(&:to_i)
+      if tool_ids.any? && recipient.respond_to?(:email_address)
+        Invitation.active.where(email: recipient.email_address, tool_id: tool_ids).includes(:tool).order(:created_at).to_a
+      else
+        invitation = event.params[:invitation]
+        invitation&.acceptable? ? [ invitation ] : []
+      end
     end
   end
 end

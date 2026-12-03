@@ -1505,3 +1505,59 @@ fi:
     "Signed in %{time}": "Kirjautunut %{time}"
     "Use a 6-digit code": "Käytä 6-numeroista koodia"
     "Your old recovery codes no longer work. Save these in a safe place.": "Vanhat palautuskoodisi eivät enää toimi. Tallenna nämä turvalliseen paikkaan."
+    "%{person} accepted your invitation to %{tool}": "%{person} hyväksyi kutsusi työkaluun %{tool}"
+    "%{person} declined your invitation to %{tool}": "%{person} hylkäsi kutsusi työkaluun %{tool}"
+    "%{person} invited you to %{tool}": "%{person} kutsui sinut työkaluun %{tool}"
+    "Accept": "Hyväksy"
+    "Accept all": "Hyväksy kaikki"
+    "Accepting adds this tool to your workspace.": "Hyväksyminen lisää tämän työkalun työtilaasi."
+    "Also share…": "Jaa myös…"
+    "Decline all": "Hylkää kaikki"
+    "Enter one or more email addresses…": "Anna yksi tai useampi sähköpostiosoite…"
+    "Expired": "Vanhentunut"
+    "Expired %{time} ago": "Vanhentui %{time} sitten"
+    "Expired invitations": "Vanhentuneet kutsut"
+    "Invitation cancelled.": "Kutsu peruutettu."
+    "Invitation removed.": "Kutsu poistettu."
+    "Invited by %{person}": "Kutsuja: %{person}"
+    "No new invitations were sent.": "Uusia kutsuja ei lähetetty."
+    "People you share tools with": "Henkilöt, joiden kanssa jaat työkaluja"
+    "Please enter an email address.": "Anna sähköpostiosoite."
+    "Select %{name}": "Valitse %{name}"
+    "Select all": "Valitse kaikki"
+    "Share Group": "Jaa ryhmä"
+    "These invitations expire in 7 days. If you don't have an account yet, you'll be able to create one when you accept.": "Nämä kutsut vanhenevat 7 päivässä. Jos sinulla ei vielä ole tiliä, voit luoda sen hyväksyessäsi."
+    "View invitations": "Näytä kutsut"
+    "%{count} invitations declined.":
+      one: "%{count} kutsu hylätty."
+      other: "%{count} kutsua hylätty."
+    "%{person} accepted your invitations to %{count} tools":
+      one: "%{person} hyväksyi kutsusi %{count} työkaluun"
+      other: "%{person} hyväksyi kutsusi %{count} työkaluun"
+    "%{person} declined your invitations to %{count} tools":
+      one: "%{person} hylkäsi kutsusi %{count} työkaluun"
+      other: "%{person} hylkäsi kutsusi %{count} työkaluun"
+    "%{person} invited you to collaborate on %{count} tools":
+      one: "%{person} kutsui sinut tekemään yhteistyötä %{count} työkalussa"
+      other: "%{person} kutsui sinut tekemään yhteistyötä %{count} työkalussa"
+    "%{person} invited you to collaborate on %{count} tools in %{app_name}.":
+      one: "%{person} kutsui sinut tekemään yhteistyötä %{count} työkalussa sovelluksessa %{app_name}."
+      other: "%{person} kutsui sinut tekemään yhteistyötä %{count} työkalussa sovelluksessa %{app_name}."
+    "Accepting adds these %{count} tools to your workspace.":
+      one: "Hyväksyminen lisää tämän %{count} työkalun työtilaasi."
+      other: "Hyväksyminen lisää nämä %{count} työkalua työtilaasi."
+    "Invitations sent to %{count} people.":
+      one: "Kutsu lähetetty %{count} henkilölle."
+      other: "Kutsut lähetetty %{count} henkilölle."
+    "Invitations sent to %{email} for %{count} tools.":
+      one: "Kutsu lähetetty osoitteeseen %{email} %{count} työkalua varten."
+      other: "Kutsut lähetetty osoitteeseen %{email} %{count} työkalua varten."
+    "Sent %{count} invitations to %{people} people.":
+      one: "Lähetettiin %{count} kutsu %{people} henkilölle."
+      other: "Lähetettiin %{count} kutsua %{people} henkilölle."
+    "You are now a collaborator on %{count} tools!":
+      one: "Olet nyt yhteistyökumppani %{count} työkalussa!"
+      other: "Olet nyt yhteistyökumppani %{count} työkalussa!"
+    "You have %{count} open invitations":
+      one: "Sinulla on %{count} avoin kutsu"
+      other: "Sinulla on %{count} avointa kutsua"

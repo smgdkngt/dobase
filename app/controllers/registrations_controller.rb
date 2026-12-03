@@ -89,22 +89,43 @@ class RegistrationsController < ApplicationController
 
     if session[:pending_invitation_token].present?
       token = session[:pending_invitation_token]
-      invitation = Invitation.find_by(token: token) || AccountInvitation.find_by(token: token)
+      invitation = Invitation.includes(:invited_by, tool: :tool_type).find_by(token: token) || AccountInvitation.find_by(token: token)
       @pending_invitation = invitation if invitation&.acceptable?
     end
   end
   helper_method :pending_invitation
 
+  def pending_invitations
+    return @pending_invitations if defined?(@pending_invitations)
+
+    @pending_invitations = if pending_invitation
+      others = Invitation.active
+        .where(email: pending_invitation.email)
+        .includes(:invited_by, tool: :tool_type)
+        .order(:created_at)
+      if pending_invitation.is_a?(Invitation)
+        [ pending_invitation, *others.where.not(id: pending_invitation.id) ]
+      else
+        others.to_a
+      end
+    else
+      []
+    end
+  end
+  helper_method :pending_invitations
+
   def accept_pending_invitation(user)
     invitation = pending_invitation
+    invitations = pending_invitations
     session.delete(:pending_invitation_token)
     return unless invitation&.for?(user)
 
     if invitation.is_a?(AccountInvitation)
       invitation.accept!
-      nil
+      accepted = Invitation.accept_all!(invitations, user)
+      tool_path(accepted.first.tool) if accepted.any?
     else
-      invitation.accept!(user)
+      Invitation.accept_all!(invitations, user)
       tool_path(invitation.tool)
     end
   end

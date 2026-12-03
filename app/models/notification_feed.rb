@@ -13,7 +13,7 @@
 # `unread_first: true` (the bell) puts what you haven't seen above what you have.
 class NotificationFeed
   # Who did it, by the parameter each notifier names them with
-  ACTOR_PARAMS = %i[sender commenter mentioner assigner mover creator uploader completer invited_by deleted_by].freeze
+  ACTOR_PARAMS = %i[sender commenter mentioner assigner mover creator uploader completer invited_by respondent deleted_by].freeze
   EXCERPT_LENGTH = 120
 
   Entry = Data.define(:notifications, :actors, :tool, :url, :icon, :message, :excerpt, :created_at) do
@@ -33,6 +33,8 @@ class NotificationFeed
     seen_groups = Set.new
 
     list = @notifications.filter_map do |notification|
+      next if spent_invitation?(notification)
+
       if foldable?(notification)
         key = fold_key(notification)
         next if seen_groups.include?(key)
@@ -84,6 +86,22 @@ class NotificationFeed
 
   def chat_message?(notification)
     notification.event&.type == "ChatMessageNotifier"
+  end
+
+  def spent_invitation?(notification)
+    return false unless notification.event&.type == "ToolInvitationNotifier"
+
+    event_params = params(notification)
+    tool_ids = Array(event_params[:tool_ids]).map(&:to_i)
+    if tool_ids.any?
+      recipient_email = notification.recipient.try(:email_address)
+      return true if recipient_email.blank?
+
+      !Invitation.active.where(email: recipient_email, tool_id: tool_ids).exists?
+    else
+      invitation = event_params[:invitation]
+      invitation.nil? || !invitation.acceptable?
+    end
   end
 
   # A message in a chat that's still there. Without the chat there is nothing to

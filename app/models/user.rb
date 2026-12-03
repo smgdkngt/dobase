@@ -30,7 +30,7 @@ class User < ApplicationRecord
   # is meant for them, or nothing
   NOTIFICATION_LEVELS = %w[all mentions nothing].freeze
   # What is meant for you: someone named you, gave you something to do, or asked you in
-  NOTIFIERS_FOR_YOU = %w[MentionNotifier CardAssignmentNotifier TodoAssignmentNotifier ToolInvitationNotifier].freeze
+  NOTIFIERS_FOR_YOU = %w[MentionNotifier CardAssignmentNotifier TodoAssignmentNotifier ToolInvitationNotifier InvitationAnsweredNotifier].freeze
   # What tells you something of yours went wrong (a mail that wasn't sent, an account
   # that stopped syncing), which nobody else will tell you: heard at every level
   NOTIFIERS_ALWAYS = %w[MailNotSentNotifier SyncStalledNotifier ToolDeletedNotifier].freeze
@@ -276,6 +276,18 @@ class User < ApplicationRecord
 
   def deleted_owned_tools
     Tool.deleted.joins(:collaborators).where(collaborators: { user_id: id, role: "owner" }).distinct
+  end
+
+  def known_collaborators(excluding_tool: nil)
+    my_tool_ids = collaborations.select(:tool_id)
+    scope = User.joins(:collaborations)
+      .where(collaborations: { tool_id: my_tool_ids })
+      .where.not(id: id)
+    if excluding_tool
+      scope = scope.where.not(id: excluding_tool.collaborators.select(:user_id))
+    end
+    scope.group("users.id")
+      .order(Arel.sql("COUNT(collaborations.id) DESC"), :first_name, :last_name)
   end
 
   # Accessible tools in this user's own sidebar order, which lives on their

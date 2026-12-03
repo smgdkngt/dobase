@@ -85,19 +85,19 @@ class DialogMessagesTest < ApplicationSystemTestCase
 
     within "dialog#edit-tool-modal[open]" do
       click_on "Collaborators"
-      find("input[name='email']").set(users(:one).email_address)
+      find("input[name='email_entry']").set(users(:one).email_address)
       click_on "Add"
 
       assert_selector ".flash", text: "You cannot invite yourself."
-      assert_equal users(:one).email_address, find("input[name='email']").value
+      assert_equal users(:one).email_address, find("input[name='email_entry']").value
       assert_selector "[data-tabs-target='tab'][data-tab='collaborators'].active"
 
-      find("input[name='email']").set("friend@example.com")
+      find("input[name='email_entry']").set("friend@example.com")
       click_on "Add"
 
       assert_selector ".flash", text: "Invitation sent to friend@example.com."
       assert_selector "[data-tab='collaborators']", text: "friend@example.com"
-      assert_equal "", find("input[name='email']").value
+      assert_equal "", find("input[name='email_entry']").value
     end
     assert_selector ".workspace-bar"
   end

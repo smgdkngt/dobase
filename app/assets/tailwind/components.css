@@ -677,6 +677,117 @@
     @apply text-xs text-error bg-transparent border-none cursor-pointer px-2 py-1 rounded-sm shrink-0 hover:bg-error-light;
   }
 
+  .invite-field {
+    @apply flex flex-wrap items-center gap-1.5 min-h-[2.375rem] w-full rounded-lg border border-border bg-surface px-2.5 py-1.5 text-sm text-text-primary m-0 list-none cursor-text transition-colors;
+  }
+
+  .invite-field:focus-within {
+    @apply border-accent ring-2 ring-accent/20;
+  }
+
+  .invite-entry {
+    @apply flex flex-1 min-w-28;
+  }
+
+  .invite-input {
+    @apply w-full min-w-0 bg-transparent border-0 outline-none text-sm text-text-primary placeholder:text-text-tertiary;
+  }
+
+  .invite-token {
+    @apply inline-flex items-center gap-1 max-w-full ps-2 pe-1 py-0.5 rounded-md text-xs font-medium text-text-primary;
+    background: color-mix(in srgb, var(--color-accent) 12%, transparent);
+  }
+
+  .invite-token[data-invalid] {
+    @apply text-error;
+    background: color-mix(in srgb, var(--color-error) 12%, transparent);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-error) 45%, transparent);
+  }
+
+  .invite-token-label {
+    @apply truncate max-w-48;
+  }
+
+  .invite-token-remove {
+    @apply inline-flex items-center justify-center w-4 h-4 rounded text-text-secondary hover:text-text-primary hover:bg-background-tertiary cursor-pointer shrink-0;
+  }
+
+  .invite-options {
+    @apply absolute start-0 end-0 top-full z-50 mt-1 max-h-52 overflow-y-auto p-1 rounded-lg bg-surface border border-border-light shadow-lg;
+  }
+
+  .invite-options[hidden] {
+    @apply hidden;
+  }
+
+  .invite-option {
+    @apply flex items-center gap-2 w-full min-w-0 px-2 py-1.5 rounded-md text-sm text-start cursor-pointer hover:bg-background-secondary;
+  }
+
+  .invite-option[hidden] {
+    @apply hidden;
+  }
+
+  .invite-option[aria-selected="true"] {
+    @apply bg-accent-solid text-text-inverse;
+  }
+
+  .invite-option[aria-selected="true"] :is(.invite-option-name, .invite-option-address) {
+    @apply text-text-inverse;
+  }
+
+  .invite-option-name {
+    @apply shrink-0 max-w-[55%] truncate font-medium text-text-primary;
+  }
+
+  .invite-option-address {
+    @apply min-w-0 truncate text-xs text-text-tertiary;
+  }
+
+  .invite-suggestion {
+    @apply inline-flex items-center gap-1.5 max-w-48 ps-1 pe-2.5 py-0.5 rounded-full border border-border-light bg-background-secondary text-xs text-text-primary hover:border-border hover:bg-background-tertiary cursor-pointer transition-colors;
+  }
+
+  .invite-suggestion[hidden] {
+    @apply hidden;
+  }
+
+  .invite-also-share {
+    @apply rounded-lg border border-border-light bg-background-secondary/50 px-3 py-2;
+  }
+
+  .invite-also-share-summary {
+    @apply flex items-center gap-1.5 text-xs font-medium text-text-secondary hover:text-text-primary cursor-pointer list-none select-none;
+  }
+
+  .invite-also-share-summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .invite-also-share-chevron {
+    @apply transition-transform duration-150 shrink-0;
+  }
+
+  .invite-also-share[open] .invite-also-share-chevron {
+    @apply rotate-90;
+  }
+
+  .invite-also-share-list {
+    @apply grid grid-cols-1 sm:grid-cols-2 gap-1 max-h-36 overflow-y-auto;
+  }
+
+  .invite-also-share-item {
+    @apply flex items-center gap-2 px-2 py-1.5 rounded-md hover:bg-background-tertiary cursor-pointer min-w-0;
+  }
+
+  .invitation-context {
+    @apply mb-4 p-3 rounded-lg bg-background-secondary border border-border-light;
+  }
+
+  .invitation-list-row {
+    @apply flex items-center justify-between gap-3 py-2.5;
+  }
+
   /* ── Rhino editor theme (all editors: docs, compose, compact input) ──
      Rhino picks light or dark values with light-dark(), so every pair gets
      the same token. Toolbar buttons live in shadow DOM: style them via ::part. */
@@ -1209,6 +1320,9 @@
   .recipient-name,
   .recipient-option-name,
   .recipient-option-address,
+  .invite-token-label,
+  .invite-option-name,
+  .invite-option-address,
   .mail-message-from,
   .mail-message-address,
   .mail-message-snippet,
@@ -1237,6 +1351,9 @@
   .recipient-name,
   .recipient-option-name,
   .recipient-option-address,
+  .invite-token-label,
+  .invite-option-name,
+  .invite-option-address,
   .mail-message-from,
   .mail-message-address,
   .mail-message-snippet,
@@ -1470,6 +1587,7 @@ rhino-editor .trix-content a[href] {
   scale: -1 1;
 }
 [dir="rtl"] .icon-directional.rotate-90,
-[dir="rtl"] .compose-answered[open] .compose-answered-chevron {
+[dir="rtl"] .compose-answered[open] .compose-answered-chevron,
+[dir="rtl"] .invite-also-share[open] .invite-also-share-chevron {
   rotate: -90deg;
 }

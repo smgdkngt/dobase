@@ -1469,3 +1469,48 @@ zh:
     "Signed in %{time}": "登录于 %{time}"
     "Use a 6-digit code": "使用 6 位验证码"
     "Your old recovery codes no longer work. Save these in a safe place.": "旧的恢复码已失效。请将这些恢复码保存在安全的地方。"
+    "%{person} accepted your invitation to %{tool}": "%{person} 接受了你对 %{tool} 的邀请"
+    "%{person} declined your invitation to %{tool}": "%{person} 拒绝了你对 %{tool} 的邀请"
+    "%{person} invited you to %{tool}": "%{person} 邀请你加入 %{tool}"
+    "Accept": "接受"
+    "Accept all": "全部接受"
+    "Accepting adds this tool to your workspace.": "接受后会将此工具添加到你的工作区。"
+    "Also share…": "同时共享…"
+    "Decline all": "全部拒绝"
+    "Enter one or more email addresses…": "输入一个或多个邮箱地址…"
+    "Expired": "已过期"
+    "Expired %{time} ago": "已于 %{time} 前过期"
+    "Expired invitations": "已过期的邀请"
+    "Invitation cancelled.": "已取消邀请。"
+    "Invitation removed.": "已移除邀请。"
+    "Invited by %{person}": "由 %{person} 邀请"
+    "No new invitations were sent.": "未发送新的邀请。"
+    "People you share tools with": "与你共享工具的人"
+    "Please enter an email address.": "请输入邮箱地址。"
+    "Select %{name}": "选择 %{name}"
+    "Select all": "全选"
+    "Share Group": "共享分组"
+    "These invitations expire in 7 days. If you don't have an account yet, you'll be able to create one when you accept.": "这些邀请将在 7 天后过期。如果你还没有账号，可以在接受时创建一个。"
+    "View invitations": "查看邀请"
+    "%{count} invitations declined.":
+      other: "已拒绝 %{count} 份邀请。"
+    "%{person} accepted your invitations to %{count} tools":
+      other: "%{person} 接受了你对 %{count} 个工具的邀请"
+    "%{person} declined your invitations to %{count} tools":
+      other: "%{person} 拒绝了你对 %{count} 个工具的邀请"
+    "%{person} invited you to collaborate on %{count} tools":
+      other: "%{person} 邀请你在 %{count} 个工具上协作"
+    "%{person} invited you to collaborate on %{count} tools in %{app_name}.":
+      other: "%{person} 邀请你在 %{app_name} 的 %{count} 个工具上协作。"
+    "Accepting adds these %{count} tools to your workspace.":
+      other: "接受后会将这 %{count} 个工具添加到你的工作区。"
+    "Invitations sent to %{count} people.":
+      other: "已向 %{count} 人发送邀请。"
+    "Invitations sent to %{email} for %{count} tools.":
+      other: "已向 %{email} 发送 %{count} 个工具的邀请。"
+    "Sent %{count} invitations to %{people} people.":
+      other: "已向 %{people} 人发送 %{count} 份邀请。"
+    "You are now a collaborator on %{count} tools!":
+      other: "你现在已是 %{count} 个工具的协作者！"
+    "You have %{count} open invitations":
+      other: "你有 %{count} 份待处理的邀请"

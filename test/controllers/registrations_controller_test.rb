@@ -13,6 +13,7 @@ class RegistrationsControllerTest < ActionDispatch::IntegrationTest
     assert_redirected_to signup_path
 
     get signup_path
+    assert_select ".invitation-context", text: /User One invited you to Launch Plan/
     assert_select "input[name='user[email_address]'][value='newcomer@example.com'][readonly]"
 
     assert_difference -> { User.count }, 1 do
@@ -23,6 +24,30 @@ class RegistrationsControllerTest < ActionDispatch::IntegrationTest
     assert_equal "newcomer@example.com", user.email_address
     assert_redirected_to tool_path(@tool)
     assert @tool.accessible_by?(user)
+    answer = users(:one).notifications.reload.last
+    assert_equal "InvitationAnsweredNotifier", answer.event.type
+    assert_includes answer.message, "New Comer accepted your invitation to Launch Plan"
+  end
+
+  test "signing up when invited to multiple tools shows all of them and joins every one" do
+    second = Tool.create!(name: "Team Docs", tool_type: tool_types(:docs), owner: users(:one))
+    second.invitations.create!(email: "newcomer@example.com", invited_by: users(:one))
+
+    get invitation_acceptance_path(token: @invitation.token)
+    get signup_path
+
+    assert_select ".invitation-context", text: /User One invited you to collaborate on 2 tools/
+    assert_select ".invitation-context", text: /Launch Plan/
+    assert_select ".invitation-context", text: /Team Docs/
+
+    assert_difference -> { users(:one).notifications.count }, 1 do
+      post signup_path, params: { user: new_user_params, altcha: altcha_payload }
+    end
+
+    user = User.find_by!(email_address: "newcomer@example.com")
+    assert @tool.accessible_by?(user)
+    assert second.accessible_by?(user)
+    assert_includes users(:one).notifications.reload.last.message, "accepted your invitations to 2 tools"
   end
 
   test "sign-up hands out a verification challenge the widget can solve" do
@@ -132,6 +157,24 @@ class RegistrationsControllerTest < ActionDispatch::IntegrationTest
     assert_not teammate.admin?
     assert_equal "accepted", invitation.reload.status
     assert_redirected_to root_path
+  end
+
+  test "signing up through an account invitation also accepts the tools waiting for that address" do
+    board = tools(:project_board)
+    account_invitation = AccountInvitation.create!(email: "teammate@example.com", invited_by: users(:one))
+    tool_invitation = board.invitations.create!(email: "teammate@example.com", invited_by: users(:one))
+
+    get invitation_acceptance_path(token: account_invitation.token)
+    get signup_path
+    assert_select ".invitation-context", text: /User One invited you to Project Board/
+
+    post signup_path, params: { user: new_user_params(email_address: "teammate@example.com"), altcha: altcha_payload }
+
+    teammate = User.find_by!(email_address: "teammate@example.com")
+    assert_equal "accepted", account_invitation.reload.status
+    assert_equal "accepted", tool_invitation.reload.status
+    assert board.accessible_by?(teammate)
+    assert_redirected_to tool_path(board)
   end
 
   test "registration/new redirects to signup" do

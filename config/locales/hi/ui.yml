@@ -1505,3 +1505,59 @@ hi:
     "Signed in %{time}": "साइन इन %{time}"
     "Use a 6-digit code": "6-अंकीय कोड का उपयोग करें"
     "Your old recovery codes no longer work. Save these in a safe place.": "आपके पुराने रिकवरी कोड अब काम नहीं करते। इन्हें सुरक्षित स्थान पर सहेजें।"
+    "%{person} accepted your invitation to %{tool}": "%{person} ने %{tool} के लिए आपका निमंत्रण स्वीकार किया"
+    "%{person} declined your invitation to %{tool}": "%{person} ने %{tool} के लिए आपका निमंत्रण अस्वीकार किया"
+    "%{person} invited you to %{tool}": "%{person} ने आपको %{tool} में आमंत्रित किया"
+    "Accept": "स्वीकार करें"
+    "Accept all": "सभी स्वीकार करें"
+    "Accepting adds this tool to your workspace.": "स्वीकार करने पर यह टूल आपके कार्यक्षेत्र में जुड़ जाएगा।"
+    "Also share…": "इन्हें भी साझा करें…"
+    "Decline all": "सभी अस्वीकार करें"
+    "Enter one or more email addresses…": "एक या अधिक ईमेल पते दर्ज करें…"
+    "Expired": "समय समाप्त"
+    "Expired %{time} ago": "%{time} पहले समय समाप्त हुआ"
+    "Expired invitations": "समय-समाप्त निमंत्रण"
+    "Invitation cancelled.": "निमंत्रण रद्द किया गया।"
+    "Invitation removed.": "निमंत्रण हटाया गया।"
+    "Invited by %{person}": "%{person} द्वारा आमंत्रित"
+    "No new invitations were sent.": "कोई नया निमंत्रण नहीं भेजा गया।"
+    "People you share tools with": "जिन लोगों के साथ आप टूल साझा करते हैं"
+    "Please enter an email address.": "कृपया एक ईमेल पता दर्ज करें।"
+    "Select %{name}": "%{name} चुनें"
+    "Select all": "सभी चुनें"
+    "Share Group": "समूह साझा करें"
+    "These invitations expire in 7 days. If you don't have an account yet, you'll be able to create one when you accept.": "ये निमंत्रण 7 दिनों में समाप्त हो जाएंगे। यदि आपका अभी तक खाता नहीं है, तो स्वीकार करते समय आप एक खाता बना सकेंगे।"
+    "View invitations": "निमंत्रण देखें"
+    "%{count} invitations declined.":
+      one: "%{count} निमंत्रण अस्वीकार किया गया।"
+      other: "%{count} निमंत्रण अस्वीकार किए गए।"
+    "%{person} accepted your invitations to %{count} tools":
+      one: "%{person} ने %{count} टूल के लिए आपका निमंत्रण स्वीकार किया"
+      other: "%{person} ने %{count} टूल के लिए आपके निमंत्रण स्वीकार किए"
+    "%{person} declined your invitations to %{count} tools":
+      one: "%{person} ने %{count} टूल के लिए आपका निमंत्रण अस्वीकार किया"
+      other: "%{person} ने %{count} टूल के लिए आपके निमंत्रण अस्वीकार किए"
+    "%{person} invited you to collaborate on %{count} tools":
+      one: "%{person} ने आपको %{count} टूल पर सहयोग के लिए आमंत्रित किया"
+      other: "%{person} ने आपको %{count} टूल पर सहयोग के लिए आमंत्रित किया"
+    "%{person} invited you to collaborate on %{count} tools in %{app_name}.":
+      one: "%{person} ने आपको %{app_name} में %{count} टूल पर सहयोग के लिए आमंत्रित किया।"
+      other: "%{person} ने आपको %{app_name} में %{count} टूल पर सहयोग के लिए आमंत्रित किया।"
+    "Accepting adds these %{count} tools to your workspace.":
+      one: "स्वीकार करने पर यह %{count} टूल आपके कार्यक्षेत्र में जुड़ जाएगा।"
+      other: "स्वीकार करने पर ये %{count} टूल आपके कार्यक्षेत्र में जुड़ जाएंगे।"
+    "Invitations sent to %{count} people.":
+      one: "%{count} व्यक्ति को निमंत्रण भेजा गया।"
+      other: "%{count} लोगों को निमंत्रण भेजे गए।"
+    "Invitations sent to %{email} for %{count} tools.":
+      one: "%{email} को %{count} टूल के लिए निमंत्रण भेजा गया।"
+      other: "%{email} को %{count} टूल के लिए निमंत्रण भेजे गए।"
+    "Sent %{count} invitations to %{people} people.":
+      one: "%{people} लोगों को %{count} निमंत्रण भेजा गया।"
+      other: "%{people} लोगों को %{count} निमंत्रण भेजे गए।"
+    "You are now a collaborator on %{count} tools!":
+      one: "अब आप %{count} टूल पर सहयोगी हैं!"
+      other: "अब आप %{count} टूल पर सहयोगी हैं!"
+    "You have %{count} open invitations":
+      one: "आपके पास %{count} लंबित निमंत्रण है"
+      other: "आपके पास %{count} लंबित निमंत्रण हैं"

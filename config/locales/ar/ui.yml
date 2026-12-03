@@ -1649,3 +1649,59 @@ ar:
     "Signed in %{time}": "تم تسجيل الدخول %{time}"
     "Use a 6-digit code": "استخدام رمز من 6 أرقام"
     "Your old recovery codes no longer work. Save these in a safe place.": "لم تعد رموز الاسترداد القديمة تعمل. احفظ هذه الرموز في مكان آمن."
+    "%{person} accepted your invitation to %{tool}": "قبل %{person} دعوتك إلى %{tool}"
+    "%{person} declined your invitation to %{tool}": "رفض %{person} دعوتك إلى %{tool}"
+    "%{person} invited you to %{tool}": "دعاك %{person} إلى %{tool}"
+    "Accept": "قبول"
+    "Accept all": "قبول الكل"
+    "Accepting adds this tool to your workspace.": "القبول يضيف هذه الأداة إلى مساحة عملك."
+    "Also share…": "شارك أيضاً…"
+    "Decline all": "رفض الكل"
+    "Enter one or more email addresses…": "أدخل عنوان بريد إلكتروني أو أكثر…"
+    "Expired": "منتهية الصلاحية"
+    "Expired %{time} ago": "انتهت صلاحيتها قبل %{time}"
+    "Expired invitations": "دعوات منتهية الصلاحية"
+    "Invitation cancelled.": "تم إلغاء الدعوة."
+    "Invitation removed.": "تمت إزالة الدعوة."
+    "Invited by %{person}": "بدعوة من %{person}"
+    "No new invitations were sent.": "لم يتم إرسال أي دعوات جديدة."
+    "People you share tools with": "الأشخاص الذين تشارك معهم الأدوات"
+    "Please enter an email address.": "يرجى إدخال عنوان بريد إلكتروني."
+    "Select %{name}": "تحديد %{name}"
+    "Select all": "تحديد الكل"
+    "Share Group": "مشاركة المجموعة"
+    "These invitations expire in 7 days. If you don't have an account yet, you'll be able to create one when you accept.": "تنتهي صلاحية هذه الدعوات خلال 7 أيام. إذا لم يكن لديك حساب بعد، يمكنك إنشاء حساب عند القبول."
+    "View invitations": "عرض الدعوات"
+    "%{count} invitations declined.":
+      one: "تم رفض %{count} دعوة."
+      other: "تم رفض %{count} دعوات."
+    "%{person} accepted your invitations to %{count} tools":
+      one: "قبل %{person} دعوتك إلى %{count} أداة"
+      other: "قبل %{person} دعواتك إلى %{count} أدوات"
+    "%{person} declined your invitations to %{count} tools":
+      one: "رفض %{person} دعوتك إلى %{count} أداة"
+      other: "رفض %{person} دعواتك إلى %{count} أدوات"
+    "%{person} invited you to collaborate on %{count} tools":
+      one: "دعاك %{person} للتعاون في %{count} أداة"
+      other: "دعاك %{person} للتعاون في %{count} أدوات"
+    "%{person} invited you to collaborate on %{count} tools in %{app_name}.":
+      one: "دعاك %{person} للتعاون في %{count} أداة في %{app_name}."
+      other: "دعاك %{person} للتعاون في %{count} أدوات في %{app_name}."
+    "Accepting adds these %{count} tools to your workspace.":
+      one: "القبول يضيف هذه الأداة (%{count}) إلى مساحة عملك."
+      other: "القبول يضيف هذه الأدوات (%{count}) إلى مساحة عملك."
+    "Invitations sent to %{count} people.":
+      one: "تم إرسال دعوة إلى %{count} شخص."
+      other: "تم إرسال دعوات إلى %{count} أشخاص."
+    "Invitations sent to %{email} for %{count} tools.":
+      one: "تم إرسال دعوة إلى %{email} لـ %{count} أداة."
+      other: "تم إرسال دعوات إلى %{email} لـ %{count} أدوات."
+    "Sent %{count} invitations to %{people} people.":
+      one: "تم إرسال %{count} دعوة إلى %{people} أشخاص."
+      other: "تم إرسال %{count} دعوات إلى %{people} أشخاص."
+    "You are now a collaborator on %{count} tools!":
+      one: "أنت الآن متعاون في %{count} أداة!"
+      other: "أنت الآن متعاون في %{count} أدوات!"
+    "You have %{count} open invitations":
+      one: "لديك %{count} دعوة معلقة"
+      other: "لديك %{count} دعوات معلقة"
