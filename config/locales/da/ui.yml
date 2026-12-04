@@ -1588,3 +1588,17 @@ da:
       one: "Vis %{count} tidligere"
       other: "Vis %{count} tidligere"
     "Showing the newest %{shown} of %{total} history entries": "Viser de %{shown} nyeste af %{total} historikposter"
+    "%{count} overdue":
+      one: "%{count} forsinket"
+      other: "%{count} forsinkede"
+    "Assigned & due": "Tildelt og forfaldsdatoer"
+    "Cards": "Kort"
+    "Later": "Senere"
+    "My work": "Mit arbejde"
+    "Nothing due or assigned": "Intet med frist eller tildelt"
+    "Open cards and todos assigned to you or with a due date show up here.": "Åbne kort og opgaver tildelt dig eller med en forfaldsdato vises her."
+    "Overdue": "Forsinket"
+    "Next 7 days": "Næste 7 dage"
+    "and %{count} more":
+      one: "og %{count} mere"
+      other: "og %{count} mere"

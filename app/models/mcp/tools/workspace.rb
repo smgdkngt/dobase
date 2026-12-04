@@ -34,6 +34,21 @@ module Mcp
         get "/search", q: arg(:query), kind: arg(:kind)
       end
 
+      tool "assigned_list", "List assigned and due work",
+        "Open cards and todos across every tool that are assigned to you or have a due date, grouped into " \
+        "overdue, today, next_7_days (tomorrow through 7 days from today) and later (up to 100 entries per group, " \
+        "with full per-group totals in counts). Leaves out archived cards, cards in a board's last column (such as " \
+        "Done) and completed todos. Use this instead of calling card_list or todo_list on each tool when asked " \
+        "what is due, overdue or assigned.",
+        params: {
+          due: choice(AssignedWork::DUE_FILTERS, "Only items due by this point: overdue, today (overdue and due today), week (overdue, today and next 7 days), or later"),
+          kind: choice(AssignedWork::KINDS, "Only cards or only todos"),
+          mine: flag("Only items assigned to you")
+        },
+        read_only: true do
+        get "/assigned", due: arg(:due), kind: arg(:kind), mine: arg(:mine) ? "true" : nil
+      end
+
       tool "notification_list", "List notifications", "Your latest notifications, newest first. Reading them doesn't mark them read.",
         params: { unread: flag("Only the unread ones"), limit: number("How many, up to 100", maximum: 100) },
         read_only: true do

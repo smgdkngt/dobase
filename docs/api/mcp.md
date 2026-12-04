@@ -86,6 +86,7 @@ it is called with `confirm: true`.
 |------|--------------|-----|
 | `whoami` | You, and the token in use | [Tools](tools.md#who-am-i) |
 | `tool_list`, `tool_show`, `tool_create`, `tool_rename` | Your tools | [Tools](tools.md) |
+| `assigned_list` | Open cards and todos assigned to you or with a due date, grouped Overdue / Today / Next 7 days / Later (up to 100 per group; leaves out a board's last column) | [Assigned & due](assigned.md) |
 | `search` | Every tool at once (`kind` for all of one kind) | [Search](search.md) |
 | `notification_list`, `notification_read` | Your notifications | [Notifications](notifications.md) |
 | `event_list` | What happened, by number | [Events](events.md) |

@@ -1,0 +1,96 @@
+<% in_dialog = turbo_frame_request? %>
+<% unless in_dialog %>
+  <% content_for :title, "#{_("My work")} - #{app_name}" %>
+  <% content_for :page_title, _("My work") %>
+<% end %>
+
+<%
+  group_labels = {
+    overdue: _("Overdue"),
+    today: _("Today"),
+    next_7_days: _("Next 7 days"),
+    later: _("Later")
+  }
+  mine_param = @work.mine? ? "true" : nil
+  mine_tabs = [
+    { label: _("All"), href: assigned_path(due: @work.due, kind: @work.kind), active: !@work.mine? },
+    { label: _("Assigned to me"), href: assigned_path(mine: "true", due: @work.due, kind: @work.kind), active: @work.mine? }
+  ]
+  due_tabs = [
+    { label: _("All"), href: assigned_path(mine: mine_param, kind: @work.kind), active: @work.due.nil? },
+    { label: _("Overdue"), href: assigned_path(due: "overdue", mine: mine_param, kind: @work.kind), active: @work.due == "overdue" },
+    { label: _("Today"), href: assigned_path(due: "today", mine: mine_param, kind: @work.kind), active: @work.due == "today" },
+    { label: _("Next 7 days"), href: assigned_path(due: "week", mine: mine_param, kind: @work.kind), active: @work.due == "week" },
+    { label: _("Later"), href: assigned_path(due: "later", mine: mine_param, kind: @work.kind), active: @work.due == "later" }
+  ]
+  kind_tabs = [
+    { label: _("All"), href: assigned_path(due: @work.due, mine: mine_param), active: @work.kind.nil? },
+    { label: _("Cards"), href: assigned_path(kind: "card", due: @work.due, mine: mine_param), active: @work.kind == "card" },
+    { label: _("Todos"), href: assigned_path(kind: "todo", due: @work.due, mine: mine_param), active: @work.kind == "todo" }
+  ]
+%>
+
+<% content = capture do %>
+  <div class="flex items-center justify-between gap-3 flex-wrap">
+    <% if in_dialog %>
+      <%= render "components/tabs", label: _("Show"), tabs: mine_tabs %>
+    <% end %>
+    <%= render "components/tabs", label: _("Due date"), tabs: due_tabs %>
+    <%= render "components/tabs", label: _("Type"), tabs: kind_tabs %>
+  </div>
+
+  <% if @work.any? %>
+    <% AssignedWork::GROUPS.each do |group| %>
+      <% entries = @work.grouped[group] %>
+      <% next if entries.empty? %>
+
+      <section class="card overflow-hidden" data-assigned-group="<%= group %>">
+        <div class="card-header flex items-center justify-between gap-3">
+          <h2 class="text-sm font-semibold <%= group == :overdue ? "text-error" : "text-text-primary" %>"><%= group_labels[group] %></h2>
+          <%= render "components/badge",
+                text: Translation.digits(@work.counts[group]),
+                variant: group == :overdue ? :error : :muted,
+                size: :sm %>
+        </div>
+        <div class="divide-y divide-border-light">
+          <% entries.each do |entry| %>
+            <%= render "assigned/entry", entry: entry %>
+          <% end %>
+        </div>
+        <% if (more = @work.counts[group] - entries.size).positive? %>
+          <p class="px-4 py-2.5 text-xs text-text-tertiary border-t border-border-light">
+            <%= n_("and %{count} more", "and %{count} more", more) %>
+          </p>
+        <% end %>
+      </section>
+    <% end %>
+  <% else %>
+    <div class="card">
+      <%= render "components/empty_state",
+            title: _("Nothing due or assigned"),
+            description: _("Open cards and todos assigned to you or with a due date show up here."),
+            icon: "calendar-check",
+            size: :md %>
+    </div>
+  <% end %>
+<% end %>
+
+<% if in_dialog %>
+  <%= turbo_frame_tag "assigned-work" do %>
+    <div class="max-h-[70vh] overflow-y-auto -mx-5 -my-4 px-5 py-4 space-y-5">
+      <%= content %>
+    </div>
+  <% end %>
+<% else %>
+  <div class="flex flex-col h-full">
+    <%= render "components/tool_topbar", title: _("My work"), back_path: root_path do %>
+      <%= render "components/tabs", label: _("Show"), tabs: mine_tabs %>
+    <% end %>
+
+    <div class="flex-1 overflow-y-auto p-6">
+      <div class="max-w-3xl mx-auto space-y-6">
+        <%= content %>
+      </div>
+    </div>
+  </div>
+<% end %>

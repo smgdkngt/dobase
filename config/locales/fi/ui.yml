@@ -1588,3 +1588,17 @@ fi:
       one: "Näytä %{count} aiempi"
       other: "Näytä %{count} aiempaa"
     "Showing the newest %{shown} of %{total} history entries": "Näytetään uusimmat %{shown} / %{total} historiamerkinnästä"
+    "%{count} overdue":
+      one: "%{count} myöhässä"
+      other: "%{count} myöhässä"
+    "Assigned & due": "Osoitetut ja määräajat"
+    "Cards": "Kortit"
+    "Later": "Myöhemmin"
+    "My work": "Omat työni"
+    "Nothing due or assigned": "Ei erääntyviä tai osoitettuja"
+    "Open cards and todos assigned to you or with a due date show up here.": "Avoimet kortit ja tehtävät, jotka on osoitettu sinulle tai joilla on määräaika, näkyvät täällä."
+    "Overdue": "Myöhässä"
+    "Next 7 days": "Seuraavat 7 päivää"
+    "and %{count} more":
+      one: "ja %{count} lisää"
+      other: "ja %{count} lisää"

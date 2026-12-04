@@ -103,6 +103,14 @@ class ArrowKeysReachTest < ApplicationSystemTestCase
     assert_everything_in_reach minimum: 2
   end
 
+  test "my work: its filters and items" do
+    cards(:first_task).update!(due_date: Time.zone.today - 1, assigned_user: @user)
+    todo_items(:pending_one).update!(due_date: Time.zone.today + 2, assigned_user: @user)
+
+    visit assigned_path
+    assert_everything_in_reach minimum: 8
+  end
+
   test "the shortcuts, which are a dialog over whatever page" do
     visit tool_board_path(tools(:project_board))
     wait_for_stimulus "keyboard-shortcuts"

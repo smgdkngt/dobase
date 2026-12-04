@@ -94,6 +94,7 @@ Rails.application.routes.draw do
   # Tools
   # Everything you share, searched at once: the command palette asks this as you type
   resource :search, only: :show
+  resource :assigned, only: :show, controller: "assigned"
   # What happened in them, by number, for a listener outside the browser (`dobase events`)
   resources :events, only: :index
 

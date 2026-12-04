@@ -1540,3 +1540,15 @@ id:
     "Show %{count} earlier":
       other: "Tampilkan %{count} sebelumnya"
     "Showing the newest %{shown} of %{total} history entries": "Menampilkan %{shown} entri riwayat terbaru dari %{total}"
+    "%{count} overdue":
+      other: "%{count} terlambat"
+    "Assigned & due": "Ditugaskan & tenggat"
+    "Cards": "Kartu"
+    "Later": "Nanti"
+    "My work": "Pekerjaan saya"
+    "Nothing due or assigned": "Tidak ada yang jatuh tempo atau ditugaskan"
+    "Open cards and todos assigned to you or with a due date show up here.": "Kartu dan tugas terbuka yang ditugaskan kepada Anda atau memiliki tenggat waktu muncul di sini."
+    "Overdue": "Terlambat"
+    "Next 7 days": "7 hari ke depan"
+    "and %{count} more":
+      other: "dan %{count} lainnya"

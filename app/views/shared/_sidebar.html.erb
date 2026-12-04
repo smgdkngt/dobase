@@ -148,6 +148,25 @@
           </div>
         <% end %>
       </div>
+
+      <% on_assigned = current_page?(assigned_path) %>
+      <div class="mt-2 pt-2 border-t border-border-light">
+        <a href="<%= assigned_path %>"
+           class="sidebar-item <%= "sidebar-item-active" if on_assigned %> no-underline"
+           data-arrow-keys-target="item"
+           <%= 'aria-current="page"'.html_safe if on_assigned %>
+           data-action="click->mobile-sidebar#navigate">
+          <%= render "shared/icon", name: "calendar-check", size: 18 %>
+          <span class="truncate flex-1"><%= _("My work") %></span>
+          <% if overdue_work_count.positive? %>
+            <%= render "components/badge",
+                  text: Translation.digits(overdue_work_count > 99 ? "99+" : overdue_work_count),
+                  variant: :error,
+                  size: :sm,
+                  aria_label: n_("%{count} overdue", "%{count} overdue", overdue_work_count) %>
+          <% end %>
+        </a>
+      </div>
     <% end %>
   </nav>
 
@@ -276,6 +295,17 @@
   <%= render "shared/modal", id: "edit-tool-modal", title: _("Edit tool"), size: :xl,
         data: { sidebar_target: "editToolDialog" } do %>
     <%= turbo_frame_tag "edit-tool-form", data: { sidebar_target: "editToolFrame" } %>
+  <% end %>
+  <% if @workspace %>
+    <%= render "shared/modal", id: "assigned-modal", title: _("My work"), size: :xl do %>
+      <%= turbo_frame_tag "assigned-work" do %>
+        <div class="px-4 py-8 text-center">
+          <div class="text-text-tertiary animate-spin">
+            <%= render "shared/icon", name: "loader-2", size: 20, class: "mx-auto" %>
+          </div>
+        </div>
+      <% end %>
+    <% end %>
   <% end %>
   <% unless content_for?(:profile_page) %>
     <%= render "shared/modal", id: "profile-modal", title: _("Profile"), size: :xl do %>

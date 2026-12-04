@@ -57,6 +57,15 @@
         <span class="text-xs text-text-tertiary"><%= tool.tool_type.human_name %></span>
       </a>
     <% end %>
+    <a href="<%= assigned_path %>"
+       class="command-palette-item"
+       data-command-palette-target="item"
+       data-name="<%= _("My work").downcase %>"
+       data-type="my work assigned due overdue deadlines">
+      <%= render "shared/icon", name: "calendar-check", size: 18, class: "text-text-secondary" %>
+      <span class="flex-1 truncate"><%= _("My work") %></span>
+      <span class="text-xs text-text-tertiary"><%= _("Assigned & due") %></span>
+    </a>
 
     <%= render "workspaces/launcher_actions" if @workspace %>
 

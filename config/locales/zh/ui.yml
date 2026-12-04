@@ -1540,3 +1540,15 @@ zh:
     "Show %{count} earlier":
       other: "显示较早的 %{count} 条"
     "Showing the newest %{shown} of %{total} history entries": "正在显示 %{total} 条历史记录中最新的 %{shown} 条"
+    "%{count} overdue":
+      other: "%{count} 项已逾期"
+    "Assigned & due": "已分配与截止日期"
+    "Cards": "卡片"
+    "Later": "稍后"
+    "My work": "我的工作"
+    "Nothing due or assigned": "暂无待办或已分配项"
+    "Open cards and todos assigned to you or with a due date show up here.": "分配给你或设置了截止日期的未完成卡片和待办会显示在这里。"
+    "Overdue": "已逾期"
+    "Next 7 days": "未来 7 天"
+    "and %{count} more":
+      other: "还有 %{count} 项"

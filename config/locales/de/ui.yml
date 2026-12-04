@@ -1588,3 +1588,17 @@ de:
       one: "%{count} älteren Eintrag anzeigen"
       other: "%{count} ältere Einträge anzeigen"
     "Showing the newest %{shown} of %{total} history entries": "Die neuesten %{shown} von %{total} Verlaufseinträgen werden angezeigt"
+    "%{count} overdue":
+      one: "%{count} überfällig"
+      other: "%{count} überfällig"
+    "Assigned & due": "Zugewiesen & fällig"
+    "Cards": "Karten"
+    "Later": "Später"
+    "My work": "Meine Arbeit"
+    "Nothing due or assigned": "Nichts fällig oder zugewiesen"
+    "Open cards and todos assigned to you or with a due date show up here.": "Offene Karten und Aufgaben, die dir zugewiesen sind oder ein Fälligkeitsdatum haben, erscheinen hier."
+    "Overdue": "Überfällig"
+    "Next 7 days": "Nächste 7 Tage"
+    "and %{count} more":
+      one: "und %{count} weitere"
+      other: "und %{count} weitere"

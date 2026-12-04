@@ -135,6 +135,13 @@ class ApplicationController < ActionController::Base
   end
   helper_method :suggested_time_zone
 
+  def overdue_work_count
+    return @overdue_work_count if defined?(@overdue_work_count)
+
+    @overdue_work_count = current_user ? AssignedWork.overdue_count_for(current_user) : 0
+  end
+  helper_method :overdue_work_count
+
   # Whether this browser's system is light or dark, as it said last (services/theme.js
   # keeps a cookie): which of someone's two themes a page is drawn in. Nothing when
   # it never said.

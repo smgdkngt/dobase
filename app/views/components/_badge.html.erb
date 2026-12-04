@@ -7,6 +7,7 @@
   Options:
     variant: :default (accent), :muted, :success, :warning, :error
     size: :sm, :md (default)
+    aria_label: Accessible label for screen readers
 
   Examples:
     render "components/badge", text: 5
@@ -16,10 +17,12 @@
 <%
   variant ||= :default
   size ||= :md
+  aria_label = local_assigns[:aria_label]
 
   classes = ["badge"]
   classes << "badge-#{variant}" unless variant == :default
   classes << "badge-sm" if size == :sm
-  classes = classes.join(" ")
+
+  html_options = { class: classes.join(" "), aria: ({ label: aria_label } if aria_label) }.compact
 %>
-<span class="<%= classes %>"><%= text %></span>
+<%= tag.span(text, **html_options) %>

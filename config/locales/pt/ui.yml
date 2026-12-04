@@ -1588,3 +1588,17 @@ pt:
       one: "Mostrar %{count} anterior"
       other: "Mostrar %{count} anteriores"
     "Showing the newest %{shown} of %{total} history entries": "Mostrando os %{shown} registros de histórico mais recentes de %{total}"
+    "%{count} overdue":
+      one: "%{count} atrasada"
+      other: "%{count} atrasadas"
+    "Assigned & due": "Atribuído e prazos"
+    "Cards": "Cartões"
+    "Later": "Depois"
+    "My work": "Meu trabalho"
+    "Nothing due or assigned": "Nada com prazo ou atribuído"
+    "Open cards and todos assigned to you or with a due date show up here.": "Cartões e tarefas abertos atribuídos a você ou com prazo aparecem aqui."
+    "Overdue": "Atrasado"
+    "Next 7 days": "Próximos 7 dias"
+    "and %{count} more":
+      one: "e mais %{count}"
+      other: "e mais %{count}"

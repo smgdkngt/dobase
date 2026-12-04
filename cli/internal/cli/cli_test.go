@@ -242,6 +242,7 @@ var readTools = map[string]func(a api.Value) string{
 	"whoami":            func(api.Value) string { return "/profile" },
 	"tool_list":         func(api.Value) string { return "/tools" },
 	"tool_show":         func(a api.Value) string { return "/tools/" + a.Get("tool_id").S() },
+	"assigned_list":     func(api.Value) string { return "/assigned" },
 	"search":            func(api.Value) string { return "/search" },
 	"notification_list": func(api.Value) string { return "/notifications" },
 	"event_list":        func(api.Value) string { return "/events" },
@@ -577,6 +578,7 @@ func TestCommandsCallTheirTools(t *testing.T) {
   "/tools/15/docs": {"documents": []},
   "/tools/12/chat": {"messages": []},
   "/search": {"results": []},
+  "/assigned": {"today": "2026-12-04", "counts": {"overdue": 0, "today": 0, "next_7_days": 0, "later": 0, "total": 0}, "groups": {"overdue": [], "today": [], "next_7_days": [], "later": []}},
   "/notifications": []
 }`
 	for _, c := range []struct {
@@ -623,7 +625,7 @@ func TestCommandsCallTheirTools(t *testing.T) {
 	ctx := command.NewCtx(&config.Config{}, &bytes.Buffer{}, false, "test")
 	ctx.SetAPI(newFakeAPI(responses, &sent))
 	for _, argv := range [][]string{{"doc list", "notes"}, {"file list", "stuff"}, {"chat list", "team", "--limit", "500"},
-		{"notification list", "--limit", "x"}, {"search", "launch"}} {
+		{"notification list", "--limit", "x"}, {"search", "launch"}, {"assigned"}, {"assigned", "--due", "week", "--kind", "card", "--mine"}} {
 		if err := invoke(ctx, argv[0], argv[1:]...); err != nil {
 			t.Errorf("%v: %v", argv, err)
 		}
@@ -690,5 +692,43 @@ func TestCardShowPrintsTotalActivitiesCountWhenTruncated(t *testing.T) {
 	}
 	if !strings.Contains(out.String(), "Activity (1 of 105):") {
 		t.Errorf("missing total count in:\n%s", out.String())
+	}
+}
+
+func TestAssignedPrintsGroupsAndValidatesFlags(t *testing.T) {
+	responses := `{
+  "/assigned": {
+    "today": "2026-12-04",
+    "counts": {"overdue": 4, "today": 1, "next_7_days": 1, "later": 0, "total": 6},
+    "groups": {
+      "overdue": [{"kind": "card", "id": 4, "ref": "1/4", "title": "Fix login", "due_date": "2026-12-02", "tool_name": "Roadmap", "container": "In Progress", "assignee": {"name": "Alice"}}],
+      "today": [{"kind": "card", "id": 5, "ref": "1/5", "title": "Ship release", "due_date": "2026-12-04", "tool_name": "Roadmap", "container": "In Progress"}],
+      "next_7_days": [{"kind": "todo", "id": 9, "ref": "3/9", "title": "Renew passport", "due_date": "2026-12-06", "tool_name": "Personal", "container": "Main", "recurrence_rule": "monthly"}],
+      "later": []
+    }
+  }
+}`
+	var out bytes.Buffer
+	var sent []api.Value
+	ctx := command.NewCtx(&config.Config{}, &out, false, "test")
+	ctx.SetAPI(newFakeAPI(responses, &sent))
+	if err := invoke(ctx, "assigned", "--due", "week"); err != nil {
+		t.Fatal(err)
+	}
+	got := out.String()
+	for _, want := range []string{"Overdue", "1/4", "card", "Fix login", "Roadmap › In Progress", "due 2026-12-02", "@Alice", "and 3 more", "Today", "1/5", "Ship release", "Next 7 days", "3/9", "todo", "Renew passport", "repeats monthly"} {
+		if !strings.Contains(got, want) {
+			t.Errorf("missing %q in:\n%s", want, got)
+		}
+	}
+	if strings.Contains(got, "Later") {
+		t.Errorf("empty group Later should not be printed:\n%s", got)
+	}
+
+	if err := invoke(ctx, "assigned", "--due", "bogus"); api.KindOf(err) != api.Usage {
+		t.Errorf("expected usage error for --due bogus, got %v", err)
+	}
+	if err := invoke(ctx, "assigned", "--kind", "bogus"); api.KindOf(err) != api.Usage {
+		t.Errorf("expected usage error for --kind bogus, got %v", err)
 	}
 }

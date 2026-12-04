@@ -1,0 +1,54 @@
+<a href="<%= entry.path %>"
+   class="flex items-center gap-3 px-4 py-3 hover:bg-background-tertiary/50 transition-colors no-underline"
+   data-turbo-frame="_top"
+   data-arrow-keys-target="item"
+   data-assigned-entry-kind="<%= entry.kind %>"
+   data-assigned-entry-ref="<%= entry.ref %>">
+  <span class="flex items-center justify-center w-5 h-5 shrink-0 text-text-tertiary">
+    <% if entry.kind == "card" && entry.color.present? && (swatch = card_colors[entry.color]) %>
+      <span class="w-2.5 h-2.5 rounded-full" style="background-color: <%= swatch[:fill] %>;" aria-hidden="true"></span>
+    <% else %>
+      <%= render "shared/icon", name: entry.kind == "card" ? "layout" : "check-square", size: 16 %>
+    <% end %>
+  </span>
+
+  <div class="flex-1 min-w-0">
+    <p class="text-sm font-medium text-text-primary truncate" dir="auto"><%= entry.title %></p>
+    <p class="text-xs text-text-tertiary flex items-center gap-1.5 mt-0.5 truncate">
+      <% if entry.tool.emoji_icon %>
+        <span aria-hidden="true"><%= entry.tool.emoji_icon %></span>
+      <% end %>
+      <span class="truncate" dir="auto"><%= entry.tool.display_name %></span>
+      <span aria-hidden="true">&middot;</span>
+      <span class="truncate" dir="auto"><%= entry.container %></span>
+      <% if entry.recurrence_rule.present? %>
+        <%= render "shared/icon", name: "repeat", size: 11, class: "shrink-0" %>
+      <% end %>
+    </p>
+  </div>
+
+  <div class="flex items-center gap-2 shrink-0">
+    <% if entry.assignee.present? %>
+      <span class="inline-flex" role="img"
+            title="<%= _("Assigned to %{name}", name: entry.assignee.name) %>"
+            aria-label="<%= _("Assigned to %{name}", name: entry.assignee.name) %>">
+        <%= render "shared/avatar", user: entry.assignee, size: :xs %>
+      </span>
+    <% end %>
+    <% if entry.due_date.present? %>
+      <%
+        due_class = if entry.overdue?(@work.today)
+          "text-error bg-error-light"
+        elsif entry.due_date <= @work.today + 2
+          "text-warning bg-warning-light"
+        else
+          "text-text-tertiary bg-background-secondary"
+        end
+      %>
+      <span class="inline-flex items-center gap-1 text-xs px-1.5 py-0.5 rounded-sm <%= due_class %>">
+        <%= render "shared/icon", name: "calendar", size: 10 %>
+        <%= entry.due_today?(@work.today) ? _("Today") : format_date(entry.due_date) %>
+      </span>
+    <% end %>
+  </div>
+</a>

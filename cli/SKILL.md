@@ -44,6 +44,21 @@ token. Tell them; don't look for a way around it.
 - Reading through the CLI never marks anything as read. `chat read`, `mail read`
   and `notification read` do that explicitly.
 
+## Assigned & due
+
+```bash
+dobase assigned                          # open cards and todos assigned to you or with a due date
+dobase assigned --due week               # overdue and due within the next 7 days
+dobase assigned --due today --mine       # only items assigned to you, overdue or due today
+dobase assigned --kind todo              # only open todos
+```
+
+Use `dobase assigned` instead of listing every board and todo list one by one
+when asked what is due, overdue, or assigned. Items are grouped into Overdue,
+Today, Next 7 days, and Later (up to 100 per group, with full totals in `counts`,
+leaving out archived cards, cards in a board's last column, and completed todos),
+with `TOOL/ID` references ready to pass to `card` or `todo` commands.
+
 ## Search
 
 ```bash

@@ -1588,3 +1588,17 @@ tr:
       one: "%{count} öncekini göster"
       other: "%{count} öncekini göster"
     "Showing the newest %{shown} of %{total} history entries": "Toplam %{total} geçmiş kaydından en yeni %{shown} tanesi gösteriliyor"
+    "%{count} overdue":
+      one: "%{count} gecikmiş"
+      other: "%{count} gecikmiş"
+    "Assigned & due": "Atananlar ve tarihler"
+    "Cards": "Kartlar"
+    "Later": "Daha sonra"
+    "My work": "İşlerim"
+    "Nothing due or assigned": "Atanan veya son tarihi olan yok"
+    "Open cards and todos assigned to you or with a due date show up here.": "Size atanan veya son tarihi olan açık kartlar ve görevler burada görünür."
+    "Overdue": "Gecikmiş"
+    "Next 7 days": "Sonraki 7 gün"
+    "and %{count} more":
+      one: "ve %{count} tane daha"
+      other: "ve %{count} tane daha"

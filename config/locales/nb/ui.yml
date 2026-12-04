@@ -1588,3 +1588,17 @@ nb:
       one: "Vis %{count} tidligere"
       other: "Vis %{count} tidligere"
     "Showing the newest %{shown} of %{total} history entries": "Viser de %{shown} nyeste av %{total} historikkoppføringer"
+    "%{count} overdue":
+      one: "%{count} forfalt"
+      other: "%{count} forfalte"
+    "Assigned & due": "Tildelt og frister"
+    "Cards": "Kort"
+    "Later": "Senere"
+    "My work": "Mitt arbeid"
+    "Nothing due or assigned": "Ingenting forfalt eller tildelt"
+    "Open cards and todos assigned to you or with a due date show up here.": "Åpne kort og oppgaver som er tildelt deg eller har en forfallsdato vises her."
+    "Overdue": "Forfalt"
+    "Next 7 days": "Neste 7 dager"
+    "and %{count} more":
+      one: "og %{count} til"
+      other: "og %{count} til"

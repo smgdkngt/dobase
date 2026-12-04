@@ -471,6 +471,50 @@ class WorkspaceTest < ApplicationSystemTestCase
     end
   end
 
+  test "My work opens in its dialog from the menu and launcher without leaving the workspace, and picking an item tiles it" do
+    today = Time.zone.today
+    cards(:first_task).update!(due_date: today - 2, assigned_user: users(:one))
+    todo_items(:pending_one).update!(due_date: today + 2, assigned_user: users(:one))
+    todo_items(:pending_two).update!(due_date: today + 3, assigned_user: nil)
+
+    find(".workspace-bar-btn[aria-label='Menu']").click
+    within ".sidebar.open" do
+      click_on "My work"
+    end
+
+    assert_current_path workspace_path
+    assert_no_selector ".sidebar.open"
+    within "dialog#assigned-modal[open]" do
+      assert_selector "[data-assigned-group='overdue']", text: "First task"
+      assert_selector "[data-assigned-group='next_7_days']", text: "Buy groceries"
+      assert_selector "[data-assigned-group='next_7_days']", text: "Call dentist"
+
+      click_on "Assigned to me"
+      assert_no_text "Call dentist"
+      assert_selector "[data-assigned-group='next_7_days']", text: "Buy groceries"
+
+      click_on "Buy groceries"
+    end
+
+    assert_no_selector "dialog#assigned-modal[open]"
+    assert_current_path workspace_path
+    assert_equal 2, tiles.size
+    within_tile(1) { assert_selector "dialog[open]", text: "Buy groceries" }
+    within_tile(1) { find("dialog[open]").send_keys(:escape) }
+    assert_no_selector "dialog[open]"
+
+    # From the launcher too
+    find(".workspace-bar-btn[aria-label='Menu']").click
+    within MENU_SEARCH do
+      find("input[data-command-palette-target='input']").set("My work")
+      assert_selector "a.command-palette-item.selected", text: "My work"
+      find("input[data-command-palette-target='input']").send_keys(:enter)
+    end
+
+    assert_current_path workspace_path
+    assert_selector "dialog#assigned-modal[open] [data-assigned-group='overdue']", text: "First task"
+  end
+
   test "the workspace's keys go with another modifier, for whoever has these taken" do
     launch @files
     assert_focused 1

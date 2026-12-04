@@ -1540,3 +1540,15 @@ ko:
     "Show %{count} earlier":
       other: "이전 %{count}개 보기"
     "Showing the newest %{shown} of %{total} history entries": "전체 %{total}개의 기록 중 최신 %{shown}개 표시 중"
+    "%{count} overdue":
+      other: "기한 초과 %{count}건"
+    "Assigned & due": "배정 및 마감일"
+    "Cards": "카드"
+    "Later": "나중에"
+    "My work": "내 작업"
+    "Nothing due or assigned": "마감일이나 배정된 항목이 없습니다"
+    "Open cards and todos assigned to you or with a due date show up here.": "나에게 배정되었거나 마감일이 있는 열려 있는 카드와 할 일이 여기에 표시됩니다."
+    "Overdue": "기한 초과"
+    "Next 7 days": "향후 7일"
+    "and %{count} more":
+      other: "외 %{count}건"

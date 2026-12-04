@@ -29,6 +29,11 @@ class McpReadToolsTest < ActionDispatch::IntegrationTest
     assert_includes mcp_call(@token, @session, "tool_list")["items"].pluck("name"), tools(:project_board).name
     assert_equal "Project Board", mcp_call(@token, @session, "tool_show", tool_id: tools(:project_board).id)["name"]
     assert mcp_call(@token, @session, "search", query: cards(:first_task).title)["results"].any?
+    cards(:first_task).update!(due_date: Time.zone.today, assigned_user: @user)
+    cards(:second_task).update!(due_date: Time.zone.today + 2, assigned_user: @user)
+    assigned = mcp_call(@token, @session, "assigned_list", due: "week")
+    assert_includes assigned.dig("groups", "today").pluck("id"), cards(:first_task).id
+    assert_includes assigned.dig("groups", "next_7_days").pluck("id"), cards(:second_task).id
     assert_kind_of Array, mcp_call(@token, @session, "notification_list", unread: true, limit: 5)["items"]
     assert mcp_call(@token, @session, "event_list").key?("cursor")
   end

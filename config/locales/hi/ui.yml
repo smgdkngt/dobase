@@ -1588,3 +1588,17 @@ hi:
       one: "%{count} पिछला दिखाएँ"
       other: "%{count} पिछले दिखाएँ"
     "Showing the newest %{shown} of %{total} history entries": "कुल %{total} इतिहास प्रविष्टियों में से नवीनतम %{shown} दिखाई जा रही हैं"
+    "%{count} overdue":
+      one: "%{count} समय-सीमा पार"
+      other: "%{count} समय-सीमा पार"
+    "Assigned & due": "सौंपे गए और नियत तिथि"
+    "Cards": "कार्ड"
+    "Later": "बाद में"
+    "My work": "मेरा काम"
+    "Nothing due or assigned": "कुछ भी नियत या सौंपा नहीं गया"
+    "Open cards and todos assigned to you or with a due date show up here.": "आपको सौंपे गए या नियत तिथि वाले खुले कार्ड और कार्य यहाँ दिखाई देते हैं।"
+    "Overdue": "समय-सीमा पार"
+    "Next 7 days": "अगले 7 दिन"
+    "and %{count} more":
+      one: "और %{count} अधिक"
+      other: "और %{count} अधिक"

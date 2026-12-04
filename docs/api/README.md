@@ -7,6 +7,7 @@ built on it, and Dobase is an [MCP server](mcp.md) for Claude and other MCP clie
 
 - [MCP](mcp.md): the same, as tools for Claude, with OAuth to connect
 - [Tools](tools.md): list, show, create and rename tools; who you are
+- [Assigned & due](assigned.md): open cards and todos assigned to you or with a due date
 - [Search](search.md): everything you share, searched at once
 - [Events](events.md): what happens in your tools as it happens, for a program that listens
 - [Boards](boards.md): columns, cards, comments and attachments

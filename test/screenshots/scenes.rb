@@ -165,6 +165,15 @@ class ScreenshotScenes < ApplicationSystemTestCase
     assert_selector "#{TILE} > .tile-frame dialog[open]"
   end
 
+  scene "workspace/my-work" do
+    workspace "Product Launch", "Launch Tasks"
+    find(".workspace-bar-btn[aria-label='Menu']").click
+    within ".sidebar.open" do
+      click_on "My work"
+    end
+    assert_selector "dialog#assigned-modal[open] [data-assigned-group]"
+  end
+
   # ── A card's colours: the same in the app's own look and in every theme ──
 
   { "" => nil, "-dark" => nil, "-lumon" => "lumon", "-rose-pine" => "rose-pine", "-matte-black" => "matte-black" }.each do |look, theme|
@@ -247,6 +256,10 @@ class ScreenshotScenes < ApplicationSystemTestCase
 
   scene "phone/profile", size: PHONE do
     one_tool edit_profile_path
+  end
+
+  scene "phone/my-work", size: PHONE do
+    one_tool assigned_path
   end
 
   scene "phone/product-launch-dark", size: PHONE, scheme: "dark" do

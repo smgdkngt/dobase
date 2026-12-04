@@ -1588,3 +1588,17 @@ fr:
       one: "Afficher %{count} précédent"
       other: "Afficher %{count} précédents"
     "Showing the newest %{shown} of %{total} history entries": "Affichage des %{shown} entrées d'historique les plus récentes sur %{total}"
+    "%{count} overdue":
+      one: "%{count} en retard"
+      other: "%{count} en retard"
+    "Assigned & due": "Assigné et échéances"
+    "Cards": "Cartes"
+    "Later": "Plus tard"
+    "My work": "Mon travail"
+    "Nothing due or assigned": "Rien d'assigné ni d'échéance"
+    "Open cards and todos assigned to you or with a due date show up here.": "Les cartes et tâches ouvertes qui vous sont assignées ou qui ont une échéance apparaissent ici."
+    "Overdue": "En retard"
+    "Next 7 days": "7 prochains jours"
+    "and %{count} more":
+      one: "et %{count} de plus"
+      other: "et %{count} de plus"

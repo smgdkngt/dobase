@@ -1588,3 +1588,17 @@ sv:
       one: "Visa %{count} tidigare"
       other: "Visa %{count} tidigare"
     "Showing the newest %{shown} of %{total} history entries": "Visar de %{shown} senaste av %{total} historikposter"
+    "%{count} overdue":
+      one: "%{count} försenad"
+      other: "%{count} försenade"
+    "Assigned & due": "Tilldelat & förfallodatum"
+    "Cards": "Kort"
+    "Later": "Senare"
+    "My work": "Mitt arbete"
+    "Nothing due or assigned": "Inget förfallet eller tilldelat"
+    "Open cards and todos assigned to you or with a due date show up here.": "Öppna kort och uppgifter som tilldelats dig eller har ett förfallodatum visas här."
+    "Overdue": "Försenat"
+    "Next 7 days": "Nästa 7 dagar"
+    "and %{count} more":
+      one: "och %{count} till"
+      other: "och %{count} till"

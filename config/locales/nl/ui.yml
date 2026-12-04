@@ -1588,3 +1588,17 @@ nl:
       one: "%{count} eerdere tonen"
       other: "%{count} eerdere tonen"
     "Showing the newest %{shown} of %{total} history entries": "De nieuwste %{shown} van %{total} geschiedenisitems worden getoond"
+    "%{count} overdue":
+      one: "%{count} te laat"
+      other: "%{count} te laat"
+    "Assigned & due": "Toegewezen & deadlines"
+    "Cards": "Kaarten"
+    "Later": "Later"
+    "My work": "Mijn werk"
+    "Nothing due or assigned": "Niets met een deadline of toegewezen"
+    "Open cards and todos assigned to you or with a due date show up here.": "Open kaarten en taken die aan jou zijn toegewezen of een datum hebben verschijnen hier."
+    "Overdue": "Te laat"
+    "Next 7 days": "Komende 7 dagen"
+    "and %{count} more":
+      one: "en nog %{count}"
+      other: "en nog %{count}"

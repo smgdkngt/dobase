@@ -1588,3 +1588,17 @@ it:
       one: "Mostra %{count} precedente"
       other: "Mostra %{count} precedenti"
     "Showing the newest %{shown} of %{total} history entries": "Visualizzazione delle %{shown} voci di cronologia più recenti su %{total}"
+    "%{count} overdue":
+      one: "%{count} in ritardo"
+      other: "%{count} in ritardo"
+    "Assigned & due": "Assegnato e scadenze"
+    "Cards": "Schede"
+    "Later": "Più avanti"
+    "My work": "Il mio lavoro"
+    "Nothing due or assigned": "Nulla in scadenza o assegnato"
+    "Open cards and todos assigned to you or with a due date show up here.": "Le schede e le attività aperte assegnate a te o con una scadenza compaiono qui."
+    "Overdue": "In ritardo"
+    "Next 7 days": "Prossimi 7 giorni"
+    "and %{count} more":
+      one: "e %{count} altro"
+      other: "e altri %{count}"

@@ -10,6 +10,7 @@ func Definitions() []*command.Definition {
 	for _, noun := range [][]*command.Definition{
 		account(),
 		app(),
+		assigned(),
 		boards(),
 		calendar(),
 		chat(),
@@ -34,6 +35,7 @@ type Noun struct{ Name, Summary string }
 func Nouns() []Noun {
 	return []Noun{
 		{"app", "Dobase as an app of its own on this computer, apart from your browser"},
+		{"assigned", "Open cards and todos assigned to you or with a due date"},
 		{"card", "Cards on a board (boards tools)"},
 		{"column", "Columns on a board (boards tools)"},
 		{"event", "Events in a calendar (calendar tools)"},

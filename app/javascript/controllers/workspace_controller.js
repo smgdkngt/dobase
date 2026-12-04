@@ -1135,12 +1135,22 @@ export default class extends Controller {
   // ── The page around the tiles ──
 
   // Anything on this page that goes to a tool (the palette, the menu, a notification,
-  // a tool that was just made) opens it as a tile instead
+  // a tool that was just made) opens it as a tile instead; My work opens in its modal
+  // without leaving the workspace
   visiting(event) {
     const address = new URL(event.detail.url, location.origin)
-    if (address.origin !== location.origin || !toolIdOf(address.pathname)) return
+    if (address.origin !== location.origin) return
+
+    if (address.pathname === "/assigned") {
+      event.preventDefault()
+      this.openAssigned(address.pathname + address.search)
+      this.closeMenu({ toTheTile: true })
+      return
+    }
+    if (!toolIdOf(address.pathname)) return
 
     event.preventDefault()
+    this.closeAssigned()
     // A form on this page led here (Turbo follows its redirect right after it ends): a
     // tool was made, renamed or set up differently, and the menu and the bar still
     // say how it was. So do the tiles of a tool that was there already: all of them
@@ -1167,6 +1177,24 @@ export default class extends Controller {
     // The keyboard goes to the tile that was asked for, not back to the menu's button
     this.closeMenu({ toTheTile: true })
     if (submitted && (!submitted.tile || /^\/tools\/\d+(?:\/mute)?$/.test(submitted.action || ""))) this.freshen({ evenIfBusy: true })
+  }
+
+  openAssigned(path) {
+    const modal = document.getElementById("assigned-modal")
+    const frame = document.getElementById("assigned-work")
+    if (!modal || !frame) return
+
+    if (frame.getAttribute("src") === path) {
+      frame.reload()
+    } else {
+      frame.setAttribute("src", path)
+    }
+    if (!modal.open) modal.showModal()
+  }
+
+  closeAssigned() {
+    const modal = document.getElementById("assigned-modal")
+    if (modal?.open) modal.close()
   }
 
   showSubmittedFlashes(submitted, frame) {
@@ -1259,7 +1287,9 @@ export default class extends Controller {
     if (open) {
       (this.menu.querySelector("[data-command-palette-target='input']") || this.menu.querySelector("[data-sidebar-tool-link]"))?.focus()
     } else {
-      this.menuReturnsToButton ? this.menuTarget.focus() : this.grabFocus()
+      if (!document.querySelector("dialog[open]")) {
+        this.menuReturnsToButton ? this.menuTarget.focus() : this.grabFocus()
+      }
       this.menuReturnsToButton = false
       this.freshen()
     }

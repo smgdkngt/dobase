@@ -1540,3 +1540,15 @@ ja:
     "Show %{count} earlier":
       other: "以前の%{count}件を表示"
     "Showing the newest %{shown} of %{total} history entries": "全%{total}件の履歴のうち最新%{shown}件を表示しています"
+    "%{count} overdue":
+      other: "期限切れ %{count}件"
+    "Assigned & due": "担当と期限"
+    "Cards": "カード"
+    "Later": "それ以降"
+    "My work": "自分の作業"
+    "Nothing due or assigned": "期限や担当のある項目はありません"
+    "Open cards and todos assigned to you or with a due date show up here.": "あなたに割り当てられた、または期限のある未完了のカードやタスクがここに表示されます。"
+    "Overdue": "期限切れ"
+    "Next 7 days": "今後7日間"
+    "and %{count} more":
+      other: "ほか %{count}件"
