@@ -43,6 +43,46 @@
     margin-inline-start: calc(var(--depth) * 1.25rem);
   }
 
+  .mail-search {
+    @apply relative;
+  }
+
+  .mail-search-operators[popover]:popover-open {
+    @apply flex flex-wrap items-center gap-1.5 p-2;
+    max-width: min(26rem, calc(100vw - 1rem));
+    margin-block-start: 0.25rem;
+    position-try-fallbacks: flip-inline;
+  }
+
+  .mail-search-chip {
+    @apply rounded-full px-2.5 py-1 font-mono text-xs;
+  }
+
+  .mail-search-chip[aria-pressed="true"] {
+    @apply border-accent text-accent;
+    background: color-mix(in srgb, var(--color-accent) 12%, var(--color-surface));
+  }
+
+  .mail-bulk-banner {
+    @apply px-3 py-1.5 border-b border-accent/20 bg-accent-light text-xs text-text-secondary;
+  }
+
+  .mail-bulk-banner[hidden] {
+    @apply hidden;
+  }
+
+  .mail-bulk-banner-row {
+    @apply flex flex-wrap items-center gap-x-1.5 gap-y-0.5;
+  }
+
+  .mail-bulk-banner-row[hidden] {
+    @apply hidden;
+  }
+
+  .mail-bulk-banner-action {
+    @apply px-1.5 py-0.5 text-xs font-medium text-accent hover:underline;
+  }
+
   /* Over a search's results: where it looks, picked from a menu, and in which order */
   .mail-search-pick {
     @apply inline-flex items-center gap-1 max-w-48 px-1.5 py-0.5 rounded-md text-xs font-medium text-accent
@@ -623,6 +663,7 @@ rhino-editor.compose-editor .trix-content {
   }
 }
 
+.mail-topbar > .mail-search,
 .mail-topbar > .search-form {
   @variant narrow {
     @apply order-2 min-w-0;
@@ -630,6 +671,7 @@ rhino-editor.compose-editor .trix-content {
   }
 }
 
+.mail-topbar > .mail-search .search-form-input,
 .mail-topbar > .search-form .search-form-input {
   @variant narrow {
     @apply w-full;

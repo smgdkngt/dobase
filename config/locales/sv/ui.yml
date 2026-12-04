@@ -1646,3 +1646,40 @@ sv:
     "Tentative": "Preliminär"
     "This event": "Denna händelse"
     "Can't change %{fields} for a single occurrence": "Kan inte ändra %{fields} för en enskild förekomst"
+    "Specify a folder or search query.": "Ange en mapp eller en sökfråga."
+    "No matching emails.": "Inga matchande mejl."
+    "All %{count} on this page are selected.": "Alla %{count} på den här sidan är markerade."
+    "Select all %{count} matching this search": "Markera alla %{count} som matchar den här sökningen"
+    "Select all %{count} in %{folder}": "Markera alla %{count} i %{folder}"
+    "All %{count} matching this search are selected.": "Alla %{count} som matchar den här sökningen är markerade."
+    "All %{count} in %{folder} are selected.": "Alla %{count} i %{folder} är markerade."
+    "From sender": "Från avsändare"
+    "To recipient": "Till mottagare"
+    "Has attachment": "Har bilaga"
+    "Before date (YYYY-MM-DD)": "Före datum (YYYY-MM-DD)"
+    "After date (YYYY-MM-DD)": "Efter datum (YYYY-MM-DD)"
+    "Search filters": "Sökfilter"
+    "Updating %{count} emails in the background.":
+      one: "Uppdaterar %{count} mejl i bakgrunden."
+      other: "Uppdaterar %{count} mejl i bakgrunden."
+    "Updating %{count} emails in the background (no undo).":
+      one: "Uppdaterar %{count} mejl i bakgrunden (går inte att ångra)."
+      other: "Uppdaterar %{count} mejl i bakgrunden (går inte att ångra)."
+    "Permanently delete %{count} messages? This cannot be undone.":
+      one: "Ta bort %{count} meddelande permanent? Detta går inte att ångra."
+      other: "Ta bort %{count} meddelanden permanent? Detta går inte att ångra."
+    "Delete %{count} messages from the mail server? This server has no trash folder.":
+      one: "Ta bort %{count} meddelande från mejlservern? Den här servern har ingen papperskorg."
+      other: "Ta bort %{count} meddelanden från mejlservern? Den här servern har ingen papperskorg."
+    "Select all %{count} messages matching this search":
+      one: "Markera %{count} meddelande som matchar den här sökningen"
+      other: "Markera alla %{count} meddelanden som matchar den här sökningen"
+    "Select all %{count} messages in %{folder}":
+      one: "Markera %{count} meddelande i %{folder}"
+      other: "Markera alla %{count} meddelanden i %{folder}"
+    "All %{count} messages matching this search are selected.":
+      one: "%{count} meddelande som matchar den här sökningen är markerat."
+      other: "Alla %{count} meddelanden som matchar den här sökningen är markerade."
+    "All %{count} messages in %{folder} are selected.":
+      one: "%{count} meddelande i %{folder} är markerat."
+      other: "Alla %{count} meddelanden i %{folder} är markerade."

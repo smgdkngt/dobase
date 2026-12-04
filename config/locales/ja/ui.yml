@@ -1594,3 +1594,32 @@ ja:
     "Tentative": "仮承諾"
     "This event": "この予定"
     "Can't change %{fields} for a single occurrence": "1件の予定では %{fields} を変更できません"
+    "Specify a folder or search query.": "フォルダまたは検索クエリを指定してください。"
+    "No matching emails.": "一致するメールはありません。"
+    "All %{count} on this page are selected.": "このページの%{count}件すべてが選択されています。"
+    "Select all %{count} matching this search": "この検索に一致する%{count}件すべてを選択"
+    "Select all %{count} in %{folder}": "%{folder}の%{count}件すべてを選択"
+    "All %{count} matching this search are selected.": "この検索に一致する%{count}件すべてが選択されています。"
+    "All %{count} in %{folder} are selected.": "%{folder}の%{count}件すべてが選択されています。"
+    "From sender": "差出人"
+    "To recipient": "宛先"
+    "Has attachment": "添付ファイルあり"
+    "Before date (YYYY-MM-DD)": "指定日より前 (YYYY-MM-DD)"
+    "After date (YYYY-MM-DD)": "指定日以降 (YYYY-MM-DD)"
+    "Search filters": "検索フィルタ"
+    "Updating %{count} emails in the background.":
+      other: "%{count}件のメールをバックグラウンドで更新しています。"
+    "Updating %{count} emails in the background (no undo).":
+      other: "%{count}件のメールをバックグラウンドで更新しています（取り消し不可）。"
+    "Permanently delete %{count} messages? This cannot be undone.":
+      other: "%{count}件のメッセージを完全に削除しますか？この操作は取り消せません。"
+    "Delete %{count} messages from the mail server? This server has no trash folder.":
+      other: "%{count}件のメッセージをメールサーバーから削除しますか？このサーバーにはゴミ箱フォルダがありません。"
+    "Select all %{count} messages matching this search":
+      other: "この検索に一致する%{count}件のメッセージをすべて選択"
+    "Select all %{count} messages in %{folder}":
+      other: "%{folder}の%{count}件のメッセージをすべて選択"
+    "All %{count} messages matching this search are selected.":
+      other: "この検索に一致する%{count}件のメッセージすべてが選択されています。"
+    "All %{count} messages in %{folder} are selected.":
+      other: "%{folder}の%{count}件のメッセージすべてが選択されています。"

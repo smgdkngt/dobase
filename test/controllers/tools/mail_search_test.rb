@@ -72,5 +72,40 @@ module Tools
       assert @receipt.reload.archived?
       assert @sent.reload.archived?
     end
+
+    test "search operators work inline with and without words and render operator chips" do
+      @receipt.update!(has_attachments: true, read: false, starred: true, sent_at: Time.zone.local(2026, 3, 15, 12, 0))
+      @sent.update!(has_attachments: false, read: true, starred: false, sent_at: Time.zone.local(2026, 4, 1, 12, 0))
+
+      get tool_mails_path(@tool, q: "from:port@example.com has:attachment is:unread is:starred after:2026-03-01 before:2026-04-01 fees")
+      assert_response :success
+      assert_select ".mail-list-item", 1
+      assert_select "#conversation-#{@receipt.id}"
+      assert_select ".mail-search-chip", 7
+      assert_select ".mail-search-sort", 1
+
+      get tool_mails_path(@tool, q: "from:port@example.com has:attachment")
+      assert_response :success
+      assert_select ".mail-list-item", 1
+      assert_select "#conversation-#{@receipt.id}"
+      assert_select ".mail-search-sort", 0
+    end
+
+    test "the API accepts search operators inline and as structured parameters" do
+      @receipt.update!(has_attachments: true, read: false, starred: true, sent_at: Time.zone.local(2026, 3, 15, 12, 0))
+
+      get tool_mails_path(@tool, q: "from:port@example.com has:attachment", format: :json)
+      assert_response :success
+      body = response.parsed_body
+      assert_equal [ @receipt.id ], body["conversations"].pluck("id")
+      assert_equal "date", body.dig("search", "sort")
+
+      get tool_mails_path(@tool, from: "port@example.com", has_attachment: "true", unread: "true", starred: "true", after: "2026-03-01", before: "2026-04-01", format: :json)
+      assert_response :success
+      body = response.parsed_body
+      assert_equal [ @receipt.id ], body["conversations"].pluck("id")
+      assert_includes body.dig("search", "query"), "from:port@example.com"
+      assert_includes body.dig("search", "query"), "has:attachment"
+    end
   end
 end

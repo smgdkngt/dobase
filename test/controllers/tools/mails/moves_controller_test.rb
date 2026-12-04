@@ -21,7 +21,7 @@ module Tools
 
       test "create moves the whole conversation in the current folder" do
         older, newer = create_mail_thread
-        assert_enqueued_jobs 2, only: ImapSyncJob do
+        assert_enqueued_jobs 1, only: ImapSyncJob do
           post tool_mail_move_path(@tool, newer), params: { folder: "Receipts", current_folder: "inbox" }
         end
         assert_equal "Receipts", older.reload.folder
@@ -33,7 +33,7 @@ module Tools
         msg = mails_messages(:inbox_read)
         msg.update!(uid: 102)
 
-        assert_enqueued_with(job: ImapSyncJob, args: [ msg.mail_account_id, "move_to_folder", 102, "INBOX", "INBOX.Receipts" ]) do
+        assert_enqueued_with(job: ImapSyncJob, args: [ msg.mail_account_id, "move_to_folder", [ 102 ], "INBOX", "INBOX.Receipts" ]) do
           post tool_mail_move_path(@tool, msg), params: { folder: "Receipts" }
         end
         assert_equal "INBOX.Receipts", msg.reload.folder
@@ -47,7 +47,7 @@ module Tools
         [ [ "Facturen &- bonnen", "Facturen & bonnen" ], [ "Work (old)", "Work (old)" ], [ "B&APw-ro", "Büro" ], [ "Klanten/Caf&AOk-", "Klanten/Café" ] ].each do |folder, name|
           msg.update!(folder: "INBOX", uid: 102)
 
-          assert_enqueued_with(job: ImapSyncJob, args: [ msg.mail_account_id, "move_to_folder", 102, "INBOX", folder ]) do
+          assert_enqueued_with(job: ImapSyncJob, args: [ msg.mail_account_id, "move_to_folder", [ 102 ], "INBOX", folder ]) do
             post tool_mail_move_path(@tool, msg), params: { folder: folder }
           end
 

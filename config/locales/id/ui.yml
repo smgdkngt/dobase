@@ -1594,3 +1594,32 @@ id:
     "Tentative": "Tentatif"
     "This event": "Acara ini"
     "Can't change %{fields} for a single occurrence": "Tidak dapat mengubah %{fields} untuk satu kejadian"
+    "Specify a folder or search query.": "Tentukan folder atau kueri pencarian."
+    "No matching emails.": "Tidak ada email yang cocok."
+    "All %{count} on this page are selected.": "Semua %{count} di halaman ini dipilih."
+    "Select all %{count} matching this search": "Pilih semua %{count} yang cocok dengan pencarian ini"
+    "Select all %{count} in %{folder}": "Pilih semua %{count} di %{folder}"
+    "All %{count} matching this search are selected.": "Semua %{count} yang cocok dengan pencarian ini dipilih."
+    "All %{count} in %{folder} are selected.": "Semua %{count} di %{folder} dipilih."
+    "From sender": "Dari pengirim"
+    "To recipient": "Ke penerima"
+    "Has attachment": "Memiliki lampiran"
+    "Before date (YYYY-MM-DD)": "Sebelum tanggal (YYYY-MM-DD)"
+    "After date (YYYY-MM-DD)": "Setelah tanggal (YYYY-MM-DD)"
+    "Search filters": "Filter pencarian"
+    "Updating %{count} emails in the background.":
+      other: "Memperbarui %{count} email di latar belakang."
+    "Updating %{count} emails in the background (no undo).":
+      other: "Memperbarui %{count} email di latar belakang (tanpa urungkan)."
+    "Permanently delete %{count} messages? This cannot be undone.":
+      other: "Hapus permanen %{count} pesan? Tindakan ini tidak dapat dibatalkan."
+    "Delete %{count} messages from the mail server? This server has no trash folder.":
+      other: "Hapus %{count} pesan dari server email? Server ini tidak memiliki folder sampah."
+    "Select all %{count} messages matching this search":
+      other: "Pilih semua %{count} pesan yang cocok dengan pencarian ini"
+    "Select all %{count} messages in %{folder}":
+      other: "Pilih semua %{count} pesan di %{folder}"
+    "All %{count} messages matching this search are selected.":
+      other: "Semua %{count} pesan yang cocok dengan pencarian ini dipilih."
+    "All %{count} messages in %{folder} are selected.":
+      other: "Semua %{count} pesan di %{folder} dipilih."

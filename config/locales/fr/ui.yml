@@ -1646,3 +1646,40 @@ fr:
     "Tentative": "Provisoire"
     "This event": "Cet événement"
     "Can't change %{fields} for a single occurrence": "Impossible de modifier %{fields} pour une seule occurrence"
+    "Specify a folder or search query.": "Indiquez un dossier ou une requête de recherche."
+    "No matching emails.": "Aucun e-mail correspondant."
+    "All %{count} on this page are selected.": "Les %{count} éléments de cette page sont sélectionnés."
+    "Select all %{count} matching this search": "Sélectionner les %{count} résultats de cette recherche"
+    "Select all %{count} in %{folder}": "Sélectionner les %{count} dans %{folder}"
+    "All %{count} matching this search are selected.": "Les %{count} résultats de cette recherche sont sélectionnés."
+    "All %{count} in %{folder} are selected.": "Les %{count} éléments dans %{folder} sont sélectionnés."
+    "From sender": "De l'expéditeur"
+    "To recipient": "Au destinataire"
+    "Has attachment": "Avec pièce jointe"
+    "Before date (YYYY-MM-DD)": "Avant le (YYYY-MM-DD)"
+    "After date (YYYY-MM-DD)": "Après le (YYYY-MM-DD)"
+    "Search filters": "Filtres de recherche"
+    "Updating %{count} emails in the background.":
+      one: "Mise à jour de %{count} e-mail en arrière-plan."
+      other: "Mise à jour de %{count} e-mails en arrière-plan."
+    "Updating %{count} emails in the background (no undo).":
+      one: "Mise à jour de %{count} e-mail en arrière-plan (sans annulation)."
+      other: "Mise à jour de %{count} e-mails en arrière-plan (sans annulation)."
+    "Permanently delete %{count} messages? This cannot be undone.":
+      one: "Supprimer définitivement %{count} message ? Cette action est irréversible."
+      other: "Supprimer définitivement %{count} messages ? Cette action est irréversible."
+    "Delete %{count} messages from the mail server? This server has no trash folder.":
+      one: "Supprimer %{count} message du serveur de messagerie ? Ce serveur n'a pas de corbeille."
+      other: "Supprimer %{count} messages du serveur de messagerie ? Ce serveur n'a pas de corbeille."
+    "Select all %{count} messages matching this search":
+      one: "Sélectionner %{count} message correspondant à cette recherche"
+      other: "Sélectionner les %{count} messages correspondant à cette recherche"
+    "Select all %{count} messages in %{folder}":
+      one: "Sélectionner %{count} message dans %{folder}"
+      other: "Sélectionner les %{count} messages dans %{folder}"
+    "All %{count} messages matching this search are selected.":
+      one: "%{count} message correspondant à cette recherche est sélectionné."
+      other: "Les %{count} messages correspondant à cette recherche sont sélectionnés."
+    "All %{count} messages in %{folder} are selected.":
+      one: "%{count} message dans %{folder} est sélectionné."
+      other: "Les %{count} messages dans %{folder} sont sélectionnés."

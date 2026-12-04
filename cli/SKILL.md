@@ -232,7 +232,7 @@ server, and sending sends real email.
 
 ```bash
 dobase mail list inbox                   # --folder sent|starred|archive|drafts|junk|NAME, --search Q (in that folder), --page N
-dobase mail search inbox harbour fees    # every folder at once (not trash/junk), best match first, each with its folder; --folder F, --newest
+dobase mail search inbox harbour fees    # every folder at once (not trash/junk), best match first; operators from:, to:, has:attachment, is:unread, is:read, is:starred, before:, after: or --from, --to, --has-attachment, --unread, --read, --starred, --before, --after, --folder F, --newest
 dobase mail show 8/310                   # the whole conversation as text; --html for bodies
 dobase mail archive 8/310 8/311          # one or many refs; also: read, unread, star, unstar, unarchive
 dobase mail move 8/310 8/311 Receipts    # INBOX, Sent or a custom folder
@@ -293,6 +293,13 @@ takes the whole conversation in the inbox (or `--folder NAME`) along, like
 `mail archive`; `mail discard` takes only the draft. Both are undone with
 `mail restore`. The CLI can't delete mail for good or empty the trash, and on
 a mail server without a trash folder it can't trash either: archive instead.
+
+For bulk actions beyond 200 messages, the MCP `mail_bulk` tool (and
+`POST /tools/:tool_id/bulk`) accepts `select_all: true` with `folder` and/or a
+search `query` (`q` in HTTP). Via MCP, `select_all: true` requires
+`confirm: true` after asking the user first. It queues the work in the
+background and returns `202` with `{"action", "count", "queued": true}` (or
+`200` with `"queued": false` when nothing matches).
 
 Junk is the mail server's junk folder ("Spam", "INBOX.spam"), listed as
 `junk` when the account has one. Mail that lands there wakes nobody: no

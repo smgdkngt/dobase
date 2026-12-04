@@ -70,11 +70,25 @@ and their subfolders; not the trash or junk), in each message's subject, its
 sender and recipients (names and addresses), its text and the names of its
 files. Every word must be there, as a word or the start of one ("harb" finds
 "harbour"); words in double quotes are looked for as they stand, one after the
-other. Accents don't matter. Optional parameters besides `q` and `page`:
+other. Accents don't matter.
+
+Operators can be written in `q` (before or alongside words, or on their own) or
+passed as separate query parameters:
+
+- `from:stripe` / `from:"Ann Lee"` (param `from`): match sender name or address
+- `to:bob@example.com` (param `to`): match To, Cc, Bcc, or recipient names
+- `has:attachment` (param `has_attachment=true`): only messages with attachments
+- `is:unread` (param `unread=true`) / `is:read` (param `read=true`): filter by read state
+- `is:starred` (param `starred=true`): only starred messages
+- `before:2026-04-01` (param `before`): sent before that date (`YYYY-MM-DD`, `YYYY-MM`, or `YYYY`)
+- `after:2026-03-01` (param `after`): sent on or after that date (`YYYY-MM-DD`, `YYYY-MM`, or `YYYY`)
+
+Optional parameters besides `q`, filters and `page`:
 
 - `in`: look in one folder only (a `folder` value, `trash` and `junk` too)
-- `sort`: `relevance` (default: a match in the subject or the people counts
-  most, then the files, then the text) or `date` (newest first)
+- `sort`: `relevance` (default when words are given: a match in the subject or
+  the people counts most, then the files, then the text) or `date` (newest
+  first, default when only operators/filters are given)
 
 The answer is the list's, with each conversation's `folder` saying where it
 is, its counts only of the messages that matched, and what was searched:
@@ -231,6 +245,23 @@ across folders). Returns `{"action": "archive", "count": 2}` (plus `folder` for
 missing ids without changing any message. Permanent deletion (`delete`) stays
 browser-only (`403` for tokens). Trashing requires a server trash folder (`422`
 otherwise), and `junk` requires a junk folder.
+
+To act on every message in a folder or matching a search query (beyond the 200
+message limit), pass `"select_all": true` with `folder` and/or `q` (and optional
+`in`) instead of `message_ids`:
+
+```json
+{ "select_all": true, "action_type": "archive", "folder": "Receipts" }
+```
+
+```json
+{ "select_all": true, "action_type": "archive", "q": "from:stripe has:attachment", "in": "all" }
+```
+
+The work runs in the background and returns `202` with
+`{"action": "archive", "count": 812, "queued": true}` (or `200` with
+`"queued": false` when nothing matches). Passing `"folder": "all"` without a
+search query returns `422`.
 
 ## Trash
 

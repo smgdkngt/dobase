@@ -1594,3 +1594,32 @@ zh:
     "Tentative": "暂定"
     "This event": "此日程"
     "Can't change %{fields} for a single occurrence": "无法为单个日程更改 %{fields}"
+    "Specify a folder or search query.": "请指定文件夹或搜索条件。"
+    "No matching emails.": "没有匹配的邮件。"
+    "All %{count} on this page are selected.": "已选择此页上的全部 %{count} 项。"
+    "Select all %{count} matching this search": "选择符合此搜索的全部 %{count} 项"
+    "Select all %{count} in %{folder}": "选择 %{folder} 中的全部 %{count} 项"
+    "All %{count} matching this search are selected.": "已选择符合此搜索的全部 %{count} 项。"
+    "All %{count} in %{folder} are selected.": "已选择 %{folder} 中的全部 %{count} 项。"
+    "From sender": "发件人"
+    "To recipient": "收件人"
+    "Has attachment": "包含附件"
+    "Before date (YYYY-MM-DD)": "早于日期 (YYYY-MM-DD)"
+    "After date (YYYY-MM-DD)": "晚于日期 (YYYY-MM-DD)"
+    "Search filters": "搜索筛选"
+    "Updating %{count} emails in the background.":
+      other: "正在后台更新 %{count} 封邮件。"
+    "Updating %{count} emails in the background (no undo).":
+      other: "正在后台更新 %{count} 封邮件（无法撤销）。"
+    "Permanently delete %{count} messages? This cannot be undone.":
+      other: "永久删除 %{count} 封邮件？此操作无法撤销。"
+    "Delete %{count} messages from the mail server? This server has no trash folder.":
+      other: "从邮件服务器删除 %{count} 封邮件？此服务器没有回收站文件夹。"
+    "Select all %{count} messages matching this search":
+      other: "选择符合此搜索的全部 %{count} 封邮件"
+    "Select all %{count} messages in %{folder}":
+      other: "选择 %{folder} 中的全部 %{count} 封邮件"
+    "All %{count} messages matching this search are selected.":
+      other: "已选择符合此搜索的全部 %{count} 封邮件。"
+    "All %{count} messages in %{folder} are selected.":
+      other: "已选择 %{folder} 中的全部 %{count} 封邮件。"

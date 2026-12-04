@@ -70,7 +70,7 @@ module Tools
 
         post tool_mail_archive_path(@tool, newer, folder: "inbox")
         assert [ older, newer ].all? { |message| message.reload.archived? }
-        assert_equal [ 201, 202 ], enqueued_jobs.select { |job| job["job_class"] == "ImapSyncJob" }.map { |job| job["arguments"][2] }.sort
+        assert_equal [ 201, 202 ], enqueued_jobs.select { |job| job["job_class"] == "ImapSyncJob" }.flat_map { |job| job["arguments"][2] }.sort
 
         delete tool_mail_archive_path(@tool, newer)
         assert [ older, newer ].none? { |message| message.reload.archived? }
@@ -93,7 +93,7 @@ module Tools
         post tool_mail_archive_path(@tool, msg, folder: "Receipts")
 
         assert msg.reload.archived?
-        assert_enqueued_with job: ImapSyncJob, args: [ msg.mail_account_id, "move_to_folder", 7, "Receipts", "Archive" ]
+        assert_enqueued_with job: ImapSyncJob, args: [ msg.mail_account_id, "move_to_folder", [ 7 ], "Receipts", "Archive" ]
         get tool_mails_path(@tool, folder: "Receipts")
         assert_no_match "Invoice", response.body
         get tool_mails_path(@tool, folder: "archive")
@@ -153,7 +153,7 @@ module Tools
         delete tool_mail_archive_path(@tool, message)
 
         assert_equal [ "INBOX", nil, false ], message.reload.values_at(:folder, :uid, :archived)
-        assert_equal [ [ message.mail_account_id, "move_to_folder", 31, "Archive", "INBOX" ] ], imap_jobs
+        assert_equal [ [ message.mail_account_id, "move_to_folder", [ 31 ], "Archive", "INBOX" ] ], imap_jobs
         get tool_mails_path(@tool, folder: "archive")
         assert_no_match message.subject, response.body
       end
@@ -237,7 +237,7 @@ module Tools
         post tool_mail_move_path(@tool, archived), params: { folder: "Receipts", current_folder: "archive" }
 
         assert_equal [ [ "Receipts", false, nil ] ], @tool.mail_account.messages.where(message_id: archived.message_id).pluck(:folder, :archived, :uid)
-        assert_includes imap_jobs, [ archived.mail_account_id, "move_to_folder", 31, "Archive", "Receipts" ]
+        assert_includes imap_jobs, [ archived.mail_account_id, "move_to_folder", [ 31 ], "Archive", "Receipts" ]
         get tool_mails_path(@tool, folder: "archive")
         assert_no_match archived.subject, response.body
       end
@@ -246,7 +246,7 @@ module Tools
         archived = mails_messages(:archived_message)
 
         post tool_mail_move_path(@tool, archived), params: { folder: "Receipts", current_folder: "archive" }
-        assert_equal [ [ archived.mail_account_id, "move_to_folder", 106, "INBOX", "Receipts" ] ], imap_jobs
+        assert_equal [ [ archived.mail_account_id, "move_to_folder", [ 106 ], "INBOX", "Receipts" ] ], imap_jobs
 
         archived.reload.update!(folder: "INBOX", uid: 106, archived: true)
         clear_enqueued_jobs
@@ -259,7 +259,7 @@ module Tools
 
         delete tool_mail_archive_path(@tool, msg)
 
-        assert_enqueued_with job: ImapSyncJob, args: [ msg.mail_account_id, "mark_as_unread", 106, "INBOX" ]
+        assert_enqueued_with job: ImapSyncJob, args: [ msg.mail_account_id, "mark_as_unread", [ 106 ], "INBOX" ]
         assert_equal 106, msg.reload.uid
       end
 

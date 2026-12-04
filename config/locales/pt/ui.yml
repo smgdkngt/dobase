@@ -1646,3 +1646,40 @@ pt:
     "Tentative": "Talvez"
     "This event": "Este evento"
     "Can't change %{fields} for a single occurrence": "Não é possível alterar %{fields} para uma única ocorrência"
+    "Specify a folder or search query.": "Indique uma pasta ou uma pesquisa."
+    "No matching emails.": "Nenhum e-mail correspondente."
+    "All %{count} on this page are selected.": "Todos os %{count} nesta página estão selecionados."
+    "Select all %{count} matching this search": "Selecionar todos os %{count} resultados desta pesquisa"
+    "Select all %{count} in %{folder}": "Selecionar todos os %{count} em %{folder}"
+    "All %{count} matching this search are selected.": "Todos os %{count} resultados desta pesquisa estão selecionados."
+    "All %{count} in %{folder} are selected.": "Todos os %{count} em %{folder} estão selecionados."
+    "From sender": "Do remetente"
+    "To recipient": "Para o destinatário"
+    "Has attachment": "Com anexo"
+    "Before date (YYYY-MM-DD)": "Antes da data (YYYY-MM-DD)"
+    "After date (YYYY-MM-DD)": "Após a data (YYYY-MM-DD)"
+    "Search filters": "Filtros de pesquisa"
+    "Updating %{count} emails in the background.":
+      one: "Atualizando %{count} e-mail em segundo plano."
+      other: "Atualizando %{count} e-mails em segundo plano."
+    "Updating %{count} emails in the background (no undo).":
+      one: "Atualizando %{count} e-mail em segundo plano (sem desfazer)."
+      other: "Atualizando %{count} e-mails em segundo plano (sem desfazer)."
+    "Permanently delete %{count} messages? This cannot be undone.":
+      one: "Excluir permanentemente %{count} mensagem? Isso não pode ser desfeito."
+      other: "Excluir permanentemente %{count} mensagens? Isso não pode ser desfeito."
+    "Delete %{count} messages from the mail server? This server has no trash folder.":
+      one: "Excluir %{count} mensagem do servidor de e-mail? Este servidor não tem pasta de lixeira."
+      other: "Excluir %{count} mensagens do servidor de e-mail? Este servidor não tem pasta de lixeira."
+    "Select all %{count} messages matching this search":
+      one: "Selecionar %{count} mensagem correspondente a esta pesquisa"
+      other: "Selecionar todas as %{count} mensagens correspondentes a esta pesquisa"
+    "Select all %{count} messages in %{folder}":
+      one: "Selecionar %{count} mensagem em %{folder}"
+      other: "Selecionar todas as %{count} mensagens em %{folder}"
+    "All %{count} messages matching this search are selected.":
+      one: "%{count} mensagem correspondente a esta pesquisa está selecionada."
+      other: "Todas as %{count} mensagens correspondentes a esta pesquisa estão selecionadas."
+    "All %{count} messages in %{folder} are selected.":
+      one: "%{count} mensagem em %{folder} está selecionada."
+      other: "Todas as %{count} mensagens em %{folder} estão selecionadas."

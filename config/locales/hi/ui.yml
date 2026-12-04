@@ -1646,3 +1646,40 @@ hi:
     "Tentative": "अस्थायी"
     "This event": "यह इवेंट"
     "Can't change %{fields} for a single occurrence": "एक पुनरावृत्ति के लिए %{fields} नहीं बदला जा सकता"
+    "Specify a folder or search query.": "कृपया कोई फ़ोल्डर या खोज क्वेरी निर्दिष्ट करें।"
+    "No matching emails.": "कोई मिलता-जुलता ईमेल नहीं मिला।"
+    "All %{count} on this page are selected.": "इस पृष्ठ के सभी %{count} चुने गए हैं।"
+    "Select all %{count} matching this search": "इस खोज से मेल खाने वाले सभी %{count} चुनें"
+    "Select all %{count} in %{folder}": "%{folder} में सभी %{count} चुनें"
+    "All %{count} matching this search are selected.": "इस खोज से मेल खाने वाले सभी %{count} चुने गए हैं।"
+    "All %{count} in %{folder} are selected.": "%{folder} में सभी %{count} चुने गए हैं।"
+    "From sender": "प्रेषक से"
+    "To recipient": "प्राप्तकर्ता को"
+    "Has attachment": "अटैचमेंट सहित"
+    "Before date (YYYY-MM-DD)": "दिनांक से पहले (YYYY-MM-DD)"
+    "After date (YYYY-MM-DD)": "दिनांक के बाद (YYYY-MM-DD)"
+    "Search filters": "खोज फ़िल्टर"
+    "Updating %{count} emails in the background.":
+      one: "पृष्ठभूमि में %{count} ईमेल अपडेट हो रहा है।"
+      other: "पृष्ठभूमि में %{count} ईमेल अपडेट हो रहे हैं।"
+    "Updating %{count} emails in the background (no undo).":
+      one: "पृष्ठभूमि में %{count} ईमेल अपडेट हो रहा है (पूर्ववत उपलब्ध नहीं)।"
+      other: "पृष्ठभूमि में %{count} ईमेल अपडेट हो रहे हैं (पूर्ववत उपलब्ध नहीं)।"
+    "Permanently delete %{count} messages? This cannot be undone.":
+      one: "क्या %{count} संदेश स्थायी रूप से हटाएं? इसे पूर्ववत नहीं किया जा सकता।"
+      other: "क्या %{count} संदेश स्थायी रूप से हटाएं? इसे पूर्ववत नहीं किया जा सकता।"
+    "Delete %{count} messages from the mail server? This server has no trash folder.":
+      one: "क्या मेल सर्वर से %{count} संदेश हटाएं? इस सर्वर में ट्रैश फ़ोल्डर नहीं है।"
+      other: "क्या मेल सर्वर से %{count} संदेश हटाएं? इस सर्वर में ट्रैश फ़ोल्डर नहीं है।"
+    "Select all %{count} messages matching this search":
+      one: "इस खोज से मेल खाने वाला %{count} संदेश चुनें"
+      other: "इस खोज से मेल खाने वाले सभी %{count} संदेश चुनें"
+    "Select all %{count} messages in %{folder}":
+      one: "%{folder} में %{count} संदेश चुनें"
+      other: "%{folder} में सभी %{count} संदेश चुनें"
+    "All %{count} messages matching this search are selected.":
+      one: "इस खोज से मेल खाने वाला %{count} संदेश चुना गया है।"
+      other: "इस खोज से मेल खाने वाले सभी %{count} संदेश चुने गए हैं।"
+    "All %{count} messages in %{folder} are selected.":
+      one: "%{folder} में %{count} संदेश चुना गया है।"
+      other: "%{folder} में सभी %{count} संदेश चुने गए हैं।"

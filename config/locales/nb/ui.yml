@@ -1646,3 +1646,40 @@ nb:
     "Tentative": "Foreløpig"
     "This event": "Denne avtalen"
     "Can't change %{fields} for a single occurrence": "Kan ikke endre %{fields} for en enkelt forekomst"
+    "Specify a folder or search query.": "Oppgi en mappe eller et søk."
+    "No matching emails.": "Ingen samsvarende e-poster."
+    "All %{count} on this page are selected.": "Alle %{count} på denne siden er valgt."
+    "Select all %{count} matching this search": "Velg alle %{count} som samsvarer med dette søket"
+    "Select all %{count} in %{folder}": "Velg alle %{count} i %{folder}"
+    "All %{count} matching this search are selected.": "Alle %{count} som samsvarer med dette søket er valgt."
+    "All %{count} in %{folder} are selected.": "Alle %{count} i %{folder} er valgt."
+    "From sender": "Fra avsender"
+    "To recipient": "Til mottaker"
+    "Has attachment": "Har vedlegg"
+    "Before date (YYYY-MM-DD)": "Før dato (YYYY-MM-DD)"
+    "After date (YYYY-MM-DD)": "Etter dato (YYYY-MM-DD)"
+    "Search filters": "Søkefiltre"
+    "Updating %{count} emails in the background.":
+      one: "Oppdaterer %{count} e-post i bakgrunnen."
+      other: "Oppdaterer %{count} e-poster i bakgrunnen."
+    "Updating %{count} emails in the background (no undo).":
+      one: "Oppdaterer %{count} e-post i bakgrunnen (kan ikke angres)."
+      other: "Oppdaterer %{count} e-poster i bakgrunnen (kan ikke angres)."
+    "Permanently delete %{count} messages? This cannot be undone.":
+      one: "Slette %{count} melding permanent? Dette kan ikke angres."
+      other: "Slette %{count} meldinger permanent? Dette kan ikke angres."
+    "Delete %{count} messages from the mail server? This server has no trash folder.":
+      one: "Slette %{count} melding fra e-postserveren? Denne serveren har ingen papirkurv."
+      other: "Slette %{count} meldinger fra e-postserveren? Denne serveren har ingen papirkurv."
+    "Select all %{count} messages matching this search":
+      one: "Velg %{count} melding som samsvarer med dette søket"
+      other: "Velg alle %{count} meldinger som samsvarer med dette søket"
+    "Select all %{count} messages in %{folder}":
+      one: "Velg %{count} melding i %{folder}"
+      other: "Velg alle %{count} meldinger i %{folder}"
+    "All %{count} messages matching this search are selected.":
+      one: "%{count} melding som samsvarer med dette søket er valgt."
+      other: "Alle %{count} meldinger som samsvarer med dette søket er valgt."
+    "All %{count} messages in %{folder} are selected.":
+      one: "%{count} melding i %{folder} er valgt."
+      other: "Alle %{count} meldinger i %{folder} er valgt."

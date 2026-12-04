@@ -1,0 +1,36 @@
+<%
+  operators = [
+    { token: "from:",          mode: "insert", icon: "user",      title: _("From sender") },
+    { token: "to:",            mode: "insert", icon: "send",      title: _("To recipient") },
+    { token: "has:attachment", mode: "toggle", icon: "paperclip", title: _("Has attachment") },
+    { token: "is:unread",      mode: "toggle", icon: "mail",      title: _("Unread") },
+    { token: "is:starred",     mode: "toggle", icon: "star",      title: _("Starred") },
+    { token: "before:",        mode: "insert", icon: "calendar",  title: _("Before date (YYYY-MM-DD)") },
+    { token: "after:",         mode: "insert", icon: "calendar",  title: _("After date (YYYY-MM-DD)") }
+  ]
+%>
+<div id="mail-search-operators-<%= @tool.id %>"
+     popover="manual"
+     class="popover-menu mail-search-operators"
+     style="position-anchor: --mail-search-<%= @tool.id %>; position-area: block-end span-inline-end"
+     role="group"
+     aria-label="<%= _("Search filters") %>"
+     data-mail-search-target="panel">
+  <% operators.each do |operator| %>
+    <%= render "components/button",
+        text: operator[:token],
+        icon: operator[:icon],
+        type: :button,
+        variant: :secondary,
+        size: :sm,
+        title: operator[:title],
+        pressed: false,
+        class: "mail-search-chip",
+        data: {
+          mail_search_target: "chip",
+          operator: operator[:token],
+          mode: operator[:mode],
+          action: "mousedown->mail-search#keepFocus click->mail-search#pick"
+        } %>
+  <% end %>
+</div>

@@ -13,6 +13,7 @@ module Mails
 
     CONTENT_ID_URL = /\bcid:[^"'\s)>]+/i
     INLINE_IMAGE_MAX_SIZE = 5.megabytes
+    IMAP_FLAGS = { read: "Seen", starred: "Flagged" }.freeze
 
     validates :message_id, presence: true, uniqueness: { scope: %i[mail_account_id folder] }
 
@@ -28,8 +29,8 @@ module Mails
     # Mail with every word of the query in its subject, people, text or file names
     # (Mails::SearchIndex), with how well it matched as `mail_hits.hit_score`
     scope :search, ->(query) {
-      fts = SearchIndex.query(query)
-      fts ? joins(sanitize_sql_array([ "JOIN #{SearchIndex::HITS} ON mail_hits.hit_id = mail_messages.id", fts ])) : none
+      parsed = query.is_a?(SearchQuery) ? query : SearchQuery.parse(query)
+      parsed.apply(all)
     }
 
     scope :not_draft, -> { where(draft: false) }
@@ -401,8 +402,6 @@ module Mails
     def content_id_of(url)
       CGI.unescapeURIComponent(url[4..]).downcase
     end
-
-    IMAP_FLAGS = { read: "Seen", starred: "Flagged" }.freeze
 
     def change_flag!(flag, on)
       update!(flag => on)

@@ -1646,3 +1646,40 @@ de:
     "Tentative": "Mit Vorbehalt"
     "This event": "Dieser Termin"
     "Can't change %{fields} for a single occurrence": "%{fields} kann für einen einzelnen Termin nicht geändert werden"
+    "Specify a folder or search query.": "Gib einen Ordner oder eine Suchanfrage an."
+    "No matching emails.": "Keine passenden E-Mails."
+    "All %{count} on this page are selected.": "Alle %{count} auf dieser Seite sind ausgewählt."
+    "Select all %{count} matching this search": "Alle %{count} zu dieser Suche auswählen"
+    "Select all %{count} in %{folder}": "Alle %{count} in %{folder} auswählen"
+    "All %{count} matching this search are selected.": "Alle %{count} zu dieser Suche sind ausgewählt."
+    "All %{count} in %{folder} are selected.": "Alle %{count} in %{folder} sind ausgewählt."
+    "From sender": "Von Absender"
+    "To recipient": "An Empfänger"
+    "Has attachment": "Mit Anhang"
+    "Before date (YYYY-MM-DD)": "Vor Datum (YYYY-MM-DD)"
+    "After date (YYYY-MM-DD)": "Nach Datum (YYYY-MM-DD)"
+    "Search filters": "Suchfilter"
+    "Updating %{count} emails in the background.":
+      one: "%{count} E-Mail wird im Hintergrund aktualisiert."
+      other: "%{count} E-Mails werden im Hintergrund aktualisiert."
+    "Updating %{count} emails in the background (no undo).":
+      one: "%{count} E-Mail wird im Hintergrund aktualisiert (ohne Rückgängig)."
+      other: "%{count} E-Mails werden im Hintergrund aktualisiert (ohne Rückgängig)."
+    "Permanently delete %{count} messages? This cannot be undone.":
+      one: "%{count} Nachricht endgültig löschen? Dies kann nicht rückgängig gemacht werden."
+      other: "%{count} Nachrichten endgültig löschen? Dies kann nicht rückgängig gemacht werden."
+    "Delete %{count} messages from the mail server? This server has no trash folder.":
+      one: "%{count} Nachricht vom Mailserver löschen? Dieser Server hat keinen Papierkorb."
+      other: "%{count} Nachrichten vom Mailserver löschen? Dieser Server hat keinen Papierkorb."
+    "Select all %{count} messages matching this search":
+      one: "%{count} Nachricht zu dieser Suche auswählen"
+      other: "Alle %{count} Nachrichten zu dieser Suche auswählen"
+    "Select all %{count} messages in %{folder}":
+      one: "%{count} Nachricht in %{folder} auswählen"
+      other: "Alle %{count} Nachrichten in %{folder} auswählen"
+    "All %{count} messages matching this search are selected.":
+      one: "%{count} Nachricht zu dieser Suche ist ausgewählt."
+      other: "Alle %{count} Nachrichten zu dieser Suche sind ausgewählt."
+    "All %{count} messages in %{folder} are selected.":
+      one: "%{count} Nachricht in %{folder} ist ausgewählt."
+      other: "Alle %{count} Nachrichten in %{folder} sind ausgewählt."

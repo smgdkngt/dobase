@@ -96,6 +96,15 @@ class McpReadToolsTest < ActionDispatch::IntegrationTest
 
     assert_empty mcp_call(@token, @session, "mail_list", tool_id: mail.id, folder: "sent", query: "welcome")["conversations"]
     assert_empty mcp_call(@token, @session, "mail_search", tool_id: mail.id, query: "welcome", folder: "sent")["conversations"]
+
+    by_operator = mcp_call(@token, @session, "mail_search", tool_id: mail.id, query: "from:boss@example.com is:starred")
+    assert_equal [ mails_messages(:starred_message).id ], by_operator["conversations"].pluck("id")
+
+    by_params = mcp_call(@token, @session, "mail_search", tool_id: mail.id, from: "sender@example.com", unread: true)
+    assert_equal [ mails_messages(:inbox_unread).id ], by_params["conversations"].pluck("id")
+
+    by_read = mcp_call(@token, @session, "mail_search", tool_id: mail.id, from: "reports@example.com", read: true)
+    assert_equal [ mails_messages(:inbox_read).id ], by_read["conversations"].pluck("id")
   end
 
   test "calendar" do

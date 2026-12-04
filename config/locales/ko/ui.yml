@@ -1594,3 +1594,32 @@ ko:
     "Tentative": "미정"
     "This event": "이 일정"
     "Can't change %{fields} for a single occurrence": "단일 일정에서는 %{fields}을(를) 변경할 수 없습니다"
+    "Specify a folder or search query.": "폴더나 검색어를 지정하세요."
+    "No matching emails.": "일치하는 이메일이 없습니다."
+    "All %{count} on this page are selected.": "이 페이지의 %{count}개가 모두 선택되었습니다."
+    "Select all %{count} matching this search": "이 검색과 일치하는 %{count}개 모두 선택"
+    "Select all %{count} in %{folder}": "%{folder}의 %{count}개 모두 선택"
+    "All %{count} matching this search are selected.": "이 검색과 일치하는 %{count}개가 모두 선택되었습니다."
+    "All %{count} in %{folder} are selected.": "%{folder}의 %{count}개가 모두 선택되었습니다."
+    "From sender": "보낸 사람"
+    "To recipient": "받는 사람"
+    "Has attachment": "첨부파일 있음"
+    "Before date (YYYY-MM-DD)": "이전 날짜 (YYYY-MM-DD)"
+    "After date (YYYY-MM-DD)": "이후 날짜 (YYYY-MM-DD)"
+    "Search filters": "검색 필터"
+    "Updating %{count} emails in the background.":
+      other: "백그라운드에서 이메일 %{count}개를 업데이트하는 중입니다."
+    "Updating %{count} emails in the background (no undo).":
+      other: "백그라운드에서 이메일 %{count}개를 업데이트하는 중입니다 (실행 취소 불가)."
+    "Permanently delete %{count} messages? This cannot be undone.":
+      other: "메시지 %{count}개를 영구적으로 삭제할까요? 이 작업은 되돌릴 수 없습니다."
+    "Delete %{count} messages from the mail server? This server has no trash folder.":
+      other: "메일 서버에서 메시지 %{count}개를 삭제할까요? 이 서버에는 휴지통 폴더가 없습니다."
+    "Select all %{count} messages matching this search":
+      other: "이 검색과 일치하는 메시지 %{count}개 모두 선택"
+    "Select all %{count} messages in %{folder}":
+      other: "%{folder}의 메시지 %{count}개 모두 선택"
+    "All %{count} messages matching this search are selected.":
+      other: "이 검색과 일치하는 메시지 %{count}개가 모두 선택되었습니다."
+    "All %{count} messages in %{folder} are selected.":
+      other: "%{folder}의 메시지 %{count}개가 모두 선택되었습니다."

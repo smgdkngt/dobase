@@ -1680,3 +1680,48 @@ he:
     "Tentative": "מותנה"
     "This event": "אירוע זה"
     "Can't change %{fields} for a single occurrence": "לא ניתן לשנות את %{fields} עבור מופע בודד"
+    "Specify a folder or search query.": "יש לציין תיקייה או שאילתת חיפוש."
+    "No matching emails.": "אין הודעות דוא״ל תואמות."
+    "All %{count} on this page are selected.": "כל %{count} ההודעות בעמוד זה נבחרו."
+    "Select all %{count} matching this search": "בחר את כל %{count} התוצאות התואמות לחיפוש זה"
+    "Select all %{count} in %{folder}": "בחר את כל %{count} ההודעות בתיקייה %{folder}"
+    "All %{count} matching this search are selected.": "כל %{count} התוצאות התואמות לחיפוש זה נבחרו."
+    "All %{count} in %{folder} are selected.": "כל %{count} ההודעות בתיקייה %{folder} נבחרו."
+    "From sender": "מהשולח"
+    "To recipient": "אל הנמען"
+    "Has attachment": "עם קובץ מצורף"
+    "Before date (YYYY-MM-DD)": "לפני תאריך (YYYY-MM-DD)"
+    "After date (YYYY-MM-DD)": "אחרי תאריך (YYYY-MM-DD)"
+    "Search filters": "מסנני חיפוש"
+    "Updating %{count} emails in the background.":
+      one: "מעדכן הודעת דוא״ל אחת ברקע."
+      two: "מעדכן %{count} הודעות דוא״ל ברקע."
+      other: "מעדכן %{count} הודעות דוא״ל ברקע."
+    "Updating %{count} emails in the background (no undo).":
+      one: "מעדכן הודעת דוא״ל אחת ברקע (ללא ביטול)."
+      two: "מעדכן %{count} הודעות דוא״ל ברקע (ללא ביטול)."
+      other: "מעדכן %{count} הודעות דוא״ל ברקע (ללא ביטול)."
+    "Permanently delete %{count} messages? This cannot be undone.":
+      one: "למחוק הודעה אחת לצמיתות? לא ניתן לבטל פעולה זו."
+      two: "למחוק %{count} הודעות לצמיתות? לא ניתן לבטל פעולה זו."
+      other: "למחוק %{count} הודעות לצמיתות? לא ניתן לבטל פעולה זו."
+    "Delete %{count} messages from the mail server? This server has no trash folder.":
+      one: "למחוק הודעה אחת משרת הדואר? לשרת זה אין תיקיית אשפה."
+      two: "למחוק %{count} הודעות משרת הדואר? לשרת זה אין תיקיית אשפה."
+      other: "למחוק %{count} הודעות משרת הדואר? לשרת זה אין תיקיית אשפה."
+    "Select all %{count} messages matching this search":
+      one: "בחירת הודעה אחת התואמת לחיפוש זה"
+      two: "בחירת %{count} ההודעות התואמות לחיפוש זה"
+      other: "בחירת כל %{count} ההודעות התואמות לחיפוש זה"
+    "Select all %{count} messages in %{folder}":
+      one: "בחירת הודעה אחת בתיקייה %{folder}"
+      two: "בחירת %{count} ההודעות בתיקייה %{folder}"
+      other: "בחירת כל %{count} ההודעות בתיקייה %{folder}"
+    "All %{count} messages matching this search are selected.":
+      one: "נבחרה הודעה אחת התואמת לחיפוש זה."
+      two: "נבחרו %{count} ההודעות התואמות לחיפוש זה."
+      other: "נבחרו כל %{count} ההודעות התואמות לחיפוש זה."
+    "All %{count} messages in %{folder} are selected.":
+      one: "נבחרה הודעה אחת בתיקייה %{folder}."
+      two: "נבחרו %{count} ההודעות בתיקייה %{folder}."
+      other: "נבחרו כל %{count} ההודעות בתיקייה %{folder}."

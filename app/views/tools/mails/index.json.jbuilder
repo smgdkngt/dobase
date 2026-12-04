@@ -16,9 +16,9 @@ json.counts do
   json.trash @trash_count
   json.junk_unread @junk_unread if @junk_unread
 end
-if params[:q].present?
+if @searching
   json.search do
-    json.query params[:q]
+    json.query @search_query.raw
     json.in @searching_in
     json.sort @sort
   end
@@ -30,5 +30,5 @@ json.conversations @conversations do |conversation|
   json.extract! conversation, :id, :thread_id, :subject, :from, :from_address, :preview, :sent_at,
     :read, :starred, :draft, :has_attachments, :unread_count, :participants, :folder
   json.messages_count conversation[:count]
-  json.url conversation[:draft] ? new_tool_mail_url(@tool, draft_id: conversation[:id]) : tool_mail_url(@tool, conversation[:id], folder: (params[:q].present? ? conversation[:folder] : @current_folder))
+  json.url conversation[:draft] ? new_tool_mail_url(@tool, draft_id: conversation[:id]) : tool_mail_url(@tool, conversation[:id], folder: (@searching ? conversation[:folder] : @current_folder))
 end

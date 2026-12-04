@@ -10,6 +10,16 @@ module Tools
 
       # Each selected message can queue an IMAP job. Select-all in the mail list only covers the current page.
       MAX_MESSAGES = 200
+      ACTIONS = %w[trash restore archive unarchive junk not_junk mark_read mark_unread star unstar move_to_folder delete].freeze
+      SELECT_ALL_UNDO_KINDS = {
+        "archive" => "unarchive",
+        "trash" => "put_back",
+        "junk" => "put_back",
+        "not_junk" => "put_back",
+        "move_to_folder" => "put_back"
+      }.freeze
+      # More than this can't fit Mails::Undo::LONGEST (1,800 bytes) in the flash cookie
+      MAX_UNDO_IDS = 500
 
       # POST /tools/:tool_id/mails/bulk
       def create
@@ -22,19 +32,10 @@ module Tools
           return
         end
 
-        message_ids = Array.wrap(params[:message_ids])
         action = params[:action_type]
 
         if action == "delete" && access_token_request?
           render json: { error: "This action isn't available to access tokens" }, status: :forbidden
-          return
-        end
-
-        if message_ids.size > MAX_MESSAGES
-          respond_to do |format|
-            format.html { redirect_back fallback_location: tool_mails_path(@tool), alert: _("Select up to %{count} emails at a time.", count: MAX_MESSAGES) }
-            format.json { render json: { error: "Select up to #{MAX_MESSAGES} emails at a time." }, status: :unprocessable_entity }
-          end
           return
         end
 
@@ -48,6 +49,21 @@ module Tools
           respond_to do |format|
             format.html { redirect_back fallback_location: tool_mails_path(@tool), alert: _("This account's mail server has no junk folder.") }
             format.json { render json: { error: "This account's mail server has no junk folder." }, status: :unprocessable_entity }
+          end
+          return
+        end
+
+        if ActiveModel::Type::Boolean.new.cast(params[:select_all])
+          enqueue_select_all(action)
+          return
+        end
+
+        message_ids = Array.wrap(params[:message_ids])
+
+        if message_ids.size > MAX_MESSAGES
+          respond_to do |format|
+            format.html { redirect_back fallback_location: tool_mails_path(@tool), alert: _("Select up to %{count} emails at a time.", count: MAX_MESSAGES) }
+            format.json { render json: { error: "Select up to #{MAX_MESSAGES} emails at a time." }, status: :unprocessable_entity }
           end
           return
         end
@@ -88,11 +104,7 @@ module Tools
           n_("%{count} email moved to the inbox.", "%{count} emails moved to the inbox.", count)
         when "mark_read", "mark_unread"
           read = action == "mark_read"
-          messages = conversations_of(messages, folder).where(read: !read)
-          messages.where.not(uid: nil).find_each do |message|
-            ImapSyncJob.perform_later(@mail_account.id, read ? "mark_as_read" : "mark_as_unread", message.uid, message.folder || "INBOX")
-          end
-          count = messages.update_all(read: read)
+          count = @mail_account.set_read(conversations_of(messages, folder).to_a, read).size
           if read
             n_("%{count} email marked as read.", "%{count} emails marked as read.", count)
           else
@@ -100,10 +112,7 @@ module Tools
           end
         when "star", "unstar"
           starred = action == "star"
-          messages.where(starred: !starred).find_each do |message|
-            message.set_starred!(starred)
-            count += 1
-          end
+          count = @mail_account.set_starred(messages.to_a, starred).size
           nil
         when "move_to_folder"
           target_folder = @mail_account.folder_to_move_to(params[:target_folder])
@@ -140,6 +149,125 @@ module Tools
       end
 
       private
+
+      def enqueue_select_all(action)
+        unless ACTIONS.include?(action)
+          respond_to do |format|
+            format.html { redirect_back fallback_location: tool_mails_path(@tool), notice: _("Unknown action.") }
+            format.json { render json: { errors: [ "Unknown action" ] }, status: :unprocessable_entity }
+          end
+          return
+        end
+
+        target_folder = nil
+        if action == "move_to_folder"
+          target_folder = @mail_account.folder_to_move_to(params[:target_folder])
+          unless target_folder
+            respond_to do |format|
+              format.html { redirect_back fallback_location: tool_mails_path(@tool), notice: _("Invalid folder name.") }
+              format.json { render json: { errors: [ "Invalid folder name" ] }, status: :unprocessable_entity }
+            end
+            return
+          end
+        end
+
+        searching = ::Mails::SearchQuery.params_present?(params)
+        raw_folder = params[:folder].presence
+        folder = raw_folder ? (@mail_account.custom_folder_shown_as(raw_folder) || raw_folder) : "inbox"
+
+        if !searching && folder == "all"
+          respond_to do |format|
+            format.html { redirect_back fallback_location: tool_mails_path(@tool), alert: _("Specify a folder or search query.") }
+            format.json { render json: { error: "Specify a folder or search query." }, status: :unprocessable_entity }
+          end
+          return
+        end
+
+        if searching
+          search_query = ::Mails::SearchQuery.from_params(params)
+          raw_in = params[:in].presence || (raw_folder.presence || "all")
+          in_folder = raw_in == "all" ? "all" : (@mail_account.custom_folder_shown_as(raw_in) || raw_in)
+        end
+
+        ids = @mail_account.select_all_message_ids(
+          folder: (folder unless searching),
+          query: (search_query if searching),
+          in_folder: (in_folder if searching),
+          expand_conversations: !%w[star unstar].include?(action)
+        )
+        count = ids.size
+        max_id = ids.max
+
+        no_undo = offer_select_all_undo(action, ids) if count.positive? && request.format.html?
+
+        announce_no_change
+        if count.positive?
+          MailBulkActionJob.perform_later(
+            @mail_account.id,
+            action,
+            folder: (folder unless searching),
+            query: (search_query.raw if searching),
+            in_folder: (in_folder if searching),
+            target_folder: target_folder,
+            user_id: Current.user&.id,
+            access_token_id: Current.access_token&.id,
+            time_zone: Time.zone.name,
+            max_id: max_id
+          )
+        end
+
+        notice = if count.zero?
+          _("No matching emails.")
+        elsif no_undo
+          n_("Updating %{count} email in the background (no undo).", "Updating %{count} emails in the background (no undo).", count)
+        else
+          n_("Updating %{count} email in the background.", "Updating %{count} emails in the background.", count)
+        end
+
+        respond_to do |format|
+          format.html { redirect_back fallback_location: tool_mails_path(@tool), notice: notice }
+          format.json do
+            payload = { action: action, count: count, queued: count.positive? }
+            payload[:folder] = target_folder if target_folder
+            render json: payload, status: count.positive? ? :accepted : :ok
+          end
+        end
+      end
+
+      def offer_select_all_undo(action, ids)
+        undo_kind = SELECT_ALL_UNDO_KINDS[action]
+        return false unless undo_kind
+        return true if ids.size > MAX_UNDO_IDS
+
+        places = select_all_undo_places(action, ids)
+        return false if places.empty?
+
+        token = ::Mails::Undo.new(@mail_account, undo_kind, places, user: Current.user).token
+        if token
+          offer_undo(tool_undo_path(@tool), params: { undo: token })
+          false
+        else
+          true
+        end
+      end
+
+      def select_all_undo_places(action, ids)
+        scope = @mail_account.messages.where(id: ids)
+        scope = case action
+        when "archive"
+          archived = scope.where(archived: false)
+          @mail_account.archive_folder.present? ? archived.where.not(folder: @mail_account.archive_folder) : archived
+        when "trash"
+          scope.not_trashed
+        when "junk"
+          scope.not_draft.where.not(folder: ::Mails::Account::JUNK)
+        when "not_junk"
+          scope.junk
+        else
+          scope
+        end
+        scope.pluck(:id, :folder, :archived)
+      end
 
       # A search over every folder ("all") has its conversations each in its own folder
       def conversations_of(messages, folder)

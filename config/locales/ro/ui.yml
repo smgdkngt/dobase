@@ -1698,3 +1698,48 @@ ro:
     "Tentative": "Provizoriu"
     "This event": "Acest eveniment"
     "Can't change %{fields} for a single occurrence": "Nu se poate modifica %{fields} pentru o singură apariție"
+    "Specify a folder or search query.": "Specifică un dosar sau o căutare."
+    "No matching emails.": "Niciun e-mail potrivit."
+    "All %{count} on this page are selected.": "Toate cele %{count} de pe această pagină sunt selectate."
+    "Select all %{count} matching this search": "Selectează toate cele %{count} rezultate ale acestei căutări"
+    "Select all %{count} in %{folder}": "Selectează toate cele %{count} din %{folder}"
+    "All %{count} matching this search are selected.": "Toate cele %{count} rezultate ale acestei căutări sunt selectate."
+    "All %{count} in %{folder} are selected.": "Toate cele %{count} din %{folder} sunt selectate."
+    "From sender": "De la expeditor"
+    "To recipient": "Către destinatar"
+    "Has attachment": "Are atașament"
+    "Before date (YYYY-MM-DD)": "Înainte de data (YYYY-MM-DD)"
+    "After date (YYYY-MM-DD)": "După data (YYYY-MM-DD)"
+    "Search filters": "Filtre de căutare"
+    "Updating %{count} emails in the background.":
+      one: "Se actualizează %{count} e-mail în fundal."
+      few: "Se actualizează %{count} e-mailuri în fundal."
+      other: "Se actualizează %{count} de e-mailuri în fundal."
+    "Updating %{count} emails in the background (no undo).":
+      one: "Se actualizează %{count} e-mail în fundal (fără anulare)."
+      few: "Se actualizează %{count} e-mailuri în fundal (fără anulare)."
+      other: "Se actualizează %{count} de e-mailuri în fundal (fără anulare)."
+    "Permanently delete %{count} messages? This cannot be undone.":
+      one: "Ștergi definitiv %{count} mesaj? Această acțiune nu poate fi anulată."
+      few: "Ștergi definitiv %{count} mesaje? Această acțiune nu poate fi anulată."
+      other: "Ștergi definitiv %{count} de mesaje? Această acțiune nu poate fi anulată."
+    "Delete %{count} messages from the mail server? This server has no trash folder.":
+      one: "Ștergi %{count} mesaj de pe serverul de mail? Acest server nu are folder Coș de gunoi."
+      few: "Ștergi %{count} mesaje de pe serverul de mail? Acest server nu are folder Coș de gunoi."
+      other: "Ștergi %{count} de mesaje de pe serverul de mail? Acest server nu are folder Coș de gunoi."
+    "Select all %{count} messages matching this search":
+      one: "Selectează %{count} mesaj care corespunde acestei căutări"
+      few: "Selectează toate cele %{count} mesaje care corespund acestei căutări"
+      other: "Selectează toate cele %{count} de mesaje care corespund acestei căutări"
+    "Select all %{count} messages in %{folder}":
+      one: "Selectează %{count} mesaj din %{folder}"
+      few: "Selectează toate cele %{count} mesaje din %{folder}"
+      other: "Selectează toate cele %{count} de mesaje din %{folder}"
+    "All %{count} messages matching this search are selected.":
+      one: "%{count} mesaj care corespunde acestei căutări este selectat."
+      few: "Toate cele %{count} mesaje care corespund acestei căutări sunt selectate."
+      other: "Toate cele %{count} de mesaje care corespund acestei căutări sunt selectate."
+    "All %{count} messages in %{folder} are selected.":
+      one: "%{count} mesaj din %{folder} este selectat."
+      few: "Toate cele %{count} mesaje din %{folder} sunt selectate."
+      other: "Toate cele %{count} de mesaje din %{folder} sunt selectate."

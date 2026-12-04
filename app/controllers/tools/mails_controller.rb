@@ -209,14 +209,19 @@ module Tools
       @drafts_count = @mail_account.messages.drafts.count
       @custom_folders = @mail_account.custom_folders
 
-      if params[:q].present?
+      if ::Mails::SearchQuery.params_present?(params)
         # A search looks in every folder but the trash and junk, unless it is told one (`in`)
-        @searching_in = params[:in].presence || "all"
-        @sort = params[:sort] == "date" ? "date" : "relevance"
-        scope = @searching_in == "all" ? @mail_account.messages.not_trashed.not_draft.where.not(folder: ::Mails::Account::JUNK) : mail_folder_scope(@searching_in)
-        @conversations = fetch_conversations(scope.search(params[:q]), ranked: @sort == "relevance")
+        @searching = true
+        @search_query = ::Mails::SearchQuery.from_params(params)
+        @searching_in = @mail_account.custom_folder_shown_as(params[:in]) || params[:in].presence || "all"
+        @sort = params[:sort] == "date" || !@search_query.text? ? "date" : "relevance"
+        scope = @mail_account.search_messages(@search_query, in_folder: @searching_in)
+        @conversations = fetch_conversations(scope, ranked: @sort == "relevance" && @search_query.text?)
+        @select_all_count = @mail_account.select_all_message_ids(query: @search_query, in_folder: @searching_in).size if @total_count > @conversations.size
       else
-        @conversations = fetch_conversations(mail_folder_scope(@current_folder))
+        folder_scope = mail_folder_scope(@current_folder)
+        @conversations = fetch_conversations(folder_scope)
+        @select_all_count = folder_scope.count if @total_count > @conversations.size
       end
     end
 

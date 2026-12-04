@@ -40,9 +40,17 @@ func mail() []*Definition {
 				F("search", "QUERY", "Only conversations in this folder that match (mail search looks in every folder)"),
 				F("page", "N", "Page (30 conversations per page)"),
 			}, listMail),
-		New("mail search", "Find conversations in every folder (not the trash or junk unless --folder), best match first", []string{"TOOL", "QUERY..."},
+		New("mail search", "Find conversations in every folder (not the trash or junk unless --folder), best match first; supports from:, to:, has:attachment, is:unread, is:read, is:starred, before:, after:", []string{"TOOL", "[QUERY...]"},
 			[]Flag{
 				F("folder", "FOLDER", "Only this folder: "+strings.Join(views, ", ")+" or a custom folder"),
+				F("from", "SENDER", "Only mail from this name or address"),
+				F("to", "RECIPIENT", "Only mail to, cc or bcc this name or address"),
+				Switch("has-attachment", "Only mail with attachments"),
+				Switch("unread", "Only unread mail"),
+				Switch("read", "Only read mail"),
+				Switch("starred", "Only starred mail"),
+				F("before", "DATE", "Only mail sent before DATE (YYYY-MM-DD)"),
+				F("after", "DATE", "Only mail sent on or after DATE (YYYY-MM-DD)"),
 				Switch("newest", "Newest first instead of best match first"),
 				F("page", "N", "Page (30 conversations per page)"),
 			}, searchMail),
@@ -223,14 +231,51 @@ func searchMail(ctx *Ctx, args *Args) error {
 		return err
 	}
 	query := strings.TrimSpace(strings.Join(args.Rest(1), " "))
-	if query == "" {
-		return fmt.Errorf("Say what to look for: dobase mail search %s WORDS", args.At(0))
+	from, hasFrom := args.Flag("from")
+	to, hasTo := args.Flag("to")
+	hasAttachment := args.On("has-attachment")
+	unread := args.On("unread")
+	read := args.On("read")
+	starred := args.On("starred")
+	before, hasBefore := args.Flag("before")
+	after, hasAfter := args.Flag("after")
+
+	hasFilters := hasFrom || hasTo || hasAttachment || unread || read || starred || hasBefore || hasAfter
+	if query == "" && !hasFilters {
+		return fmt.Errorf("Say what to look for: dobase mail search %s WORDS (or filters like --from, --has-attachment, --unread)", args.At(0))
 	}
 	folder, hasFolder := args.Flag("folder")
 	page, hasPage := args.Flag("page")
 	newest := args.On("newest")
 
-	params := map[string]any{"tool_id": tool.Get("id"), "query": query}
+	params := map[string]any{"tool_id": tool.Get("id")}
+	if query != "" {
+		params["query"] = query
+	}
+	if hasFrom {
+		params["from"] = from
+	}
+	if hasTo {
+		params["to"] = to
+	}
+	if hasAttachment {
+		params["has_attachment"] = true
+	}
+	if unread {
+		params["unread"] = true
+	}
+	if read {
+		params["read"] = true
+	}
+	if starred {
+		params["starred"] = true
+	}
+	if hasBefore {
+		params["before"] = before
+	}
+	if hasAfter {
+		params["after"] = after
+	}
 	if hasFolder {
 		params["folder"] = folder
 	}
@@ -255,7 +300,11 @@ func searchMail(ctx *Ctx, args *Args) error {
 		if hasFolder {
 			where = mailViewName(folder)
 		}
-		ctx.Sayf("%s in %s: %s, page %s of %d", Quoted(query), where, Count(found.Get("total_count").Int(), "conversation"),
+		shownQuery := query
+		if shownQuery == "" {
+			shownQuery = found.Get("search", "query").S()
+		}
+		ctx.Sayf("%s in %s: %s, page %s of %d", Quoted(shownQuery), where, Count(found.Get("total_count").Int(), "conversation"),
 			found.Get("page").S(), max(found.Get("total_pages").Int(), 1))
 		ctx.Blank()
 
@@ -282,7 +331,34 @@ func searchMail(ctx *Ctx, args *Args) error {
 
 		if found.Get("page").Int() < found.Get("total_pages").Int() {
 			ctx.Blank()
-			options := []string{shellEscape(query)}
+			var options []string
+			if query != "" {
+				options = append(options, shellEscape(query))
+			}
+			if hasFrom {
+				options = append(options, "--from "+shellEscape(from))
+			}
+			if hasTo {
+				options = append(options, "--to "+shellEscape(to))
+			}
+			if hasAttachment {
+				options = append(options, "--has-attachment")
+			}
+			if unread {
+				options = append(options, "--unread")
+			}
+			if read {
+				options = append(options, "--read")
+			}
+			if starred {
+				options = append(options, "--starred")
+			}
+			if hasBefore {
+				options = append(options, "--before "+shellEscape(before))
+			}
+			if hasAfter {
+				options = append(options, "--after "+shellEscape(after))
+			}
 			if hasFolder {
 				options = append(options, "--folder "+shellEscape(folder))
 			}

@@ -108,6 +108,52 @@ module Mails
       archive_folder.present? ? archived.or(messages.not_trashed.not_draft.where(folder: archive_folder)) : archived
     end
 
+    def messages_in(folder)
+      resolved = custom_folder_shown_as(folder) || folder
+      case resolved
+      when "sent"    then messages.sent.not_archived
+      when "starred" then messages.starred
+      when "trash"   then messages.trashed
+      when "junk"    then messages.junk
+      when "drafts"  then messages.drafts
+      when "archive" then archived_messages
+      when "inbox"   then messages.inbox.not_archived
+      else                messages.where(folder: resolved).not_archived.not_trashed.not_draft
+      end
+    end
+
+    def search_messages(query, in_folder: "all")
+      scope = in_folder.blank? || in_folder == "all" ? messages.not_trashed.not_draft.where.not(folder: JUNK) : messages_in(in_folder)
+      scope.search(query)
+    end
+
+    THREAD_SLICE = 500
+
+    # Every message id that a select-all action acts on: either all messages in a
+    # folder, or every message matching a search plus (when expand_conversations is
+    # true, matching single-page bulk behaviour) the rest of each matching
+    # conversation in its view. Limited to ids up to max_id when given so mail
+    # arriving after the click is left alone.
+    def select_all_message_ids(folder: nil, query: nil, in_folder: nil, expand_conversations: true, max_id: nil)
+      if query.present?
+        parsed = query.is_a?(SearchQuery) ? query : SearchQuery.parse(query)
+        return [] if parsed.empty?
+
+        effective_in = in_folder.presence || "all"
+        scope = search_messages(parsed, in_folder: effective_in)
+        scope = scope.where(id: ..max_id) if max_id
+        return scope.pluck(:id) unless expand_conversations
+
+        expand_search_conversations(scope, in_folder: effective_in, max_id: max_id)
+      else
+        return [] if folder.blank? || folder == "all"
+
+        scope = messages_in(folder)
+        scope = scope.where(id: ..max_id) if max_id
+        scope.pluck(:id)
+      end
+    end
+
     # The view of the mail page a message is listed in: one of VIEWS, or the account's own folder
     def view_of(message)
       if message.trashed? then "trash"
@@ -136,15 +182,23 @@ module Mails
     # Archived mail leaves its folder's list. A server with an archive folder gets it
     # there; mail that is in that folder is archived already.
     def archive(messages)
-      messages.reject { |message| message.archived? || in_archive_folder?(message) }.each do |message|
+      targets = messages.reject { |message| message.archived? || in_archive_folder?(message) }
+      on_server = uids_by_folder(targets)
+      by_message_id = without_uid_by_folder(targets)
+
+      targets.each do |message|
         message.update!(archived: true)
-        if message.uid.present? && archive_folder.present?
-          ImapSyncJob.perform_later(id, "move_to_folder", message.uid, message.folder || "INBOX", archive_folder)
-        elsif message.uid.present?
-          ImapSyncJob.perform_later(id, "mark_as_read", message.uid, message.folder || "INBOX")
-        end
         message.record_event(:archived)
       end
+
+      if archive_folder.present?
+        on_server.each { |folder, uids| ImapSyncJob.perform_later(id, "move_to_folder", uids, folder, archive_folder) }
+        by_message_id.each { |folder, message_id| ImapSyncJob.perform_later(id, "move_to_folder_by_message_id", nil, folder, archive_folder, message_id) }
+      else
+        on_server.each { |folder, uids| ImapSyncJob.perform_later(id, "mark_as_read", uids, folder) }
+        by_message_id.each { |folder, message_id| ImapSyncJob.perform_later(id, "set_flag_by_message_id", nil, folder, "Seen", true, message_id) }
+      end
+      targets
     end
 
     # Mail archived here goes back to the folder it was archived from. Mail another mail
@@ -154,21 +208,37 @@ module Mails
     def unarchive(messages)
       in_archive_folder, archived_here = messages.partition { |message| in_archive_folder?(message) }
       archived_here = archived_here.select(&:archived?)
+      unread_on_server = archive_folder.blank? ? uids_by_folder(archived_here) : {}
+      unread_by_message_id = archive_folder.blank? ? without_uid_by_folder(archived_here) : []
+
       archived_here.each do |message|
         message.update!(archived: false)
-        unarchive_on_server(message)
+        unarchive_on_server(message) if archive_folder.present?
         message.record_event(:unarchived)
       end
+      unread_on_server.each { |folder, uids| ImapSyncJob.perform_later(id, "mark_as_unread", uids, folder) }
+      unread_by_message_id.each { |folder, message_id| ImapSyncJob.perform_later(id, "set_flag_by_message_id", nil, folder, "Seen", false, message_id) }
+
+      to_move = []
       in_archive_folder.each do |message|
         if archived_here.any? { |other| other.message_id == message.message_id }
           message.destroy
         else
-          was_in = message.folder
-          message.move_to_folder!("INBOX")
-          message.record_event(:unarchived, moved_from: was_in)
+          to_move << message
         end
       end
-      archived_here + in_archive_folder.reject(&:destroyed?)
+      if to_move.any?
+        move_uids = uids_by_folder(to_move)
+        move_by_message_id = without_uid_by_folder(to_move)
+        to_move.each do |message|
+          was_in = message.folder
+          message.move_to_folder!("INBOX", on_server: false)
+          message.record_event(:unarchived, moved_from: was_in)
+        end
+        move_uids.each { |folder, uids| ImapSyncJob.perform_later(id, "move_to_folder", uids, folder, "INBOX") }
+        move_by_message_id.each { |folder, message_id| ImapSyncJob.perform_later(id, "move_to_folder_by_message_id", nil, folder, "INBOX", message_id) }
+      end
+      archived_here + to_move
     end
 
     # Junk goes to the server's junk folder, and mail that isn't junk back to the inbox, as
@@ -182,11 +252,28 @@ module Mails
     end
 
     def move(messages, target_folder)
+      on_server = uids_by_folder(messages)
+      by_message_id = without_uid_by_folder(messages.reject { |message| archived_on_server?(message) })
+      archived = messages.select { |message| archived_on_server?(message) }
+
       messages.each do |message|
         was_in = message.folder
-        message.move_to_folder!(target_folder)
+        message.move_to_folder!(target_folder, on_server: false)
         message.record_event(:moved, moved_from: was_in)
       end
+
+      on_server.each { |folder, uids| ImapSyncJob.perform_later(id, "move_to_folder", uids, folder, target_folder) }
+      by_message_id.each { |folder, message_id| ImapSyncJob.perform_later(id, "move_to_folder_by_message_id", nil, folder, target_folder, message_id) }
+      archived.each { |message| ImapSyncJob.perform_later(id, "move_to_folder_by_message_id", nil, archive_folder, target_folder, message.message_id) }
+      messages
+    end
+
+    def set_read(messages, read)
+      set_flag(messages, :read, read)
+    end
+
+    def set_starred(messages, starred)
+      set_flag(messages, :starred, starred)
     end
 
     # Trashed mail goes to the server's trash, as in other mail programs, so it can be restored
@@ -335,21 +422,79 @@ module Mails
     end
 
     def unarchive_on_server(message)
-      return unless message.uid.present?
+      return unless message.uid.present? || (!message.draft? && message.message_id.present?)
 
-      if archive_folder.present?
-        # Archiving moved the message, which gave it a new UID in the archive folder. The UID we
-        # have can be another message's there, so it's moved back to the folder it was archived
-        # from by its Message-ID, and the next sync gives it its new UID there.
-        ImapSyncJob.perform_later(id, "move_to_folder_by_message_id", nil, archive_folder, message.folder || "INBOX", message.message_id)
-        message.update!(uid: nil)
+      # Archiving moved the message, which gave it a new UID in the archive folder. The UID we
+      # have can be another message's there, so it's moved back to the folder it was archived
+      # from by its Message-ID, and the next sync gives it its new UID there.
+      ImapSyncJob.perform_later(id, "move_to_folder_by_message_id", nil, archive_folder, message.folder || "INBOX", message.message_id)
+      message.update!(uid: nil) if message.uid.present?
+    end
+
+    def set_flag(messages, flag, on)
+      targets = messages.reject { |message| message.public_send(flag) == on }
+      return [] if targets.empty?
+
+      archived, regular = targets.partition { |message| archived_on_server?(message) }
+      on_server = uids_by_folder(regular)
+      by_message_id = without_uid_by_folder(regular)
+      imap_flag = Mails::Message::IMAP_FLAGS.fetch(flag)
+
+      target_ids = targets.map(&:id)
+      message_ids = targets.filter_map(&:message_id).uniq
+      self.messages.where(id: target_ids).update_all(flag => on)
+      self.messages.where(message_id: message_ids).where(flag => !on).update_all(flag => on) if message_ids.any?
+
+      on_server.each do |folder, uids|
+        if flag == :read
+          ImapSyncJob.perform_later(id, on ? "mark_as_read" : "mark_as_unread", uids, folder)
+        else
+          ImapSyncJob.perform_later(id, "set_starred", uids, folder, on)
+        end
+      end
+      archived.each { |message| ImapSyncJob.perform_later(id, "set_flag_by_message_id", nil, archive_folder, imap_flag, on, message.message_id) }
+      by_message_id.each { |folder, message_id| ImapSyncJob.perform_later(id, "set_flag_by_message_id", nil, folder, imap_flag, on, message_id) }
+      targets
+    end
+
+    def expand_search_conversations(scope, in_folder:, max_id: nil)
+      if in_folder == "all"
+        rows = scope.pluck(:id, :thread_id, :folder, :trashed, :draft, :archived)
+        ids = rows.map(&:first)
+        by_view = rows.group_by do |_, _, msg_folder, trashed, draft, archived|
+          view_of(Mails::Message.new(folder: msg_folder, trashed: trashed, draft: draft, archived: archived))
+        end
+        by_view.each do |view, view_rows|
+          thread_ids = view_rows.filter_map(&:second).uniq
+          view_scope = messages_in(view)
+          view_scope = view_scope.where(id: ..max_id) if max_id
+          thread_ids.each_slice(THREAD_SLICE) do |slice|
+            ids.concat(view_scope.where(thread_id: slice).pluck(:id))
+          end
+        end
+        ids.uniq
       else
-        ImapSyncJob.perform_later(id, "mark_as_unread", message.uid, message.folder || "INBOX")
+        rows = scope.pluck(:id, :thread_id)
+        ids = rows.map(&:first)
+        thread_ids = rows.filter_map(&:second).uniq
+        view_scope = messages_in(in_folder)
+        view_scope = view_scope.where(id: ..max_id) if max_id
+        thread_ids.each_slice(THREAD_SLICE) do |slice|
+          ids.concat(view_scope.where(thread_id: slice).pluck(:id))
+        end
+        ids.uniq
       end
     end
 
     def uids_by_folder(messages)
       messages.select { |message| message.uid.present? }.group_by { |message| message.folder || "INBOX" }.transform_values { |in_folder| in_folder.map(&:uid) }
+    end
+
+    def without_uid_by_folder(messages)
+      messages.filter_map do |message|
+        next if message.uid.present? || message.draft? || message.message_id.blank?
+        [ message.folder || "INBOX", message.message_id ]
+      end
     end
 
     def encryption_salt

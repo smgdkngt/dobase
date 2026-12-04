@@ -91,24 +91,46 @@ module Mcp
         params: {
           tool_id: tool_id("mail"),
           folder: text("The folder: #{FOLDERS}"),
-          query: text("Only mail in this folder with these words in its subject, people, text or file names"),
+          query: text("Only mail in this folder matching these words and/or operators (from:, to:, has:attachment, is:unread, is:read, is:starred, before:, after:)"),
           page: number("Page number, from 1")
         }, read_only: true do
         get "/tools/#{arg(:tool_id)}/mails", folder: arg(:folder), q: arg(:query), in: (arg(:folder).presence || "inbox" if arg(:query).present?), page: arg(:page)
       end
 
       tool "mail_search", "Search mail",
-        "Finds conversations in every folder of a mailbox (not the trash or junk unless folder says so), best match first, " \
-          "30 a page. Every word must be in a message's subject, sender or recipients, text or file names, as a word or " \
-          "the start of one; \"quoted words\" as they stand. Each conversation says the folder it is in.",
+        "Finds conversations in every folder of a mailbox (not the trash or junk unless folder says so), best match first " \
+          "(or newest first when only filters are given), 30 a page. Every word must be in a message's subject, sender or recipients, " \
+          "text or file names, as a word or the start of one; \"quoted words\" as they stand. Supports operators in query " \
+          "(from:, to:, has:attachment, is:unread, is:read, is:starred, before:YYYY-MM-DD, after:YYYY-MM-DD) or as parameters. " \
+          "Each conversation says the folder it is in.",
         params: {
           tool_id: tool_id("mail"),
-          query: text("What to look for", required: true),
+          query: text("What to look for (words and/or operators: from:, to:, has:attachment, is:unread, is:read, is:starred, before:, after:)"),
+          from: text("Only mail from this name or address"),
+          to: text("Only mail to, cc or bcc this name or address"),
+          has_attachment: flag("Only mail with attachments"),
+          unread: flag("Only unread mail"),
+          read: flag("Only read mail"),
+          starred: flag("Only starred mail"),
+          before: text("Only mail sent before this date (YYYY-MM-DD)"),
+          after: text("Only mail sent on or after this date (YYYY-MM-DD)"),
           folder: text("Only this folder: #{FOLDERS}"),
-          sort: text("relevance (default) or date (newest first)"),
+          sort: text("relevance (default when words are given) or date (newest first)"),
           page: number("Page number, from 1")
         }, read_only: true do
-        get "/tools/#{arg(:tool_id)}/mails", q: arg(:query), in: arg(:folder), sort: arg(:sort), page: arg(:page)
+        filters = {
+          from: arg(:from),
+          to: arg(:to),
+          has_attachment: (true if arg(:has_attachment)),
+          unread: (true if arg(:unread)),
+          read: (true if arg(:read)),
+          starred: (true if arg(:starred)),
+          before: arg(:before),
+          after: arg(:after)
+        }.compact
+        raise Tool::Error, "Give a query or at least one filter (from, to, has_attachment, unread, read, starred, before, after)" if arg(:query).blank? && filters.empty?
+
+        get "/tools/#{arg(:tool_id)}/mails", q: arg(:query), **filters, in: arg(:folder), sort: arg(:sort), page: arg(:page)
       end
 
       tool "mail_show", "Show a conversation",
@@ -197,21 +219,36 @@ module Mcp
       end
 
       tool "mail_bulk", "Act on several messages at once",
-        "Runs one action on up to 200 messages in a mailbox: archive, unarchive, trash, restore, junk, not_junk, read, unread, star, unstar, or move (to target_folder). " \
-        "Each message's conversation in folder (default inbox) goes along where applicable. Permanently deleting mail stays in the browser.",
+        "Runs one action on up to 200 messages in a mailbox (or every message in folder / matching query in the background when select_all is true): " \
+        "archive, unarchive, trash, restore, junk, not_junk, read, unread, star, unstar, or move (to target_folder). " \
+        "Each message's conversation in folder (default inbox) goes along where applicable. Permanently deleting mail stays in the browser. " \
+        "When select_all is true, ask the user first, then call with confirm: true.",
         params: {
           tool_id: tool_id("mail"),
           action: choice(BULK_ACTIONS, "What to do", required: true),
-          mail_ids: list({ type: "integer" }, "The messages' ids (up to 200)", required: true),
+          mail_ids: list({ type: "integer" }, "The messages' ids (up to 200; omit when select_all is true)"),
+          select_all: flag("Run in the background on every message in folder or matching query instead of mail_ids"),
+          query: text("When select_all is true, act on every message matching this search query"),
           folder: text("The folder you are looking at (default inbox; use all for messages from several folders)"),
-          target_folder: text("Where to move them, when action is move: INBOX, Sent or a custom folder")
+          target_folder: text("Where to move them, when action is move: INBOX, Sent or a custom folder"),
+          confirm: flag("true once the user has said yes (required when select_all is true)")
         } do
         action = arg(:action)
         body = {
           action_type: Mail::BULK_ACTION_TYPES.fetch(action, action),
-          message_ids: Array(arg(:mail_ids)),
           folder: arg(:folder)
         }.compact
+        if arg(:select_all)
+          raise Tool::Error, "Nothing done. Ask the user whether this may happen, then call mail_bulk again with confirm: true." unless arg(:confirm) == true
+          raise Tool::Error, "Give folder or query when select_all is true" if arg(:folder).blank? && arg(:query).blank?
+
+          body[:select_all] = true
+          body[:q] = arg(:query) if arg(:query).present?
+        else
+          raise Tool::Error, "mail_ids is required unless select_all is true" unless given?(:mail_ids)
+
+          body[:message_ids] = Array(arg(:mail_ids))
+        end
         if action == "move"
           target = arg(:target_folder)
           raise Tool::Error, "target_folder is required when action is move" if target.blank?

@@ -1646,3 +1646,40 @@ fi:
     "Tentative": "Alustava"
     "This event": "Tämä tapahtuma"
     "Can't change %{fields} for a single occurrence": "Kenttää %{fields} ei voi muuttaa yksittäiselle toistolle"
+    "Specify a folder or search query.": "Määritä kansio tai hakulauseke."
+    "No matching emails.": "Ei vastaavia sähköposteja."
+    "All %{count} on this page are selected.": "Kaikki %{count} tällä sivulla on valittu."
+    "Select all %{count} matching this search": "Valitse kaikki %{count} tätä hakua vastaavaa"
+    "Select all %{count} in %{folder}": "Valitse kaikki %{count} kansiossa %{folder}"
+    "All %{count} matching this search are selected.": "Kaikki %{count} tätä hakua vastaavaa on valittu."
+    "All %{count} in %{folder} are selected.": "Kaikki %{count} kansiossa %{folder} on valittu."
+    "From sender": "Lähettäjältä"
+    "To recipient": "Vastaanottajalle"
+    "Has attachment": "Sisältää liitteen"
+    "Before date (YYYY-MM-DD)": "Ennen päivää (YYYY-MM-DD)"
+    "After date (YYYY-MM-DD)": "Päivän jälkeen (YYYY-MM-DD)"
+    "Search filters": "Hakusuodattimet"
+    "Updating %{count} emails in the background.":
+      one: "Päivitetään %{count} sähköposti taustalla."
+      other: "Päivitetään %{count} sähköpostia taustalla."
+    "Updating %{count} emails in the background (no undo).":
+      one: "Päivitetään %{count} sähköposti taustalla (ei kumottavissa)."
+      other: "Päivitetään %{count} sähköpostia taustalla (ei kumottavissa)."
+    "Permanently delete %{count} messages? This cannot be undone.":
+      one: "Poistetaanko %{count} viesti pysyvästi? Tätä ei voi kumota."
+      other: "Poistetaanko %{count} viestiä pysyvästi? Tätä ei voi kumota."
+    "Delete %{count} messages from the mail server? This server has no trash folder.":
+      one: "Poistetaanko %{count} viesti sähköpostipalvelimelta? Tällä palvelimella ei ole roskakorikansiota."
+      other: "Poistetaanko %{count} viestiä sähköpostipalvelimelta? Tällä palvelimella ei ole roskakorikansiota."
+    "Select all %{count} messages matching this search":
+      one: "Valitse %{count} tätä hakua vastaava viesti"
+      other: "Valitse kaikki %{count} tätä hakua vastaavaa viestiä"
+    "Select all %{count} messages in %{folder}":
+      one: "Valitse %{count} viesti kansiossa %{folder}"
+      other: "Valitse kaikki %{count} viestiä kansiossa %{folder}"
+    "All %{count} messages matching this search are selected.":
+      one: "%{count} tätä hakua vastaava viesti on valittu."
+      other: "Kaikki %{count} tätä hakua vastaavaa viestiä on valittu."
+    "All %{count} messages in %{folder} are selected.":
+      one: "%{count} viesti kansiossa %{folder} on valittu."
+      other: "Kaikki %{count} viestiä kansiossa %{folder} on valittu."

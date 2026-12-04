@@ -6,7 +6,7 @@
   menu_id = "mail-search-in-#{@tool.id}"
 %>
 <div class="mail-search-header flex flex-wrap items-center gap-x-2 gap-y-1 px-3 py-1.5 bg-accent-light border-b border-accent/20">
-  <span class="text-xs text-accent min-w-0 truncate"><%= _("Results for \"%{query}\" in", query: params[:q]) %></span>
+  <span class="text-xs text-accent min-w-0 truncate"><%= _("Results for \"%{query}\" in", query: @search_query.raw) %></span>
   <button type="button" class="mail-search-pick" popovertarget="<%= menu_id %>" aria-haspopup="menu"
           style="anchor-name: --<%= menu_id %>">
     <%= render "shared/icon", name: picked[:icon], size: 13 %>
@@ -28,12 +28,14 @@
     <% end %>
   </div>
 
-  <nav class="mail-search-sort" aria-label="<%= _("Order") %>">
-    <% { "relevance" => _("Best match"), "date" => _("Newest") }.each do |sort, label| %>
-      <%= link_to label, tool_mails_path(@tool, folder: @current_folder, **mail_search_params(sort: (sort if sort == "date"))),
-            aria: { current: (true if sort == @sort) } %>
-    <% end %>
-  </nav>
+  <% if @search_query.text? %>
+    <nav class="mail-search-sort" aria-label="<%= _("Order") %>">
+      <% { "relevance" => _("Best match"), "date" => _("Newest") }.each do |sort, label| %>
+        <%= link_to label, tool_mails_path(@tool, folder: @current_folder, **mail_search_params(sort: (sort if sort == "date"))),
+              aria: { current: (true if sort == @sort) } %>
+      <% end %>
+    </nav>
+  <% end %>
 
   <%= link_to _("Clear"), tool_mails_path(@tool, folder: @current_folder), class: "mail-search-clear ms-auto text-xs text-accent hover:underline" %>
 </div>

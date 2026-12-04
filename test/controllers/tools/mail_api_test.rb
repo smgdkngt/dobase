@@ -320,7 +320,7 @@ module Tools
       post tool_mail_archive_path(@tool, message), headers: @headers, as: :json
       assert_response :success
       assert response.parsed_body["archived"]
-      assert_enqueued_with job: ImapSyncJob, args: [ @account.id, "mark_as_read", 102, "INBOX" ]
+      assert_enqueued_with job: ImapSyncJob, args: [ @account.id, "mark_as_read", [ 102 ], "INBOX" ]
 
       delete tool_mail_archive_path(@tool, message), headers: @headers, as: :json
       assert_response :success
@@ -407,7 +407,7 @@ module Tools
       assert_response :success
       assert_equal "Receipts", response.parsed_body["folder"]
       assert_equal "Receipts", message.reload.folder
-      assert_enqueued_with job: ImapSyncJob, args: [ @account.id, "move_to_folder", 102, "INBOX", "Receipts" ]
+      assert_enqueued_with job: ImapSyncJob, args: [ @account.id, "move_to_folder", [ 102 ], "INBOX", "Receipts" ]
     end
 
     test "move to a folder that already has a copy of the message keeps one copy there" do
@@ -932,6 +932,36 @@ module Tools
       assert_response :unprocessable_entity
       assert_match "no trash folder", response.parsed_body["error"]
       assert_not msg.reload.trashed
+    end
+
+    test "bulk select_all queues a background job via token, keeps access_token for events, and keeps safety checks" do
+      @account.update!(synced_folders: %w[INBOX Sent Receipts].to_json)
+
+      assert_enqueued_jobs 1, only: MailBulkActionJob do
+        post tool_bulk_path(@tool), params: { select_all: true, folder: "inbox", action_type: "archive" }, headers: @headers, as: :json
+      end
+      assert_response :accepted
+      assert_equal({ "action" => "archive", "count" => 3, "queued" => true }, response.parsed_body)
+
+      perform_enqueued_jobs only: MailBulkActionJob
+      event = Event.where(tool: @tool, kind: "mail.archived").order(:id).last
+      assert_not_nil event.access_token_id
+      assert_equal "Test token", event.via
+
+      assert_no_enqueued_jobs only: MailBulkActionJob do
+        post tool_bulk_path(@tool), params: { select_all: true, folder: "trash", action_type: "delete" }, headers: @headers, as: :json
+      end
+      assert_response :forbidden
+
+      assert_no_enqueued_jobs only: MailBulkActionJob do
+        post tool_bulk_path(@tool), params: { select_all: true, folder: "inbox", action_type: "trash" }, headers: @headers, as: :json
+      end
+      assert_response :unprocessable_entity
+
+      assert_no_enqueued_jobs only: MailBulkActionJob do
+        post tool_bulk_path(@tool), params: { select_all: true, folder: "all", action_type: "archive" }, headers: @headers, as: :json
+      end
+      assert_response :unprocessable_entity
     end
 
     test "tools without a mail account answer 404" do

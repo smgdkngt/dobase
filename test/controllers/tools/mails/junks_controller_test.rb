@@ -69,7 +69,7 @@ module Tools
 
         assert_redirected_to tool_mails_path(@tool, folder: "junk")
         assert_equal [ [ "INBOX", nil ], [ "INBOX", nil ] ], [ @junk.reload, reply.reload ].map { |message| [ message.folder, message.uid ] }
-        assert_equal [ [ 31, "INBOX" ], [ 32, "INBOX" ] ], server.copied.sort
+        assert_equal [ [ [ 31, 32 ], "INBOX" ] ], server.copied.map { |uids, folder| [ Array(uids).sort, folder ] }
         assert_equal [ "INBOX.spam" ], server.selected.uniq
       end
 
@@ -84,7 +84,7 @@ module Tools
         connect_to_imap(server) { perform_enqueued_jobs(only: ImapSyncJob) { post tool_mail_junk_path(@tool, message, folder: "inbox") } }
 
         assert message.reload.junk?
-        assert_equal [ [ 21, "Junk" ] ], server.copied
+        assert_equal [ [ [ 21 ], "Junk" ] ], server.copied
       end
 
       test "nothing moves to junk on a server without a junk folder" do

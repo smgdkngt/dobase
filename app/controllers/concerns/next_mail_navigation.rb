@@ -41,16 +41,6 @@ module NextMailNavigation
   end
 
   def mail_folder_scope(folder)
-    account = @tool.mail_account
-    case folder
-    when "sent"    then account.messages.sent.not_archived
-    when "starred" then account.messages.starred
-    when "trash"   then account.messages.trashed
-    when "junk"    then account.messages.junk
-    when "drafts"  then account.messages.drafts
-    when "archive" then account.archived_messages
-    when "inbox"   then account.messages.inbox.not_archived
-    else                account.messages.where(folder: folder).not_archived.not_trashed.not_draft
-    end
+    @tool.mail_account.messages_in(folder)
   end
 end

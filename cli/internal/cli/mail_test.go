@@ -132,6 +132,50 @@ func TestMailIsSearchedInEveryFolderAndSaysWhereEachOneIs(t *testing.T) {
 	}
 }
 
+func TestMailSearchSupportsFilterFlagsWithoutQueryWords(t *testing.T) {
+	var sent []api.Value
+	var out bytes.Buffer
+	fake := &askedFake{fakeAPI: newFakeAPI(`{
+		"/tools": [{ "id": 8, "name": "Inbox", "type": "mail" }],
+		"/tools/8/mails": { "account": { "email_address": "me@example.com" }, "page": 1, "total_pages": 2, "total_count": 35,
+			"search": { "query": "from:stripe has:attachment is:unread", "in": "all", "sort": "date" },
+			"conversations": [
+				{ "id": 41, "subject": "March invoice", "from": "Stripe", "folder": "Receipts", "messages_count": 1, "read": false }
+			] }
+	}`, &sent)}
+	ctx := command.NewCtx(&config.Config{}, &out, false, "test")
+	ctx.SetAPI(fake)
+
+	if err := invoke(ctx, "mail search", "8", "--from", "stripe", "--to", "finance", "--has-attachment", "--unread", "--starred", "--after", "2026-03-01", "--before", "2026-04-01"); err != nil {
+		t.Fatal(err)
+	}
+	want := []string{
+		`tool_list {}`,
+		`mail_search {"after":"2026-03-01","before":"2026-04-01","from":"stripe","has_attachment":true,"starred":true,"to":"finance","tool_id":8,"unread":true}`,
+	}
+	if !slices.Equal(fake.asked, want) {
+		t.Errorf("asked %v", fake.asked)
+	}
+	for _, line := range []string{`"from:stripe has:attachment is:unread" in every folder: 35 conversations`, `--from stripe`, `--has-attachment`, `--unread`, `--after 2026-03-01`, `--before 2026-04-01`, `--page 2`} {
+		if !strings.Contains(out.String(), line) {
+			t.Errorf("no %q in %q", line, out.String())
+		}
+	}
+
+	out.Reset()
+	fake.asked = nil
+	if err := invoke(ctx, "mail search", "8", "--read"); err != nil {
+		t.Fatal(err)
+	}
+	wantRead := []string{`mail_search {"read":true,"tool_id":8}`}
+	if !slices.Equal(fake.asked, wantRead) {
+		t.Errorf("asked %v", fake.asked)
+	}
+	if !strings.Contains(out.String(), "--read --page 2") {
+		t.Errorf("expected --read in pagination: %q", out.String())
+	}
+}
+
 // mailCtx is a context on fake, whose browser records the URLs it opens.
 func mailCtx(out *bytes.Buffer, json bool, fake api.API, opened *[]string) *command.Ctx {
 	ctx := command.NewCtx(&config.Config{}, out, json, "test")

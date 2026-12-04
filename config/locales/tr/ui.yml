@@ -1646,3 +1646,40 @@ tr:
     "Tentative": "Belirsiz"
     "This event": "Bu etkinlik"
     "Can't change %{fields} for a single occurrence": "Tek bir yineleme için %{fields} değiştirilemez"
+    "Specify a folder or search query.": "Bir klasör veya arama sorgusu belirtin."
+    "No matching emails.": "Eşleşen e-posta yok."
+    "All %{count} on this page are selected.": "Bu sayfadaki %{count} öğenin tümü seçildi."
+    "Select all %{count} matching this search": "Bu aramayla eşleşen %{count} öğenin tümünü seç"
+    "Select all %{count} in %{folder}": "%{folder} içindeki %{count} öğenin tümünü seç"
+    "All %{count} matching this search are selected.": "Bu aramayla eşleşen %{count} öğenin tümü seçildi."
+    "All %{count} in %{folder} are selected.": "%{folder} içindeki %{count} öğenin tümü seçildi."
+    "From sender": "Gönderenden"
+    "To recipient": "Alıcıya"
+    "Has attachment": "Ek içerir"
+    "Before date (YYYY-MM-DD)": "Tarihten önce (YYYY-MM-DD)"
+    "After date (YYYY-MM-DD)": "Tarihten sonra (YYYY-MM-DD)"
+    "Search filters": "Arama filtreleri"
+    "Updating %{count} emails in the background.":
+      one: "%{count} e-posta arka planda güncelleniyor."
+      other: "%{count} e-posta arka planda güncelleniyor."
+    "Updating %{count} emails in the background (no undo).":
+      one: "%{count} e-posta arka planda güncelleniyor (geri alınamaz)."
+      other: "%{count} e-posta arka planda güncelleniyor (geri alınamaz)."
+    "Permanently delete %{count} messages? This cannot be undone.":
+      one: "%{count} ileti kalıcı olarak silinsin mi? Bu işlem geri alınamaz."
+      other: "%{count} ileti kalıcı olarak silinsin mi? Bu işlem geri alınamaz."
+    "Delete %{count} messages from the mail server? This server has no trash folder.":
+      one: "%{count} ileti posta sunucusundan silinsin mi? Bu sunucuda çöp kutusu klasörü yok."
+      other: "%{count} ileti posta sunucusundan silinsin mi? Bu sunucuda çöp kutusu klasörü yok."
+    "Select all %{count} messages matching this search":
+      one: "Bu aramayla eşleşen %{count} iletiyi seç"
+      other: "Bu aramayla eşleşen %{count} iletinin tümünü seç"
+    "Select all %{count} messages in %{folder}":
+      one: "%{folder} içindeki %{count} iletiyi seç"
+      other: "%{folder} içindeki %{count} iletinin tümünü seç"
+    "All %{count} messages matching this search are selected.":
+      one: "Bu aramayla eşleşen %{count} ileti seçildi."
+      other: "Bu aramayla eşleşen %{count} iletinin tümü seçildi."
+    "All %{count} messages in %{folder} are selected.":
+      one: "%{folder} içindeki %{count} ileti seçildi."
+      other: "%{folder} içindeki %{count} iletinin tümü seçildi."

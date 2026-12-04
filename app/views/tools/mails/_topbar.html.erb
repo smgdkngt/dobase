@@ -2,13 +2,19 @@
     <h1 class="tool-topbar-title mail-topbar-title"><%= @tool.name %></h1>
 
     <!-- Search -->
-    <%= render "components/search",
-        url: tool_mails_path(@tool),
-        value: params[:q],
-        placeholder: _("Search all mail…"),
-        hidden_fields: { folder: @current_folder, **mail_search_params.except(:q) },
-        data: { turbo_frame: "_top" },
-        input_data: { "controller": "hotkey", "hotkey": "/", "mail-keyboard-target": "search" } %>
+    <div class="mail-search"
+         style="anchor-name: --mail-search-<%= @tool.id %>"
+         data-controller="mail-search"
+         data-action="focusout->mail-search#maybeClose keydown->mail-search#keyed">
+      <%= render "components/search",
+          url: tool_mails_path(@tool),
+          value: @searching ? @search_query.raw : params[:q],
+          placeholder: _("Search all mail…"),
+          hidden_fields: { folder: @current_folder, **mail_search_params.except(:q) },
+          data: { turbo_frame: "_top", mail_search_target: "form" },
+          input_data: { "controller": "hotkey", "hotkey": "/", "mail-keyboard-target": "search", "mail-search-target": "input", "action": "focus->mail-search#open input->mail-search#sync" } %>
+      <%= render "tools/mails/search_operators" %>
+    </div>
 
     <%
       folders = mail_folders(inbox_unread: @inbox_unread, drafts_count: @drafts_count, trash_count: @trash_count, junk_unread: @junk_unread)

@@ -1646,3 +1646,40 @@ da:
     "Tentative": "Foreløbig"
     "This event": "Denne aftale"
     "Can't change %{fields} for a single occurrence": "Kan ikke ændre %{fields} for en enkelt forekomst"
+    "Specify a folder or search query.": "Angiv en mappe eller en søgeforespørgsel."
+    "No matching emails.": "Ingen matchende e-mails."
+    "All %{count} on this page are selected.": "Alle %{count} på denne side er valgt."
+    "Select all %{count} matching this search": "Vælg alle %{count}, der matcher denne søgning"
+    "Select all %{count} in %{folder}": "Vælg alle %{count} i %{folder}"
+    "All %{count} matching this search are selected.": "Alle %{count}, der matcher denne søgning, er valgt."
+    "All %{count} in %{folder} are selected.": "Alle %{count} i %{folder} er valgt."
+    "From sender": "Fra afsender"
+    "To recipient": "Til modtager"
+    "Has attachment": "Har vedhæftning"
+    "Before date (YYYY-MM-DD)": "Før dato (YYYY-MM-DD)"
+    "After date (YYYY-MM-DD)": "Efter dato (YYYY-MM-DD)"
+    "Search filters": "Søgefiltre"
+    "Updating %{count} emails in the background.":
+      one: "Opdaterer %{count} e-mail i baggrunden."
+      other: "Opdaterer %{count} e-mails i baggrunden."
+    "Updating %{count} emails in the background (no undo).":
+      one: "Opdaterer %{count} e-mail i baggrunden (kan ikke fortrydes)."
+      other: "Opdaterer %{count} e-mails i baggrunden (kan ikke fortrydes)."
+    "Permanently delete %{count} messages? This cannot be undone.":
+      one: "Slet %{count} besked permanent? Dette kan ikke fortrydes."
+      other: "Slet %{count} beskeder permanent? Dette kan ikke fortrydes."
+    "Delete %{count} messages from the mail server? This server has no trash folder.":
+      one: "Slet %{count} besked fra mailserveren? Denne server har ingen papirkurv."
+      other: "Slet %{count} beskeder fra mailserveren? Denne server har ingen papirkurv."
+    "Select all %{count} messages matching this search":
+      one: "Vælg %{count} besked, der matcher denne søgning"
+      other: "Vælg alle %{count} beskeder, der matcher denne søgning"
+    "Select all %{count} messages in %{folder}":
+      one: "Vælg %{count} besked i %{folder}"
+      other: "Vælg alle %{count} beskeder i %{folder}"
+    "All %{count} messages matching this search are selected.":
+      one: "%{count} besked, der matcher denne søgning, er valgt."
+      other: "Alle %{count} beskeder, der matcher denne søgning, er valgt."
+    "All %{count} messages in %{folder} are selected.":
+      one: "%{count} besked i %{folder} er valgt."
+      other: "Alle %{count} beskeder i %{folder} er valgt."

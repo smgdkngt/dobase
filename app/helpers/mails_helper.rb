@@ -106,9 +106,10 @@ module MailsHelper
   # A search's query, where it looks and its order, for a link that keeps them; `changes`
   # replace one (nil for the default: every folder, best match first)
   def mail_search_params(**changes)
-    return {} if params[:q].blank?
+    query = @searching ? @search_query.raw : params[:q].presence
+    return {} if query.blank?
 
-    { q: params[:q], in: (@searching_in unless @searching_in == "all"), sort: (@sort if @sort == "date") }.merge(changes).compact
+    { q: query, in: (@searching_in unless @searching_in == "all"), sort: (@sort if @sort == "date" && (!@search_query || @search_query.text?)) }.merge(changes).compact
   end
 
   VIEW_LABELS = { "inbox" => [ "Inbox", "inbox" ], "drafts" => [ "Drafts", "file-pen" ], "starred" => [ "Starred", "star" ],

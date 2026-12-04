@@ -1646,3 +1646,40 @@ it:
     "Tentative": "In forse"
     "This event": "Questo evento"
     "Can't change %{fields} for a single occurrence": "Impossibile modificare %{fields} per una singola ricorrenza"
+    "Specify a folder or search query.": "Specifica una cartella o una query di ricerca."
+    "No matching emails.": "Nessuna email corrispondente."
+    "All %{count} on this page are selected.": "Tutti i %{count} elementi in questa pagina sono selezionati."
+    "Select all %{count} matching this search": "Seleziona tutti i %{count} risultati di questa ricerca"
+    "Select all %{count} in %{folder}": "Seleziona tutti i %{count} in %{folder}"
+    "All %{count} matching this search are selected.": "Tutti i %{count} risultati di questa ricerca sono selezionati."
+    "All %{count} in %{folder} are selected.": "Tutti i %{count} elementi in %{folder} sono selezionati."
+    "From sender": "Dal mittente"
+    "To recipient": "Al destinatario"
+    "Has attachment": "Con allegato"
+    "Before date (YYYY-MM-DD)": "Prima della data (YYYY-MM-DD)"
+    "After date (YYYY-MM-DD)": "Dopo la data (YYYY-MM-DD)"
+    "Search filters": "Filtri di ricerca"
+    "Updating %{count} emails in the background.":
+      one: "Aggiornamento di %{count} email in background."
+      other: "Aggiornamento di %{count} email in background."
+    "Updating %{count} emails in the background (no undo).":
+      one: "Aggiornamento di %{count} email in background (senza annullamento)."
+      other: "Aggiornamento di %{count} email in background (senza annullamento)."
+    "Permanently delete %{count} messages? This cannot be undone.":
+      one: "Eliminare definitivamente %{count} messaggio? Questa azione non può essere annullata."
+      other: "Eliminare definitivamente %{count} messaggi? Questa azione non può essere annullata."
+    "Delete %{count} messages from the mail server? This server has no trash folder.":
+      one: "Eliminare %{count} messaggio dal server di posta? Questo server non ha una cartella Cestino."
+      other: "Eliminare %{count} messaggi dal server di posta? Questo server non ha una cartella Cestino."
+    "Select all %{count} messages matching this search":
+      one: "Seleziona %{count} messaggio corrispondente a questa ricerca"
+      other: "Seleziona tutti i %{count} messaggi corrispondenti a questa ricerca"
+    "Select all %{count} messages in %{folder}":
+      one: "Seleziona %{count} messaggio in %{folder}"
+      other: "Seleziona tutti i %{count} messaggi in %{folder}"
+    "All %{count} messages matching this search are selected.":
+      one: "%{count} messaggio corrispondente a questa ricerca è selezionato."
+      other: "Tutti i %{count} messaggi corrispondenti a questa ricerca sono selezionati."
+    "All %{count} messages in %{folder} are selected.":
+      one: "%{count} messaggio in %{folder} è selezionato."
+      other: "Tutti i %{count} messaggi in %{folder} sono selezionati."

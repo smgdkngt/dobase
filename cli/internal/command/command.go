@@ -84,7 +84,7 @@ func (d *Definition) minArgs() int {
 
 func (d *Definition) maxArgs() int {
 	for _, arg := range d.Args {
-		if strings.HasSuffix(arg, "...") {
+		if strings.HasSuffix(strings.TrimSuffix(arg, "]"), "...") {
 			return int(^uint(0) >> 1)
 		}
 	}

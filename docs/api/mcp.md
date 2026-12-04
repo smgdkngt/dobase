@@ -101,7 +101,7 @@ it is called with `confirm: true`.
 | `doc_list`, `doc_show`, `doc_trash`, `doc_create`, `doc_update`, `doc_append`, `doc_edit`, `doc_delete`\*, `doc_restore` | Documents | [Docs](docs.md) |
 | `chat_list`, `chat_post`, `chat_edit`, `chat_delete`\*, `chat_react`, `chat_read` | Chat | [Chat](chat.md) |
 | `mail_list`, `mail_search`, `mail_show`, `mail_contacts`, `mail_sync`, `mail_sync_status` | Conversations in a folder, or found in every folder (`mail_search`; `mail_show` leaves out the HTML unless `include_html`), people to mail, fetching new mail | [Mail](mail.md) |
-| `mail_read`, `mail_unread`, `mail_star`, `mail_unstar`, `mail_archive`, `mail_unarchive`, `mail_move`, `mail_trash`, `mail_restore`, `mail_junk`, `mail_not_junk`, `mail_bulk`, `mail_folder_create` | Flags, folders and bulk actions; trashing is a move, undone by `mail_restore` | [Mail](mail.md#flags-archive-and-folders) |
+| `mail_read`, `mail_unread`, `mail_star`, `mail_unstar`, `mail_archive`, `mail_unarchive`, `mail_move`, `mail_trash`, `mail_restore`, `mail_junk`, `mail_not_junk`, `mail_bulk`, `mail_folder_create` | Flags, folders and bulk actions (`mail_bulk` also takes `select_all: true` with `folder` and/or `query`, requiring `confirm: true` and answering `202` in the background); trashing is a move, undone by `mail_restore` | [Mail](mail.md#flags-archive-and-folders) |
 | `mail_draft`, `mail_update`, `mail_reply`, `mail_forward`, `mail_discard`, `mail_send`\* | Writing mail. Every one but `mail_send` saves a draft; `mail_send` sends a saved draft as it is | [Mail](mail.md#drafts) |
 | `appointment_list`, `appointment_show`, `appointment_create`, `appointment_update`, `appointment_delete`\*, `appointment_respond`, `calendar_sync` | Calendars and invitation responses | [Calendar](calendar.md) |
 | `file_list`, `file_show`, `file_read`, `file_trash`, `file_upload`, `file_rename`, `file_move`, `file_delete`\*, `file_restore`, `folder_create`, `folder_rename`, `folder_move`, `folder_delete`\*, `folder_restore` | Files, and what can be read out of a file or attachment | [Files](files.md) |
@@ -119,7 +119,12 @@ with; a column, list or calendar is its id or its name; a due date is
 `YYYY-MM-DD`, `today`, `tomorrow` or `none`.
 
 Mail is written as a draft first and sent only by `mail_send`, so what goes out
-is always something that could be shown first. Downloading a file as it is
-stays a plain HTTP request (`download_url`), with the same token.
+is always something that could be shown first. `mail_bulk` runs on up to 200
+`mail_ids` synchronously, or on every matching message in a `folder` and/or
+search `query` when `select_all: true` is passed: `select_all` requires
+`confirm: true` after asking the user, runs in the background, and answers `202`
+with `{"action", "count", "queued": true}` (or `200` with `"queued": false` when
+nothing matches). Downloading a file as it is stays a plain HTTP request
+(`download_url`), with the same token.
 
 Reading mail, a chat or notifications through MCP doesn't mark them read.

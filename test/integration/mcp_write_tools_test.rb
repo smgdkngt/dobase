@@ -322,6 +322,13 @@ class McpWriteToolsTest < ActionDispatch::IntegrationTest
     assert message.reload.archived
     call!("mail_bulk", tool_id: mail.id, action: "unarchive", mail_ids: [ message.id, mails_messages(:inbox_read).id ])
     assert_not message.reload.archived
+    assert_no_enqueued_jobs only: MailBulkActionJob do
+      refused = call("mail_bulk", tool_id: mail.id, action: "archive", select_all: true, query: "from:sender@example.com")
+      assert_includes refused, "confirm: true"
+    end
+    queued = call!("mail_bulk", tool_id: mail.id, action: "archive", select_all: true, query: "from:sender@example.com", confirm: true)
+    assert_equal true, queued["queued"]
+    assert_equal 1, queued["count"]
 
     connect_to_imap(FakeImapServer.new(folders: [ "INBOX" ])) do
       folder = call!("mail_folder_create", tool_id: mail.id, name: "Clients")
