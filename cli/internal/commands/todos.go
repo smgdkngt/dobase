@@ -36,6 +36,7 @@ func todos() []*Definition {
 			[]Flag{F("position", "N", "Position in the list, 1 = top (default: bottom)")}, moveTodo),
 		New("todo delete", "Delete a todo permanently, with its comments and attachments", []string{"TOOL/ITEM"}, nil, deleteTodo),
 		New("todo comment", "Comment on a todo", []string{"TOOL/ITEM", "TEXT"}, []Flag{Switch("html", "TEXT is HTML")}, commentTodo),
+		New("todo edit-comment", "Edit one of your own comments on a todo", []string{"TOOL/ITEM", "COMMENT", "TEXT"}, []Flag{Switch("html", "TEXT is HTML")}, editTodoComment),
 		New("todo uncomment", "Delete a comment from a todo: one of your own, or anyone's on a tool you own", []string{"TOOL/ITEM", "COMMENT"}, nil, uncommentTodo),
 		New("todo attach", "Attach files to a todo (25 MB max each)", []string{"TOOL/ITEM", "PATH..."}, nil, attachTodo),
 		New("todolist create", "Add a list to the end of a todos tool", []string{"TOOL", "TITLE"}, nil, createTodoList),
@@ -261,6 +262,18 @@ func commentTodo(ctx *Ctx, args *Args) error {
 		ctx.Sayf("Commented on todo %s/%d [comment %s].", tool.Get("id").S(), id, comment.Get("id").S())
 		return nil
 	})
+}
+
+func editTodoComment(ctx *Ctx, args *Args) error {
+	tool, id, err := ctx.ToolAndID(args.At(0), "todos", "item")
+	if err != nil {
+		return err
+	}
+	body, err := ctx.RichText(args.At(2), args.On("html"))
+	if err != nil {
+		return err
+	}
+	return editComment(ctx, "todo_edit_comment", toolArgs("tool_id", tool.Get("id"), "todo_id", id), args.At(1), body, fmt.Sprintf("todo %s/%d", tool.Get("id").S(), id))
 }
 
 func uncommentTodo(ctx *Ctx, args *Args) error {

@@ -99,6 +99,15 @@ module Mcp
         post Todos.item_path(self, "/comments"), body: rich(:text)
       end
 
+      tool "todo_edit_comment", "Edit a comment on a todo", "Changes the text of one of your own comments on a todo.",
+        params: item.merge(
+          comment_id: id("The comment's id", required: true),
+          text: text("The new text, plain text (or HTML with html: true)", required: true),
+          html: html_flag
+        ) do
+        patch Todos.item_path(self, "/comments/#{arg(:comment_id)}"), body: rich(:text)
+      end
+
       tool "todo_uncomment", "Delete a comment from a todo", "Deletes a comment: your own, or anyone's on a tool you own.",
         params: item.merge(comment_id: id("The comment's id", required: true)), destructive: true do
         delete Todos.item_path(self, "/comments/#{arg(:comment_id)}")

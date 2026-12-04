@@ -107,6 +107,19 @@ class EventsWrittenTest < ActiveSupport::TestCase
     assert_equal [ [ "card.commented", @card.id, { "title" => "First task", "column" => "To Do", "comment_id" => comment.id, "excerpt" => "On it, today" } ] ], summary(events)
   end
 
+  test "an edited comment on a card writes card.comment_edited only when its body changes" do
+    comment = @card.comments.create!(user: users(:one), body: "<p>Original</p>")
+
+    unchanged = events_of do
+      comment.update!(body: "<p>Original</p>")
+      comment.update!(body: "<p>Original</p><p></p>")
+    end
+    assert_empty unchanged
+
+    edited = events_of { comment.update!(body: "<p>Updated <strong>text</strong></p>") }
+    assert_equal [ [ "card.comment_edited", @card.id, { "title" => "First task", "column" => "To Do", "comment_id" => comment.id, "excerpt" => "Updated text" } ] ], summary(edited)
+  end
+
   test "a chat message, with its first words and how many files" do
     chat_type = ToolType.find_or_create_by!(slug: "chat") { |tool_type| tool_type.assign_attributes(name: "Chat", icon: "messages-square") }
     chat = Tool.create!(name: "Team", tool_type: chat_type, owner: users(:one)).chat

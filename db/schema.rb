@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_03_150000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_04_141001) do
   create_table "access_tokens", force: :cascade do |t|
     t.datetime "created_at", null: false
     t.datetime "last_used_at"
@@ -184,6 +184,17 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_150000) do
     t.index ["mail_message_id"], name: "index_calendar_invites_on_mail_message_id"
   end
 
+  create_table "card_activities", force: :cascade do |t|
+    t.integer "card_id", null: false
+    t.integer "user_id"
+    t.string "kind", null: false
+    t.string "detail"
+    t.datetime "created_at", null: false
+    t.index ["card_id", "created_at"], name: "index_card_activities_on_card_id_and_created_at"
+    t.index ["card_id"], name: "index_card_activities_on_card_id"
+    t.index ["user_id"], name: "index_card_activities_on_user_id"
+  end
+
   create_table "card_attachments", force: :cascade do |t|
     t.bigint "card_id", null: false
     t.string "content_type"
@@ -305,6 +316,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_150000) do
     t.bigint "user_id"
     t.string "via"
     t.boolean "agent", default: false, null: false
+    t.datetime "edited_at"
     t.index ["card_id"], name: "index_comments_on_card_id"
     t.index ["user_id"], name: "index_comments_on_user_id"
   end
@@ -681,6 +693,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_150000) do
     t.integer "user_id"
     t.string "via"
     t.boolean "agent", default: false, null: false
+    t.datetime "edited_at"
     t.index ["todo_item_id"], name: "index_todo_comments_on_todo_item_id"
     t.index ["user_id"], name: "index_todo_comments_on_user_id"
   end
@@ -808,6 +821,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_150000) do
   add_foreign_key "calendar_invites", "calendar_calendars", column: "added_to_calendar_id", on_delete: :nullify
   add_foreign_key "calendar_invites", "calendar_events", column: "created_event_id", on_delete: :nullify
   add_foreign_key "calendar_invites", "mail_messages"
+  add_foreign_key "card_activities", "cards", on_delete: :cascade
+  add_foreign_key "card_activities", "users", on_delete: :nullify
   add_foreign_key "card_attachments", "cards"
   add_foreign_key "cards", "columns"
   add_foreign_key "cards", "users", column: "assigned_user_id", on_delete: :nullify

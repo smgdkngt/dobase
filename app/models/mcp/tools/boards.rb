@@ -43,7 +43,7 @@ module Mcp
         get "/tools/#{arg(:tool_id)}/board", archived: arg(:archived) ? "true" : nil
       end
 
-      tool "card_show", "Show a card", "A card with its description, column, assignee, due date, comments and attachments.",
+      tool "card_show", "Show a card", "A card with its description, column, assignee, due date, comments, activities and attachments.",
         params: card, read_only: true do
         get Boards.card_path(self)
       end
@@ -95,6 +95,15 @@ module Mcp
       tool "card_comment", "Comment on a card", "Adds a comment to a card.",
         params: card.merge(text: text("The comment, plain text (or HTML with html: true)", required: true), html: html_flag) do
         post Boards.card_path(self, "/comments"), body: rich(:text)
+      end
+
+      tool "card_edit_comment", "Edit a comment on a card", "Changes the text of one of your own comments on a card.",
+        params: card.merge(
+          comment_id: id("The comment's id", required: true),
+          text: text("The new text, plain text (or HTML with html: true)", required: true),
+          html: html_flag
+        ) do
+        patch Boards.card_path(self, "/comments/#{arg(:comment_id)}"), body: rich(:text)
       end
 
       tool "card_uncomment", "Delete a comment from a card", "Deletes a comment: your own, or anyone's on a board you own.",

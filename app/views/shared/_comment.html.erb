@@ -3,22 +3,27 @@
 
   Locals:
     comment     — Boards::Comment or Todos::Comment
+    edit_path   — where it is edited, or nil when this person may not edit it
     delete_path — where it is deleted, or nil when this person may not delete it
     frame       — the frame the dialog is drawn in, which deleting draws again
 
   Deleting is in the comment's menu (a right click, a long press, or the ⋯ button),
   not a red × on every comment.
 %>
-<%= tag.div class: "flex gap-2.5 group", id: dom_id(comment), data: { context_menu: (true if delete_path) } do %>
+<%
+  edit_path = local_assigns[:edit_path]
+  has_actions = edit_path.present? || delete_path.present?
+%>
+<%= tag.div class: "flex gap-2.5 group", id: dom_id(comment), data: { context_menu: (true if has_actions) } do %>
   <%= render "shared/avatar", user: comment.user, agent: comment.agent?, size: :sm %>
   <div class="flex-1 min-w-0">
     <div class="flex items-baseline gap-2 mb-0.5">
       <%= render "shared/posted_by", record: comment %>
       <%= posted_at_tag comment.created_at, class: "text-xs text-text-tertiary" %>
     </div>
-    <div class="text-sm text-text-primary leading-snug rich-text-content"><%= comment.body %></div>
+    <%= render "shared/comment_body", comment: comment %>
   </div>
-  <% if delete_path %>
+  <% if has_actions %>
     <%= render "components/icon_button",
           icon: "more-horizontal",
           title: _("Comment actions"),
@@ -26,9 +31,15 @@
           class: "self-start opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity",
           data: { action: "context-menu#show" } %>
     <%= render "components/context_menu", label: _("Comment") do %>
-      <%= render "components/menu_item", text: _("Delete comment"), icon: "trash-2", variant: :danger,
-            href: delete_path, method: :delete, turbo_confirm: _("Delete this comment?"),
-            data: { turbo_confirm_button: _("Delete"), turbo_frame: frame } %>
+      <% if edit_path.present? %>
+        <%= render "components/menu_item", text: _("Edit comment"), icon: "edit-2",
+              href: edit_path, data: { turbo_frame: dom_id(comment, :body) } %>
+      <% end %>
+      <% if delete_path.present? %>
+        <%= render "components/menu_item", text: _("Delete comment"), icon: "trash-2", variant: :danger,
+              href: delete_path, method: :delete, turbo_confirm: _("Delete this comment?"),
+              data: { turbo_confirm_button: _("Delete"), turbo_frame: frame } %>
+      <% end %>
     <% end %>
   <% end %>
 <% end %>

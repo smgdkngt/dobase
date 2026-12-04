@@ -75,6 +75,7 @@ without one their `initials` and the colours and shape the app gives them (`look
       "user": { "id": 1, "name": "Sophie Chen", "email_address": "sophie@moonshot-snacks.com" },
       "via": null,
       "agent": false,
+      "edited_at": null,
       "created_at": "..."
     }
   ],
@@ -128,6 +129,9 @@ ones, with 0 at the top. Returns the item.
 
 `POST /tools/:tool_id/todo/items/:item_id/comments` with `{"body": "<p>On it</p>"}`
 returns `201` and the comment, and notifies the people on the tool.
+`GET /tools/:tool_id/todo/items/:item_id/comments/:id` returns one comment.
+`PATCH /tools/:tool_id/todo/items/:item_id/comments/:id` with
+`{"body": "<p>Fixed</p>"}` edits one of your own comments and sets `edited_at`.
 `DELETE /tools/:tool_id/todo/items/:item_id/comments/:id` returns `204`. You can
 delete your own comments, and owners can delete anyone's.
 

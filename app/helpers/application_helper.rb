@@ -191,13 +191,19 @@ module ApplicationHelper
 
     created = record.created_by
     updated = record.updated_by
+    created_date = format_date(record.created_at) if record.created_at
+    updated_date = format_date(record.updated_at) if record.updated_at && record.created_at && (record.updated_at - record.created_at) >= 1.minute
 
     if created && created != current_user
-      parts << _("Created by %{name}", name: created.name)
+      parts << (created_date ? _("Created by %{name}, %{date}", name: created.name, date: created_date) : _("Created by %{name}", name: created.name))
+    elsif created_date
+      parts << _("Created %{date}", date: created_date)
     end
 
     if updated && updated != current_user && updated != created
-      parts << _("Edited by %{name}", name: updated.name)
+      parts << (updated_date ? _("Edited by %{name}, %{date}", name: updated.name, date: updated_date) : _("Edited by %{name}", name: updated.name))
+    elsif updated_date && updated_date != created_date
+      parts << _("Updated %{date}", date: updated_date)
     end
 
     parts.join(" · ").presence

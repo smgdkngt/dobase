@@ -40,6 +40,18 @@ class EventsRecordedTest < ActionDispatch::IntegrationTest
     assert_empty events_of { post column_cards_path(columns(:todo)), params: { card: { title: "" } }, headers: @headers, as: :json }
   end
 
+  test "a card comment edited through the API records card.comment_edited with the token" do
+    comment = @card.comments.create!(user: @user, body: "<p>Original</p>")
+
+    events = events_of do
+      patch tool_board_card_comment_path(@board, @card, comment), params: { body: "<p>Clarified</p>" }, headers: @headers, as: :json
+    end
+
+    assert_response :success
+    assert_equal [ [ "card.comment_edited", @card.id, { "title" => "First task", "column" => "To Do", "comment_id" => comment.id, "excerpt" => "Clarified" } ] ], summary(events)
+    assert_equal [ @user.id, "Claude" ], events.sole.values_at(:user_id, :via)
+  end
+
   test "a card dragged to another column in the browser, not the cards that make room for it" do
     sign_in_as @user
     staying = cards(:completed_task)

@@ -41,8 +41,9 @@ module Tools
       assert_response :forbidden
     end
 
-    test "card shows description, column, comments and attachments" do
+    test "card shows description, column, comments, activities and attachments" do
       @card.update!(description: "<p>Description of first task</p>")
+      @card.move_to(columns(:in_progress), by: @user)
       @card.comments.create!(user: users(:one), body: "<p>Looks <strong>good</strong></p>")
 
       get tool_board_card_path(@tool, @card), headers: @headers
@@ -50,11 +51,28 @@ module Tools
       assert_response :success
       body = response.parsed_body
       assert_equal "Description of first task", body["description"]
-      assert_equal "To Do", body.dig("column", "name")
+      assert_equal "In Progress", body.dig("column", "name")
       assert_equal "Looks good", body["comments"].first["body"]
       assert_includes body["comments"].first["body_html"], "<strong>good</strong>"
+      assert_nil body["comments"].first["edited_at"]
       assert_equal @user.email_address, body["comments"].first.dig("user", "email_address")
+      assert_equal [ { "kind" => "moved", "detail" => "In Progress", "user_id" => @user.id } ],
+        body["activities"].map { |a| { "kind" => a["kind"], "detail" => a["detail"], "user_id" => a.dig("user", "id") } }
+      assert_equal 1, body["activities_count"]
       assert_equal [], body["attachments"]
+    end
+
+    test "card json returns only the newest 100 activities in chronological order with total count" do
+      105.times { |i| @card.activities.create!(kind: "moved", detail: "Step #{i + 1}", user: @user, created_at: (200 - i).minutes.ago) }
+
+      get tool_board_card_path(@tool, @card), headers: @headers
+
+      assert_response :success
+      body = response.parsed_body
+      assert_equal 100, body["activities"].size
+      assert_equal 105, body["activities_count"]
+      assert_equal "Step 6", body["activities"].first["detail"]
+      assert_equal "Step 105", body["activities"].last["detail"]
     end
 
     test "rich text HTML comes back sanitized" do
@@ -189,15 +207,47 @@ module Tools
       assert_not ::Boards::Card.exists?(@card.id)
     end
 
-    test "comments can be added and removed" do
+    test "comments can be added, shown, edited and removed" do
       post tool_board_card_comments_path(@tool, @card), params: { body: "On it" }, headers: @headers, as: :json
 
       assert_response :created
+      comment_id = response.parsed_body["id"]
+      assert_equal "On it", response.parsed_body["body"]
+      assert_nil response.parsed_body["edited_at"]
+
+      get tool_board_card_comment_path(@tool, @card, comment_id), headers: @headers
+      assert_response :success
       assert_equal "On it", response.parsed_body["body"]
 
-      delete tool_board_card_comment_path(@tool, @card, response.parsed_body["id"]), headers: @headers, as: :json
+      patch tool_board_card_comment_path(@tool, @card, comment_id), params: { body: "<p>Fixed <strong>typo</strong></p>" }, headers: @headers, as: :json
+      assert_response :success
+      assert_equal "Fixed typo", response.parsed_body["body"]
+      assert_includes response.parsed_body["body_html"], "<strong>typo</strong>"
+      assert_not_nil response.parsed_body["edited_at"]
+
+      delete tool_board_card_comment_path(@tool, @card, comment_id), headers: @headers, as: :json
       assert_response :no_content
       assert_equal 0, @card.comments.count
+    end
+
+    test "editing a card comment enforces author, body presence, and write permission" do
+      user_two = users(:two)
+      @tool.collaborators.create!(user: user_two, role: "collaborator")
+      comment = @card.comments.create!(user: @user, body: "<p>Original</p>")
+
+      patch tool_board_card_comment_path(@tool, @card, comment), params: { body: "Hijack" }, headers: api_headers(user_two), as: :json
+      assert_response :forbidden
+      assert_equal "Only the author can edit this comment", response.parsed_body["error"]
+
+      patch tool_board_card_comment_path(@tool, @card, comment), params: { body: "Nope" }, headers: api_headers(@user, permission: "read"), as: :json
+      assert_response :forbidden
+
+      patch tool_board_card_comment_path(@tool, @card, comment), params: {}, headers: @headers, as: :json
+      assert_response :bad_request
+
+      patch tool_board_card_comment_path(@tool, @card, comment), params: { body: "" }, headers: @headers, as: :json
+      assert_response :unprocessable_entity
+      assert_equal "Original", comment.reload.body.to_plain_text
     end
 
     test "a blank comment returns errors" do

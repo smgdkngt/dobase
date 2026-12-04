@@ -28,10 +28,10 @@ class CardAndTodoDialogTest < ApplicationSystemTestCase
       assert_no_text "Card remark 7"
       assert_selector "rhino-editor"
 
-      find("summary", text: "Show 7 earlier comments").click
+      find("summary", text: "Show 7 earlier").click
       assert_text "Card remark 1"
       assert_text "Card remark 7"
-      assert_selector "summary", text: "Hide earlier comments"
+      assert_selector "summary", text: "Hide earlier"
     end
   end
 
@@ -45,7 +45,7 @@ class CardAndTodoDialogTest < ApplicationSystemTestCase
     within("dialog[open]") do
       assert_text "Todo remark 8"
       assert_no_text "Todo remark 3"
-      find("summary", text: "Show 3 earlier comments").click
+      find("summary", text: "Show 3 earlier").click
       assert_text "Todo remark 3"
     end
   end
@@ -75,7 +75,7 @@ class CardAndTodoDialogTest < ApplicationSystemTestCase
       # from the keyboard, the menu takes the keyboard too
       button = find("##{ActionView::RecordIdentifier.dom_id(comment)} [title='Comment actions']", visible: :all)
       page.execute_script("arguments[0].focus(); arguments[0].click()", button)
-      assert_selector "[role=menuitem]:focus", text: "Delete comment"
+      assert_selector "[role=menuitem]:focus", text: "Edit comment"
       find("[role=menuitem]", text: "Delete comment").click
     end
     within("dialog#turbo-confirm-dialog") { find("button[value='confirm']").click }

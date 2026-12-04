@@ -9,6 +9,7 @@ module Boards
     belongs_to :column, class_name: "Boards::Column"
     belongs_to :assigned_user, class_name: "User", optional: true
     has_many :comments, class_name: "Boards::Comment", dependent: :destroy
+    has_many :activities, class_name: "Boards::Activity", dependent: :delete_all
     has_many :attachments, class_name: "Boards::Attachment", dependent: :destroy
     has_rich_text :description
 
@@ -74,6 +75,11 @@ module Boards
     # The kind of event is what the save changed. A card that only changes places in
     # its column, or is saved as it was, is none.
     def record_what_was_saved
+      record_events_for_save
+      record_activities_for_save
+    end
+
+    def record_events_for_save
       if previously_new_record?
         record_event(:created)
       elsif saved_change_to_column_id?
@@ -83,6 +89,24 @@ module Boards
       elsif (changed = changed_for_event).any?
         record_event(:updated, changed: changed, assignee: (assigned_user&.name if changed.include?("assignee")))
       end
+    end
+
+    def record_activities_for_save
+      if previously_new_record?
+        actor = Current.user || created_by
+        record_activity(:created, detail: column.name, user: actor)
+        record_activity(:assigned, detail: assigned_user.name, user: actor) if assigned_user.present?
+      else
+        record_activity(:moved, detail: column.name) if saved_change_to_column_id?
+        record_activity(archived? ? :archived : :unarchived) if saved_change_to_archived_at?
+        if saved_change_to_assigned_user_id?
+          record_activity(assigned_user.present? ? :assigned : :unassigned, detail: assigned_user&.name)
+        end
+      end
+    end
+
+    def record_activity(kind, detail: nil, user: Current.user || updated_by)
+      activities.create!(kind: kind.to_s, detail: detail, user: user)
     end
 
     def changed_for_event

@@ -1,0 +1,19 @@
+<%= turbo_frame_tag dom_id(comment, :body) do %>
+  <%= form_with url: update_path, method: :patch, class: "comment-edit" do %>
+    <%= render "shared/error_flash", object: comment %>
+    <%= render "components/rich_text_input",
+          name: "body",
+          value: comment.body,
+          placeholder: _("Edit this comment..."),
+          submit_on_enter: true,
+          mentions: local_assigns.fetch(:mentions, []),
+          buttons: %w[bold italic code] do %>
+      <%= render "components/button",
+            text: _("Cancel"),
+            variant: :ghost,
+            size: :sm,
+            href: show_path %>
+      <%= render "components/button", text: _("Save"), size: :sm, type: :submit %>
+    <% end %>
+  <% end %>
+<% end %>

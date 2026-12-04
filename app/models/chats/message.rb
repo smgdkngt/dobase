@@ -106,7 +106,7 @@ module Chats
       return unless body&.body.present?
 
       html = body.body.to_html
-      cleaned = html.gsub(%r{(<p><br></p>\s*)+\z}, "")
+      cleaned = html.gsub(%r{(<p>(?:<br\s*/?>|\s)*</p>\s*)+\z}, "")
       body.body = cleaned if cleaned != html
     end
 

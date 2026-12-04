@@ -36,6 +36,7 @@ func boards() []*Definition {
 		New("card unarchive", "Bring an archived card back", []string{"TOOL/CARD"}, nil, unarchiveCard),
 		New("card delete", "Delete a card permanently, with its comments and attachments", []string{"TOOL/CARD"}, nil, deleteCard),
 		New("card comment", "Comment on a card", []string{"TOOL/CARD", "TEXT"}, []Flag{Switch("html", "TEXT is HTML")}, commentCard),
+		New("card edit-comment", "Edit one of your own comments on a card", []string{"TOOL/CARD", "COMMENT", "TEXT"}, []Flag{Switch("html", "TEXT is HTML")}, editCardComment),
 		New("card uncomment", "Delete a comment from a card: one of your own, or anyone's on a board you own", []string{"TOOL/CARD", "COMMENT"}, nil, uncommentCard),
 		New("card attach", "Attach files to a card (25 MB max each)", []string{"TOOL/CARD", "PATH..."}, nil, attachCard),
 		New("column create", "Add a column to the end of a board", []string{"TOOL", "NAME"}, nil, createColumn),
@@ -248,6 +249,18 @@ func commentCard(ctx *Ctx, args *Args) error {
 		ctx.Sayf("Commented on card %s/%d [comment %s].", tool.Get("id").S(), id, comment.Get("id").S())
 		return nil
 	})
+}
+
+func editCardComment(ctx *Ctx, args *Args) error {
+	tool, id, err := ctx.ToolAndID(args.At(0), "boards", "card")
+	if err != nil {
+		return err
+	}
+	body, err := ctx.RichText(args.At(2), args.On("html"))
+	if err != nil {
+		return err
+	}
+	return editComment(ctx, "card_edit_comment", toolArgs("tool_id", tool.Get("id"), "card_id", id), args.At(1), body, fmt.Sprintf("card %s/%d", tool.Get("id").S(), id))
 }
 
 func uncommentCard(ctx *Ctx, args *Args) error {

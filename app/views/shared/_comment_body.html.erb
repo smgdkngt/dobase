@@ -1,0 +1,6 @@
+<%= turbo_frame_tag dom_id(comment, :body) do %>
+  <div class="text-sm text-text-primary leading-snug rich-text-content"><%= comment.body %></div>
+  <% if comment.edited_at %>
+    <span class="text-[11px] text-text-tertiary" data-comment-edited title="<%= _("This comment was edited") %>"><%= _("edited") %></span>
+  <% end %>
+<% end %>

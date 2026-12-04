@@ -303,7 +303,7 @@ module Tools
       assert_equal "To Do", other_list.reload.title
     end
 
-    test "comments can be added and removed, and notify collaborators" do
+    test "comments can be added, shown, edited and removed, and notify collaborators" do
       user_two = users(:two)
       @tool.collaborators.create!(user: user_two, role: "collaborator")
 
@@ -315,12 +315,41 @@ module Tools
       comment = response.parsed_body
       assert_equal "On it", comment["body"]
       assert_includes comment["body_html"], "<strong>it</strong>"
+      assert_nil comment["edited_at"]
       assert_equal @user.id, comment.dig("user", "id")
       assert_kind_of TodoCommentNotifier, user_two.notifications.last.event
+
+      get tool_todo_item_comment_path(@tool, @item, comment["id"]), headers: @headers
+      assert_response :success
+      assert_equal "On it", response.parsed_body["body"]
+
+      patch tool_todo_item_comment_path(@tool, @item, comment["id"]), params: { body: "<p>Updated</p>" }, headers: @headers, as: :json
+      assert_response :success
+      assert_equal "Updated", response.parsed_body["body"]
+      assert_not_nil response.parsed_body["edited_at"]
 
       delete tool_todo_item_comment_path(@tool, @item, comment["id"]), headers: @headers, as: :json
       assert_response :no_content
       assert_not ::Todos::Comment.exists?(comment["id"])
+    end
+
+    test "editing a todo comment enforces author, body presence, and write permission" do
+      user_two = users(:two)
+      @tool.collaborators.create!(user: user_two, role: "collaborator")
+      comment = todo_comments(:first_comment)
+
+      patch tool_todo_item_comment_path(@tool, @item, comment), params: { body: "Hijack" }, headers: api_headers(user_two), as: :json
+      assert_response :forbidden
+      assert_equal "Only the author can edit this comment", response.parsed_body["error"]
+
+      patch tool_todo_item_comment_path(@tool, @item, comment), params: { body: "Nope" }, headers: api_headers(@user, permission: "read"), as: :json
+      assert_response :forbidden
+
+      patch tool_todo_item_comment_path(@tool, @item, comment), params: {}, headers: @headers, as: :json
+      assert_response :bad_request
+
+      patch tool_todo_item_comment_path(@tool, @item, comment), params: { body: "" }, headers: @headers, as: :json
+      assert_response :unprocessable_entity
     end
 
     test "a blank comment returns errors" do

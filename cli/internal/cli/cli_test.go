@@ -572,7 +572,7 @@ func TestJSONIsOnlyAnOptionBeforeTheDoubleDash(t *testing.T) {
 // tool with the ids it resolved, HTML it made, and confirm for what deletes.
 func TestCommandsCallTheirTools(t *testing.T) {
 	responses := `{
-  "/tools": [{"id": 12, "name": "Team", "type": "chat"}, {"id": 15, "name": "Notes", "type": "docs"}, {"id": 19, "name": "Stuff", "type": "files"}],
+  "/tools": [{"id": 12, "name": "Team", "type": "chat"}, {"id": 15, "name": "Notes", "type": "docs"}, {"id": 19, "name": "Stuff", "type": "files"}, {"id": 21, "name": "Roadmap", "type": "boards"}, {"id": 22, "name": "Tasks", "type": "todos"}],
   "/tools/19/files": {"folder": {"id": 5, "name": "Photos"}, "folders": [], "files": [], "breadcrumbs": []},
   "/tools/15/docs": {"documents": []},
   "/tools/12/chat": {"messages": []},
@@ -600,6 +600,8 @@ func TestCommandsCallTheirTools(t *testing.T) {
 		{[]string{"chat react", "12/9", "👍"}, "chat_react", `{"emoji":"👍","message_id":9,"remove":false,"tool_id":12}`},
 		{[]string{"chat react", "12/9", "👍", "--remove"}, "chat_react", `{"emoji":"👍","message_id":9,"remove":true,"tool_id":12}`},
 		{[]string{"chat read", "team"}, "chat_read", `{"tool_id":12}`},
+		{[]string{"card edit-comment", "21/4", "77", "Fixed typo"}, "card_edit_comment", `{"card_id":4,"comment_id":77,"html":true,"text":"<p>Fixed typo</p>","tool_id":21}`},
+		{[]string{"todo edit-comment", "22/8", "88", "<b>Fixed</b>", "--html"}, "todo_edit_comment", `{"comment_id":88,"html":true,"text":"<b>Fixed</b>","todo_id":8,"tool_id":22}`},
 		{[]string{"notification read", "41"}, "notification_read", `{"notification_id":41}`},
 		{[]string{"notification read", "--all"}, "notification_read", `{}`},
 	} {
@@ -628,5 +630,65 @@ func TestCommandsCallTheirTools(t *testing.T) {
 	}
 	if len(sent) != 0 {
 		t.Errorf("sent %v", sent)
+	}
+}
+
+func TestCardShowPrintsEditedCommentsAndActivity(t *testing.T) {
+	responses := `{
+  "/tools": [{"id": 21, "name": "Roadmap", "type": "boards"}],
+  "/tools/21/board/cards/4": {
+    "id": 4,
+    "title": "Launch",
+    "column": {"name": "Review"},
+    "comments": [
+      {"id": 77, "body": "Fixed", "user": {"name": "Alice"}, "edited_at": "2026-10-12T10:00:00Z", "created_at": "2026-10-12T09:00:00Z"}
+    ],
+    "activities": [
+      {"id": 1, "kind": "moved", "detail": "Review", "user": {"name": "Alice"}, "created_at": "2026-10-12T08:00:00Z"}
+    ],
+    "attachments": []
+  }
+}`
+	var sent []api.Value
+	var out bytes.Buffer
+	ctx := command.NewCtx(&config.Config{}, &out, false, "test")
+	ctx.SetAPI(newFakeAPI(responses, &sent))
+
+	if err := invoke(ctx, "card show", "21/4"); err != nil {
+		t.Fatal(err)
+	}
+	text := out.String()
+	for _, want := range []string{"(edited) [comment 77]", "Activity (1):", "Alice moved this to Review"} {
+		if !strings.Contains(text, want) {
+			t.Errorf("missing %q in:\n%s", want, text)
+		}
+	}
+}
+
+func TestCardShowPrintsTotalActivitiesCountWhenTruncated(t *testing.T) {
+	responses := `{
+  "/tools": [{"id": 21, "name": "Roadmap", "type": "boards"}],
+  "/tools/21/board/cards/4": {
+    "id": 4,
+    "title": "Launch",
+    "column": {"name": "Review"},
+    "comments": [],
+    "activities": [
+      {"id": 105, "kind": "moved", "detail": "Review", "user": {"name": "Alice"}, "created_at": "2026-10-12T08:00:00Z"}
+    ],
+    "activities_count": 105,
+    "attachments": []
+  }
+}`
+	var sent []api.Value
+	var out bytes.Buffer
+	ctx := command.NewCtx(&config.Config{}, &out, false, "test")
+	ctx.SetAPI(newFakeAPI(responses, &sent))
+
+	if err := invoke(ctx, "card show", "21/4"); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(out.String(), "Activity (1 of 105):") {
+		t.Errorf("missing total count in:\n%s", out.String())
 	}
 }

@@ -71,6 +71,7 @@ TXT
 dobase card update 12/104 --title "Fix SSO login" --assignee none --due none
 dobase card move 12/104 Done             # --position 1 = top
 dobase card comment 12/104 "Deployed to staging."
+dobase card edit-comment 12/104 77 "Deployed to production."
 dobase card uncomment 12/104 77          # deletes comment 77; card show prints the ids
 dobase card archive 12/104               # card unarchive brings it back
 dobase card attach 12/104 ~/Desktop/trace.txt
@@ -87,7 +88,9 @@ dobase todo create chores "Water plants" --repeat weekly
 dobase todo finish 3/55                  # todo reopen undoes it; recurring items respawn
 dobase todo update 3/55 --title "..." --description "..."
 dobase todo move 3/55 "Later"
-dobase todo comment 3/55 "Booked for Friday."   # todo uncomment 3/55 78 deletes one
+dobase todo comment 3/55 "Booked for Friday."
+dobase todo edit-comment 3/55 78 "Booked for Monday."
+dobase todo uncomment 3/55 78
 dobase todolist create chores "Groceries"
 ```
 
@@ -159,9 +162,10 @@ event:
   token you run with, so your own work doesn't wake you.
 - Kinds: `mail.received`, `mail.sent`, `mail.moved`, `mail.archived`,
   `mail.unarchived`, `mail.deleted`, `mail.draft_discarded`, `card.created`,
-  `card.updated`, `card.moved`, `card.commented`, `card.archived`,
-  `card.unarchived`, `card.deleted`, `chat.message`, `file.created`,
-  `calendar.event_created`, `calendar.event_updated`, `calendar.event_deleted`.
+  `card.updated`, `card.moved`, `card.commented`, `card.comment_edited`,
+  `card.archived`, `card.unarchived`, `card.deleted`, `chat.message`,
+  `file.created`, `calendar.event_created`, `calendar.event_updated`,
+  `calendar.event_deleted`.
   `--kind mail` is every mail event, `--kind calendar` every appointment.
 - `mail.sent` comes once per mail, also for mail sent from another mail
   program (then `by` is null). Its `data.in_reply_to` (or `forwards`) is the

@@ -3,24 +3,62 @@
   with the box to write in right under them; the earlier ones open above them.
 
   Locals:
-    comments — the comments, oldest first (an Array)
-    partial  — the partial that draws one, given `comment:`
-    locals   — what else that partial takes
+    comments         — the comments, oldest first (an Array)
+    partial          — the partial that draws one, given `comment:`
+    locals           — what else that partial takes
+    activities       — optional activity rows to interleave chronologically
+    activities_count — optional total number of activities when `activities` is capped
+    activity_partial — partial that draws one activity, given `activity:`
 %>
-<% shown = 5 %>
-<% if comments.any? %>
+<%
+  shown = 5
+  activities = local_assigns.fetch(:activities, [])
+  activities_count = local_assigns.fetch(:activities_count, activities.size)
+  activity_partial = local_assigns[:activity_partial]
+  entries = (comments + activities).sort_by { |entry| [ entry.created_at, activity_partial && entry.is_a?(Boards::Activity) ? 0 : 1, entry.id ] }
+%>
+<% if entries.any? %>
   <div class="space-y-4 mb-4">
-    <% if comments.size > shown %>
-      <% earlier = comments.size - shown %>
+    <% if entries.size > shown %>
+      <%
+        earlier = entries.size - shown
+        earlier_entries = entries.first(earlier)
+        visible_entries = entries.last(shown)
+      %>
       <details class="comments-earlier space-y-4">
         <summary class="comments-earlier-toggle">
           <%= render "shared/icon", name: "chevron-up", size: 14, class: "comments-earlier-icon" %>
-          <span class="comments-earlier-show"><%= _("Show") %> <%= pluralize(earlier, "earlier comment") %></span>
-          <span class="comments-earlier-hide"><%= _("Hide earlier comments") %></span>
+          <span class="comments-earlier-show"><%= n_("Show %{count} earlier", "Show %{count} earlier", earlier) %></span>
+          <span class="comments-earlier-hide"><%= _("Hide earlier") %></span>
         </summary>
-        <%= render partial: partial, collection: comments.first(earlier), as: :comment, locals: locals %>
+        <% if activities_count > activities.size %>
+          <p class="text-xs text-text-tertiary" data-card-activities-limit>
+            <%= _("Showing the newest %{shown} of %{total} history entries", shown: activities.size, total: activities_count) %>
+          </p>
+        <% end %>
+        <% earlier_entries.each do |entry| %>
+          <% if activity_partial && entry.is_a?(Boards::Activity) %>
+            <%= render activity_partial, activity: entry %>
+          <% else %>
+            <%= render partial, locals.merge(comment: entry) %>
+          <% end %>
+        <% end %>
       </details>
+      <% visible_entries.each do |entry| %>
+        <% if activity_partial && entry.is_a?(Boards::Activity) %>
+          <%= render activity_partial, activity: entry %>
+        <% else %>
+          <%= render partial, locals.merge(comment: entry) %>
+        <% end %>
+      <% end %>
+    <% else %>
+      <% entries.each do |entry| %>
+        <% if activity_partial && entry.is_a?(Boards::Activity) %>
+          <%= render activity_partial, activity: entry %>
+        <% else %>
+          <%= render partial, locals.merge(comment: entry) %>
+        <% end %>
+      <% end %>
     <% end %>
-    <%= render partial: partial, collection: comments.last(shown), as: :comment, locals: locals %>
   </div>
 <% end %>

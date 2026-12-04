@@ -73,7 +73,7 @@ class WorkspaceInPageBoardTest < ApplicationSystemTestCase
     within("dialog#card-detail-modal[open]") do
       assert_text "Tile remark 8"
       assert_no_text "Tile remark 3"
-      assert_selector "summary", text: "Show 3 earlier comments"
+      assert_selector "summary", text: "Show 3 earlier"
       editable = find("form[action$='/comments'] .ProseMirror")
       editable.click
       editable.send_keys("Waiting on review")

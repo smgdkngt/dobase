@@ -21,8 +21,23 @@ func showDetails(ctx *Ctx, record api.Value) {
 	ctx.Blank()
 	ctx.Sayf("Comments (%d):", len(comments))
 	for _, comment := range comments {
-		ctx.Sayf("  %s · %s [comment %s]", Poster(comment, "Former member"), Moment(comment.Get("created_at")), comment.Get("id").S())
+		ctx.Sayf("  %s · %s%s [comment %s]", Poster(comment, "Former member"), Moment(comment.Get("created_at")),
+			If(comment.Get("edited_at").Truthy(), " (edited)"), comment.Get("id").S())
 		ctx.Paragraph(comment.Get("body").S(), 4)
+	}
+
+	activities := record.Get("activities").Items()
+	if len(activities) > 0 {
+		ctx.Blank()
+		total := record.Get("activities_count").Int()
+		if total > int64(len(activities)) {
+			ctx.Sayf("Activity (%d of %d):", len(activities), total)
+		} else {
+			ctx.Sayf("Activity (%d):", len(activities))
+		}
+		for _, activity := range activities {
+			ctx.Sayf("  %s · %s", formatActivity(activity), Moment(activity.Get("created_at")))
+		}
 	}
 
 	attachments := record.Get("attachments").Items()
@@ -35,6 +50,75 @@ func showDetails(ctx *Ctx, record api.Value) {
 		}
 		ctx.Table(rows, 2)
 	}
+}
+
+func formatActivity(activity api.Value) string {
+	actor := activity.Get("user", "name").S()
+	detail := activity.Get("detail").S()
+	switch activity.Get("kind").S() {
+	case "created":
+		if actor != "" && detail != "" {
+			return actor + " created this card in " + detail
+		}
+		if detail != "" {
+			return "Created in " + detail
+		}
+		if actor != "" {
+			return actor + " created this card"
+		}
+		return "Created"
+	case "moved":
+		if actor != "" && detail != "" {
+			return actor + " moved this to " + detail
+		}
+		if detail != "" {
+			return "Moved to " + detail
+		}
+		return "Moved"
+	case "archived":
+		if actor != "" {
+			return actor + " archived this card"
+		}
+		return "Archived"
+	case "unarchived":
+		if actor != "" {
+			return actor + " restored this card"
+		}
+		return "Restored"
+	case "assigned":
+		if actor != "" && detail != "" {
+			return actor + " assigned this to " + detail
+		}
+		if detail != "" {
+			return "Assigned to " + detail
+		}
+		return "Assigned"
+	case "unassigned":
+		if actor != "" {
+			return actor + " unassigned this card"
+		}
+		return "Unassigned"
+	default:
+		return activity.Get("kind").S()
+	}
+}
+
+func editComment(ctx *Ctx, tool string, args map[string]any, comment, body, label string) error {
+	if !IsDigits(comment) {
+		return api.Usagef("Expected a comment id like 77, got %s. `show` prints them as [comment ID].", Quoted(comment))
+	}
+	id, _ := strconv.ParseInt(comment, 10, 64)
+	args["comment_id"] = id
+	args["text"] = body
+	args["html"] = true
+	updated, err := ctx.Call(tool, args)
+	if err != nil {
+		return err
+	}
+	return ctx.Output(updated, func() error {
+		ctx.Sayf("Edited comment %s on %s.", comment, label)
+		return nil
+	})
 }
 
 // deleteComment deletes a comment, by the id `show` prints, with tool (card_uncomment,

@@ -11,7 +11,10 @@
           <%= render "shared/comment_list",
                 comments: card.comments.includes(:user, :rich_text_body).order(created_at: :asc).to_a,
                 partial: "tools/boards/cards/comment",
-                locals: { card: card, tool: tool } %>
+                locals: { card: card, tool: tool },
+                activities: card.activities.includes(:user).recent.reverse,
+                activities_count: card.activities.count,
+                activity_partial: "tools/boards/cards/activity" %>
 
           <%# Comment form at the bottom %>
           <%# Someone else writing here right now; filled in by presence_controller.js %>

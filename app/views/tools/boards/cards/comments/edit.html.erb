@@ -1,0 +1,5 @@
+<%= render "shared/comment_form",
+      comment: @comment,
+      update_path: tool_board_card_comment_path(@tool, @card, @comment),
+      show_path: tool_board_card_comment_path(@tool, @card, @comment),
+      mentions: @collaborators.where.not(id: current_user.id) %>

@@ -118,6 +118,14 @@ module Chats
       assert_match(/\A[A-Z][a-z]{2} \d{1,2}(, \d{4})?, \d{1,2}:\d{2} [AP]M\z/, time.text)
     end
 
+    test "strips trailing empty paragraphs including bare p tags" do
+      message = @chat.messages.create!(user: @user, body: "<p>Hello</p><p><br></p><p></p>")
+      assert_equal "<p>Hello</p>", message.body.body.to_html.strip
+
+      blank = @chat.messages.new(user: @user, body: "<p></p>")
+      assert_not blank.valid?
+    end
+
     private
 
     # A continuation has no header; it shows its time, without AM or PM, on hover instead

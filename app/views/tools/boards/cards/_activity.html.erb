@@ -1,0 +1,10 @@
+<div class="flex items-center gap-2.5 text-xs text-text-tertiary" id="<%= dom_id(activity) %>" data-card-activity>
+  <span class="w-6 h-6 inline-flex items-center justify-center shrink-0 opacity-75">
+    <%= render "shared/icon", name: card_activity_icon(activity), size: 13 %>
+  </span>
+  <span class="flex-1 min-w-0 leading-snug">
+    <%= card_activity_text(activity) %>
+    <span aria-hidden="true">·</span>
+    <%= tag.time format_date(activity.created_at), datetime: activity.created_at.utc.iso8601, title: format_datetime(activity.created_at, year: true) %>
+  </span>
+</div>

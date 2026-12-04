@@ -506,6 +506,10 @@
   }
 
   /* A long discussion shows its last comments; the earlier ones open above them */
+  .comment-edit {
+    @apply mt-1;
+  }
+
   .comments-earlier-toggle {
     @apply inline-flex items-center gap-1.5 rounded-md px-2 py-1 -mx-2 text-sm text-text-tertiary cursor-pointer select-none list-none transition-colors hover:bg-background-tertiary hover:text-text-primary;
   }

@@ -41,8 +41,8 @@ cards. Add `?archived=true` to get the archived cards instead.
 ### Show
 
 `GET /tools/:tool_id/board/cards/:id` returns the card fields above plus
-`description`/`description_html`, `column`, `creator`, `comments` and
-`attachments`:
+`description`/`description_html`, `column`, `creator`, `comments`, `activities`
+and `attachments`:
 
 ```json
 {
@@ -58,14 +58,30 @@ cards. Add `?archived=true` to get the archived cards instead.
       "user": { "id": 2, "name": "Marcus Rivera", "email_address": "marcus@moonshot-snacks.com" },
       "via": null,
       "agent": false,
+      "edited_at": null,
       "created_at": "..."
     }
   ],
+  "activities": [
+    {
+      "id": 1,
+      "kind": "moved",
+      "detail": "In Progress",
+      "user": { "id": 1, "name": "Sophie Chen", "email_address": "sophie@moonshot-snacks.com" },
+      "created_at": "..."
+    }
+  ],
+  "activities_count": 1,
   "attachments": [
     { "id": 3, "filename": "brief.pdf", "content_type": "application/pdf", "file_size": 20480, "download_url": "...", "created_at": "..." }
   ]
 }
 ```
+
+`activities` lists up to the newest 100 entries of the card's history in order
+(`created`, `moved`, `archived`, `unarchived`, `assigned`, `unassigned`), with
+`detail` naming the column or assignee where applicable. `activities_count` is
+the total number of activity entries.
 
 ### Create
 
@@ -104,8 +120,11 @@ ones. Returns the card. Moving to another column notifies the assignee.
 ## Comments
 
 `POST /tools/:tool_id/board/cards/:card_id/comments` with `{"body": "<p>On it</p>"}`
-returns `201` and the comment. `DELETE /tools/:tool_id/board/cards/:card_id/comments/:id`
-returns `204`. You can delete your own comments, and owners can delete anyone's.
+returns `201` and the comment. `GET /tools/:tool_id/board/cards/:card_id/comments/:id`
+returns one comment. `PATCH /tools/:tool_id/board/cards/:card_id/comments/:id` with
+`{"body": "<p>Fixed</p>"}` edits one of your own comments and sets `edited_at`.
+`DELETE /tools/:tool_id/board/cards/:card_id/comments/:id` returns `204`. You can
+delete your own comments, and owners can delete anyone's.
 
 ## Attachments
 

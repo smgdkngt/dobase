@@ -28,6 +28,12 @@ module PostedVia
     agent? ? "#{via} for #{user&.first_name || "a former member"}" : user&.name
   end
 
+  # Re-stamps via/agent from the current access token, or clears them for a browser session
+  def stamp_access_token(access_token = Current.access_token)
+    self.via = access_token&.name
+    self.agent = access_token&.agent? || false
+  end
+
   private
 
   def remember_access_token

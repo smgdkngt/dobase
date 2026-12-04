@@ -89,8 +89,8 @@ it is called with `confirm: true`.
 | `search` | Every tool at once (`kind` for all of one kind) | [Search](search.md) |
 | `notification_list`, `notification_read` | Your notifications | [Notifications](notifications.md) |
 | `event_list` | What happened, by number | [Events](events.md) |
-| `card_list`, `card_show`, `card_create`, `card_update`, `card_move`, `card_archive`, `card_unarchive`, `card_delete`\*, `card_comment`, `card_uncomment`\*, `card_attach`, `column_create`, `column_rename`, `column_delete`\* | Boards | [Boards](boards.md) |
-| `todo_list`, `todo_show`, `todo_create`, `todo_update`, `todo_finish`, `todo_reopen`, `todo_move`, `todo_delete`\*, `todo_comment`, `todo_uncomment`\*, `todo_attach`, `todolist_create`, `todolist_rename`, `todolist_delete`\* | Todos | [Todos](todos.md) |
+| `card_list`, `card_show`, `card_create`, `card_update`, `card_move`, `card_archive`, `card_unarchive`, `card_delete`\*, `card_comment`, `card_edit_comment`, `card_uncomment`\*, `card_attach`, `column_create`, `column_rename`, `column_delete`\* | Boards | [Boards](boards.md) |
+| `todo_list`, `todo_show`, `todo_create`, `todo_update`, `todo_finish`, `todo_reopen`, `todo_move`, `todo_delete`\*, `todo_comment`, `todo_edit_comment`, `todo_uncomment`\*, `todo_attach`, `todolist_create`, `todolist_rename`, `todolist_delete`\* | Todos | [Todos](todos.md) |
 | `doc_list`, `doc_show`, `doc_trash`, `doc_create`, `doc_update`, `doc_delete`\*, `doc_restore` | Documents | [Docs](docs.md) |
 | `chat_list`, `chat_post`, `chat_edit`, `chat_delete`\*, `chat_react`, `chat_read` | Chat | [Chat](chat.md) |
 | `mail_list`, `mail_search`, `mail_show`, `mail_contacts`, `mail_sync`, `mail_sync_status` | Conversations in a folder, or found in every folder (`mail_search`; `mail_show` leaves out the HTML unless `include_html`), people to mail, fetching new mail | [Mail](mail.md) |

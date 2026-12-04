@@ -69,6 +69,9 @@ class McpWriteToolsTest < ActionDispatch::IntegrationTest
 
     comment = call!("card_comment", tool_id: board.id, card_id: record.id, text: "On it")
     assert_equal "Claude", record.comments.find(comment["id"]).via
+    edited = call!("card_edit_comment", tool_id: board.id, card_id: record.id, comment_id: comment["id"], text: "On it now")
+    assert_equal "On it now", edited["body"]
+    assert_not_nil edited["edited_at"]
     call!("card_uncomment", tool_id: board.id, card_id: record.id, comment_id: comment["id"], confirm: true)
     assert_empty record.comments.reload
 
@@ -112,6 +115,9 @@ class McpWriteToolsTest < ActionDispatch::IntegrationTest
 
     comment = call!("todo_comment", tool_id: todo.id, todo_id: record.id, text: "<p>Done <b>soon</b></p>", html: true)
     assert_includes Todos::Comment.find(comment["id"]).body.to_s, "<b>soon</b>"
+    edited = call!("todo_edit_comment", tool_id: todo.id, todo_id: record.id, comment_id: comment["id"], text: "Done today")
+    assert_equal "Done today", edited["body"]
+    assert_not_nil edited["edited_at"]
     call!("todo_uncomment", tool_id: todo.id, todo_id: record.id, comment_id: comment["id"], confirm: true)
     call!("todo_attach", tool_id: todo.id, todo_id: record.id, files: [ base64_file("list.csv", "a,b\n1,2\n") ])
     assert_equal 1, record.reload.attachments.count

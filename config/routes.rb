@@ -125,7 +125,7 @@ Rails.application.routes.draw do
           resource :positions, only: :update
           resources :cards, only: %i[show update destroy] do
             scope module: :cards do
-              resources :comments, only: %i[create destroy]
+              resources :comments, only: %i[show edit create update destroy]
               resources :attachments, only: %i[create destroy]
               resource :archive, only: %i[create destroy]
               resource :position, only: :update
@@ -233,7 +233,7 @@ Rails.application.routes.draw do
           resource :positions, only: :update
           resources :items, only: %i[show update destroy] do
             scope module: :items do
-              resources :comments, only: %i[create destroy]
+              resources :comments, only: %i[show edit create update destroy]
               resources :attachments, only: %i[create destroy]
               resource :completion, only: %i[create destroy]
               resource :position, only: :update

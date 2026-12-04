@@ -141,6 +141,49 @@ class PostedViaTest < ActionDispatch::IntegrationTest
     assert_not message.agent?
   end
 
+  test "editing a board comment re-stamps via and agent from the current token or clears them in the browser" do
+    tool = tools(:project_board)
+    card = cards(:first_task)
+    comment = card.comments.create!(user: @user, body: "<p>Initial</p>")
+
+    patch tool_board_card_comment_path(tool, card, comment), params: { body: "<p>Agent edit</p>" },
+      headers: api_headers(@user, name: "Claude", agent: true), as: :json
+    assert_response :success
+    assert_equal "Claude", response.parsed_body["via"]
+    assert_equal true, response.parsed_body["agent"]
+    assert_equal [ "Claude", true ], [ comment.reload.via, comment.agent? ]
+
+    patch tool_board_card_comment_path(tool, card, comment), params: { body: "<p>CLI edit</p>" },
+      headers: api_headers(@user, name: "CLI", agent: false), as: :json
+    assert_response :success
+    assert_equal "CLI", response.parsed_body["via"]
+    assert_equal false, response.parsed_body["agent"]
+
+    sign_in_as @user
+    patch tool_board_card_comment_path(tool, card, comment), params: { body: "<p>Browser edit</p>" }
+    assert_response :success
+    assert_nil comment.reload.via
+    assert_not comment.agent?
+  end
+
+  test "editing a todo comment re-stamps via and agent from the current token or clears them in the browser" do
+    tool = tools(:my_todos)
+    item = todo_items(:pending_one)
+    comment = item.comments.create!(user: @user, body: "<p>Initial</p>")
+
+    patch tool_todo_item_comment_path(tool, item, comment), params: { body: "<p>Agent edit</p>" },
+      headers: api_headers(@user, name: "Claude", agent: true), as: :json
+    assert_response :success
+    assert_equal "Claude", response.parsed_body["via"]
+    assert_equal true, response.parsed_body["agent"]
+
+    sign_in_as @user
+    patch tool_todo_item_comment_path(tool, item, comment), params: { body: "<p>Browser edit</p>" }
+    assert_response :success
+    assert_nil comment.reload.via
+    assert_not comment.agent?
+  end
+
   private
 
   def helpers_for_test

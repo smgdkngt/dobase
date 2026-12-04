@@ -87,6 +87,7 @@ In an event:
 | `card.updated` | Title, description, due date, assignee or colour changed | `title`, `column`, `changed` (which of those), `assignee` when it changed |
 | `card.moved` | Moved to another column (not within its own) | `title`, `column`, `moved_from` |
 | `card.commented` | | `title`, `column`, `comment_id`, `excerpt` (140 characters) |
+| `card.comment_edited` | A comment on a card was edited | `title`, `column`, `comment_id`, `excerpt` (140 characters) |
 | `chat.message` | A message was posted | `excerpt` (140 characters), `files` (how many), `reply_to` |
 | `file.created` | A file was added to a files tool | `name`, `folder` (its path, null at the top), `size` (bytes) |
 | `calendar.event_created`, `calendar.event_deleted` | An appointment made or removed, here or on the calendar's server | `title`, `starts_at`, `ends_at` (UTC), `all_day`, `location`, `calendar` |

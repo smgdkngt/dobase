@@ -12,7 +12,10 @@ module Mentionable
   # scope these against the tool's collaborators before notifying, otherwise a
   # crafted payload could ping arbitrary users.
   def mentioned_user_ids
-    html = body&.body&.to_html
+    mentioned_user_ids_in(body&.body&.to_html)
+  end
+
+  def mentioned_user_ids_in(html)
     return [] if html.blank?
 
     Nokogiri::HTML5.fragment(html)
@@ -24,8 +27,8 @@ module Mentionable
 
   # Mentioned users that are safe and worth notifying: members of the tool who
   # haven't muted it, minus the optional author. Returns a User relation.
-  def mentioned_users_in(tool, excluding: nil)
-    ids = mentioned_user_ids
+  def mentioned_users_in(tool, excluding: nil, only_ids: nil)
+    ids = only_ids.nil? ? mentioned_user_ids : only_ids
     return User.none if ids.empty?
 
     scope = tool.notifiable_users.where(id: ids)

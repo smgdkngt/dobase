@@ -51,6 +51,34 @@ class BoardsHelperTest < ActionView::TestCase
     end
   end
 
+  test "card_activity_text formats each activity kind with and without an actor" do
+    card = cards(:first_task)
+    user = users(:one)
+
+    moved = card.activities.build(kind: "moved", detail: "Review", user: user)
+    assert_equal "arrow-right", card_activity_icon(moved)
+    assert_includes card_activity_text(moved), user.name
+    assert_includes card_activity_text(moved), "Review"
+
+    anonymous_move = card.activities.build(kind: "moved", detail: "Done", user: nil)
+    assert_includes card_activity_text(anonymous_move), "Moved to"
+    assert_includes card_activity_text(anonymous_move), "Done"
+
+    archived = card.activities.build(kind: "archived", user: user)
+    assert_equal "archive", card_activity_icon(archived)
+    assert_includes card_activity_text(archived), "archived this card"
+
+    restored = card.activities.build(kind: "unarchived", user: nil)
+    assert_equal "archive-restore", card_activity_icon(restored)
+    assert_equal "Restored", card_activity_text(restored)
+
+    assigned = card.activities.build(kind: "assigned", detail: "Bob", user: user)
+    assert_includes card_activity_text(assigned), "Bob"
+
+    unassigned = card.activities.build(kind: "unassigned", user: user)
+    assert_includes card_activity_text(unassigned), "unassigned this card"
+  end
+
   private
 
   def fixed = @fixed ||= values_in(":root")
