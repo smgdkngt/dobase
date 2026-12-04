@@ -63,6 +63,43 @@ module Chats
       assert_equal 1, @chat.unread_count_for(@user)
     end
 
+    test "first_unread_message_for is nil before a user has ever read the chat" do
+      @chat.messages.create!(user: @other, body: "<p>Hello</p>")
+
+      assert_nil @chat.first_unread_message_for(@user)
+    end
+
+    test "first_unread_message_for returns the first message from someone else after the last read message" do
+      @chat.messages.create!(user: @other, body: "<p>Earlier</p>", created_at: 3.minutes.ago)
+      @chat.mark_as_read_for!(@user)
+      @chat.messages.create!(user: @user, body: "<p>Mine</p>", created_at: 2.minutes.ago)
+      first_unread = @chat.messages.create!(user: @other, body: "<p>First unread</p>", created_at: 1.minute.ago)
+      @chat.messages.create!(user: @other, body: "<p>Second unread</p>")
+
+      assert_equal first_unread, @chat.first_unread_message_for(@user)
+
+      @chat.mark_as_read_for!(@user)
+      assert_nil @chat.first_unread_message_for(@user)
+    end
+
+    test "first_unread_message_for treats a user's own agent message as unread" do
+      @chat.messages.create!(user: @other, body: "<p>Earlier</p>", created_at: 2.minutes.ago)
+      @chat.mark_as_read_for!(@user)
+      agent_message = @chat.messages.create!(user: @user, agent: true, via: "Claude", body: "<p>From agent</p>")
+
+      assert_equal agent_message, @chat.first_unread_message_for(@user)
+    end
+
+    test "first_unread_message_for falls back to last_read_at when the last read message is gone" do
+      last_read = @chat.messages.create!(user: @other, body: "<p>Soon gone</p>", created_at: 3.minutes.ago)
+      @chat.mark_as_read_for!(@user)
+      @chat.read_receipts.find_by!(user: @user).update!(last_read_at: 2.minutes.ago)
+      last_read.destroy!
+      unread = @chat.messages.create!(user: @other, body: "<p>After deletion</p>", created_at: 1.minute.ago)
+
+      assert_equal unread, @chat.first_unread_message_for(@user)
+    end
+
     test "a page of messages draws without asking for each message's chat, tool or writer's picture again" do
       3.times { |i| @chat.messages.create!(user: i.even? ? @user : @other, body: "<p>Message #{i}</p>") }
       chat = Chats::Chat.find(@chat.id)

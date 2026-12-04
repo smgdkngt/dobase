@@ -128,3 +128,7 @@ fi:
     "edited": "muokattu"
     "for %{name}": "käyttäjälle %{name}"
     "via %{via}": "via %{via}"
+    "%{count} new messages":
+      one: "%{count} uusi viesti"
+      other: "%{count} uutta viestiä"
+    "Jump to message from %{name}": "Siirry käyttäjän %{name} viestiin"

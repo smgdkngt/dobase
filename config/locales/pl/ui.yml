@@ -1704,3 +1704,6 @@ pl:
       few: "i jeszcze %{count}"
       many: "i jeszcze %{count}"
       other: "i jeszcze %{count}"
+    "Jump to message from %{name}": "Przejdź do wiadomości od %{name}"
+    "New": "Nowe"
+    "Unread messages": "Nieprzeczytane wiadomości"

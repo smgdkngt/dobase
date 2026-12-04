@@ -1604,3 +1604,6 @@ es:
     "and %{count} more":
       one: "y %{count} más"
       other: "y %{count} más"
+    "Jump to message from %{name}": "Ir al mensaje de %{name}"
+    "New": "Nuevo"
+    "Unread messages": "Mensajes no leídos"

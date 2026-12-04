@@ -54,6 +54,19 @@
   /* Participants popover: a plain JS-toggled dropdown (not a native
      [popover]), so it gets its own quiet fade/scale entrance mirroring
      .popover-menu[popover] rather than reusing that selector. */
+  .chat-participants-stack {
+    @apply inline-flex items-center isolate shrink-0 ps-1.5 hover:opacity-80 transition-opacity;
+  }
+
+  .chat-participants-face {
+    @apply relative inline-flex shrink-0 -ms-1.5 rounded-full ring-2 ring-surface;
+  }
+
+  .chat-participants-more {
+    @apply relative inline-flex shrink-0 items-center justify-center -ms-1.5 w-6 h-6 rounded-full
+           bg-background-secondary text-text-secondary text-xs font-medium ring-2 ring-surface;
+  }
+
   .chat-participants-popover {
     opacity: 0;
     transform: scale(0.96) translateY(-2px);
@@ -71,6 +84,43 @@
       opacity: 0;
       transform: scale(0.96) translateY(-2px);
     }
+  }
+
+  .chat-unread-divider {
+    @apply flex items-center gap-3 my-4 sm:my-5 px-2 sm:px-4;
+  }
+
+  .chat-unread-divider-line {
+    @apply flex-1 h-px bg-accent/40;
+  }
+
+  .chat-unread-divider-label {
+    @apply text-xs font-semibold text-accent uppercase tracking-wide;
+  }
+
+  .chat-reply-quote {
+    @apply block w-full text-start mb-2 ps-3 pe-2 py-1.5 border-s-2 border-accent/50
+           bg-background-secondary/50 hover:bg-background-secondary rounded-e
+           cursor-pointer transition-colors
+           focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40;
+  }
+
+  .chat-new-messages {
+    @apply absolute bottom-3 inset-x-0 z-20 flex justify-center pointer-events-none;
+  }
+
+  .chat-new-messages[hidden] {
+    display: none;
+  }
+
+  .chat-new-messages-pill {
+    @apply pointer-events-auto rounded-full shadow-md flex-row-reverse;
+  }
+
+  [data-file-drop-over] {
+    outline: 2px solid var(--color-accent);
+    outline-offset: -2px;
+    background-color: color-mix(in srgb, var(--color-accent) 8%, transparent);
   }
 
   /* The way back through the chat, above the messages on the page. */

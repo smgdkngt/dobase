@@ -1504,3 +1504,6 @@ fa:
     "Overdue": "گذشته از موعد"
     "Next 7 days": "۷ روز آینده"
     "and %{count} more": "و %{count} مورد دیگر"
+    "Jump to message from %{name}": "رفتن به پیام %{name}"
+    "New": "جدید"
+    "Unread messages": "پیام‌های خوانده‌نشده"

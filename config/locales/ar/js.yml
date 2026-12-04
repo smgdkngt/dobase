@@ -132,3 +132,11 @@ ar:
     "edited": "معدّلة"
     "for %{name}": "لـ %{name}"
     "via %{via}": "عبر %{via}"
+    "%{count} new messages":
+      zero: "لا توجد رسائل جديدة"
+      one: "رسالة جديدة واحدة"
+      two: "رسالتان جديدتان"
+      few: "%{count} رسائل جديدة"
+      many: "%{count} رسالة جديدة"
+      other: "%{count} رسالة جديدة"
+    "Jump to message from %{name}": "الانتقال إلى رسالة %{name}"

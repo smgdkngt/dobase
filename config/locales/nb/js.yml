@@ -128,3 +128,7 @@ nb:
     "edited": "redigert"
     "for %{name}": "for %{name}"
     "via %{via}": "via %{via}"
+    "%{count} new messages":
+      one: "%{count} ny melding"
+      other: "%{count} nye meldinger"
+    "Jump to message from %{name}": "Hopp til melding fra %{name}"

@@ -29,28 +29,27 @@
 
   <%= render "components/tool_topbar", title: @tool.name, tool: @tool do %>
     <!-- Participants avatar stack with popover -->
-    <div class="relative" data-controller="popover">
+    <div class="relative shrink-0" data-controller="popover">
       <button type="button"
-              class="touch-target flex items-center -space-x-2 hover:opacity-80 transition-opacity"
+              class="touch-target chat-participants-stack"
               data-action="click->popover#toggle"
               aria-label="<%= n_("%{count} participant", "%{count} participants", @participants.count) %>"
               aria-expanded="false"
               data-popover-target="trigger">
-        <% z_classes = %w[z-40 z-30 z-20 z-10] %>
         <% @participants.first(4).each_with_index do |participant, i| %>
-          <div class="relative ring-2 ring-surface rounded-full <%= z_classes[i] %>">
+          <span class="chat-participants-face" style="z-index: <%= 4 - i %>">
             <%= render "shared/avatar", user: participant, size: :sm %>
             <% unless participant.id == current_user.id %>
               <span class="hidden absolute -bottom-0.5 -end-0.5 w-2.5 h-2.5 bg-success border-2 border-surface rounded-full"
                     data-chat-target="onlineIndicator"
                     data-user-id="<%= participant.id %>"></span>
             <% end %>
-          </div>
+          </span>
         <% end %>
         <% if @participants.count > 4 %>
-          <div class="relative flex items-center justify-center w-8 h-8 rounded-full bg-background-secondary text-text-secondary text-xs font-medium ring-2 ring-surface">
+          <span class="chat-participants-more">
             +<%= @participants.count - 4 %>
-          </div>
+          </span>
         <% end %>
       </button>
 
@@ -93,39 +92,53 @@
     <div class="flex-1 flex flex-col overflow-hidden min-h-0">
       <!-- Messages container -->
       <%= turbo_stream_from @chat %>
-      <%# The arrow keys start from the newest message (arrow_keys_controller.js) %>
-      <div class="flex-1 overflow-y-auto px-2 sm:px-4 py-4"
-           data-arrow-keys-from="end"
-           data-chat-target="messages">
-        <%= render "tools/chats/older_messages", tool: @tool, messages: @messages, has_more: @has_more %>
+      <div class="relative flex-1 flex flex-col overflow-hidden min-h-0">
+        <%# The arrow keys start from the newest message (arrow_keys_controller.js) %>
+        <div class="flex-1 overflow-y-auto px-2 sm:px-4 py-4"
+             data-arrow-keys-from="end"
+             data-chat-target="messages">
+          <%= render "tools/chats/older_messages", tool: @tool, messages: @messages, has_more: @has_more, first_unread_id: @first_unread_id %>
 
-        <%# role="log" announces messages as they arrive without re-reading
-            the whole conversation. %>
-        <div id="<%= @chat.part_id(:messages) %>" class="chat-messages" role="log" aria-live="polite" aria-relevant="additions">
-          <%= render "tools/chats/messages", messages: @messages %>
+          <%# role="log" announces messages as they arrive without re-reading
+              the whole conversation. %>
+          <div id="<%= @chat.part_id(:messages) %>" class="chat-messages" role="log" aria-live="polite" aria-relevant="additions">
+            <%= render "tools/chats/messages", messages: @messages, first_unread_id: @first_unread_id %>
 
-          <div class="chat-empty-state flex items-center justify-center h-full">
-            <%= render "components/empty_state",
-                title: _("No messages yet"),
-                description: _("Start the conversation by sending a message below"),
-                icon: "message-circle",
-                size: :md %>
+            <div class="chat-empty-state flex items-center justify-center h-full">
+              <%= render "components/empty_state",
+                  title: _("No messages yet"),
+                  description: _("Start the conversation by sending a message below"),
+                  icon: "message-circle",
+                  size: :md %>
+            </div>
+          </div>
+
+          <!-- Typing indicator (outside chat_messages so appended messages don't go after it) -->
+          <div
+               class="hidden flex gap-3 px-4 py-2"
+               data-chat-target="typingIndicator">
+            <div class="w-9 sm:w-11 flex-shrink-0"></div>
+            <div class="flex-1 flex items-center gap-2">
+              <div class="flex gap-1 flex-shrink-0">
+                <span class="w-1.5 h-1.5 bg-text-tertiary rounded-full animate-bounce" style="animation-delay: 0ms"></span>
+                <span class="w-1.5 h-1.5 bg-text-tertiary rounded-full animate-bounce" style="animation-delay: 150ms"></span>
+                <span class="w-1.5 h-1.5 bg-text-tertiary rounded-full animate-bounce" style="animation-delay: 300ms"></span>
+              </div>
+              <span class="text-sm text-text-tertiary whitespace-nowrap" data-typing-text></span>
+            </div>
           </div>
         </div>
 
-        <!-- Typing indicator (outside chat_messages so appended messages don't go after it) -->
-        <div
-             class="hidden flex gap-3 px-4 py-2"
-             data-chat-target="typingIndicator">
-          <div class="w-9 sm:w-11 flex-shrink-0"></div>
-          <div class="flex-1 flex items-center gap-2">
-            <div class="flex gap-1 flex-shrink-0">
-              <span class="w-1.5 h-1.5 bg-text-tertiary rounded-full animate-bounce" style="animation-delay: 0ms"></span>
-              <span class="w-1.5 h-1.5 bg-text-tertiary rounded-full animate-bounce" style="animation-delay: 150ms"></span>
-              <span class="w-1.5 h-1.5 bg-text-tertiary rounded-full animate-bounce" style="animation-delay: 300ms"></span>
-            </div>
-            <span class="text-sm text-text-tertiary whitespace-nowrap" data-typing-text></span>
-          </div>
+        <div class="chat-new-messages" data-chat-target="newMessagesPill" hidden>
+          <%= render "components/button",
+                text: "",
+                icon: "arrow-down",
+                variant: :primary,
+                size: :sm,
+                type: :button,
+                class: "chat-new-messages-pill",
+                data: { action: "click->chat#jumpToNewest" },
+                label_data: { chat_target: "newMessagesLabel" } %>
         </div>
       </div>
 

@@ -1604,3 +1604,6 @@ nb:
     "and %{count} more":
       one: "og %{count} til"
       other: "og %{count} til"
+    "Jump to message from %{name}": "Hopp til melding fra %{name}"
+    "New": "Ny"
+    "Unread messages": "Uleste meldinger"

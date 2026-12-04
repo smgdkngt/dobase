@@ -129,3 +129,8 @@ ro:
     "edited": "editat"
     "for %{name}": "pentru %{name}"
     "via %{via}": "prin %{via}"
+    "%{count} new messages":
+      one: "%{count} mesaj nou"
+      few: "%{count} mesaje noi"
+      other: "%{count} de mesaje noi"
+    "Jump to message from %{name}": "Sari la mesajul de la %{name}"

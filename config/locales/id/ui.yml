@@ -1554,3 +1554,6 @@ id:
     "Next 7 days": "7 hari ke depan"
     "and %{count} more":
       other: "dan %{count} lainnya"
+    "Jump to message from %{name}": "Lompat ke pesan dari %{name}"
+    "New": "Baru"
+    "Unread messages": "Pesan belum dibaca"

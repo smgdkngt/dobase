@@ -128,3 +128,7 @@ tr:
     "edited": "düzenlendi"
     "for %{name}": "%{name} için"
     "via %{via}": "%{via} aracılığıyla"
+    "%{count} new messages":
+      one: "%{count} yeni mesaj"
+      other: "%{count} yeni mesaj"
+    "Jump to message from %{name}": "%{name} adlı kişiden gelen mesaja git"

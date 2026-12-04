@@ -127,3 +127,6 @@ ko:
     "edited": "편집됨"
     "for %{name}": "%{name}용"
     "via %{via}": "%{via} 경유"
+    "%{count} new messages":
+      other: "새 메시지 %{count}개"
+    "Jump to message from %{name}": "%{name}님의 메시지로 이동"

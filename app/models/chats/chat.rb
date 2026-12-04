@@ -54,10 +54,22 @@ module Chats
       from_others.where("chat_messages.created_at > ?", receipt.last_read_at).count
     end
 
+    def first_unread_message_for(user)
+      receipt = read_receipts.includes(:last_read_message).find_by(user: user)
+      return nil if receipt.nil?
+
+      from_others = messages.not_written_by(user).chronological
+      if (last_read = receipt.last_read_message)
+        from_others.after(last_read).first
+      else
+        from_others.where("chat_messages.created_at > ?", receipt.last_read_at).first
+      end
+    end
+
     # Written in one statement: two tabs opening a chat for the first time both
     # found no receipt and both made one, and the second failed on the index.
     def mark_as_read_for!(user)
-      last_message = messages.order(created_at: :desc).first
+      last_message = messages.recent.first
       read_receipts.upsert(
         { user_id: user.id, last_read_message_id: last_message&.id, last_read_at: Time.current },
         unique_by: %i[chat_id user_id]

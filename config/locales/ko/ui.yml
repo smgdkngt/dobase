@@ -1554,3 +1554,6 @@ ko:
     "Next 7 days": "향후 7일"
     "and %{count} more":
       other: "외 %{count}건"
+    "Jump to message from %{name}": "%{name}님의 메시지로 이동"
+    "New": "새 메시지"
+    "Unread messages": "읽지 않은 메시지"

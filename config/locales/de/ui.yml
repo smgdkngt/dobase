@@ -1604,3 +1604,6 @@ de:
     "and %{count} more":
       one: "und %{count} weitere"
       other: "und %{count} weitere"
+    "Jump to message from %{name}": "Zur Nachricht von %{name} springen"
+    "New": "Neu"
+    "Unread messages": "Ungelesene Nachrichten"

@@ -26,6 +26,7 @@ module Tools
       def index
         @chat = @tool.chat
         @messages, @has_more = @chat.page_of_messages(before: params[:before])
+        @first_unread_id = Integer(params[:first_unread_id], exception: false)
 
         render turbo_stream: [
           # The page already opens with this day's separator, above the message
@@ -33,10 +34,11 @@ module Tools
           # place, so the old one goes first — removing it afterwards would take
           # the new one instead, since they share an id.
           remove_boundary_date_separator,
-          turbo_stream.prepend(@chat.part_id(:messages), partial: "tools/chats/messages", locals: { messages: @messages }),
+          turbo_stream.prepend(@chat.part_id(:messages), partial: "tools/chats/messages",
+            locals: { messages: @messages, first_unread_id: @first_unread_id }),
           fold_boundary_message_into_its_group,
           turbo_stream.replace(@chat.part_id(:older_messages), partial: "tools/chats/older_messages",
-            locals: { tool: @tool, messages: @messages, has_more: @has_more })
+            locals: { tool: @tool, messages: @messages, has_more: @has_more, first_unread_id: @first_unread_id })
         ].compact
       end
 
@@ -99,7 +101,7 @@ module Tools
       def fold_boundary_message_into_its_group
         previous = @messages.last
         boundary = @tool.chat.messages.find_by(id: params[:before])
-        return unless previous && boundary && helpers.chat_continuation?(previous, boundary)
+        return unless previous && boundary && boundary.id != @first_unread_id && helpers.chat_continuation?(previous, boundary)
 
         turbo_stream.replace(boundary, partial: "tools/chats/message",
           locals: { message: boundary, is_continuation: true })

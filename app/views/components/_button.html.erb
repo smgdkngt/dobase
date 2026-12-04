@@ -15,6 +15,7 @@
     method: HTTP method for link (e.g., :delete, :patch)
     title: Tooltip text (required for icon_only)
     data: Data attributes hash
+    label_data: Data attributes hash for the label span
     class: Additional CSS classes
     disabled: true to disable
     loading: true to show spinner and disable button
@@ -87,7 +88,7 @@
     elsif local_assigns[:icon]
       concat render("shared/icon", name: icon, size: icon_size, class: local_assigns[:icon_class])
     end
-    concat tag.span(text) unless icon_only
+    concat tag.span(text, data: local_assigns[:label_data]) unless icon_only
   end
 %>
 

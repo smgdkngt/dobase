@@ -128,3 +128,7 @@ da:
     "edited": "redigeret"
     "for %{name}": "for %{name}"
     "via %{via}": "via %{via}"
+    "%{count} new messages":
+      one: "%{count} ny besked"
+      other: "%{count} nye beskeder"
+    "Jump to message from %{name}": "Gå til besked fra %{name}"

@@ -1760,3 +1760,6 @@ ar:
       few: "و%{count} أخرى"
       many: "و%{count} آخر"
       other: "و%{count} أخرى"
+    "Jump to message from %{name}": "الانتقال إلى رسالة %{name}"
+    "New": "جديد"
+    "Unread messages": "رسائل غير مقروءة"

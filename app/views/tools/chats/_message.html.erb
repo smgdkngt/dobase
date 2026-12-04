@@ -61,10 +61,17 @@
 
     <% if reply_to %>
       <!-- Reply quote -->
-      <div class="mb-2 ps-3 py-1.5 border-s-2 border-accent/50 bg-background-secondary/50 rounded-e">
-        <div class="text-xs font-medium text-accent mb-0.5"><%= poster_name(reply_to) %></div>
-        <div class="text-sm text-text-secondary line-clamp-2"><%= reply_to.body.to_plain_text.truncate(200) %></div>
-      </div>
+      <% reply_author = poster_name(reply_to) %>
+      <button type="button"
+              class="chat-reply-quote"
+              aria-label="<%= _("Jump to message from %{name}", name: reply_author) %>"
+              data-words="<%= words("aria-label": [ "Jump to message from %{name}", { name: reply_author } ]) %>"
+              data-action="click->chat#jumpToMessage"
+              data-reply-target-id="<%= reply_to.id %>"
+              data-reply-target-url="<%= tool_chat_path(tool, message: reply_to.id) %>">
+        <span class="block text-xs font-medium text-accent mb-0.5"><%= reply_author %></span>
+        <span class="block text-sm text-text-secondary line-clamp-2"><%= reply_to.body.to_plain_text.truncate(200) %></span>
+      </button>
     <% end %>
 
     <%= render "tools/chats/message_body", message: message %>

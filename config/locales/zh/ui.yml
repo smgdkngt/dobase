@@ -1554,3 +1554,6 @@ zh:
     "Next 7 days": "未来 7 天"
     "and %{count} more":
       other: "还有 %{count} 项"
+    "Jump to message from %{name}": "跳到 %{name} 的消息"
+    "New": "新消息"
+    "Unread messages": "未读消息"

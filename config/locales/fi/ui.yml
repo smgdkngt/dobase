@@ -1604,3 +1604,6 @@ fi:
     "and %{count} more":
       one: "ja %{count} lisää"
       other: "ja %{count} lisää"
+    "Jump to message from %{name}": "Siirry käyttäjän %{name} viestiin"
+    "New": "Uusi"
+    "Unread messages": "Lukemattomat viestit"

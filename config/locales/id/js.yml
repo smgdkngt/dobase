@@ -127,3 +127,6 @@ id:
     "edited": "diedit"
     "for %{name}": "untuk %{name}"
     "via %{via}": "melalui %{via}"
+    "%{count} new messages":
+      other: "%{count} pesan baru"
+    "Jump to message from %{name}": "Lompat ke pesan dari %{name}"

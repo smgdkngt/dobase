@@ -111,6 +111,41 @@ class Tools::Chats::MessagesControllerTest < ActionDispatch::IntegrationTest
     assert_select "turbo-stream[action=replace][target=?]", "chats_message_#{boundary.id}", false
   end
 
+  test "older messages render the New divider when first_unread_id falls in the page and carry it forward" do
+    messages = add_messages(Chats::Chat::MESSAGES_PER_PAGE + 5)
+    first_unread = messages[3]
+
+    get tool_chat_messages_path(@tool, before: messages[5].id, first_unread_id: first_unread.id),
+      headers: { "Accept" => "text/vnd.turbo-stream.html" }
+
+    assert_response :success
+    prepended = Nokogiri::HTML5.fragment(css_select("turbo-stream[action=prepend] template").first.inner_html)
+    nodes = prepended.css(".chat-unread-divider, .chat-message[data-message-id]")
+    order = nodes.map { |node| node["data-message-id"] ? node["data-message-id"].to_i : :divider }
+    divider_index = order.index(:divider)
+    assert_not_nil divider_index
+    assert_equal [ messages[2].id, :divider, first_unread.id ], order[divider_index - 1, 3]
+
+    # When there are older pages still, the trigger keeps carrying first_unread_id
+    get tool_chat_messages_path(@tool, before: messages.last.id, first_unread_id: first_unread.id),
+      headers: { "Accept" => "text/vnd.turbo-stream.html" }
+
+    assert_response :success
+    older_html = css_select("turbo-stream[action=replace][target='#{@tool.chat.part_id(:older_messages)}'] template").first.inner_html
+    assert_includes older_html, "first_unread_id=#{first_unread.id}"
+  end
+
+  test "loading older messages does not fold the first unread boundary message into the preceding group" do
+    messages = add_messages(4)
+    boundary = messages[2]
+
+    get tool_chat_messages_path(@tool, before: boundary.id, first_unread_id: boundary.id),
+      headers: { "Accept" => "text/vnd.turbo-stream.html" }
+
+    assert_response :success
+    assert_select "turbo-stream[action=replace][target=?]", "chats_message_#{boundary.id}", false
+  end
+
   test "the author is offered a form to edit their own message" do
     message = @chat.messages.create!(user: @user, body: "<p>Typo</p>")
 

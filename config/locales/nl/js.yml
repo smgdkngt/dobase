@@ -128,3 +128,7 @@ nl:
     "edited": "bewerkt"
     "for %{name}": "voor %{name}"
     "via %{via}": "via %{via}"
+    "%{count} new messages":
+      one: "%{count} nieuw bericht"
+      other: "%{count} nieuwe berichten"
+    "Jump to message from %{name}": "Naar bericht van %{name}"

@@ -1554,3 +1554,6 @@ ja:
     "Next 7 days": "今後7日間"
     "and %{count} more":
       other: "ほか %{count}件"
+    "Jump to message from %{name}": "%{name} のメッセージへ移動"
+    "New": "新着"
+    "Unread messages": "未読メッセージ"

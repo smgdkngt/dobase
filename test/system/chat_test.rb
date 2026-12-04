@@ -487,4 +487,190 @@ class ChatTest < ApplicationSystemTestCase
       assert_no_selector ".chat-reaction", text: "👍"
     end
   end
+
+  test "returning to unread messages shows the New divider and scrolls to it" do
+    colleague = users(:two)
+    @tool.collaborators.create!(user: colleague, role: "collaborator")
+    @tool.chat.messages.create!(user: colleague, body: "<p>Read earlier</p>", created_at: 2.hours.ago)
+    @tool.chat.mark_as_read_for!(@user)
+    30.times do |index|
+      @tool.chat.messages.create!(
+        user: colleague,
+        body: "<p>Unread #{index}</p><p>line two</p><p>line three</p>",
+        created_at: (40 - index).minutes.ago
+      )
+    end
+
+    visit tool_chat_path(@tool)
+    wait_for_turbo
+    wait_for_stimulus "chat"
+
+    assert_selector ".chat-unread-divider", text: /\Anew\z/i
+    in_sight = page.evaluate_script(<<~JS)
+      (() => {
+        const divider = document.querySelector(".chat-unread-divider")
+        const list = document.querySelector("[data-chat-target='messages']")
+        const a = divider.getBoundingClientRect(), b = list.getBoundingClientRect()
+        return a.top >= b.top - 1 && a.bottom <= b.bottom + 1
+      })()
+    JS
+    assert in_sight, "expected the New divider to be scrolled into view"
+    assert_operator chat_distance_from_newest, :>, 100
+
+    visit tool_chat_path(@tool)
+    wait_for_turbo
+    wait_for_stimulus "chat"
+    assert_no_selector ".chat-unread-divider"
+  end
+
+  test "incoming messages while scrolled up show a pill that jumps to the newest message" do
+    colleague = users(:two)
+    @tool.collaborators.create!(user: colleague, role: "collaborator")
+    30.times do |index|
+      @tool.chat.messages.create!(user: colleague, body: "<p>Message #{index}</p><p>with</p><p>extra lines</p>")
+    end
+
+    visit tool_chat_path(@tool)
+    wait_for_turbo
+    wait_for_stimulus "chat"
+    assert_selector "turbo-cable-stream-source[connected]", visible: :all
+    assert_no_selector ".chat-new-messages-pill"
+
+    scroll_chat_to 0
+    @tool.chat.messages.create!(user: colleague, body: "<p>First arrival</p>")
+    assert_selector ".chat-new-messages-pill", text: "1 new message"
+
+    @tool.chat.messages.create!(user: colleague, body: "<p>Second arrival</p>")
+    assert_selector ".chat-new-messages-pill", text: "2 new messages"
+
+    find(".chat-new-messages-pill").click
+    assert_at_newest_message
+    assert_no_selector ".chat-new-messages-pill"
+  end
+
+  test "clicking a reply quote scrolls to and highlights the original message" do
+    colleague = users(:two)
+    @tool.collaborators.create!(user: colleague, role: "collaborator")
+    original = @tool.chat.messages.create!(user: colleague, body: "<p>Start of the thread</p>", created_at: 1.hour.ago)
+    25.times do |index|
+      @tool.chat.messages.create!(user: colleague, body: "<p>Filler #{index}</p><p>more</p><p>lines</p>", created_at: (50 - index).minutes.ago)
+    end
+    reply = @tool.chat.messages.create!(user: @user, body: "<p>Answering that</p>", reply_to: original)
+
+    visit tool_chat_path(@tool)
+    wait_for_turbo
+    wait_for_stimulus "chat"
+    assert_at_newest_message
+
+    within("##{ActionView::RecordIdentifier.dom_id(reply)}") do
+      find("button.chat-reply-quote").click
+    end
+
+    assert_selector "[data-message-id='#{original.id}'][data-found]"
+    in_sight = page.evaluate_script(<<~JS, original.id)
+      ((id) => {
+        const msg = document.querySelector(`[data-message-id='${id}']`)
+        const list = document.querySelector("[data-chat-target='messages']")
+        const a = msg.getBoundingClientRect(), b = list.getBoundingClientRect()
+        return a.top >= b.top - 1 && a.bottom <= b.bottom + 1
+      })(arguments[0])
+    JS
+    assert in_sight, "expected the quoted message to be scrolled into view"
+  end
+
+  test "picking files twice keeps both, and pasting or dropping a file attaches it" do
+    visit tool_chat_path(@tool)
+    wait_for_turbo
+    wait_for_stimulus "chat"
+
+    dir = Dir.mktmpdir
+    first_path = File.join(dir, "first.txt").tap { |file| File.write(file, "one") }
+    second_path = File.join(dir, "second.txt").tap { |file| File.write(file, "two") }
+
+    find("[data-chat-target='fileInput']", visible: :all).attach_file(first_path, make_visible: true)
+    assert_selector "[data-filename]", text: "first.txt"
+
+    find("[data-chat-target='fileInput']", visible: :all).attach_file(second_path, make_visible: true)
+    assert_selector "[data-filename]", text: "first.txt"
+    assert_selector "[data-filename]", text: "second.txt"
+
+    # Picking the same file again does not duplicate it
+    find("[data-chat-target='fileInput']", visible: :all).attach_file(first_path, make_visible: true)
+    assert_selector "[data-filename]", text: "first.txt", count: 1
+
+    # Pasting text alongside a PNG (as Word/Excel do) does not attach the PNG
+    page.execute_script(<<~JS)
+      const editor = document.querySelector("form rhino-editor .ProseMirror")
+      const dt = new DataTransfer()
+      dt.setData("text/plain", "Copied cells")
+      dt.items.add(new File(["png"], "sheet.png", { type: "image/png" }))
+      const paste = new ClipboardEvent("paste", { bubbles: true, cancelable: true, clipboardData: dt })
+      editor.dispatchEvent(paste)
+    JS
+    assert_no_selector "[data-chat-target='filePreview'] img[alt='sheet.png']"
+
+    page.execute_script(<<~JS)
+      const editor = document.querySelector("form rhino-editor .ProseMirror")
+      const dt = new DataTransfer()
+      dt.items.add(new File(["png"], "", { type: "image/png" }))
+      const paste = new ClipboardEvent("paste", { bubbles: true, cancelable: true, clipboardData: dt })
+      editor.dispatchEvent(paste)
+    JS
+    assert_selector "[data-chat-target='filePreview'] img[alt='pasted-image.png']"
+
+    # Dropping an empty untyped entry (a folder) or dragging within the document attaches nothing
+    page.execute_script(<<~JS)
+      const chat = document.querySelector("[data-controller~='chat']")
+      const folderDt = new DataTransfer()
+      folderDt.items.add(new File([], "Folder", { type: "" }))
+      chat.dispatchEvent(new DragEvent("drop", { bubbles: true, cancelable: true, dataTransfer: folderDt }))
+
+      const internalDt = new DataTransfer()
+      internalDt.items.add(new File(["img"], "in-page.png", { type: "image/png" }))
+      chat.dispatchEvent(new DragEvent("dragstart", { bubbles: true, cancelable: true, dataTransfer: internalDt }))
+      chat.dispatchEvent(new DragEvent("drop", { bubbles: true, cancelable: true, dataTransfer: internalDt }))
+      chat.dispatchEvent(new DragEvent("dragend", { bubbles: true, cancelable: true }))
+    JS
+    assert_no_selector "[data-filename]", text: "Folder"
+    assert_no_selector "[data-chat-target='filePreview'] img[alt='in-page.png']"
+
+    page.execute_script(<<~JS)
+      const chat = document.querySelector("[data-controller~='chat']")
+      const dt = new DataTransfer()
+      dt.items.add(new File(["hello"], "dropped.txt", { type: "text/plain" }))
+      chat.dispatchEvent(new DragEvent("drop", { bubbles: true, cancelable: true, dataTransfer: dt }))
+    JS
+    assert_selector "[data-filename]", text: "dropped.txt"
+    assert_selector "[data-filename]", text: "first.txt"
+    assert_selector "[data-filename]", text: "second.txt"
+  end
+
+  test "topbar participant faces stay circular and aligned on a phone" do
+    3.times do |i|
+      member = User.create!(first_name: "Team", last_name: "M#{i}", email_address: "phone-member-#{i}@example.com", password: "password123")
+      @tool.collaborators.create!(user: member, role: "collaborator")
+    end
+    page.driver.browser.manage.window.resize_to(390, 844)
+
+    visit tool_chat_path(@tool)
+    wait_for_turbo
+    wait_for_stimulus "chat"
+
+    rects = page.evaluate_script(<<~JS)
+      Array.from(document.querySelectorAll(".chat-participants-face")).map((el) => {
+        const r = el.getBoundingClientRect()
+        return { width: r.width, height: r.height, left: r.left, right: r.right }
+      })
+    JS
+    assert_equal 4, rects.size
+    rects.each do |rect|
+      assert_in_delta rect["width"], rect["height"], 1, "expected circular participant face wrapper"
+    end
+    rects.each_cons(2) do |left_face, right_face|
+      assert_operator right_face["left"], :>, left_face["left"]
+      assert_operator right_face["left"], :<, left_face["right"]
+    end
+  ensure
+    page.driver.browser.manage.window.resize_to(1400, 1400)
+  end
 end

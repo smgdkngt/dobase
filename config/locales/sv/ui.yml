@@ -1604,3 +1604,6 @@ sv:
     "and %{count} more":
       one: "och %{count} till"
       other: "och %{count} till"
+    "Jump to message from %{name}": "Hoppa till meddelande från %{name}"
+    "New": "Ny"
+    "Unread messages": "Olästa meddelanden"

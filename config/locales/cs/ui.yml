@@ -1704,3 +1704,6 @@ cs:
       few: "a %{count} další"
       many: "a %{count} dalších"
       other: "a %{count} dalších"
+    "Jump to message from %{name}": "Přejít na zprávu od %{name}"
+    "New": "Nové"
+    "Unread messages": "Nepřečtené zprávy"

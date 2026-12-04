@@ -127,3 +127,6 @@ zh:
     "edited": "已编辑"
     "for %{name}": "代表 %{name}"
     "via %{via}": "通过 %{via}"
+    "%{count} new messages":
+      other: "%{count} 条新消息"
+    "Jump to message from %{name}": "跳到 %{name} 的消息"

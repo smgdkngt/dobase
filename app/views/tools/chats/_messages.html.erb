@@ -5,6 +5,7 @@
   Required:
     messages: the messages to render, oldest first
 %>
+<% first_unread_id = local_assigns[:first_unread_id] %>
 <% last_date = nil %>
 <% messages.each_with_index do |message, index| %>
   <% message_date = message.created_at.to_date %>
@@ -29,6 +30,17 @@
     </div>
     <% last_date = message_date %>
   <% end %>
+  <% is_first_unread = first_unread_id.present? && message.id == first_unread_id %>
+  <% if is_first_unread %>
+    <div class="chat-unread-divider"
+         role="separator"
+         aria-label="<%= _("Unread messages") %>"
+         data-chat-target="unreadDivider">
+      <div class="chat-unread-divider-line"></div>
+      <span class="chat-unread-divider-label"><%= _("New") %></span>
+      <div class="chat-unread-divider-line"></div>
+    </div>
+  <% end %>
   <% previous = index.positive? ? messages[index - 1] : nil %>
-  <%= render "tools/chats/message", message: message, is_continuation: chat_continuation?(previous, message) %>
+  <%= render "tools/chats/message", message: message, is_continuation: !is_first_unread && chat_continuation?(previous, message) %>
 <% end %>

@@ -128,3 +128,7 @@ sv:
     "edited": "redigerad"
     "for %{name}": "för %{name}"
     "via %{via}": "via %{via}"
+    "%{count} new messages":
+      one: "%{count} nytt meddelande"
+      other: "%{count} nya meddelanden"
+    "Jump to message from %{name}": "Hoppa till meddelande från %{name}"

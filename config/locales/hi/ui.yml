@@ -1604,3 +1604,6 @@ hi:
     "and %{count} more":
       one: "और %{count} अधिक"
       other: "और %{count} अधिक"
+    "Jump to message from %{name}": "%{name} के संदेश पर जाएँ"
+    "New": "नया"
+    "Unread messages": "अपठित संदेश"

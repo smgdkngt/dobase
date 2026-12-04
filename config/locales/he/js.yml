@@ -129,3 +129,8 @@ he:
     "edited": "נערך"
     "for %{name}": "עבור %{name}"
     "via %{via}": "דרך %{via}"
+    "%{count} new messages":
+      one: "הודעה חדשה אחת"
+      two: "שתי הודעות חדשות"
+      other: "%{count} הודעות חדשות"
+    "Jump to message from %{name}": "מעבר להודעה מאת %{name}"

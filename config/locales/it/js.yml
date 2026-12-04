@@ -128,3 +128,7 @@ it:
     "edited": "modificato"
     "for %{name}": "per %{name}"
     "via %{via}": "tramite %{via}"
+    "%{count} new messages":
+      one: "%{count} nuovo messaggio"
+      other: "%{count} nuovi messaggi"
+    "Jump to message from %{name}": "Vai al messaggio di %{name}"

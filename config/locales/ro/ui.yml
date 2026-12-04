@@ -1654,3 +1654,6 @@ ro:
       one: "și încă %{count}"
       few: "și încă %{count}"
       other: "și încă %{count}"
+    "Jump to message from %{name}": "Sari la mesajul de la %{name}"
+    "New": "Nou"
+    "Unread messages": "Mesaje necitite"

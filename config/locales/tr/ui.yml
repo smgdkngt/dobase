@@ -1604,3 +1604,6 @@ tr:
     "and %{count} more":
       one: "ve %{count} tane daha"
       other: "ve %{count} tane daha"
+    "Jump to message from %{name}": "%{name} adlı kişiden gelen mesaja git"
+    "New": "Yeni"
+    "Unread messages": "Okunmamış mesajlar"

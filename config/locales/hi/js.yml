@@ -128,3 +128,7 @@ hi:
     "edited": "संपादित"
     "for %{name}": "%{name} के लिए"
     "via %{via}": "%{via} के माध्यम से"
+    "%{count} new messages":
+      one: "%{count} नया संदेश"
+      other: "%{count} नए संदेश"
+    "Jump to message from %{name}": "%{name} के संदेश पर जाएँ"

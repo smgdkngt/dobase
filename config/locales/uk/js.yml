@@ -130,3 +130,9 @@ uk:
     "edited": "змінено"
     "for %{name}": "для %{name}"
     "via %{via}": "через %{via}"
+    "%{count} new messages":
+      one: "%{count} нове повідомлення"
+      few: "%{count} нові повідомлення"
+      many: "%{count} нових повідомлень"
+      other: "%{count} нового повідомлення"
+    "Jump to message from %{name}": "Перейти до повідомлення від %{name}"

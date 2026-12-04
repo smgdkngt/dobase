@@ -1604,3 +1604,6 @@ da:
     "and %{count} more":
       one: "og %{count} mere"
       other: "og %{count} mere"
+    "Jump to message from %{name}": "Gå til besked fra %{name}"
+    "New": "Ny"
+    "Unread messages": "Ulæste beskeder"

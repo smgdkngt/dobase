@@ -138,7 +138,8 @@ export default class extends Controller {
       // the answer is in, so on a slow connection a second Enter sent it a second time.
       if (form?.getAttribute("aria-busy") === "true") return
 
-      if (editor && !editor.isEmpty) {
+      const hasFiles = Array.from(form?.querySelectorAll("input[type='file']") || []).some((input) => input.files.length > 0)
+      if ((editor && !editor.isEmpty) || hasFiles) {
         form?.requestSubmit()
       }
     }

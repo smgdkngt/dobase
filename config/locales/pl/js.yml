@@ -130,3 +130,9 @@ pl:
     "edited": "edytowano"
     "for %{name}": "dla %{name}"
     "via %{via}": "przez %{via}"
+    "%{count} new messages":
+      one: "%{count} nowa wiadomość"
+      few: "%{count} nowe wiadomości"
+      many: "%{count} nowych wiadomości"
+      other: "%{count} nowej wiadomości"
+    "Jump to message from %{name}": "Przejdź do wiadomości od %{name}"

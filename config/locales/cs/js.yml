@@ -130,3 +130,9 @@ cs:
     "edited": "upraveno"
     "for %{name}": "pro %{name}"
     "via %{via}": "přes %{via}"
+    "%{count} new messages":
+      one: "%{count} nová zpráva"
+      few: "%{count} nové zprávy"
+      many: "%{count} nové zprávy"
+      other: "%{count} nových zpráv"
+    "Jump to message from %{name}": "Přejít na zprávu od %{name}"

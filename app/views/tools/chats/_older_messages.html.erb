@@ -7,10 +7,14 @@
     tool:     the chat's tool
     messages: the page of messages below this, oldest first
     has_more: whether there are older messages still
+
+  Optional:
+    first_unread_id: id of the first unread message, carried through older pages
 %>
+<% first_unread_id = local_assigns[:first_unread_id] %>
 <div id="<%= tool.chat.part_id(:older_messages) %>" class="px-2 sm:px-4" data-chat-target="olderMessages">
   <% if has_more && messages.first %>
-    <%= link_to tool_chat_messages_path(tool, before: messages.first.id),
+    <%= link_to tool_chat_messages_path(tool, before: messages.first.id, first_unread_id: first_unread_id.presence),
           class: "chat-load-older",
           data: {
             turbo_stream: true,

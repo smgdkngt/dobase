@@ -126,3 +126,7 @@ fa:
     "edited": "ویرایش‌شده"
     "for %{name}": "برای %{name}"
     "via %{via}": "از طریق %{via}"
+    "%{count} new messages":
+      one: "%{count} پیام جدید"
+      other: "%{count} پیام جدید"
+    "Jump to message from %{name}": "رفتن به پیام %{name}"

@@ -1604,3 +1604,6 @@ nl:
     "and %{count} more":
       one: "en nog %{count}"
       other: "en nog %{count}"
+    "Jump to message from %{name}": "Naar bericht van %{name}"
+    "New": "Nieuw"
+    "Unread messages": "Ongelezen berichten"

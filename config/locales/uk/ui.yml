@@ -1704,3 +1704,6 @@ uk:
       few: "і ще %{count}"
       many: "і ще %{count}"
       other: "і ще %{count}"
+    "Jump to message from %{name}": "Перейти до повідомлення від %{name}"
+    "New": "Нове"
+    "Unread messages": "Непрочитані повідомлення"
