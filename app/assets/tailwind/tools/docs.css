@@ -1,5 +1,43 @@
 /* Docs tool styles */
 
+@layer components {
+  .docs-topbar-controls {
+    @apply flex items-center gap-2;
+  }
+
+  .docs-topbar-buttons {
+    @apply flex items-center gap-2 flex-shrink-0;
+  }
+
+  .docs-layout .tool-topbar-title {
+    @apply truncate;
+  }
+
+  @container (max-width: 48rem) {
+    .docs-layout .tool-topbar {
+      @apply flex-wrap gap-x-2 gap-y-2 py-2;
+    }
+
+    .docs-layout .tool-topbar-actions,
+    .docs-layout .docs-topbar-controls {
+      display: contents;
+    }
+
+    .docs-layout .docs-topbar-buttons {
+      @apply order-1 gap-1.5;
+    }
+
+    .docs-layout .tool-topbar .search-form {
+      @apply order-2 min-w-0;
+      flex: 1 1 100%;
+    }
+
+    .docs-layout .tool-topbar .search-form-input {
+      @apply w-full min-w-0 flex-1;
+    }
+  }
+}
+
 /* Rhino editor customizations for document editing.
    The toolbar lives in shadow DOM — use ::part() to style it.
    The .trix-content element is slotted (light DOM) — regular CSS works. */

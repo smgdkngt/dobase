@@ -112,7 +112,7 @@ dobase todolist create chores "Groceries"
 ## Docs
 
 ```bash
-dobase doc list notes
+dobase doc list notes                    # --search Q, --page N (30 per page)
 dobase doc show 4/9                      # plain text; --html for the stored HTML
 dobase doc create notes "Meeting notes 14 Sep" --html --content - <<'HTML'
 <h2>Decisions</h2><ul><li>Ship the API</li></ul>

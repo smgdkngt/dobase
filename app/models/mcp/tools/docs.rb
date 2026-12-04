@@ -13,9 +13,13 @@ module Mcp
         "/tools/#{call.arg(:tool_id)}/docs/documents/#{call.arg(:document_id)}"
       end
 
-      tool "doc_list", "List documents", "A docs tool's documents, last edited first, with the start of each.",
-        params: { tool_id: tool_id("docs") }, read_only: true do
-        get "/tools/#{arg(:tool_id)}/docs"
+      tool "doc_list", "List documents", "A docs tool's documents, last edited first, 30 a page, with the start of each.",
+        params: {
+          tool_id: tool_id("docs"),
+          query: text("Only documents whose title or text has these words"),
+          page: number("Page number, from 1")
+        }, read_only: true do
+        get "/tools/#{arg(:tool_id)}/docs", q: arg(:query), page: arg(:page)
       end
 
       tool "doc_show", "Show a document", "A document's title and whole content, as plain text and as HTML.",

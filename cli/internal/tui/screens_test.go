@@ -36,6 +36,38 @@ func TestADocumentDoesNotScrollPastItsEnd(t *testing.T) {
 	expectContains(t, h.text(), "First line")
 }
 
+func TestDocsLoadsMorePagesAtTheEndOfTheList(t *testing.T) {
+	h := otherTools(newHarness(t))
+	h.answer("/tools/21/docs", `{
+		"page": 1, "total_pages": 2, "total_count": 2,
+		"documents": [{ "id": 9, "title": "First page", "updated_at": "2026-09-24T10:00:00Z" }]
+	}`)
+	h.answer("/tools/21/docs?page=2", `{
+		"page": 2, "total_pages": 2, "total_count": 2,
+		"documents": [
+			{ "id": 9, "title": "First page", "updated_at": "2026-09-24T10:00:00Z" },
+			{ "id": 10, "title": "Second page", "updated_at": "2026-09-24T09:00:00Z" }
+		]
+	}`)
+
+	h.char('1')
+	expectContains(t, h.text(), "First page", "more")
+
+	// Retry works if loading page 2 fails once
+	h.fail("/tools/21/docs?page=2", true).code(KeyDown)
+	expectContains(t, h.text(), "The server is having a moment")
+
+	h.fail("/tools/21/docs?page=2", false).code(KeyDown)
+	expectContains(t, h.text(), "First page", "Second page")
+	if count := strings.Count(h.text(), "First page"); count != 1 {
+		t.Fatalf("duplicate document on screen (%d times):\n%s", count, h.text())
+	}
+
+	// Refreshing keeps both loaded pages
+	h.char('r')
+	expectContains(t, h.text(), "First page", "Second page")
+}
+
 func TestAFileFoundBySearchOpensInItsFolder(t *testing.T) {
 	h := otherTools(newHarness(t))
 	h.answer("/search", `{ "results": [{ "kind": "file", "title": "contract.pdf", "tool_name": "Shared", "url": "http://localhost/tools/20/files/items/31" }] }`)

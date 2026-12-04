@@ -24,20 +24,88 @@ var docsHelp = []hint{
 
 type Docs struct {
 	notLive
-	tool      api.Value
-	documents []api.Value
-	selected  int
-	open      *api.Value
-	reading   bool
-	scroll    int
+	tool        api.Value
+	documents   []api.Value
+	page        int64
+	totalPages  int64
+	loadingMore bool
+	selected    int
+	open        *api.Value
+	reading     bool
+	scroll      int
+}
+
+func fetchDocsPage(app *App, tool api.Value, page int64) (api.Value, error) {
+	args := Args{"tool_id": tool.Get("id")}
+	if page > 1 {
+		args["page"] = page
+	}
+	return app.read("doc_list", args)
 }
 
 func loadDocs(app *App, tool api.Value) (*Docs, error) {
-	docs, err := app.read("doc_list", Args{"tool_id": tool.Get("id")})
+	return loadDocsPages(app, tool, 1)
+}
+
+func loadDocsPages(app *App, tool api.Value, pages int64) (*Docs, error) {
+	if pages < 1 {
+		pages = 1
+	}
+	first, err := fetchDocsPage(app, tool, 1)
 	if err != nil {
 		return nil, err
 	}
-	return &Docs{tool: tool, documents: slices.Clone(docs.Get("documents").Items())}, nil
+	screen := &Docs{
+		tool:       tool,
+		documents:  slices.Clone(first.Get("documents").Items()),
+		page:       max(first.Get("page").Int(), 1),
+		totalPages: max(first.Get("total_pages").Int(), 1),
+	}
+	limit := min(pages, screen.totalPages)
+	for p := screen.page + 1; p <= limit; p++ {
+		more, err := fetchDocsPage(app, tool, p)
+		if err != nil {
+			return nil, err
+		}
+		screen.appendPage(more, p)
+	}
+	return screen, nil
+}
+
+func (s *Docs) hasMore() bool { return s.page < s.totalPages }
+
+func (s *Docs) appendPage(more api.Value, requested int64) {
+	known := make(map[int64]bool, len(s.documents))
+	for _, doc := range s.documents {
+		known[doc.Get("id").Int()] = true
+	}
+	for _, doc := range more.Get("documents").Items() {
+		if id := doc.Get("id").Int(); !known[id] {
+			s.documents = append(s.documents, doc)
+			known[id] = true
+		}
+	}
+	s.page = max(more.Get("page").Int(), requested)
+	s.totalPages = max(more.Get("total_pages").Int(), s.page)
+}
+
+func (s *Docs) loadMore(fx *Fx) {
+	if !s.hasMore() || s.loadingMore {
+		return
+	}
+	s.loadingMore = true
+	tool, nextPage := s.tool, s.page+1
+	fx.job("Loading more documents", func(app *App) error {
+		more, err := fetchDocsPage(app, tool, nextPage)
+		s.loadingMore = false
+		if err != nil {
+			return err
+		}
+		if docs, ok := app.screen.(*Docs); ok {
+			docs.appendPage(more, nextPage)
+		}
+		return nil
+	})
 }
 
 func (s *Docs) Tool() (api.Value, bool) { return s.tool, true }
@@ -55,14 +123,14 @@ func (s *Docs) show(document api.Value) {
 }
 
 func (s *Docs) Refresh() Job {
-	tool, selected := s.tool, s.selected
+	tool, selected, pages := s.tool, s.selected, max(s.page, 1)
 	var open int64
 	hasOpen := s.open != nil
 	if hasOpen {
 		open = s.open.Get("id").Int()
 	}
 	return func(app *App) error {
-		fresh, err := loadDocs(app, tool)
+		fresh, err := loadDocsPages(app, tool, pages)
 		if err != nil {
 			return err
 		}
@@ -126,7 +194,12 @@ func (s *Docs) Key(key Key, view *View, fx *Fx) bool {
 		}
 		fx.openURL = ptr(fmt.Sprintf("/tools/%s/docs/documents/%s", s.tool.Get("id").S(), document.Get("id").S()))
 	case !s.reading:
-		return moveSelection(&s.selected, len(s.documents), key)
+		moved := moveSelection(&s.selected, len(s.documents), key)
+		if moved && len(s.documents) > 0 && s.selected == len(s.documents)-1 &&
+			(key.Code == KeyDown || key.Is('j') || key.Code == KeyPageDown || key.Code == KeyEnd || key.Is('G')) {
+			s.loadMore(fx)
+		}
+		return moved
 	default:
 		return false
 	}
@@ -138,6 +211,13 @@ func (s *Docs) Draw(b *Buffer, area Rect, view *View) {
 
 	width := sat(listArea.W - 4)
 	block := panel(toolIcon("docs")+" "+s.tool.Get("name").S(), !s.reading)
+	if s.loadingMore {
+		note := StyledLine(" ↓ loading more… ", dim()).Centered()
+		block.TitleBottom = &note
+	} else if s.hasMore() {
+		note := StyledLine(fmt.Sprintf(" %d loaded · ↓ more ", len(s.documents)), dim()).Centered()
+		block.TitleBottom = &note
+	}
 	if len(s.documents) == 0 {
 		Paragraph{Lines: []Line{RawLine("No documents yet.")}, Style: dim(), Block: block}.Render(b, listArea)
 	} else {

@@ -1,4 +1,4 @@
-json.(document, :id, :title)
+json.(document, :id, :title, :word_count)
 json.preview document.preview_text
 json.locked document.locked?
 json.partial! "users/optional_user", key: "locked_by", user: (document.locked_by if document.locked?)

@@ -67,7 +67,25 @@ module Docs
 
       assert_operator preview.length, :<, 1600
       assert_equal preview, Nokogiri::HTML5.fragment(preview).to_html
-      assert preview.end_with?("</div>")
+      assert preview.end_with?("</ul>")
+    end
+
+    test "preview_html is built from raw content without rendering attachment partials" do
+      blob = ActiveStorage::Blob.create_and_upload!(
+        io: StringIO.new("x" * 2048),
+        filename: "report.pdf",
+        content_type: "application/pdf"
+      )
+      html = %(<p>Summary</p><action-text-attachment sgid="#{blob.attachable_sgid}"></action-text-attachment>)
+
+      en_doc = I18n.with_locale(:en) { tools(:my_docs).documents.create!(title: "EN", content: html) }
+      fa_doc = I18n.with_locale(:fa) { tools(:my_docs).documents.create!(title: "FA", content: html) }
+
+      assert_equal en_doc[:preview_html], fa_doc[:preview_html]
+      assert_equal "<p>Summary</p>", fa_doc[:preview_html]
+      assert_not_includes fa_doc[:preview_html], "action-text-attachment"
+      assert_not_includes fa_doc[:preview_html], "figure"
+      assert_not_includes fa_doc[:preview_html], "۲"
     end
 
     # The sanitizer leaves < and > as they are inside an attribute, so a title
@@ -195,6 +213,93 @@ module Docs
       assert_not document.trashed?
       assert_includes Docs::Document.active, document
       assert_not_includes Docs::Document.trashed, document
+    end
+
+    test "saving content stores preview, preview_html, and word_count" do
+      document = tools(:my_docs).documents.create!(
+        title: "Standup",
+        content: %(<p>Agenda: ship <a href="https://example.com">the API</a> today</p>)
+      )
+
+      document.reload
+      assert_equal "Agenda: ship the API today", document[:preview]
+      assert_equal "standup", document[:search_title]
+      assert_equal "agenda: ship the api today", document[:search_text]
+      assert_equal 5, document.word_count
+      assert_includes document[:preview_html], "<span>the API</span>"
+      assert_not_includes document[:preview_html], "<a "
+
+      assert_no_queries do
+        assert_equal "Agenda: ship the API today", document.preview_text
+        assert_equal "Agenda: ship...", document.preview_text(length: 15)
+        assert_includes document.preview_html, "<span>the API</span>"
+      end
+    end
+
+    test "clearing content clears stored preview and resets word_count" do
+      document = tools(:my_docs).documents.create!(title: "Draft", content: "<p>Some words here</p>")
+      assert_equal 3, document.word_count
+
+      document.update!(content: "")
+      document.reload
+
+      assert_equal "", document[:preview]
+      assert_equal "", document[:preview_html]
+      assert_equal "", document[:search_text]
+      assert_equal 0, document.word_count
+    end
+
+    test "updating title keeps stored preview and word_count without loading content" do
+      document = tools(:my_docs).documents.create!(title: "Draft", content: "<p>Keep this preview</p>")
+      reloaded = Docs::Document.find(document.id)
+
+      reloaded.update!(title: "Final")
+
+      assert_not reloaded.association(:rich_text_content).loaded?
+      assert_equal "Keep this preview", reloaded.reload[:preview]
+      assert_equal "final", reloaded[:search_title]
+      assert_equal "keep this preview", reloaded[:search_text]
+      assert_equal 3, reloaded.word_count
+    end
+
+    test "search matches title and content words, quoted phrases, and escapes wildcards" do
+      tool = tools(:my_docs)
+      one = tool.documents.create!(title: "Quarterly Review", content: "<p>Budget reached 100% of target_goal</p>")
+      two = tool.documents.create!(title: "Weekly Standup", content: "<p>Shipped quarterly release notes</p>")
+
+      assert_equal [ one ], tool.documents.search("Quarterly Review").to_a
+      assert_equal [ one ], tool.documents.search("quarterly budget").to_a
+      assert_equal [ one ], tool.documents.search('"100% of target_goal"').to_a
+      assert_empty tool.documents.search("targetXgoal").to_a
+      assert_equal [ two ], tool.documents.search("release notes").to_a
+      assert_equal tool.documents.count, tool.documents.search("   ").count
+    end
+
+    test "search ignores HTML markup, matches escaped entities, and folds Unicode case" do
+      tool = tools(:my_docs)
+      tool.documents.destroy_all
+      doc = tool.documents.create!(
+        title: "Überblick",
+        content: %(<p>Q&amp;A about <strong>ÜBER</strong> <a href="https://example.com">link</a></p>)
+      )
+
+      assert_empty tool.documents.search("strong").to_a
+      assert_empty tool.documents.search("href").to_a
+      assert_equal [ doc ], tool.documents.search("Q&A").to_a
+      assert_equal [ doc ], tool.documents.search("q&a").to_a
+      assert_equal [ doc ], tool.documents.search("über").to_a
+      assert_equal [ doc ], tool.documents.search("ÜBER").to_a
+      assert_equal [ doc ], tool.documents.search("überblick").to_a
+      assert_equal [ doc ], tool.documents.search("ÜBERBLICK").to_a
+    end
+
+    test "search still finds unbackfilled documents until the backfill job runs" do
+      tool = tools(:my_docs)
+      doc = tool.documents.create!(title: "Legacy Note", content: "<p>Unique legacy body phrase</p>")
+      doc.update_columns(preview: nil, preview_html: nil, search_title: nil, search_text: nil)
+
+      assert_equal [ doc ], tool.documents.search("legacy body").to_a
+      assert_equal [ doc ], tool.documents.search("Legacy Note").to_a
     end
   end
 end

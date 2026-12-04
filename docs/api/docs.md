@@ -2,17 +2,25 @@
 
 ## Documents
 
-`GET /tools/:tool_id/docs` returns the documents, last edited first, each with
-a plain-text `preview` of the start of its content.
+`GET /tools/:tool_id/docs` returns the documents, last edited first, 30 per
+page, each with its `word_count` and a plain-text `preview` of the start of its
+content. Query parameters:
+
+- `q` — filter to documents whose title or text contains every word (`"quoted words"` stay together).
+- `page` — page number, starting at 1.
 
 ```json
 {
   "tool": { "id": 4, "name": "Launch Docs", "type": "docs", "url": "...", "created_at": "...", "updated_at": "..." },
   "url": "https://dobase.example.com/tools/4/docs",
+  "page": 1,
+  "total_pages": 1,
+  "total_count": 1,
   "documents": [
     {
       "id": 3,
       "title": "FAQ Draft",
+      "word_count": 42,
       "preview": "Frequently Asked Questions Q: Can I actually eat these in space? A: Technically yes! Our snacks are crumb-free by design...",
       "locked": true,
       "locked_by": { "id": 2, "name": "Marcus Rivera", "email_address": "marcus@moonshot-snacks.com" },
@@ -24,6 +32,8 @@ a plain-text `preview` of the start of its content.
   ]
 }
 ```
+
+When `q` is given, `query` echoes the search query in the response.
 
 `locked` is true while someone has the document open in the browser editor,
 and `locked_by` names one of them (otherwise it is `null`). People in the

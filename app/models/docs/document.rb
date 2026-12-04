@@ -5,6 +5,10 @@ module Docs
     include Trackable
     self.table_name = "documents"
 
+    PREVIEW_LENGTH = 200
+    SEARCH_MAX_LENGTH = 200
+    SEARCH_MAX_WORDS = 8
+
     belongs_to :tool
     belongs_to :locked_by, class_name: "User", optional: true
 
@@ -14,11 +18,56 @@ module Docs
 
     validates :title, presence: true
 
+    before_save :refresh_search_title, if: :refresh_search_title?
+    before_save :refresh_preview, if: :refresh_preview?
+
     # Most recently edited first, by the time the documents list shows (edited_at)
     scope :active, -> { where(trashed_at: nil) }
     scope :trashed, -> { where.not(trashed_at: nil) }
     scope :recently_trashed, -> { trashed.order(trashed_at: :desc, id: :desc) }
     scope :ordered, -> { order(Arel::Nodes::NamedFunction.new("COALESCE", [ arel_table[:last_edited_at], arel_table[:updated_at] ]).desc, id: :desc) }
+    scope :search, ->(query) {
+      words = search_words(query)
+      next all if words.empty?
+
+      binds = {}
+      conditions = words.each_with_index.map do |typed, index|
+        downcased = typed.downcase
+        binds[:"w#{index}"] = "%#{sanitize_sql_like(downcased)}%"
+        like = "LIKE :w#{index} ESCAPE '\\'"
+
+        # Fallback for rows not yet backfilled by Docs::BackfillPreviewsJob.
+        fallback_likes = [ like ]
+        if typed != downcased
+          binds[:"r#{index}"] = "%#{sanitize_sql_like(typed)}%"
+          fallback_likes << "LIKE :r#{index} ESCAPE '\\'"
+        end
+        unfilled_title = fallback_likes.map { |clause| "documents.title #{clause}" }.join(" OR ")
+        unfilled_body = fallback_likes.map { |clause| "rt.body #{clause}" }.join(" OR ")
+
+        "(" \
+          "documents.search_title #{like} OR " \
+          "(documents.search_title IS NULL AND (#{unfilled_title})) OR " \
+          "documents.search_text #{like} OR " \
+          "(documents.search_text IS NULL AND EXISTS (" \
+            "SELECT 1 FROM action_text_rich_texts rt " \
+            "WHERE rt.record_type = 'Docs::Document' AND rt.record_id = documents.id " \
+            "AND rt.name = 'content' AND (#{unfilled_body})" \
+          "))" \
+        ")"
+      end
+
+      where(conditions.join(" AND "), binds)
+    }
+
+    def self.search_words(query)
+      query.to_s.squish.first(SEARCH_MAX_LENGTH)
+        .scan(/"([^"]+)"|(\S+)/)
+        .map { |phrase, word| (phrase || word).squish }
+        .reject { |word| word.empty? || word == '"' }
+        .uniq(&:downcase)
+        .first(SEARCH_MAX_WORDS)
+    end
 
     def trashed? = trashed_at.present?
 
@@ -79,10 +128,12 @@ module Docs
       last_edited_at || updated_at
     end
 
-    def preview_text(length: 200)
-      return "" if content.blank?
+    def preview_text(length: PREVIEW_LENGTH)
+      if !content_changed? && !self[:preview].nil? && length <= PREVIEW_LENGTH
+        return self[:preview].truncate(length)
+      end
 
-      content.to_plain_text.squish.truncate(length)
+      build_preview_text(length: length)
     end
 
     # HTML preview for grid cards — truncates to a safe length and turns <a>
@@ -91,14 +142,30 @@ module Docs
     # text that looks like a tag. Parsing the cut-off text again closes any tags
     # broken by the truncation, and drops one cut off halfway.
     def preview_html
-      return "" if content.body.blank?
-
-      fragment = Nokogiri::HTML5.fragment(content.body.to_s)
-      fragment.css("a").each do |link|
-        link.name = "span"
-        link.attribute_nodes.each(&:remove)
+      if !content_changed? && !self[:preview_html].nil?
+        return self[:preview_html].html_safe
       end
-      Nokogiri::HTML5.fragment(fragment.to_html[0, 1500]).to_html.html_safe
+
+      build_preview_html
+    end
+
+    def refresh_search_title
+      self[:search_title] = title.to_s.squish.downcase
+    end
+
+    def refresh_preview
+      if association(:rich_text_content).loaded? && rich_text_content&.body.present?
+        squished = rich_text_content.to_plain_text.squish
+        self[:preview] = squished.truncate(PREVIEW_LENGTH)
+        self[:preview_html] = build_preview_html.to_s
+        self[:search_text] = squished.downcase
+        self.word_count = squished.split.size
+      else
+        self[:preview] = ""
+        self[:preview_html] = ""
+        self[:search_text] = ""
+        self.word_count = 0
+      end
     end
 
     def broadcast_content_update
@@ -109,6 +176,39 @@ module Docs
         edited_by: updated_by&.name,
         edited_at: "just now"
       })
+    end
+
+    private
+
+    def refresh_search_title?
+      new_record? || title_changed? || self[:search_title].nil?
+    end
+
+    def refresh_preview?
+      new_record? || content_changed?
+    end
+
+    def content_changed?
+      association(:rich_text_content).loaded? && rich_text_content&.changed?
+    end
+
+    def build_preview_text(length: PREVIEW_LENGTH)
+      return "" if content.blank?
+
+      content.to_plain_text.squish.truncate(length)
+    end
+
+    def build_preview_html
+      return "" if content.body.blank?
+
+      sanitized = ActionController::Base.helpers.sanitize_action_text_content(content.body)
+      fragment = Nokogiri::HTML5.fragment(sanitized)
+      fragment.css("action-text-attachment").remove
+      fragment.css("a").each do |link|
+        link.name = "span"
+        link.attribute_nodes.each(&:remove)
+      end
+      Nokogiri::HTML5.fragment(fragment.to_html[0, 1500]).to_html.html_safe
     end
   end
 end

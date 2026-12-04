@@ -145,7 +145,7 @@ func toolRequest(tool string, a api.Value) (api.Method, string, []api.Param, any
 	case "todolist_create":
 		return api.Post, tools + "/todo/lists", nil, api.Object("title", a.Get("title"))
 	case "doc_list":
-		return api.Get, tools + "/docs", nil, nil
+		return api.Get, tools + "/docs", query("query", "page"), nil
 	case "doc_show":
 		return api.Get, tools + "/docs/documents/" + a.Get("document_id").S(), nil, nil
 	case "chat_list":
@@ -180,13 +180,21 @@ func (f *fakeServer) request(method api.Method, path string, params []api.Param,
 	}
 	f.mu.Lock()
 	defer f.mu.Unlock()
-	*f.calls = append(*f.calls, call{method, path, api.Of(body), strings.Join(query, "&")})
+	queryString := strings.Join(query, "&")
+	*f.calls = append(*f.calls, call{method, path, api.Of(body), queryString})
 	key := path
 	if method != api.Get {
 		key = string(method[0]) + strings.ToLower(string(method[1:])) + " " + path
 	}
-	if f.failing[key] {
+	fullKey := key
+	if queryString != "" {
+		fullKey = key + "?" + queryString
+	}
+	if f.failing[fullKey] || f.failing[key] {
 		return api.Null, api.Failf("The server is having a moment (HTTP 500)")
+	}
+	if f.responses.Has(fullKey) {
+		return f.responses.Get(fullKey), nil
 	}
 	if response := f.responses.Get(key); f.responses.Has(key) {
 		return response, nil

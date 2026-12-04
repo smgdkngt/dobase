@@ -365,6 +365,84 @@ class DocsTest < ApplicationSystemTestCase
     end
   end
 
+  test "filtering documents in the topbar finds matches by title and text and clears cleanly" do
+    @document.update!(content: "<p>Quarterly budget review notes</p>")
+    docs_documents(:project_plan).update!(content: "<p>Engineering milestones</p>")
+
+    visit tool_docs_path(@tool)
+    wait_for_turbo
+
+    search = find("input[type='search'][name='q']")
+    search.fill_in with: "budget"
+    search.send_keys(:return)
+
+    assert_selector "[data-document-id='#{@document.id}']"
+    assert_no_selector "[data-document-id='#{docs_documents(:project_plan).id}']"
+    assert_text "Results for “budget”"
+
+    find("a[aria-label='List view']").click
+    assert_selector "a[aria-label='List view'][aria-current='true']"
+    assert_selector "[data-document-id='#{@document.id}']"
+    assert_no_selector "[data-document-id='#{docs_documents(:project_plan).id}']"
+
+    click_on "Clear"
+    assert_selector "[data-document-id='#{@document.id}']"
+    assert_selector "[data-document-id='#{docs_documents(:project_plan).id}']"
+  end
+
+  test "paginating through more than 30 documents" do
+    32.times do |index|
+      @tool.documents.create!(title: format("Note %02d", index), last_edited_at: index.minutes.ago)
+    end
+
+    visit tool_docs_path(@tool)
+    wait_for_turbo
+
+    assert_selector "[data-document-id]", count: 30
+    assert_selector "nav[aria-label='Pages']", text: "1 / 2"
+
+    find("a[title='Next page']").click
+    assert_selector "nav[aria-label='Pages']", text: "2 / 2"
+    assert_selector "[data-document-id]", count: @tool.documents.active.count - 30
+
+    find("a[title='Previous page']").click
+    assert_selector "nav[aria-label='Pages']", text: "1 / 2"
+  end
+
+  test "list view places the edited time below the title on narrow viewports" do
+    @document.update!(title: "A long meeting title that should stay readable on a phone", content: "<p>Notes</p>")
+    original_size = page.current_window.size
+
+    begin
+      page.current_window.resize_to(390, 844)
+      visit tool_docs_path(@tool, view: "list")
+      wait_for_turbo
+
+      narrow = page.evaluate_script(<<~JS)
+        (() => {
+          const row = document.querySelector("[data-document-id='#{@document.id}']")
+          const title = row.querySelector("h2").getBoundingClientRect()
+          const time = row.querySelector("[data-document-edited-at]").getBoundingClientRect()
+          return { titleBottom: title.bottom, timeTop: time.top }
+        })()
+      JS
+      assert_operator narrow["timeTop"], :>=, narrow["titleBottom"] - 1
+
+      page.current_window.resize_to(1280, 800)
+      wide = page.evaluate_script(<<~JS)
+        (() => {
+          const row = document.querySelector("[data-document-id='#{@document.id}']")
+          const title = row.querySelector("h2").getBoundingClientRect()
+          const time = row.querySelector("[data-document-edited-at]").getBoundingClientRect()
+          return { titleRight: title.right, timeLeft: time.left }
+        })()
+      JS
+      assert_operator wide["timeLeft"], :>=, wide["titleRight"] - 1
+    ensure
+      page.current_window.resize_to(*original_size)
+    end
+  end
+
   private
 
   # The editor can't be typed in until the shared copy has arrived

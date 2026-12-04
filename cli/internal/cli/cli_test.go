@@ -732,3 +732,28 @@ func TestAssignedPrintsGroupsAndValidatesFlags(t *testing.T) {
 		t.Errorf("expected usage error for --kind bogus, got %v", err)
 	}
 }
+
+func TestDocListPassesSearchAndPage(t *testing.T) {
+	var sent []api.Value
+	var out bytes.Buffer
+	fake := &askedFake{fakeAPI: newFakeAPI(`{
+		"/tools": [{ "id": 5, "name": "Notes", "type": "docs" }],
+		"/tools/5/docs": { "url": "https://dobase.example/tools/5/docs", "page": 2, "total_pages": 3, "total_count": 72, "documents": [] }
+	}`, &sent)}
+	ctx := command.NewCtx(&config.Config{}, &out, false, "test")
+	ctx.SetAPI(fake)
+
+	if err := invoke(ctx, "doc list", "5", "--search", "standup", "--page", "2"); err != nil {
+		t.Fatal(err)
+	}
+	want := []string{
+		`tool_list {}`,
+		`doc_list {"page":2,"query":"standup","tool_id":5}`,
+	}
+	if !slices.Equal(fake.asked, want) {
+		t.Errorf("asked %v", fake.asked)
+	}
+	if !strings.Contains(out.String(), `72 documents matching "standup", page 2 of 3`) {
+		t.Errorf("out %q", out.String())
+	}
+}

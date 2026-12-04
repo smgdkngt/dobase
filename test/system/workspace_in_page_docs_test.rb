@@ -67,6 +67,13 @@ class WorkspaceInPageDocsTest < ApplicationSystemTestCase
     assert_equal 1, all(DOCS).size
   end
 
+  test "pressing slash in the tile focuses the filter field" do
+    find(DOCS).click
+    find("#{DOCS} .tile-page").send_keys("/")
+
+    assert page.evaluate_script("document.activeElement === document.querySelector('#{DOCS} input[type=\"search\"][name=\"q\"]')")
+  end
+
   test "a document is deleted from the tile, and the list is what is left" do
     within(DOCS) { click_on @document.title, match: :first }
     within(DOCS) { find("button[aria-label='More actions']").click }

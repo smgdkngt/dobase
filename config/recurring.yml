@@ -43,3 +43,6 @@ production:
   demo_cleanup:
     class: Demo::CleanupJob
     schedule: every hour at minute 30
+  backfill_document_previews:
+    class: Docs::BackfillPreviewsJob
+    schedule: every hour at minute 20

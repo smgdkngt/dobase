@@ -27,9 +27,14 @@ module Tools
       assert_equal @tool.id, body.dig("tool", "id")
       assert_equal tool_docs_url(@tool), body["url"]
       assert_equal [ "Meeting Notes", "Empty Document", "Project Plan" ], body["documents"].map { |document| document["title"] }
+      assert_equal 1, body["page"]
+      assert_equal 1, body["total_pages"]
+      assert_equal 3, body["total_count"]
+      assert_not body.key?("query")
 
       document = body["documents"].first
       assert_equal "Agenda: ship the API today", document["preview"]
+      assert_equal 5, document["word_count"]
       assert_equal @other_user.email_address, document.dig("updated_by", "email_address")
       assert_equal false, document["locked"]
       assert_nil document["locked_by"]
@@ -48,6 +53,38 @@ module Tools
       assert_equal @other_user.name, documents.dig("Meeting Notes", "locked_by", "name")
       assert_not documents["Project Plan"]["locked"]
       assert_nil documents["Project Plan"]["locked_by"]
+    end
+
+    test "docs paginates 30 per page and filters by q" do
+      32.times do |index|
+        @tool.documents.create!(
+          title: format("Call Note %02d", index),
+          content: "<p>#{index.even? ? 'Alpha' : 'Beta'} discussion #{index}</p>",
+          last_edited_at: index.minutes.ago
+        )
+      end
+
+      get tool_docs_path(@tool), headers: @headers
+      assert_response :success
+      body = response.parsed_body
+      assert_equal 1, body["page"]
+      assert_equal 2, body["total_pages"]
+      assert_equal 35, body["total_count"]
+      assert_equal 30, body["documents"].size
+
+      get tool_docs_path(@tool, page: 2), headers: @headers
+      assert_response :success
+      body = response.parsed_body
+      assert_equal 2, body["page"]
+      assert_equal 5, body["documents"].size
+
+      get tool_docs_path(@tool, q: "alpha"), headers: @headers
+      assert_response :success
+      body = response.parsed_body
+      assert_equal "alpha", body["query"]
+      assert_equal 16, body["total_count"]
+      assert_equal 1, body["total_pages"]
+      assert_equal 16, body["documents"].size
     end
 
     test "docs doesn't remember a view mode for JSON requests" do

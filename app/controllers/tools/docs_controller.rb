@@ -6,8 +6,15 @@ module Tools
 
     allow_access_tokens
 
+    PER_PAGE = 30
+
     def show
-      @documents = @tool.documents.active.with_rich_text_content.includes(:updated_by, :locked_by).ordered
+      @query = params[:q].to_s.strip.presence
+      scope = @tool.documents.active.search(@query)
+      @total_count = scope.count
+      @total_pages = (@total_count / PER_PAGE.to_f).ceil
+      @page = (params[:page] || 1).to_i.clamp(1, [ @total_pages, 1 ].max)
+      @documents = scope.includes(:updated_by, :locked_by).ordered.offset((@page - 1) * PER_PAGE).limit(PER_PAGE)
 
       respond_to do |format|
         format.html do

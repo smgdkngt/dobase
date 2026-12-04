@@ -55,7 +55,11 @@ class McpReadToolsTest < ActionDispatch::IntegrationTest
 
   test "docs" do
     docs = tools(:my_docs)
-    assert_includes mcp_call(@token, @session, "doc_list", tool_id: docs.id)["documents"].pluck("id"), docs_documents(:meeting_notes).id
+    listing = mcp_call(@token, @session, "doc_list", tool_id: docs.id)
+    assert_includes listing["documents"].pluck("id"), docs_documents(:meeting_notes).id
+    assert_equal 1, listing["page"]
+    filtered = mcp_call(@token, @session, "doc_list", tool_id: docs.id, query: "Meeting", page: 1)
+    assert_equal [ docs_documents(:meeting_notes).id ], filtered["documents"].pluck("id")
     assert_equal docs_documents(:meeting_notes).title,
       mcp_call(@token, @session, "doc_show", tool_id: docs.id, document_id: docs_documents(:meeting_notes).id)["title"]
     assert_kind_of Array, mcp_call(@token, @session, "doc_trash", tool_id: docs.id)["documents"]

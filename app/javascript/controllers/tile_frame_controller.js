@@ -156,7 +156,7 @@ export default class extends Controller {
     if (!shortcut) return
 
     event.preventDefault()
-    shortcut.click()
+    shortcut.matches("input, textarea, [contenteditable]") ? shortcut.focus() : shortcut.click()
   }
 
   say(what, details = {}) {

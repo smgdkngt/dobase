@@ -1,6 +1,9 @@
 package commands
 
 import (
+	"strconv"
+	"strings"
+
 	"github.com/smgdkngt/dobase/cli/internal/api"
 	. "github.com/smgdkngt/dobase/cli/internal/command"
 )
@@ -11,7 +14,11 @@ func contentFlags() []Flag {
 
 func docs() []*Definition {
 	return []*Definition{
-		New("doc list", "List the documents in a docs tool, last edited first", []string{"TOOL"}, nil, listDocs),
+		New("doc list", "List the documents in a docs tool, last edited first", []string{"TOOL"},
+			[]Flag{
+				F("search", "QUERY", "Only documents whose title or text matches"),
+				F("page", "N", "Page (30 documents per page)"),
+			}, listDocs),
 		New("doc show", "Show a document with its content", []string{"TOOL/DOC"},
 			[]Flag{Switch("html", "Print the content as HTML instead of plain text")}, showDoc),
 		New("doc create", "Create a document", []string{"TOOL", "TITLE"}, contentFlags(), createDoc),
@@ -26,13 +33,32 @@ func listDocs(ctx *Ctx, args *Args) error {
 	if err != nil {
 		return err
 	}
-	docs, err := ctx.Call("doc_list", toolArgs("tool_id", tool.Get("id")))
+	search, hasSearch := args.Flag("search")
+	page, hasPage := args.Flag("page")
+
+	params := map[string]any{"tool_id": tool.Get("id")}
+	if hasSearch {
+		params["query"] = search
+	}
+	if hasPage {
+		if n, err := strconv.ParseInt(strings.TrimSpace(page), 10, 64); err == nil {
+			params["page"] = n
+		} else {
+			params["page"] = page
+		}
+	}
+	docs, err := ctx.Call("doc_list", params)
 	if err != nil {
 		return err
 	}
 
 	return ctx.Output(docs, func() error {
 		ctx.Sayf("%s (docs %s) %s", tool.Get("name").S(), tool.Get("id").S(), docs.Get("url").S())
+		if totalPages := docs.Get("total_pages").Int(); totalPages > 1 || hasSearch {
+			matching := If(hasSearch, " matching "+Quoted(search))
+			ctx.Sayf("%s%s, page %d of %d", Count(docs.Get("total_count").Int(), "document"), matching,
+				max(docs.Get("page").Int(), 1), max(totalPages, 1))
+		}
 		ctx.Blank()
 		documents := docs.Get("documents").Items()
 		if len(documents) == 0 {
