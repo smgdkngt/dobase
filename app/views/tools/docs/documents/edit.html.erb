@@ -3,14 +3,15 @@
     Morphing the page would leave the old editor standing, with its controller not started again. %>
 <% content_for :turbo_refresh_method, "replace" %>
 
-<div class="tool-layout flex flex-col h-full"
-     data-controller="document-editor"
+<div class="tool-layout @container flex flex-col h-full"
+     data-controller="document-editor document-toc"
      data-document-editor-document-id-value="<%= @document.id %>"
      data-document-editor-save-url-value="<%= tool_docs_document_path(@tool, @document) %>"
      data-document-editor-user-name-value="<%= current_user.name %>"
      data-document-editor-user-color-value="<%= user_color(current_user) %>"
      data-document-editor-mentions-value="<%= @tool.users.where.not(id: current_user.id).map { |user| { id: user.id, name: user.name } }.to_json %>"
-     data-document-editor-mention-url-value="<%= tool_docs_document_mentions_path(@tool, @document) %>">
+     data-document-editor-mention-url-value="<%= tool_docs_document_mentions_path(@tool, @document) %>"
+     data-document-printable>
 
   <% title_input = capture do %>
     <label for="document-title-<%= @document.id %>" class="sr-only"><%= _("Document title") %></label>
@@ -26,21 +27,70 @@
   <%= render "components/tool_topbar", tool: @document.tool, back_path: tool_docs_path(@document.tool), title_html: title_input do %>
     <span class="text-sm text-text-tertiary" role="status" aria-live="polite" data-document-editor-target="saveIndicator"><%= _("Saved") %></span>
 
+    <%= render "tools/docs/documents/toc_popover" %>
     <%= render "tools/docs/documents/actions_menu" %>
   <% end %>
 
-  <div class="flex-1 flex flex-col overflow-hidden">
-    <% input_id = "document_content_#{@document.id}" %>
-    <%= form_with model: @document, url: tool_docs_document_path(@tool, @document), method: :patch, class: "flex-1 flex flex-col overflow-hidden", data: { document_editor_target: "form" } do |f| %>
-      <%= hidden_field_tag "docs_document[content]", @document.content&.try(:to_trix_html) || @document.content, id: input_id %>
-      <rhino-editor input="<%= input_id %>"
-        class="document-editor flex-1"
-        placeholder="<%= _("Start writing...") %>"
-        defer-initialize
-        data-document-editor-target="editor"
-        data-blob-url-template="<%= rails_service_blob_url(":signed_id", ":filename") %>"
-        data-direct-upload-url="<%= rails_direct_uploads_url %>">
-      </rhino-editor>
-    <% end %>
+  <% heading_menu_id = "document-heading-menu-#{@tool.id}-#{@document.id}" %>
+  <% heading_anchor = "--doc-heading-#{@tool.id}-#{@document.id}" %>
+
+  <div class="docs-editor-shell flex-1 min-h-0 flex overflow-hidden">
+    <div class="flex-1 min-w-0 flex flex-col overflow-hidden">
+      <h1 class="docs-print-title" data-document-editor-target="printTitle"><%= @document.title %></h1>
+      <% input_id = "document_content_#{@document.id}" %>
+      <%= form_with model: @document, url: tool_docs_document_path(@tool, @document), method: :patch, class: "flex-1 flex flex-col overflow-hidden", data: { document_editor_target: "form" } do |f| %>
+        <%= hidden_field_tag "docs_document[content]", @document.content&.try(:to_trix_html) || @document.content, id: input_id %>
+        <rhino-editor input="<%= input_id %>"
+          class="document-editor flex-1"
+          placeholder="<%= _("Start writing...") %>"
+          defer-initialize
+          data-document-editor-target="editor"
+          data-document-toc-target="content"
+          data-blob-url-template="<%= rails_service_blob_url(":signed_id", ":filename") %>"
+          data-direct-upload-url="<%= rails_direct_uploads_url %>">
+          <button type="button"
+                  slot="heading-button"
+                  class="docs-heading-trigger"
+                  title="<%= _("Heading") %>"
+                  aria-label="<%= _("Heading") %>"
+                  aria-haspopup="menu"
+                  popovertarget="<%= heading_menu_id %>"
+                  style="anchor-name: <%= heading_anchor %>"
+                  data-role="toolbar-item"
+                  data-document-editor-target="headingButton"
+                  data-heading-labels="<%= { '0' => _("Heading"), '1' => _("Heading 1"), '2' => _("Heading 2"), '3' => _("Heading 3") }.to_json %>">
+            <span class="docs-heading-trigger-label" data-document-editor-target="headingLabel">H</span>
+            <%= render "shared/icon", name: "chevron-down", size: 12 %>
+          </button>
+        </rhino-editor>
+        <div id="<%= heading_menu_id %>"
+             popover="auto"
+             class="popover-menu docs-heading-menu"
+             role="menu"
+             aria-label="<%= _("Text style") %>"
+             style="position-anchor: <%= heading_anchor %>; position-area: block-end span-inline-end"
+             data-document-editor-target="headingMenu">
+          <%= render "components/menu_item",
+                text: _("Paragraph"),
+                data: { document_editor_target: "headingOption", heading_level: 0, action: "click->document-editor#applyHeading" } %>
+          <%= render "components/menu_item",
+                text: _("Heading 1"),
+                data: { document_editor_target: "headingOption", heading_level: 1, action: "click->document-editor#applyHeading" } %>
+          <%= render "components/menu_item",
+                text: _("Heading 2"),
+                data: { document_editor_target: "headingOption", heading_level: 2, action: "click->document-editor#applyHeading" } %>
+          <%= render "components/menu_item",
+                text: _("Heading 3"),
+                data: { document_editor_target: "headingOption", heading_level: 3, action: "click->document-editor#applyHeading" } %>
+        </div>
+      <% end %>
+    </div>
+
+    <aside class="docs-toc-rail docs-toc-rail--editor" data-document-toc-target="rail" hidden>
+      <nav aria-label="<%= _("Table of contents") %>">
+        <div class="docs-toc-heading"><%= _("Table of contents") %></div>
+        <div class="docs-toc-list" data-document-toc-target="railList"></div>
+      </nav>
+    </aside>
   </div>
 </div>

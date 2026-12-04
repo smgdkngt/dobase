@@ -56,6 +56,12 @@ leaves, and lapses after five minutes if their browsers stop checking in.
 }
 ```
 
+Requesting `GET /tools/:tool_id/docs/documents/:id.md` returns the document
+directly as `text/markdown` (with `# <title>` prepended unless the body already
+starts with it). Passing `?download=1` on `.md` or `.html` sets
+`Content-Disposition: attachment` (and returns a standalone HTML document for
+`.html`).
+
 ## Create a document
 
 `POST /tools/:tool_id/docs/documents` with:

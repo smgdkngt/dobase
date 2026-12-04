@@ -1,0 +1,21 @@
+<% toc_menu_id = "document-toc-#{@tool.id}-#{@document.id}" %>
+<% toc_anchor = "--doc-toc-#{@tool.id}-#{@document.id}" %>
+<div class="relative docs-toc-toggle" data-document-toc-target="toggle" hidden>
+  <button type="button"
+          class="icon-btn"
+          title="<%= _("Table of contents") %>"
+          aria-label="<%= _("Table of contents") %>"
+          aria-haspopup="true"
+          popovertarget="<%= toc_menu_id %>"
+          style="anchor-name: <%= toc_anchor %>">
+    <%= render "shared/icon", name: "align-left", size: 16 %>
+  </button>
+  <div id="<%= toc_menu_id %>" popover="auto" class="popover-menu docs-toc-popover"
+       style="position-anchor: <%= toc_anchor %>; position-area: block-end span-inline-start"
+       data-document-toc-target="popover">
+    <nav aria-label="<%= _("Table of contents") %>">
+      <div class="docs-toc-heading"><%= _("Table of contents") %></div>
+      <div class="docs-toc-list" data-document-toc-target="popoverList"></div>
+    </nav>
+  </div>
+</div>

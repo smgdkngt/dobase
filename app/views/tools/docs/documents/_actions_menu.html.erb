@@ -1,6 +1,8 @@
 <% menu_id = "document-actions-#{@tool.id}-#{@document.id}" %>
 <% anchor = "--doc-actions-#{@tool.id}-#{@document.id}" %>
-<div class="relative">
+<div class="relative"
+     data-controller="document-actions"
+     data-document-actions-markdown-url-value="<%= tool_docs_document_path(@tool, @document, format: :md) %>">
   <button type="button"
           class="icon-btn"
           title="<%= _("More actions") %>"
@@ -11,7 +13,35 @@
     <%= render "shared/icon", name: "more-vertical", size: 16 %>
   </button>
   <div id="<%= menu_id %>" popover="auto" class="popover-menu" role="menu"
-       style="position-anchor: <%= anchor %>; position-area: block-end span-inline-start">
+       style="position-anchor: <%= anchor %>; position-area: block-end span-inline-start"
+       data-document-actions-target="menu"
+       data-action="toggle->document-actions#onMenuToggle">
+    <%= render "components/menu_item",
+          text: _("Copy link"),
+          icon: "link",
+          data: { copy: tool_docs_document_url(@tool, @document) } %>
+    <%= render "components/menu_item",
+          text: _("Copy as Markdown"),
+          icon: "copy",
+          data: { action: "click->document-actions#copyMarkdown" } %>
+    <%= render "components/menu_divider" %>
+    <%= render "components/menu_item",
+          text: _("Download as Markdown"),
+          icon: "download",
+          href: tool_docs_document_path(@tool, @document, format: :md, download: 1),
+          download: @document.export_filename("md"),
+          data: { turbo: false, action: "click->document-actions#download" } %>
+    <%= render "components/menu_item",
+          text: _("Download as HTML"),
+          icon: "file-text",
+          href: tool_docs_document_path(@tool, @document, format: :html, download: 1),
+          download: @document.export_filename("html"),
+          data: { turbo: false, action: "click->document-actions#download" } %>
+    <%= render "components/menu_item",
+          text: _("Print"),
+          icon: "printer",
+          data: { action: "click->document-actions#print" } %>
+    <%= render "components/menu_divider" %>
     <%= render "components/menu_item",
           text: _("Delete"),
           icon: "trash-2",

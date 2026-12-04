@@ -2,7 +2,7 @@ import { Controller } from "@hotwired/stimulus"
 import consumer from "channels/consumer"
 
 export default class extends Controller {
-  static targets = ["title", "content", "lockStatus", "editorName", "editedStatus"]
+  static targets = ["title", "printTitle", "content", "lockStatus", "editorName", "editedStatus"]
   static values = { documentId: Number, userId: Number }
 
   connect() {
@@ -44,6 +44,9 @@ export default class extends Controller {
   updateContent(data) {
     if (this.hasTitleTarget && data.title) {
       this.titleTarget.textContent = data.title
+    }
+    if (this.hasPrintTitleTarget && data.title) {
+      this.printTitleTarget.textContent = data.title
     }
 
     if (this.hasContentTarget && data.content_html !== undefined) {

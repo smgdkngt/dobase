@@ -441,5 +441,98 @@ module Docs
       end
       assert_includes error.message, "2 times"
     end
+
+    test "export_filename sanitizes filesystem characters, keeps unicode, and falls back when blank" do
+      document = docs_documents(:meeting_notes)
+
+      document.title = "Q4 Launch: Plan/Notes?"
+      assert_equal "Q4 Launch Plan Notes.md", document.export_filename("md")
+
+      document.title = "گزارش هفتگی"
+      assert_equal "گزارش هفتگی.html", document.export_filename("html")
+
+      document.title = "...///"
+      assert_equal "document.md", document.export_filename("md")
+    end
+
+    test "to_markdown prepends title once and converts rich text" do
+      document = docs_documents(:meeting_notes)
+      document.title = "Meeting Notes"
+      document.content = "<h2>Agenda</h2><p>Ship <strong>exports</strong></p>"
+
+      assert_equal "# Meeting Notes\n\n## Agenda\n\nShip **exports**\n", document.to_markdown
+
+      document.content = "<h1>Meeting Notes</h1><p>Already titled</p>"
+      assert_equal "# Meeting Notes\n\nAlready titled\n", document.to_markdown
+
+      empty = docs_documents(:empty_document)
+      assert_equal "# Empty Document\n", empty.to_markdown
+    end
+
+    test "to_standalone_html returns a self-contained document linking attachments to app downloads" do
+      pdf_blob = ActiveStorage::Blob.create_and_upload!(io: StringIO.new("data"), filename: "budget.pdf", content_type: "application/pdf")
+      image_blob = ActiveStorage::Blob.create_and_upload!(io: file_fixture("sample.png").open, filename: "diagram.png", content_type: "image/png")
+      pdf_html = ActionText::Attachment.from_attachable(pdf_blob).to_html
+      image_html = ActionText::Attachment.from_attachable(image_blob).to_html
+
+      document = docs_documents(:meeting_notes)
+      document.update!(
+        title: "Review <Q4>",
+        content: "<h2>Summary</h2><p>Looks <em>good</em></p>#{pdf_html}#{image_html}"
+      )
+      document.reload
+
+      attachments = document.rich_text_content.embeds.attachments.index_by(&:blob_id)
+      pdf_path = Rails.application.routes.url_helpers.tool_file_download_path(document.tool, attachments.fetch(pdf_blob.id))
+      image_path = Rails.application.routes.url_helpers.tool_file_download_path(document.tool, attachments.fetch(image_blob.id))
+
+      html = document.to_standalone_html
+      assert_includes html, "<!DOCTYPE html>"
+      assert_includes html, "<title>Review &lt;Q4&gt;</title>"
+      assert_includes html, "<h1>Review &lt;Q4&gt;</h1>"
+      assert_includes html, "<h2>Summary</h2>"
+      assert_includes html, "<em>good</em>"
+      assert_not_includes html, "action-text-attachment"
+      assert_not_includes html, pdf_blob.attachable_sgid
+      assert_not_includes html, image_blob.attachable_sgid
+
+      parsed = Nokogiri::HTML5.parse(html)
+      links = parsed.css("article a").to_h { |link| [ link.text, link["href"] ] }
+      assert_equal({ "budget.pdf" => pdf_path, "diagram.png" => image_path }, links)
+
+      custom_html = document.to_standalone_html { |att| "https://example.test/download/#{att.id}" }
+      assert_includes custom_html, %(href="https://example.test/download/#{attachments.fetch(pdf_blob.id).id}")
+      assert_includes custom_html, %(href="https://example.test/download/#{attachments.fetch(image_blob.id).id}")
+
+      document.content = "<h1>Review &lt;Q4&gt;</h1><p>Body</p>"
+      doc = Nokogiri::HTML5.parse(document.to_standalone_html)
+      assert_equal 1, doc.css("h1").size
+    ensure
+      pdf_blob&.purge
+      image_blob&.purge
+    end
+
+    test "to_standalone_html and to_markdown strip script tags and img onerror handlers" do
+      document = docs_documents(:meeting_notes)
+      document.title = "Safe Doc"
+      document.content = %(<p>Safe text</p><script>alert(1)</script><img src="https://example.com/a.png" onerror="alert(1)" alt="pic"><img src="x" onerror="alert(2)">)
+
+      html = document.to_standalone_html
+      parsed = Nokogiri::HTML5.parse(html)
+      assert_empty parsed.css("script")
+      assert_empty parsed.css("[onerror]")
+      assert_not_includes html, "<script"
+      assert_not_includes html, "onerror"
+      assert_not_includes html, "alert(1)"
+      assert_not_includes html, "alert(2)"
+      assert_includes html, "Safe text"
+
+      markdown = document.to_markdown
+      assert_not_includes markdown, "<script"
+      assert_not_includes markdown, "onerror"
+      assert_not_includes markdown, "alert(1)"
+      assert_not_includes markdown, "alert(2)"
+      assert_includes markdown, "Safe text"
+    end
   end
 end

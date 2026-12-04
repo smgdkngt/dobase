@@ -8,7 +8,7 @@ import { reloadPage, tileOf } from "services/tile"
 import { _ } from "services/i18n"
 
 export default class extends Controller {
-  static targets = ["form", "title", "editor", "saveIndicator"]
+  static targets = ["form", "title", "editor", "saveIndicator", "headingButton", "headingLabel", "headingMenu", "headingOption", "printTitle"]
   static values = {
     documentId: Number,
     saveUrl: String,
@@ -20,6 +20,7 @@ export default class extends Controller {
 
   connect() {
     this.saveTimeout = null
+    this.pendingSaveTimeout = null
     this.isSaving = false
     this.pendingSave = false
     this.lastSavedTitle = this.titleTarget.value
@@ -30,6 +31,12 @@ export default class extends Controller {
 
     // The editor is deferred so its options can be set before it starts
     applyPlaceholder(this.editorTarget)
+    this._syncHeadingMenu = () => this.syncHeadingMenu()
+    this._handleFlushRequest = (event) => this.handleFlushRequest(event)
+    this.editorTarget.addEventListener("rhino-initialize", this._syncHeadingMenu)
+    this.editorTarget.addEventListener("rhino-selection-change", this._syncHeadingMenu)
+    this.editorTarget.addEventListener("rhino-change", this._syncHeadingMenu)
+    this.element.addEventListener("document-actions:flush", this._handleFlushRequest)
     this.startSharedEditing()
     this.setupKeyboardShortcuts()
     this.saveBeforeLeaving = () => this.flushPendingSave({ keepalive: true })
@@ -40,6 +47,10 @@ export default class extends Controller {
     // Leaving the page (a Turbo visit keeps the document alive, so the save still goes through)
     this.flushPendingSave()
     window.removeEventListener("pagehide", this.saveBeforeLeaving)
+    this.editorTarget.removeEventListener("rhino-initialize", this._syncHeadingMenu)
+    this.editorTarget.removeEventListener("rhino-selection-change", this._syncHeadingMenu)
+    this.editorTarget.removeEventListener("rhino-change", this._syncHeadingMenu)
+    this.element.removeEventListener("document-actions:flush", this._handleFlushRequest)
     clearTimeout(this.waiting)
     this.sync?.destroy()
     this.sync = null
@@ -157,6 +168,8 @@ export default class extends Controller {
     this.editorTarget.inert = false
     clearTimeout(this.waiting)
     if (this.hasSaveIndicatorTarget && this.saveIndicatorTarget.dataset.status === "connecting") this.showSaveIndicator("Saved")
+    this.syncHeadingMenu()
+    this.dispatch("synced")
 
     if (compact) this.sync.compact()
   }
@@ -172,6 +185,9 @@ export default class extends Controller {
     this.sync?.abandon()
     clearTimeout(this.saveTimeout)
     this.saveTimeout = null
+    clearTimeout(this.pendingSaveTimeout)
+    this.pendingSaveTimeout = null
+    this.pendingSave = false
     reloadPage(this.element)
   }
 
@@ -197,35 +213,147 @@ export default class extends Controller {
 
   // Saves right away what the autosave was still waiting to save
   flushPendingSave({ keepalive = false } = {}) {
-    if (!this.saveTimeout) return
+    if (!this.saveTimeout && !this.pendingSaveTimeout) return
 
     clearTimeout(this.saveTimeout)
     this.saveTimeout = null
+    clearTimeout(this.pendingSaveTimeout)
+    this.pendingSaveTimeout = null
     this.save({ keepalive })
   }
 
+  applyHeading(event) {
+    const level = Number(event.currentTarget.dataset.headingLevel)
+    if (this.hasHeadingMenuTarget && this.headingMenuTarget.matches(":popover-open")) {
+      this.headingMenuTarget.hidePopover()
+    }
+
+    const editor = this.editorTarget.editor
+    if (!editor || !this.loaded) return
+
+    if (level === 0) {
+      editor.chain().focus().setParagraph().run()
+    } else {
+      editor.chain().focus().setHeading({ level }).run()
+    }
+    this.syncHeadingMenu()
+  }
+
+  syncHeadingMenu() {
+    const editor = this.editorTarget.editor
+    if (!editor || !this.hasHeadingButtonTarget) return
+
+    const activeLevel = [1, 2, 3].find((level) => editor.isActive("heading", { level })) || 0
+    if (this.hasHeadingLabelTarget) {
+      this.headingLabelTarget.textContent = activeLevel ? `H${activeLevel}` : "H"
+    }
+    this.headingButtonTarget.dataset.active = activeLevel ? "true" : "false"
+
+    const labels = this._headingLabels()
+    const label = labels[String(activeLevel)] || labels["0"]
+    if (label) {
+      this.headingButtonTarget.title = label
+      this.headingButtonTarget.setAttribute("aria-label", label)
+    }
+
+    this.headingOptionTargets.forEach((option) => {
+      if (Number(option.dataset.headingLevel) === activeLevel) {
+        option.setAttribute("aria-current", "true")
+      } else {
+        option.removeAttribute("aria-current")
+      }
+    })
+  }
+
+  _headingLabels() {
+    if (this._parsedHeadingLabels) return this._parsedHeadingLabels
+
+    try {
+      this._parsedHeadingLabels = JSON.parse(this.headingButtonTarget.dataset.headingLabels || "{}")
+    } catch {
+      this._parsedHeadingLabels = {}
+    }
+    return this._parsedHeadingLabels
+  }
+
+  handleFlushRequest(event) {
+    if (this.saveTimeout) {
+      clearTimeout(this.saveTimeout)
+      this.saveTimeout = null
+    }
+    if (this.pendingSaveTimeout) {
+      clearTimeout(this.pendingSaveTimeout)
+      this.pendingSaveTimeout = null
+    }
+    if (this._isDirty() || this.isSaving || this.pendingSave) {
+      event.detail?.promises?.push(this.flushSave())
+    }
+  }
+
+  async flushSave() {
+    while (true) {
+      if (this.saveTimeout) {
+        clearTimeout(this.saveTimeout)
+        this.saveTimeout = null
+      }
+      if (this.pendingSaveTimeout) {
+        clearTimeout(this.pendingSaveTimeout)
+        this.pendingSaveTimeout = null
+      }
+
+      if (this.isSaving) {
+        if (this._isDirty()) this.pendingSave = true
+        const saved = await this._activeSavePromise
+        if (!saved) return
+        continue
+      }
+
+      if (!this._isDirty() && !this.pendingSave) return
+
+      const saved = await this.save()
+      if (!saved) return
+    }
+  }
+
+  _isDirty() {
+    return this.titleTarget.value !== this.lastSavedTitle || (this.contentChanged && this.loaded)
+  }
+
   scheduleAutoSave() {
+    if (this.hasPrintTitleTarget) {
+      this.printTitleTarget.textContent = this.titleTarget.value
+    }
     if (this.saveTimeout) clearTimeout(this.saveTimeout)
     this.showSaveIndicator("Editing...")
     this.saveTimeout = setTimeout(() => this.save(), 2000)
   }
 
   // keepalive lets the request outlive a closing tab (for bodies up to 64 KB)
-  async save({ keepalive = false } = {}) {
-    this.saveTimeout = null
-    if (this.startingOver) return
-
+  save({ keepalive = false } = {}) {
+    if (this.pendingSaveTimeout) {
+      clearTimeout(this.pendingSaveTimeout)
+      this.pendingSaveTimeout = null
+    }
     if (this.isSaving) {
       this.pendingSave = true
-      return
+      return this._activeSavePromise
     }
+
+    this._activeSavePromise = this._performSave({ keepalive })
+    return this._activeSavePromise
+  }
+
+  async _performSave({ keepalive = false } = {}) {
+    this.saveTimeout = null
+    if (this.startingOver) return false
 
     // Opening a document, or leaving the title as it was, is nothing to save
     const title = this.titleTarget.value
     const sendsContent = this.contentChanged && this.loaded
     if (title === this.lastSavedTitle && !sendsContent) {
+      this.pendingSave = false
       this.showSaveIndicator("Saved")
-      return
+      return true
     }
 
     this.isSaving = true
@@ -233,6 +361,7 @@ export default class extends Controller {
     this.contentChanged = false
     this.showSaveIndicator("Saving...")
 
+    let saved = false
     try {
       const formData = new FormData(this.formTarget)
       formData.set("docs_document[title]", title)
@@ -254,6 +383,7 @@ export default class extends Controller {
       if (response.ok) {
         this.lastSavedTitle = title
         this.showSaveIndicator("Saved")
+        saved = true
       } else {
         this.contentChanged ||= sendsContent
         this.showSaveIndicator("Save failed", true)
@@ -263,11 +393,17 @@ export default class extends Controller {
       this.showSaveIndicator("Save failed", true)
     } finally {
       this.isSaving = false
+      this._activeSavePromise = null
 
-      if (this.pendingSave) {
-        setTimeout(() => this.save(), 100)
+      if (this.pendingSave && !this.startingOver) {
+        this.pendingSaveTimeout = setTimeout(() => {
+          this.pendingSaveTimeout = null
+          this.save()
+        }, 100)
       }
     }
+
+    return saved
   }
 
   showSaveIndicator(status, isError = false) {

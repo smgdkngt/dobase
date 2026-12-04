@@ -82,4 +82,33 @@ class Tools::FileDownloadsControllerTest < ActionDispatch::IntegrationTest
     assert_response :redirect
     assert_equal "Hello", follow_to_the_file
   end
+
+  test "an attachment embedded in a document can be downloaded by someone in the docs tool, not otherwise" do
+    blob = ActiveStorage::Blob.create_and_upload!(io: StringIO.new("Doc file"), filename: "spec.txt", content_type: "text/plain")
+    document = docs_documents(:meeting_notes)
+    document.update!(content: ActionText::Attachment.from_attachable(blob).to_html)
+    attachment = document.reload.rich_text_content.embeds.attachments.first
+
+    sign_in_as @user
+    get tool_file_download_path(document.tool, attachment)
+    assert_response :redirect
+    assert_equal "Doc file", follow_to_the_file
+
+    # Wrong tool doesn't grant access
+    get tool_file_download_path(tools(:my_mail), attachment)
+    assert_redirected_to root_path
+
+    # User without access to the docs tool is refused
+    sign_in_as users(:two)
+    get tool_file_download_path(document.tool, attachment)
+    assert_redirected_to root_path
+
+    # Trashed document's attachments aren't served
+    document.trash!
+    sign_in_as @user
+    get tool_file_download_path(document.tool, attachment)
+    assert_redirected_to root_path
+  ensure
+    blob&.purge
+  end
 end

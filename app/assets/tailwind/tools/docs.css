@@ -36,6 +36,138 @@
       @apply w-full min-w-0 flex-1;
     }
   }
+
+  .docs-print-title {
+    display: none;
+  }
+
+  .docs-heading-trigger {
+    @apply inline-flex items-center justify-center gap-0.5 rounded-md border border-transparent bg-transparent text-text-secondary transition-colors cursor-pointer;
+    padding-block: 0.35em;
+    padding-inline: 0.45em;
+    font-size: inherit;
+    line-height: 1;
+    min-height: calc(1em + 0.8em + 2px);
+  }
+
+  .docs-heading-trigger:hover {
+    @apply bg-background-tertiary text-text-primary;
+  }
+
+  .docs-heading-trigger[data-active="true"] {
+    @apply bg-accent-light text-accent;
+  }
+
+  .docs-heading-trigger-label {
+    @apply font-semibold text-sm leading-none text-center;
+    min-width: 1.25em;
+  }
+
+  .docs-heading-menu {
+    min-width: 13.5rem;
+  }
+
+  .docs-heading-menu [data-heading-level="1"] > span {
+    @apply text-base font-semibold;
+  }
+
+  .docs-heading-menu [data-heading-level="2"] > span {
+    @apply text-sm font-semibold;
+  }
+
+  .docs-heading-menu [data-heading-level="3"] > span {
+    @apply text-sm font-medium;
+  }
+
+  .docs-heading-menu [aria-current="true"] {
+    @apply bg-accent-light text-accent;
+  }
+
+  .docs-toc-rail {
+    display: none;
+  }
+
+  .docs-toc-popover {
+    width: 16rem;
+    max-width: calc(100vw - 2rem);
+    max-height: 60vh;
+    overflow-y: auto;
+    padding-block: 0.5rem;
+    padding-inline: 0.5rem;
+  }
+
+  .docs-toc-heading {
+    @apply text-xs font-semibold uppercase tracking-wider text-text-tertiary px-2 pb-1.5;
+  }
+
+  .docs-toc-list {
+    @apply flex flex-col gap-0.5;
+  }
+
+  .docs-toc-item {
+    @apply block w-full text-start text-sm text-text-secondary rounded-md py-1 pe-2 truncate transition-colors cursor-pointer bg-transparent border-none;
+    padding-inline-start: 0.5rem;
+  }
+
+  .docs-toc-item[data-toc-depth="1"] {
+    padding-inline-start: 1.125rem;
+  }
+
+  .docs-toc-item[data-toc-depth="2"] {
+    padding-inline-start: 1.75rem;
+  }
+
+  .docs-toc-item[data-toc-depth="3"] {
+    padding-inline-start: 2.375rem;
+  }
+
+  .docs-toc-item:hover {
+    @apply bg-background-tertiary text-text-primary;
+  }
+
+  .docs-toc-item[aria-current="location"] {
+    @apply bg-accent-light text-accent font-medium;
+  }
+
+  @container (min-width: 72rem) {
+    .tool-layout[data-has-toc] .docs-toc-toggle {
+      display: none;
+    }
+
+    .tool-layout[data-has-toc] .docs-reading-shell {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 48rem) minmax(14rem, 1fr);
+      align-items: start;
+    }
+
+    .tool-layout[data-has-toc] .docs-article-column {
+      grid-column: 2;
+      min-width: 0;
+    }
+
+    .tool-layout[data-has-toc] .docs-toc-rail:not([hidden]) {
+      display: block;
+      grid-column: 3;
+      position: sticky;
+      top: 1.5rem;
+      max-height: calc(100% - 3rem);
+      overflow-y: auto;
+      padding-block: 0.5rem;
+      padding-inline: 1rem 1.5rem;
+      border-inline-start: 1px solid var(--color-border-light);
+    }
+
+    .tool-layout[data-has-toc] .docs-toc-rail--editor:not([hidden]) {
+      position: static;
+      width: 15rem;
+      flex-shrink: 0;
+      max-height: none;
+      height: 100%;
+      padding-block: 1rem;
+      padding-inline: 0.75rem 1rem;
+      background-color: var(--color-background-secondary);
+    }
+  }
 }
 
 /* Rhino editor customizations for document editing.
@@ -80,6 +212,7 @@ rhino-editor.document-editor .trix-content,
 
   h1, h2, h3, h4 {
     @apply mt-4 mb-1 font-semibold leading-tight;
+    scroll-margin-top: 1.5rem;
   }
 
   h1 { @apply text-3xl; }
@@ -185,5 +318,127 @@ rhino-editor.document-editor .trix-content,
 @media (max-width: 1023px) {
   rhino-editor.document-editor .trix-content {
     padding-bottom: var(--mobile-bar-clearance);
+  }
+}
+
+@media print {
+  :root {
+    color-scheme: light !important;
+  }
+
+  html,
+  body {
+    background: Canvas !important;
+    color: CanvasText !important;
+    height: auto !important;
+    overflow: visible !important;
+  }
+
+  body::before,
+  .sidebar,
+  .sidebar-overlay,
+  .mobile-bottom-bar,
+  .tool-topbar,
+  .toast-container,
+  .demo-banner,
+  .time-zone-notice,
+  .workspace-bar,
+  .workspace-hint,
+  .skip-link,
+  .docs-toc-rail,
+  .docs-toc-toggle,
+  .docs-toc-popover,
+  .popover-menu,
+  .collaboration-carets__caret,
+  .collaboration-carets__label,
+  rhino-editor.document-editor::part(toolbar) {
+    display: none !important;
+  }
+
+  body[data-workspace]:has([data-printing]) .workspace-tile:not(:has([data-printing])) {
+    display: none !important;
+  }
+
+  body[data-workspace]:has([data-printing]) .workspace-room,
+  body[data-workspace]:has([data-printing]) .workspace-tile:has([data-printing]),
+  body[data-workspace]:has([data-printing]) .workspace-tile:has([data-printing]) .tile-frame,
+  body[data-workspace]:has([data-printing]) .workspace-tile:has([data-printing]) .tile-page {
+    position: static !important;
+    inset: auto !important;
+    width: auto !important;
+    height: auto !important;
+    zoom: 1 !important;
+    transform: none !important;
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    overflow: visible !important;
+    background: transparent !important;
+  }
+
+  .main-content,
+  .tool-layout,
+  .tool-scroll-area,
+  .docs-reading-shell,
+  .docs-editor-shell,
+  .docs-editor-shell > div,
+  .docs-editor-shell form,
+  rhino-editor.document-editor,
+  rhino-editor.document-editor::part(editor-wrapper) {
+    display: block !important;
+    position: static !important;
+    height: auto !important;
+    max-height: none !important;
+    overflow: visible !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: none !important;
+    background: transparent !important;
+  }
+
+  .docs-print-title {
+    display: block !important;
+    font-size: 2rem !important;
+    font-weight: 700 !important;
+    line-height: 1.2 !important;
+    margin-block: 0 1.25rem !important;
+    color: CanvasText !important;
+  }
+
+  .document-view,
+  rhino-editor.document-editor .trix-content {
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    font-size: 11pt !important;
+    line-height: 1.55 !important;
+    color: CanvasText !important;
+  }
+
+  .document-view .rich-text-content,
+  rhino-editor.document-editor .trix-content {
+    font-size: 11pt !important;
+    line-height: 1.55 !important;
+    color: CanvasText !important;
+  }
+
+  .document-view .rich-text-content h1,
+  .document-view .rich-text-content h2,
+  .document-view .rich-text-content h3,
+  .document-view .rich-text-content h4,
+  rhino-editor.document-editor .trix-content h1,
+  rhino-editor.document-editor .trix-content h2,
+  rhino-editor.document-editor .trix-content h3,
+  rhino-editor.document-editor .trix-content h4 {
+    break-after: avoid;
+    page-break-after: avoid;
+  }
+
+  .document-view .rich-text-content pre,
+  .document-view .rich-text-content blockquote,
+  rhino-editor.document-editor .trix-content pre,
+  rhino-editor.document-editor .trix-content blockquote {
+    break-inside: avoid;
+    page-break-inside: avoid;
   }
 }

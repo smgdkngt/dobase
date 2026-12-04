@@ -38,6 +38,7 @@
     "app/javascript/services/drafts.js",
     "app/javascript/services/add_again.js",
     "app/javascript/services/chat_files.js",
+    "app/javascript/services/document_toc.js",
     "app/javascript/services/i18n.js",
     "app/javascript/services/presence.js",
     "app/javascript/services/tool_settings.js",

@@ -354,6 +354,25 @@ module Tools
       assert_equal "# Notes\n\nHello **team**\n\n- Ship", response.parsed_body["content_markdown"]
     end
 
+    test "read-only tokens can fetch document exports as markdown and standalone html" do
+      @document.update!(content: "<h2>Plan</h2><p>Ship <strong>now</strong></p>")
+      read_headers = api_headers(@user, permission: "read")
+
+      get tool_docs_document_path(@tool, @document, format: :md), headers: read_headers
+      assert_response :success
+      assert_equal "text/markdown", response.media_type
+      assert_equal "# Meeting Notes\n\n## Plan\n\nShip **now**\n", response.body
+
+      get tool_docs_document_path(@tool, @document, format: :html, download: 1), headers: read_headers
+      assert_response :success
+      assert_equal "text/html", response.media_type
+      assert_includes response.headers["Content-Disposition"], "attachment"
+      assert_includes response.body, "<h2>Plan</h2>"
+
+      get tool_docs_document_path(@tool, @document, format: :md), headers: api_headers(users(:with_otp))
+      assert_response :forbidden
+    end
+
     test "create and update convert markdown to editor HTML" do
       post tool_docs_documents_path(@tool), headers: @headers, as: :json, params: {
         docs_document: { title: "Spec", content: "# Spec\n\n- Item **one**", content_format: "markdown" }

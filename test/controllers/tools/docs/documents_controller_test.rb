@@ -62,6 +62,112 @@ module Tools
 
         assert_redirected_to new_session_path
       end
+
+      test "show as markdown returns text/markdown inline and as attachment when downloading" do
+        document = docs_documents(:meeting_notes)
+        document.update!(title: "Launch: Plan/Notes", content: "<h2>Goals</h2><p>Ship <strong>today</strong></p>")
+
+        get tool_docs_document_path(@tool, document, format: :md)
+
+        assert_response :success
+        assert_equal "text/markdown", response.media_type
+        assert_includes response.headers["Content-Disposition"], "inline"
+        assert_includes response.headers["Content-Disposition"], "Launch Plan Notes.md"
+        assert_equal "# Launch: Plan/Notes\n\n## Goals\n\nShip **today**\n", response.body
+
+        get tool_docs_document_path(@tool, document, format: :md, download: 1)
+
+        assert_response :success
+        assert_equal "text/markdown", response.media_type
+        assert_includes response.headers["Content-Disposition"], "attachment"
+      end
+
+      test "show as downloadable html returns a standalone html file without marking notifications read" do
+        document = docs_documents(:meeting_notes)
+        document.update!(content: "<h2>Overview</h2><p>Details here</p>")
+        other = users(:two)
+        @tool.collaborators.create!(user: other, role: "collaborator")
+        DocumentCreatedNotifier.with(document: document, creator: other, tool: @tool).deliver(users(:one))
+
+        assert_no_difference -> { users(:one).notifications.unread.count } do
+          get tool_docs_document_path(@tool, document, format: :html, download: 1)
+        end
+
+        assert_response :success
+        assert_equal "text/html", response.media_type
+        assert_includes response.headers["Content-Disposition"], "attachment"
+        assert_includes response.headers["Content-Disposition"], "Meeting Notes.html"
+        assert_includes response.body, "<!DOCTYPE html>"
+        assert_includes response.body, "<h1>Meeting Notes</h1>"
+        assert_includes response.body, "<h2>Overview</h2>"
+        assert_not_includes response.body, "sidebar"
+      end
+
+      test "show as downloadable html links attachments to access-checked download urls" do
+        pdf_blob = ActiveStorage::Blob.create_and_upload!(io: StringIO.new("pdf bytes"), filename: "budget.pdf", content_type: "application/pdf")
+        image_blob = ActiveStorage::Blob.create_and_upload!(io: file_fixture("sample.png").open, filename: "photo.png", content_type: "image/png")
+        document = docs_documents(:meeting_notes)
+        document.update!(
+          content: "<p>Files:</p>#{ActionText::Attachment.from_attachable(pdf_blob).to_html}#{ActionText::Attachment.from_attachable(image_blob).to_html}"
+        )
+        document.reload
+        attachments = document.rich_text_content.embeds.attachments.index_by(&:blob_id)
+
+        get tool_docs_document_path(@tool, document, format: :html, download: 1)
+
+        assert_response :success
+        pdf_url = tool_file_download_url(@tool, attachments.fetch(pdf_blob.id))
+        image_url = tool_file_download_url(@tool, attachments.fetch(image_blob.id))
+        parsed = Nokogiri::HTML5.parse(response.body)
+        links = parsed.css("article a").to_h { |link| [ link.text, link["href"] ] }
+        assert_equal({ "budget.pdf" => pdf_url, "photo.png" => image_url }, links)
+        assert_not_includes response.body, "action-text-attachment"
+
+        get pdf_url
+        assert_response :redirect
+        assert_includes response.location, "disposition=attachment"
+      ensure
+        pdf_blob&.purge
+        image_blob&.purge
+      end
+
+      test "show and edit render the actions menu, table of contents shell, and editor heading menu" do
+        document = docs_documents(:meeting_notes)
+
+        get tool_docs_document_path(@tool, document)
+        assert_response :success
+        assert_select "[data-document-toc-assign-ids-value]", count: 0
+        assert_select "[data-controller='document-actions']" do
+          assert_select "[role='menuitem']", text: /Copy link/
+          assert_select "[role='menuitem']", text: /Copy as Markdown/
+          assert_select "a[role='menuitem'][download][data-action='click->document-actions#download']", text: /Download as Markdown/
+          assert_select "a[role='menuitem'][download][data-action='click->document-actions#download']", text: /Download as HTML/
+          assert_select "[role='menuitem']", text: /Print/
+          assert_select "[role='menuitem']", text: /Delete/
+        end
+        assert_select "[data-document-toc-target='rail'][hidden]"
+        assert_select "[data-document-toc-target='toggle'][hidden]"
+
+        get edit_tool_docs_document_path(@tool, document)
+        assert_response :success
+        assert_select "button[slot='heading-button'][data-document-editor-target='headingButton']"
+        assert_select "[data-document-editor-target='headingMenu']" do
+          assert_select "[data-heading-level='0']", text: /Paragraph/
+          assert_select "[data-heading-level='1']", text: /Heading 1/
+          assert_select "[data-heading-level='2']", text: /Heading 2/
+          assert_select "[data-heading-level='3']", text: /Heading 3/
+          assert_select "kbd", count: 0
+        end
+        assert_select "[data-controller='document-actions']" do
+          assert_select "[role='menuitem']", text: /Copy link/
+          assert_select "[role='menuitem']", text: /Copy as Markdown/
+          assert_select "a[role='menuitem'][download][data-action='click->document-actions#download']", text: /Download as Markdown/
+          assert_select "a[role='menuitem'][download][data-action='click->document-actions#download']", text: /Download as HTML/
+          assert_select "[role='menuitem']", text: /Print/
+          assert_select "[role='menuitem']", text: /Delete/
+        end
+        assert_select "[data-document-toc-target='rail'][hidden]"
+      end
     end
   end
 end

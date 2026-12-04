@@ -13,11 +13,29 @@ module Tools
       before_action :check_if_updated_at, only: :update
 
       def show
-        # Someone else with the editor open; your own editor in another tab is nobody else
-        @editing_user = @document.locked_by if @document.locked? && @document.locked_by_id != current_user.id
-        @presence_context = "document:#{@document.id}"
-        # A token fetching the document is not its owner having read it
-        current_user.read_notifications_about!(records: [ @document ], urls: [ tool_docs_document_path(@tool, @document) ]) if request.format.html?
+        respond_to do |format|
+          format.html do
+            if params[:download].present?
+              send_data @document.to_standalone_html { |attachment| helpers.file_download_url(@tool, attachment) },
+                filename: @document.export_filename("html"),
+                type: "text/html; charset=utf-8",
+                disposition: "attachment"
+            else
+              # Someone else with the editor open; your own editor in another tab is nobody else
+              @editing_user = @document.locked_by if @document.locked? && @document.locked_by_id != current_user.id
+              @presence_context = "document:#{@document.id}"
+              # A token fetching the document is not its owner having read it
+              current_user.read_notifications_about!(records: [ @document ], urls: [ tool_docs_document_path(@tool, @document) ]) unless access_token_request?
+            end
+          end
+          format.md do
+            send_data @document.to_markdown,
+              filename: @document.export_filename("md"),
+              type: "text/markdown; charset=utf-8",
+              disposition: params[:download].present? ? "attachment" : "inline"
+          end
+          format.json
+        end
       end
 
       # Everyone may open the editor at once: the text is a shared copy that

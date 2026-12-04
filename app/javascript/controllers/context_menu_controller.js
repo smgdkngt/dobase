@@ -118,6 +118,7 @@ export default class extends Controller {
   }
 
   copy(event) {
+    event.currentTarget.closest("[popover]:popover-open")?.hidePopover()
     const { copy, copyLink } = event.currentTarget.dataset
     const text = copyLink ? new URL(copyLink, location.origin).href : copy
     navigator.clipboard?.writeText(text).then(() => showFlash(_("Copied"), "notice"), () => showFlash(_("Couldn't copy")))

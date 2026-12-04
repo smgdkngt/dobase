@@ -443,6 +443,82 @@ class DocsTest < ApplicationSystemTestCase
     end
   end
 
+  test "heading menu switches between heading levels 1 to 3 and paragraph" do
+    visit edit_tool_docs_document_path(@tool, docs_documents(:empty_document))
+    wait_for_turbo
+    wait_for_stimulus "document-editor"
+
+    editor.send_keys("Section title")
+    find("[data-document-editor-target='headingButton']").click
+    find("[data-document-editor-target='headingMenu'] [data-heading-level='2']").click
+
+    assert_selector ".ProseMirror h2", text: "Section title"
+    assert_selector "[data-document-editor-target='headingLabel']", text: "H2"
+
+    find("[data-document-editor-target='headingButton']").click
+    find("[data-document-editor-target='headingMenu'] [data-heading-level='3']").click
+
+    assert_selector ".ProseMirror h3", text: "Section title"
+    assert_selector "[data-document-editor-target='headingLabel']", text: "H3"
+
+    find("[data-document-editor-target='headingButton']").click
+    find("[data-document-editor-target='headingMenu'] [data-heading-level='0']").click
+
+    assert_selector ".ProseMirror p", text: "Section title"
+    assert_selector "[data-document-editor-target='headingLabel']", text: "H"
+  end
+
+  test "editor actions menu copies link, copies markdown after saving, and prints" do
+    @document.update!(title: "Sprint Notes", content: "<h2>Goals</h2><p>Ship fast</p>")
+    visit edit_tool_docs_document_path(@tool, @document)
+    wait_for_turbo
+    wait_for_stimulus "document-editor"
+    wait_for_stimulus "document-actions"
+
+    page.execute_script(<<~JS)
+      window.__copied = null
+      window.__printed = false
+      window.__markedDuringPrint = false
+      Object.defineProperty(navigator, "clipboard", {
+        value: { writeText: (text) => { window.__copied = text; return Promise.resolve() } },
+        configurable: true
+      })
+      window.print = () => {
+        window.__printed = true
+        window.__markedDuringPrint = Boolean(document.querySelector("[data-document-printable][data-printing]"))
+      }
+    JS
+
+    find("button[aria-label='More actions']").click
+    find("[data-document-actions-target='menu'] [role='menuitem']", text: "Copy link").click
+    assert_eventually { page.evaluate_script("window.__copied")&.end_with?(tool_docs_document_path(@tool, @document)) }
+
+    editor.send_keys(:end, " today")
+    find("button[aria-label='More actions']").click
+    find("[data-document-actions-target='menu'] [role='menuitem']", text: "Copy as Markdown").click
+    assert_eventually { page.evaluate_script("window.__copied").to_s.include?("Ship fast today") }
+    assert_includes page.evaluate_script("window.__copied"), "# Sprint Notes"
+
+    find("button[aria-label='More actions']").click
+    find("[data-document-actions-target='menu'] [role='menuitem']", text: "Print").click
+    assert page.evaluate_script("window.__printed")
+    assert page.evaluate_script("window.__markedDuringPrint")
+    assert_selector "[data-document-printable][data-printing]"
+    page.execute_script("window.dispatchEvent(new Event('afterprint'))")
+    assert_no_selector "[data-document-printable][data-printing]"
+  end
+
+  test "editor table of contents reflects headings live" do
+    @document.update!(content: "<h1>Overview</h1><p>Intro</p><h2>Details</h2><p>Body</p>")
+    visit edit_tool_docs_document_path(@tool, @document)
+    wait_for_turbo
+    wait_for_stimulus "document-editor"
+    wait_for_stimulus "document-toc"
+
+    assert_selector "[data-document-toc-target='railList'] button", text: "Overview", visible: :all
+    assert_selector "[data-document-toc-target='railList'] button", text: "Details", visible: :all
+  end
+
   private
 
   # The editor can't be typed in until the shared copy has arrived

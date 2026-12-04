@@ -94,6 +94,88 @@ class DocumentViewerTest < ApplicationSystemTestCase
     end
   end
 
+  test "viewer actions menu copies link, copies markdown, offers downloads, and triggers print" do
+    document = docs_documents(:meeting_notes)
+    document.update!(title: "Client Notes", content: "<h2>Summary</h2><p>Ready to share</p>")
+    sign_in_as users(:one)
+
+    visit tool_docs_document_path(document.tool, document)
+    wait_for_turbo
+    wait_for_stimulus "document-actions"
+
+    page.execute_script(<<~JS)
+      window.__copied = null
+      window.__printed = false
+      window.__markedDuringPrint = false
+      Object.defineProperty(navigator, "clipboard", {
+        value: { writeText: (text) => { window.__copied = text; return Promise.resolve() } },
+        configurable: true
+      })
+      window.print = () => {
+        window.__printed = true
+        window.__markedDuringPrint = Boolean(document.querySelector("[data-document-printable][data-printing]"))
+      }
+    JS
+
+    find("button[aria-label='More actions']").click
+    within "[data-document-actions-target='menu']" do
+      assert_selector "a[download='Client Notes.md']", text: "Download as Markdown"
+      assert_selector "a[download='Client Notes.html']", text: "Download as HTML"
+      find("[role='menuitem']", text: "Copy link").click
+    end
+    assert_eventually { page.evaluate_script("window.__copied")&.end_with?(tool_docs_document_path(document.tool, document)) }
+
+    find("button[aria-label='More actions']").click
+    find("[data-document-actions-target='menu'] [role='menuitem']", text: "Copy as Markdown").click
+    assert_eventually { page.evaluate_script("window.__copied") == "# Client Notes\n\n## Summary\n\nReady to share\n" }
+
+    find("button[aria-label='More actions']").click
+    find("[data-document-actions-target='menu'] [role='menuitem']", text: "Print").click
+    assert page.evaluate_script("window.__printed")
+    assert page.evaluate_script("window.__markedDuringPrint")
+    assert_selector "[data-document-printable][data-printing]"
+    page.execute_script("window.dispatchEvent(new Event('afterprint'))")
+    assert_no_selector "[data-document-printable][data-printing]"
+  end
+
+  test "viewer table of contents shows for multi-heading documents and updates on narrow and wide viewports" do
+    document = docs_documents(:meeting_notes)
+    document.update!(content: "<h1>One heading only</h1><p>Short doc</p>")
+    sign_in_as users(:one)
+    original_size = page.current_window.size
+
+    begin
+      page.current_window.resize_to(1400, 900)
+      visit tool_docs_document_path(document.tool, document)
+      wait_for_turbo
+      wait_for_stimulus "document-toc"
+
+      assert_no_selector "[data-document-toc-target='rail']:not([hidden])"
+      assert_no_selector "[data-document-toc-target='toggle']:not([hidden])"
+
+      document.update!(content: "<h1>Introduction</h1><p>Start</p><h2>Milestones</h2><p>Middle</p><h3>Risks</h3><p>End</p>")
+      visit tool_docs_document_path(document.tool, document)
+      wait_for_turbo
+      wait_for_stimulus "document-toc"
+
+      within "[data-document-toc-target='rail']" do
+        assert_selector "button[data-toc-depth='0']", text: "Introduction"
+        assert_selector "button[data-toc-depth='1']", text: "Milestones"
+        assert_selector "button[data-toc-depth='2']", text: "Risks"
+      end
+
+      page.current_window.resize_to(800, 900)
+      find("button[aria-label='Table of contents']").click
+      within "[data-document-toc-target='popover']" do
+        assert_selector "button", text: "Introduction"
+        assert_selector "button", text: "Milestones"
+        assert_selector "button", text: "Risks"
+      end
+    ensure
+      page.current_window.resize_to(*original_size)
+    end
+  end
+
   private
 
   def edit_link(document)

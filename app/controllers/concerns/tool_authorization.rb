@@ -42,7 +42,7 @@ module ToolAuthorization
   end
 
   def deny_tool_access(message)
-    if request.format.json?
+    if request.format.json? || access_token_request?
       render json: { error: message }, status: :forbidden
     else
       redirect_to root_path, alert: _(message)

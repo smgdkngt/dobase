@@ -186,7 +186,9 @@ module Docs
     def sanitized_content_html
       return "" unless content.body
 
-      ApplicationController.helpers.sanitize_action_text_content(content.body).to_str
+      fragment = Loofah.html5_fragment(content.body.to_html)
+      fragment.css("script, style, title, head, noscript, template").each(&:remove)
+      ApplicationController.helpers.sanitize_action_text_content(ActionText::Content.new(fragment.to_html)).to_str
     end
 
     def replace_content(replace:, with:, format: "text")
@@ -209,7 +211,135 @@ module Docs
       })
     end
 
+    def export_filename(extension)
+      base = title.to_s.gsub(%r{[/\\:*?"<>|\x00-\x1f]}, " ").squish.gsub(/\A\.+|\.+\z/, "").first(120).strip
+      base = "document" if base.empty?
+      "#{base}.#{extension}"
+    end
+
+    def to_markdown
+      body = Markdown.from_html(sanitized_content_html)
+      heading = title.to_s.squish
+      return "#{body}\n" if heading.empty?
+      return "# #{heading}\n" if body.empty?
+      return "#{body}\n" if body.lines.first.to_s.strip.casecmp?("# #{heading}")
+
+      "# #{heading}\n\n#{body}\n"
+    end
+
+    def to_standalone_html(lang: I18n.locale.to_s, dir: Translation.direction, &attachment_url)
+      escaped_title = ERB::Util.html_escape(title.to_s)
+      body_html = standalone_body_html(&attachment_url)
+      heading_html = standalone_starts_with_title?(body_html) ? "" : "<h1>#{escaped_title}</h1>\n"
+
+      <<~HTML
+        <!DOCTYPE html>
+        <html lang="#{ERB::Util.html_escape(lang)}" dir="#{ERB::Util.html_escape(dir)}">
+        <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <title>#{escaped_title}</title>
+        <style>
+        :root { color-scheme: light dark; }
+        body { margin: 0; padding: 2rem 1.25rem; font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; font-size: 1.0625rem; line-height: 1.65; color: CanvasText; background: Canvas; }
+        article { max-width: 44rem; margin: 0 auto; }
+        h1, h2, h3, h4 { line-height: 1.25; margin-block: 1.5rem 0.5rem; font-weight: 600; }
+        article > :first-child { margin-block-start: 0; }
+        h1 { font-size: 2rem; }
+        h2 { font-size: 1.5rem; }
+        h3 { font-size: 1.25rem; }
+        p, ul, ol, blockquote, pre { margin-block: 0.75rem; }
+        ul, ol { padding-inline-start: 1.5rem; }
+        blockquote { margin-inline: 0; padding-inline-start: 1rem; border-inline-start: 2px solid color-mix(in srgb, CanvasText 25%, transparent); color: GrayText; font-style: italic; }
+        pre { padding: 0.75rem 1rem; border-radius: 0.5rem; background: color-mix(in srgb, CanvasText 7%, Canvas); overflow-x: auto; font-size: 0.875rem; line-height: 1.5; }
+        code { padding: 0.125rem 0.35rem; border-radius: 0.25rem; background: color-mix(in srgb, CanvasText 7%, Canvas); font-size: 0.875em; }
+        pre code { padding: 0; background: transparent; font-size: inherit; }
+        a { color: LinkText; }
+        img { max-width: 100%; height: auto; }
+        @media print { body { padding: 0; } }
+        </style>
+        </head>
+        <body>
+        <article>
+        #{heading_html}#{body_html}
+        </article>
+        </body>
+        </html>
+      HTML
+    end
+
     private
+
+    def standalone_body_html(&attachment_url)
+      html = sanitized_content_html
+      return "" if html.empty?
+
+      fragment = Nokogiri::HTML5.fragment(html)
+      attachments_by_blob_id = standalone_embed_attachments
+      fragment.css("action-text-attachment").each do |node|
+        attachment = find_embed_attachment(node, attachments_by_blob_id)
+        label = node["filename"].presence || attachment&.blob&.filename&.to_s.presence || node["caption"].presence || node.text.squish.presence
+        href = standalone_attachment_href(attachment, &attachment_url)
+
+        if href.present?
+          link = fragment.document.create_element("a", href: href)
+          link.content = label.presence || "attachment"
+          replace_standalone_attachment(fragment, node, link)
+        elsif label
+          replace_standalone_attachment(fragment, node, fragment.document.create_text_node("[#{label}]"))
+        else
+          node.remove
+        end
+      end
+      fragment.to_html
+    end
+
+    def standalone_embed_attachments
+      return {} unless rich_text_content&.persisted?
+
+      rich_text_content.embeds.attachments.includes(:blob).index_by(&:blob_id)
+    end
+
+    def find_embed_attachment(node, attachments_by_blob_id)
+      return if attachments_by_blob_id.empty?
+
+      sgid = node["sgid"].presence
+      return unless sgid
+
+      parsed = SignedGlobalID.parse(sgid, for: "attachable")
+      return unless parsed&.model_name == "ActiveStorage::Blob"
+
+      attachments_by_blob_id[parsed.model_id.to_i]
+    end
+
+    def standalone_attachment_href(attachment, &attachment_url)
+      return unless attachment
+
+      if attachment_url
+        attachment_url.call(attachment)
+      elsif tool_id
+        Rails.application.routes.url_helpers.tool_file_download_path(tool_id, attachment)
+      end
+    end
+
+    def replace_standalone_attachment(fragment, node, replacement)
+      if node.parent == fragment
+        paragraph = fragment.document.create_element("p")
+        paragraph.add_child(replacement)
+        node.replace(paragraph)
+      else
+        node.replace(replacement)
+      end
+    end
+
+    def standalone_starts_with_title?(body_html)
+      heading = title.to_s.squish
+      return true if heading.empty?
+      return false if body_html.empty?
+
+      first = Nokogiri::HTML5.fragment(body_html).element_children.first
+      first&.name == "h1" && first.text.squish.casecmp?(heading)
+    end
 
     def refresh_search_title?
       new_record? || title_changed? || self[:search_title].nil?
