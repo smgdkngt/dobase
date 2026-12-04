@@ -1623,3 +1623,6 @@ ko:
       other: "이 검색과 일치하는 메시지 %{count}개가 모두 선택되었습니다."
     "All %{count} messages in %{folder} are selected.":
       other: "%{folder}의 메시지 %{count}개가 모두 선택되었습니다."
+    "%{app_name} brings your boards, mail, chat, docs, and more into one workspace. Pick a tool to start — you can rename it anytime.": "%{app_name}은 보드, 메일, 채팅, 문서 등을 하나의 워크스페이스에 모읍니다. 도구를 선택해 시작하세요 — 이름은 언제든 바꿀 수 있습니다."
+    "Or start with an example workspace": "또는 예제 워크스페이스로 시작하기"
+    "Your example workspace is ready.": "예제 워크스페이스가 준비되었습니다."

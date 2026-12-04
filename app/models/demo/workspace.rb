@@ -29,35 +29,46 @@ module Demo
       end
     end
 
+    TOOL_BUILDERS = %i[
+      build_launch_board
+      build_team_chat
+      build_launch_tasks
+      build_launch_docs
+      build_team_files
+      build_standup_room
+      build_snack_ideas
+      build_mail
+      build_calendar
+      build_personal_notes
+      build_recipes
+      build_dev_notes
+    ].freeze
+
     attr_reader :owner
 
     # teammates: Marcus, Priya and Jake, in that order
-    def initialize(owner, teammates: nil)
+    def initialize(owner, teammates: nil, solo: false)
       @owner = owner
       @teammates = teammates
+      @solo = solo
+    end
+
+    def tool_count
+      tool_builders.size
     end
 
     def build
       # An example workspace is made, not worked in: none of it is an event
       Event.suppress do
         ApplicationRecord.transaction do
-          @marcus, @priya, @jake = @teammates || self.class.teammates
+          @marcus, @priya, @jake = @solo ? [ nil, nil, nil ] : (@teammates || self.class.teammates)
 
-          launch_board = build_launch_board
-          team_chat = build_team_chat
-          launch_tasks = build_launch_tasks
-          launch_docs = build_launch_docs
-          team_files = build_team_files
-          standup_room = create_tool("Standup Room", "room", shared_with: [ marcus, priya, jake ])
-          build_snack_ideas
-          build_mail
-          build_calendar
-          build_personal_notes
-          build_recipes
-          build_dev_notes
+          tools = tool_builders.index_with { |builder| send(builder) }
 
-          group_in_sidebar "Launch", launch_board, launch_docs, launch_tasks
-          group_in_sidebar "Team", team_chat, team_files, standup_room
+          group_in_sidebar "Launch", tools[:build_launch_board], tools[:build_launch_docs], tools[:build_launch_tasks]
+          group_in_sidebar "Team", tools[:build_team_chat], tools[:build_team_files], tools[:build_standup_room]
+
+          tools[:build_launch_board]
         end
       end
     end
@@ -66,10 +77,22 @@ module Demo
 
     attr_reader :marcus, :priya, :jake
 
+    def tool_builders
+      @solo ? TOOL_BUILDERS - [ :build_mail ] : TOOL_BUILDERS
+    end
+
+    def author(user)
+      user || owner
+    end
+
     def create_tool(name, slug, shared_with: [])
       Tool.create!(name: name, owner: owner, tool_type: ToolType.find_by!(slug: slug)).tap do |tool|
-        shared_with.each { |user| tool.collaborators.create!(user: user, role: "collaborator") }
+        (shared_with.compact.uniq - [ owner ]).each { |user| tool.collaborators.create!(user: user, role: "collaborator") }
       end
+    end
+
+    def build_standup_room
+      create_tool "Standup Room", "room", shared_with: [ marcus, priya, jake ]
     end
 
     def group_in_sidebar(name, *tools)
@@ -89,32 +112,32 @@ module Demo
 
       # Backlog cards
       backlog.cards.create!(title: "Research zero-gravity packaging regulations", position: 0, color: "blue", created_by: owner, updated_by: owner)
-      backlog.cards.create!(title: "Plan influencer outreach for astronaut community", position: 1, created_by: marcus, updated_by: marcus)
+      backlog.cards.create!(title: "Plan influencer outreach for astronaut community", position: 1, created_by: author(marcus), updated_by: author(marcus))
       backlog.cards.create!(title: "Set up analytics dashboard", position: 2, color: "purple", assigned_user: jake, created_by: owner, updated_by: owner)
 
       # To Do cards
       c1 = todo.cards.create!(title: "Write press release for launch day", position: 0, color: "yellow", assigned_user: marcus, due_date: 5.days.from_now, created_by: owner, updated_by: owner)
       c1.update!(description: "<p>We need a punchy press release. Key points:</p><ul><li>World's first snack designed for space tourists</li><li>Quote from our taste tester at SpaceX</li><li>Mention the Kickstarter stretch goals</li></ul>")
 
-      todo.cards.create!(title: "Order sample packaging from printer", position: 1, assigned_user: priya, due_date: 3.days.from_now, created_by: priya, updated_by: priya)
+      todo.cards.create!(title: "Order sample packaging from printer", position: 1, assigned_user: priya, due_date: 3.days.from_now, created_by: author(priya), updated_by: author(priya))
 
       # In Progress cards
       c2 = progress.cards.create!(title: "Design landing page", position: 0, color: "green", assigned_user: priya, due_date: 2.days.from_now, created_by: owner, updated_by: owner)
       c2.update!(description: "<p>Hero section with floating snacks in zero-g. Make it feel <strong>weightless</strong>.</p>")
 
-      Boards::Comment.create!(card: c2, user: marcus, body: "<p>Love the zero-g concept! Can we add a countdown timer to launch day?</p>")
-      Boards::Comment.create!(card: c2, user: priya, body: "<p>Already on it! Also adding parallax scrolling so the crumbs float as you scroll.</p>")
+      Boards::Comment.create!(card: c2, user: author(marcus), body: "<p>Love the zero-g concept! Can we add a countdown timer to launch day?</p>")
+      Boards::Comment.create!(card: c2, user: author(priya), body: "<p>Already on it! Also adding parallax scrolling so the crumbs float as you scroll.</p>")
 
-      c3 = progress.cards.create!(title: "Finalize flavor lineup for v1", position: 1, color: "orange", assigned_user: marcus, created_by: marcus, updated_by: marcus)
+      c3 = progress.cards.create!(title: "Finalize flavor lineup for v1", position: 1, color: "orange", assigned_user: marcus, created_by: author(marcus), updated_by: author(marcus))
       c3.update!(description: "<p>Current candidates:</p><ol><li>Cosmic Crunch (honey sesame)</li><li>Nebula Bites (dark chocolate chili)</li><li>Orbit Rings (everything bagel)</li></ol><p>Need to drop one due to budget. I vote we keep all three and skip lunch for a month.</p>")
 
-      progress.cards.create!(title: "Build online store backend", position: 2, color: "purple", assigned_user: jake, created_by: jake, updated_by: jake)
+      progress.cards.create!(title: "Build online store backend", position: 2, color: "purple", assigned_user: jake, created_by: author(jake), updated_by: author(jake))
 
       # Review cards
-      c4 = review.cards.create!(title: "Logo and brand identity package", position: 0, color: "green", assigned_user: priya, created_by: priya, updated_by: priya)
+      c4 = review.cards.create!(title: "Logo and brand identity package", position: 0, color: "green", assigned_user: priya, created_by: author(priya), updated_by: author(priya))
       Boards::Comment.create!(card: c4, user: owner, body: "<p>The rocket-shaped pretzel logo is perfect. Ship it!</p>")
 
-      review.cards.create!(title: "Nutritional labels draft", position: 1, assigned_user: marcus, created_by: marcus, updated_by: marcus)
+      review.cards.create!(title: "Nutritional labels draft", position: 1, assigned_user: marcus, created_by: author(marcus), updated_by: author(marcus))
 
       # Done cards
       done.cards.create!(title: "Register business and trademark", position: 0, color: "blue", assigned_user: owner, created_by: owner, updated_by: owner)
@@ -147,7 +170,7 @@ module Demo
       ]
 
       messages.each_with_index do |(user, body), i|
-        chat.messages.create!(user: user, body: "<p>#{body}</p>", created_at: base_time + (i * 3).minutes)
+        chat.messages.create!(user: author(user), body: "<p>#{body}</p>", created_at: base_time + (i * 3).minutes)
       end
 
       tool
@@ -162,18 +185,18 @@ module Demo
       post_launch = tool.todo_lists.create!(title: "Post-Launch", position: 1, created_by: owner, updated_by: owner)
 
       # Pre-launch items
-      pre_launch.items.create!(title: "Finalize pricing for all SKUs", position: 0, assigned_user: marcus, completed_at: 3.days.ago, created_by: owner, updated_by: marcus)
-      pre_launch.items.create!(title: "Set up Stripe account and test payments", position: 1, assigned_user: jake, completed_at: 2.days.ago, created_by: owner, updated_by: jake)
+      pre_launch.items.create!(title: "Finalize pricing for all SKUs", position: 0, assigned_user: marcus, completed_at: 3.days.ago, created_by: owner, updated_by: author(marcus))
+      pre_launch.items.create!(title: "Set up Stripe account and test payments", position: 1, assigned_user: jake, completed_at: 2.days.ago, created_by: owner, updated_by: author(jake))
       pre_launch.items.create!(title: "Submit FDA compliance paperwork", position: 2, assigned_user: owner, completed_at: 1.day.ago, created_by: owner, updated_by: owner)
-      pre_launch.items.create!(title: "Print first batch of packaging (500 units)", position: 3, assigned_user: priya, due_date: 4.days.from_now, created_by: priya, updated_by: priya)
-      i1 = pre_launch.items.create!(title: "Write launch email newsletter", position: 4, assigned_user: marcus, due_date: 6.days.from_now, created_by: marcus, updated_by: marcus)
+      pre_launch.items.create!(title: "Print first batch of packaging (500 units)", position: 3, assigned_user: priya, due_date: 4.days.from_now, created_by: author(priya), updated_by: author(priya))
+      i1 = pre_launch.items.create!(title: "Write launch email newsletter", position: 4, assigned_user: marcus, due_date: 6.days.from_now, created_by: author(marcus), updated_by: author(marcus))
       i1.update!(description: "<p>Subject line ideas:</p><ul><li>'Houston, we have snacks'</li><li>'One small bite for man...'</li><li>'Snacks that are out of this world (literally)'</li></ul>")
       pre_launch.items.create!(title: "Schedule social media posts for launch week", position: 5, assigned_user: priya, due_date: 7.days.from_now, created_by: owner, updated_by: owner)
-      pre_launch.items.create!(title: "Coordinate with food bloggers for reviews", position: 6, assigned_user: marcus, created_by: marcus, updated_by: marcus)
+      pre_launch.items.create!(title: "Coordinate with food bloggers for reviews", position: 6, assigned_user: marcus, created_by: author(marcus), updated_by: author(marcus))
 
       # Post-launch items
       post_launch.items.create!(title: "Send thank-you notes to early supporters", position: 0, assigned_user: owner, created_by: owner, updated_by: owner)
-      post_launch.items.create!(title: "Collect and respond to first customer reviews", position: 1, assigned_user: marcus, created_by: marcus, updated_by: marcus)
+      post_launch.items.create!(title: "Collect and respond to first customer reviews", position: 1, assigned_user: marcus, created_by: author(marcus), updated_by: author(marcus))
       post_launch.items.create!(title: "Analyze first week sales data", position: 2, assigned_user: owner, created_by: owner, updated_by: owner)
 
       tool
@@ -181,7 +204,7 @@ module Demo
 
     def build_launch_docs
       tool = create_tool "Launch Docs", "docs", shared_with: [ marcus, priya ]
-      doc1 = tool.documents.create!(title: "Brand Guidelines", created_by: owner, updated_by: priya, last_edited_at: 1.day.ago)
+      doc1 = tool.documents.create!(title: "Brand Guidelines", created_by: owner, updated_by: author(priya), last_edited_at: 1.day.ago)
       doc1.update!(content: <<~HTML)
         <h1>Moonshot Snacks — Brand Guidelines</h1>
         <h2>Mission Statement</h2>
@@ -199,7 +222,7 @@ module Demo
         <p>Secondary: Stardust Silver (#c0c0c0), Nebula Purple (#6b35ff)</p>
       HTML
 
-      doc2 = tool.documents.create!(title: "Launch Day Runbook", created_by: marcus, updated_by: marcus, last_edited_at: 6.hours.ago)
+      doc2 = tool.documents.create!(title: "Launch Day Runbook", created_by: author(marcus), updated_by: author(marcus), last_edited_at: 6.hours.ago)
       doc2.update!(content: <<~HTML)
         <h1>Launch Day Runbook</h1>
         <h2>Timeline (All times EST)</h2>
@@ -214,7 +237,7 @@ module Demo
         <p>If we go viral: Everyone panic calmly</p>
       HTML
 
-      doc3 = tool.documents.create!(title: "FAQ Draft", created_by: marcus, updated_by: owner, last_edited_at: 2.days.ago)
+      doc3 = tool.documents.create!(title: "FAQ Draft", created_by: author(marcus), updated_by: owner, last_edited_at: 2.days.ago)
       doc3.update!(content: <<~HTML)
         <h1>Frequently Asked Questions</h1>
         <p><strong>Q: Can I actually eat these in space?</strong></p>
@@ -232,15 +255,15 @@ module Demo
 
     def build_team_files
       tool = create_tool "Team Files", "files", shared_with: [ marcus, priya, jake ]
-      brand_folder = tool.file_folders.create!(name: "Brand Assets", position: 0, created_by: priya, updated_by: priya)
+      brand_folder = tool.file_folders.create!(name: "Brand Assets", position: 0, created_by: author(priya), updated_by: author(priya))
       recipes_folder = tool.file_folders.create!(name: "Recipes", position: 1, created_by: owner, updated_by: owner)
       legal_folder = tool.file_folders.create!(name: "Legal Documents", position: 2, created_by: owner, updated_by: owner)
 
       # Brand Assets — solid color PNGs as design placeholders
-      create_image_file(tool, folder: brand_folder, name: "moonshot-logo.png", position: 0, created_by: priya,
+      create_image_file(tool, folder: brand_folder, name: "moonshot-logo.png", position: 0, created_by: author(priya),
         png_data: create_png_data(26, 26, 62, width: 200, height: 200))  # Deep Space Navy
 
-      create_text_file(tool, folder: brand_folder, name: "color-palette.txt", position: 1, created_by: priya, content: <<~TXT)
+      create_text_file(tool, folder: brand_folder, name: "color-palette.txt", position: 1, created_by: author(priya), content: <<~TXT)
         Moonshot Snacks — Color Palette
         ================================
 
@@ -262,7 +285,7 @@ module Demo
           - Never use orange on navy at small sizes (contrast!)
       TXT
 
-      create_text_file(tool, folder: brand_folder, name: "social-media-bio.txt", position: 2, created_by: marcus, content: <<~TXT)
+      create_text_file(tool, folder: brand_folder, name: "social-media-bio.txt", position: 2, created_by: author(marcus), content: <<~TXT)
         Instagram Bio:
         Snacks engineered for space. Enjoyed on Earth. 🚀
         Crumb-free by design. Flavor-full by obsession.
@@ -278,7 +301,7 @@ module Demo
         *legal made us remove this claim
       TXT
 
-      create_image_file(tool, folder: brand_folder, name: "cosmic-crunch-label.png", position: 3, created_by: priya,
+      create_image_file(tool, folder: brand_folder, name: "cosmic-crunch-label.png", position: 3, created_by: author(priya),
         png_data: create_png_data(255, 107, 53, width: 300, height: 150))  # Cosmic Orange
 
       # Recipes folder
@@ -338,7 +361,7 @@ module Demo
           - Vegan version in development (coconut milk powder swap)
       TXT
 
-      create_text_file(tool, folder: recipes_folder, name: "orbit-rings-v1.txt", position: 2, created_by: marcus, content: <<~TXT)
+      create_text_file(tool, folder: recipes_folder, name: "orbit-rings-v1.txt", position: 2, created_by: author(marcus), content: <<~TXT)
         ORBIT RINGS v1 — Recipe
         ========================
 
@@ -456,18 +479,18 @@ module Demo
       testing_col  = ideas_board.columns.create!(name: "Testing", position: 2)
       approved_col = ideas_board.columns.create!(name: "Approved", position: 3)
 
-      ideas_col.cards.create!(title: "Freeze-dried ramen bites", position: 0, color: "yellow", created_by: marcus, updated_by: marcus)
+      ideas_col.cards.create!(title: "Freeze-dried ramen bites", position: 0, color: "yellow", created_by: author(marcus), updated_by: author(marcus))
       ideas_col.cards.create!(title: "Matcha white chocolate clusters", position: 1, color: "green", created_by: owner, updated_by: owner)
-      ideas_col.cards.create!(title: "Spicy mango jerky strips", position: 2, color: "red", created_by: marcus, updated_by: marcus)
+      ideas_col.cards.create!(title: "Spicy mango jerky strips", position: 2, color: "red", created_by: author(marcus), updated_by: author(marcus))
 
-      research_col.cards.create!(title: "Protein-packed cheese puffs", position: 0, color: "orange", created_by: marcus, updated_by: marcus)
+      research_col.cards.create!(title: "Protein-packed cheese puffs", position: 0, color: "orange", created_by: author(marcus), updated_by: author(marcus))
       rc = research_col.cards.create!(title: "Edible cookie dough spheres", position: 1, color: "purple", created_by: owner, updated_by: owner)
       rc.update!(description: "<p>Perfectly round so they float beautifully in zero-g. Marketing writes itself.</p>")
 
-      testing_col.cards.create!(title: "Wasabi pea crunch mix", position: 0, color: "green", created_by: marcus, updated_by: marcus)
+      testing_col.cards.create!(title: "Wasabi pea crunch mix", position: 0, color: "green", created_by: author(marcus), updated_by: author(marcus))
 
       approved_col.cards.create!(title: "Cosmic Crunch (honey sesame)", position: 0, color: "yellow", created_by: owner, updated_by: owner)
-      approved_col.cards.create!(title: "Nebula Bites (dark chocolate chili)", position: 1, color: "red", created_by: marcus, updated_by: marcus)
+      approved_col.cards.create!(title: "Nebula Bites (dark chocolate chili)", position: 1, color: "red", created_by: author(marcus), updated_by: author(marcus))
 
       tool
     end
@@ -899,7 +922,7 @@ module Demo
 
     def build_dev_notes
       tool = create_tool "Dev Notes", "docs", shared_with: [ jake ]
-      d1 = tool.documents.create!(title: "Store Architecture", created_by: jake, updated_by: jake, last_edited_at: 1.day.ago)
+      d1 = tool.documents.create!(title: "Store Architecture", created_by: author(jake), updated_by: author(jake), last_edited_at: 1.day.ago)
       d1.update!(content: <<~HTML)
         <h1>Moonshot Snacks — Store Architecture</h1>
         <h2>Stack</h2>

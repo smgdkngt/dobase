@@ -111,4 +111,44 @@ class DashboardControllerTest < ActionDispatch::IntegrationTest
       assert_includes scripts.first["data-flash"], "You are now a collaborator on"
     end
   end
+
+  test "an empty dashboard renders the tool picker with one-click defaults and example workspace" do
+    create_demo_tool_types
+    newcomer = User.create!(first_name: "New", last_name: "Admin", email_address: "new-admin@example.com", password: "password123", admin: true, locale: "nl")
+    sign_in_as newcomer
+    cookies[:workspace] = "off"
+
+    get root_path
+
+    assert_response :success
+    assert_select ".welcome-picker form[action='#{tools_path}']", count: ToolType.enabled.count
+    assert_select ".welcome-picker input[name='tool[name]'][value='Bord']", count: 1
+    assert_select ".welcome-picker input[name='tool[name]'][value='Mail']", count: 1
+    assert_select ".welcome-picker form[action='#{workspace_example_path}']", count: 1
+    assert_select ".welcome-picker a[href='#{people_path}']", count: 1
+  end
+
+  test "an empty dashboard hides the invite link for non-admins" do
+    newcomer = User.create!(first_name: "New", last_name: "Member", email_address: "new-member@example.com", password: "password123", admin: false)
+    sign_in_as newcomer
+    cookies[:workspace] = "off"
+
+    get root_path
+
+    assert_response :success
+    assert_select ".welcome-picker form[action='#{workspace_example_path}']", count: 1
+    assert_select ".welcome-picker a[href='#{people_path}']", count: 0
+  end
+
+  test "an empty workspace renders the picker and keeps the tile hint hidden" do
+    newcomer = User.create!(first_name: "Wide", last_name: "User", email_address: "wide-user@example.com", password: "password123")
+    sign_in_as newcomer
+    cookies[:workspace] = "on"
+
+    get workspace_path
+
+    assert_response :success
+    assert_select ".workspace-empty .welcome-picker form[action='#{tools_path}']", count: ToolType.enabled.count
+    assert_select "aside.workspace-hint[hidden]", count: 1
+  end
 end

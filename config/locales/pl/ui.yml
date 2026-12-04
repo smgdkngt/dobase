@@ -1803,3 +1803,6 @@ pl:
       few: "Zaznaczono wszystkie %{count} wiadomości w %{folder}."
       many: "Zaznaczono wszystkie %{count} wiadomości w %{folder}."
       other: "Zaznaczono wszystkie %{count} wiadomości w %{folder}."
+    "%{app_name} brings your boards, mail, chat, docs, and more into one workspace. Pick a tool to start — you can rename it anytime.": "%{app_name} łączy tablice, pocztę, czat, dokumenty i więcej w jednej przestrzeni roboczej. Wybierz narzędzie, aby zacząć — zawsze możesz zmienić jego nazwę."
+    "Or start with an example workspace": "Lub zacznij od przykładowej przestrzeni roboczej"
+    "Your example workspace is ready.": "Twoja przykładowa przestrzeń robocza jest gotowa."

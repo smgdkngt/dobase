@@ -1683,3 +1683,6 @@ da:
     "All %{count} messages in %{folder} are selected.":
       one: "%{count} besked i %{folder} er valgt."
       other: "Alle %{count} beskeder i %{folder} er valgt."
+    "%{app_name} brings your boards, mail, chat, docs, and more into one workspace. Pick a tool to start — you can rename it anytime.": "%{app_name} samler dine tavler, mail, chat, dokumenter og mere i ét arbejdsområde. Vælg et værktøj for at begynde — du kan omdøbe det når som helst."
+    "Or start with an example workspace": "Eller begynd med et eksempel-arbejdsområde"
+    "Your example workspace is ready.": "Dit eksempel-arbejdsområde er klar."

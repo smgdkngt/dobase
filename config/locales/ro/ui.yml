@@ -1743,3 +1743,6 @@ ro:
       one: "%{count} mesaj din %{folder} este selectat."
       few: "Toate cele %{count} mesaje din %{folder} sunt selectate."
       other: "Toate cele %{count} de mesaje din %{folder} sunt selectate."
+    "%{app_name} brings your boards, mail, chat, docs, and more into one workspace. Pick a tool to start — you can rename it anytime.": "%{app_name} reunește panourile, mailul, chatul, documentele și altele într-un singur spațiu de lucru. Alege un instrument pentru a începe — îl poți redenumi oricând."
+    "Or start with an example workspace": "Sau începe cu un spațiu de lucru exemplu"
+    "Your example workspace is ready.": "Spațiul tău de lucru exemplu este gata."

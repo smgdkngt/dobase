@@ -150,6 +150,7 @@ class RegistrationsControllerTest < ActionDispatch::IntegrationTest
     invitation = AccountInvitation.create!(email: "teammate@example.com", invited_by: owner)
     get invitation_acceptance_path(token: invitation.token)
     assert_redirected_to signup_path
+    get signup_path
 
     post signup_path, params: { user: new_user_params(email_address: "ignored@example.com"), altcha: altcha_payload }
 
@@ -157,6 +158,17 @@ class RegistrationsControllerTest < ActionDispatch::IntegrationTest
     assert_not teammate.admin?
     assert_equal "accepted", invitation.reload.status
     assert_redirected_to root_path
+    follow_redirect! while response.redirect?
+    assert_nil flash[:notice]
+  end
+
+  test "signing up as the first user sets no welcome toast over the welcome screen" do
+    ActiveRecord::Base.connection.disable_referential_integrity { User.delete_all }
+
+    post signup_path, params: { user: new_user_params(email_address: "first-owner@example.com") }
+
+    assert_redirected_to root_path
+    assert_nil flash[:notice]
   end
 
   test "signing up through an account invitation also accepts the tools waiting for that address" do

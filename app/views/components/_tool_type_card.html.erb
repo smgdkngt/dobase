@@ -1,0 +1,29 @@
+<%
+  as = local_assigns.fetch(:as, :div)
+  compact_mobile = local_assigns.fetch(:compact_mobile, false)
+  classes = [ "tool-type-card" ]
+  classes << "tool-type-card-compact" if compact_mobile
+  classes << local_assigns[:class] if local_assigns[:class]
+
+  html_options = {
+    class: classes.reject(&:blank?).join(" "),
+    data: local_assigns[:data].presence
+  }.compact
+
+  icon_box = tag.div(
+    class: "tool-type-card-icon",
+    style: "background: color-mix(in srgb, #{tool_type_color(tool_type)} 14%, transparent);"
+  ) do
+    render "shared/icon", name: tool_type.icon, size: 20, style: "color: #{tool_type_color(tool_type)};"
+  end
+
+  body = tag.div(class: "min-w-0 text-start") do
+    concat tag.div(tool_type.human_name, class: "font-medium text-sm text-text-primary truncate")
+    concat tag.div(tool_type_description(tool_type), class: "tool-type-card-description")
+  end
+%>
+<% if as == :button %>
+  <%= tag.button(type: :submit, **html_options) { icon_box + body } %>
+<% else %>
+  <%= tag.div(**html_options) { icon_box + body } %>
+<% end %>

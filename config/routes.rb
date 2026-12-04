@@ -80,7 +80,9 @@ Rails.application.routes.draw do
 
   # Every tool you open as a tile, arranged for you (workspace_controller.js), and
   # the arrangement kept for your other browsers
-  resource :workspace, only: %i[show update]
+  resource :workspace, only: %i[show update] do
+    resource :example, only: :create, module: :workspaces
+  end
 
   # Sidebar
   resources :sidebar_groups, only: %i[create update destroy] do

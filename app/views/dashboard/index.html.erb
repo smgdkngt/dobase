@@ -1,19 +1,43 @@
 <% content_for :title, app_name %>
 
-<div class="empty-state flex items-center justify-center min-h-[80vh]">
-  <div class="text-center max-w-md px-6">
-    <div class="w-16 h-16 bg-accent/10 ring-1 ring-accent/15 rounded-2xl flex items-center justify-center mx-auto mb-6">
-      <%= render "shared/icon", name: "layout", size: 32, class: "text-accent" %>
+<div class="welcome-picker empty-state">
+  <div class="welcome-picker-inner">
+    <div class="text-center">
+      <%= render "shared/logo", class: "w-12 h-12 mx-auto mb-4" %>
+      <h1 class="text-2xl font-semibold text-text-primary mb-2"><%= _("Welcome to %{app_name}", app_name: app_name) %></h1>
+      <p class="text-sm sm:text-base text-text-secondary max-w-lg mx-auto text-balance">
+        <%= _("%{app_name} brings your boards, mail, chat, docs, and more into one workspace. Pick a tool to start — you can rename it anytime.", app_name: app_name) %>
+      </p>
     </div>
-    <h1 class="text-2xl font-semibold text-text-primary mb-2"><%= _("Welcome to %{app_name}", app_name: app_name) %></h1>
-    <p class="text-text-secondary mb-6 text-balance">
-      <%= _("Tools are your workspace. Add a mail client, a task board, documents, or anything else you need. Each tool lives in the menu and keeps its own data and settings.") %>
-    </p>
-    <%= render "components/button",
-        text: _("Create your first tool"),
-        icon: "plus",
-        type: :button,
-        commandfor: "new-tool-modal",
-        command: "show-modal" %>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3 mt-8">
+      <% ToolType.enabled.order(:name).each do |tool_type| %>
+        <%= form_with url: tools_path, class: "contents" do %>
+          <%= hidden_field_tag "tool[tool_type_id]", tool_type.id, id: nil %>
+          <%= hidden_field_tag "tool[name]", tool_type.human_name, id: nil %>
+          <%= render "components/tool_type_card", tool_type: tool_type, as: :button, data: { arrow_keys_target: "item" } %>
+        <% end %>
+      <% end %>
+    </div>
+
+    <div class="mt-6 pt-5 border-t border-border-light flex flex-wrap items-center justify-center gap-3">
+      <%= form_with url: workspace_example_path, class: "contents" do %>
+        <%= render "components/button",
+            text: _("Or start with an example workspace"),
+            icon: "rocket",
+            variant: :secondary,
+            size: :sm,
+            data: { arrow_keys_target: "item" } %>
+      <% end %>
+      <% if current_user.admin? && !Demo.enabled? %>
+        <%= render "components/button",
+            text: _("Invite someone"),
+            href: people_path,
+            icon: "users",
+            variant: :ghost,
+            size: :sm,
+            data: { arrow_keys_target: "item" } %>
+      <% end %>
+    </div>
   </div>
 </div>

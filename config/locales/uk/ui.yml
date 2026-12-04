@@ -1803,3 +1803,6 @@ uk:
       few: "Вибрано всі %{count} повідомлення у %{folder}."
       many: "Вибрано всі %{count} повідомлень у %{folder}."
       other: "Вибрано всі %{count} повідомлення у %{folder}."
+    "%{app_name} brings your boards, mail, chat, docs, and more into one workspace. Pick a tool to start — you can rename it anytime.": "%{app_name} об’єднує дошки, пошту, чат, документи та інше в одному робочому просторі. Оберіть інструмент, щоб почати — його завжди можна перейменувати."
+    "Or start with an example workspace": "Або почніть із прикладу робочого простору"
+    "Your example workspace is ready.": "Ваш приклад робочого простору готовий."

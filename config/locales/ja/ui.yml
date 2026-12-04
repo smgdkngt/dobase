@@ -1623,3 +1623,6 @@ ja:
       other: "この検索に一致する%{count}件のメッセージすべてが選択されています。"
     "All %{count} messages in %{folder} are selected.":
       other: "%{folder}の%{count}件のメッセージすべてが選択されています。"
+    "%{app_name} brings your boards, mail, chat, docs, and more into one workspace. Pick a tool to start — you can rename it anytime.": "%{app_name} はボード、メール、チャット、ドキュメントなどをひとつのワークスペースにまとめます。ツールを選んで始めましょう — 名前はいつでも変更できます。"
+    "Or start with an example workspace": "またはサンプルワークスペースで始める"
+    "Your example workspace is ready.": "サンプルワークスペースの準備ができました。"

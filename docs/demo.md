@@ -5,7 +5,8 @@ With `DEMO_MODE=true`, an installation becomes a public demo. The sign-in page g
 account or an email address, to a workspace of their own: Moonshot Snacks, the same
 example company that `SEED_DEMO=1 bin/rails db:seed` makes, with a board, a chat, todos,
 docs, files, a room, a mailbox and a calendar, shared with three made-up teammates of
-their own.
+their own. The example workspace's content stays in English, whatever language the
+interface is in.
 
 Run the demo as its own app with its own database, never on an installation people use
 for real work.

@@ -1683,3 +1683,6 @@ nl:
     "All %{count} messages in %{folder} are selected.":
       one: "%{count} bericht in %{folder} is geselecteerd."
       other: "Alle %{count} berichten in %{folder} zijn geselecteerd."
+    "%{app_name} brings your boards, mail, chat, docs, and more into one workspace. Pick a tool to start — you can rename it anytime.": "%{app_name} brengt je borden, mail, chat, documenten en meer samen in één werkruimte. Kies een tool om te beginnen — je kunt die altijd hernoemen."
+    "Or start with an example workspace": "Of begin met een voorbeeldwerkruimte"
+    "Your example workspace is ready.": "Je voorbeeldwerkruimte staat klaar."

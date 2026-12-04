@@ -1683,3 +1683,6 @@ tr:
     "All %{count} messages in %{folder} are selected.":
       one: "%{folder} içindeki %{count} ileti seçildi."
       other: "%{folder} içindeki %{count} iletinin tümü seçildi."
+    "%{app_name} brings your boards, mail, chat, docs, and more into one workspace. Pick a tool to start — you can rename it anytime.": "%{app_name} panolarınızı, postalarınızı, sohbetlerinizi, belgelerinizi ve daha fazlasını tek bir çalışma alanında toplar. Başlamak için bir araç seçin — adını istediğiniz zaman değiştirebilirsiniz."
+    "Or start with an example workspace": "Veya örnek bir çalışma alanıyla başlayın"
+    "Your example workspace is ready.": "Örnek çalışma alanınız hazır."

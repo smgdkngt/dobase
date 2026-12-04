@@ -1878,3 +1878,6 @@ ar:
       few: "تم تحديد كل %{count} رسائل في %{folder}."
       many: "تم تحديد كل %{count} رسالة في %{folder}."
       other: "تم تحديد كل %{count} رسالة في %{folder}."
+    "%{app_name} brings your boards, mail, chat, docs, and more into one workspace. Pick a tool to start — you can rename it anytime.": "%{app_name} يجمع لوحاتك وبريدك ومحادثاتك ومستنداتك والمزيد في مساحة عمل واحدة. اختر أداة للبدء — يمكنك إعادة تسميتها في أي وقت."
+    "Or start with an example workspace": "أو ابدأ بمساحة عمل تجريبية"
+    "Your example workspace is ready.": "مساحة العمل التجريبية جاهزة."

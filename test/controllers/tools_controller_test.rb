@@ -111,6 +111,28 @@ class ToolsControllerTest < ActionDispatch::IntegrationTest
     get tools_path
 
     assert_select "#new-tool-modal input[type=radio][name='tool[tool_type_id]'][required]", count: ToolType.enabled.count
+    assert_select "#new-tool-modal input[type=radio][name='tool[tool_type_id]'][autofocus]", count: 1
+  end
+
+  test "creating a tool without a name in HTML defaults to the localized tool type name" do
+    users(:one).update!(locale: "nl")
+
+    assert_difference -> { Tool.count }, 1 do
+      post tools_path, params: { tool: { tool_type_id: tool_types(:board).id, name: "" } }
+    end
+
+    created = Tool.order(:id).last
+    assert_equal "Bord", created.name
+    assert_redirected_to tool_path(created)
+  end
+
+  test "creating a tool without a name through the JSON API still returns validation errors" do
+    assert_no_difference -> { Tool.count } do
+      post tools_path, params: { tool: { tool_type: "boards", name: "" } }, headers: api_headers(users(:one)), as: :json
+    end
+
+    assert_response :unprocessable_entity
+    assert_includes response.parsed_body["errors"], "Name can't be blank"
   end
 
   test "tool settings delete confirmation includes tool name, content counts, and shared count" do

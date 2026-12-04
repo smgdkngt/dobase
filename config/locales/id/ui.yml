@@ -1623,3 +1623,6 @@ id:
       other: "Semua %{count} pesan yang cocok dengan pencarian ini dipilih."
     "All %{count} messages in %{folder} are selected.":
       other: "Semua %{count} pesan di %{folder} dipilih."
+    "%{app_name} brings your boards, mail, chat, docs, and more into one workspace. Pick a tool to start — you can rename it anytime.": "%{app_name} menyatukan papan, email, obrolan, dokumen, dan lainnya dalam satu ruang kerja. Pilih alat untuk memulai — Anda dapat mengganti namanya kapan saja."
+    "Or start with an example workspace": "Atau mulai dengan ruang kerja contoh"
+    "Your example workspace is ready.": "Ruang kerja contoh Anda siap."

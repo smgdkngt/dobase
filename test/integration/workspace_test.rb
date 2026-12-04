@@ -45,7 +45,8 @@ class WorkspaceTest < ActionDispatch::IntegrationTest
 
     get workspace_path
 
-    assert_select "[data-workspace-target='empty']", text: /Create your first tool/
+    assert_select "[data-workspace-target='empty'] .welcome-picker", text: /Welcome to Dobase/
+    assert_select "[data-workspace-target='empty'] form[action='#{tools_path}']", count: ToolType.enabled.count
   end
 
   test "the start page is the workspace" do

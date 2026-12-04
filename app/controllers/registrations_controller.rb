@@ -46,7 +46,7 @@ class RegistrationsController < ApplicationController
       if (redirect_path = accept_pending_invitation(@user))
         redirect_to redirect_path, notice: _("Welcome to %{app_name}! You've been added as a collaborator.", app_name: helpers.app_name)
       else
-        redirect_to root_path, notice: _("Welcome to %{app_name}, %{first_name}!", app_name: helpers.app_name, first_name: @user.first_name)
+        redirect_to root_path
       end
     else
       render :new, status: :unprocessable_entity

@@ -1683,3 +1683,6 @@ sv:
     "All %{count} messages in %{folder} are selected.":
       one: "%{count} meddelande i %{folder} är markerat."
       other: "Alla %{count} meddelanden i %{folder} är markerade."
+    "%{app_name} brings your boards, mail, chat, docs, and more into one workspace. Pick a tool to start — you can rename it anytime.": "%{app_name} samlar tavlor, e-post, chatt, dokument med mera på en enda arbetsyta. Välj ett verktyg för att börja — du kan byta namn på det när som helst."
+    "Or start with an example workspace": "Eller börja med en exempelarbetsyta"
+    "Your example workspace is ready.": "Din exempelarbetsyta är klar."

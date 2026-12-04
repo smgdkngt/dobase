@@ -38,6 +38,7 @@ class ToolsController < ApplicationController
     end
 
     @tool = current_user.owned_tools.build(tool_params)
+    @tool.name = @tool.tool_type.human_name if !request.format.json? && @tool.name.blank? && @tool.tool_type
 
     respond_to do |format|
       if @tool.save

@@ -1683,3 +1683,6 @@ nb:
     "All %{count} messages in %{folder} are selected.":
       one: "%{count} melding i %{folder} er valgt."
       other: "Alle %{count} meldinger i %{folder} er valgt."
+    "%{app_name} brings your boards, mail, chat, docs, and more into one workspace. Pick a tool to start — you can rename it anytime.": "%{app_name} samler tavler, e-post, chat, dokumenter og mer i ett arbeidsområde. Velg et verktøy for å begynne — du kan gi det nytt navn når som helst."
+    "Or start with an example workspace": "Eller begynn med et eksempelarbeidsområde"
+    "Your example workspace is ready.": "Eksempelarbeidsområdet ditt er klart."

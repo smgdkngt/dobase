@@ -1623,3 +1623,6 @@ zh:
       other: "已选择符合此搜索的全部 %{count} 封邮件。"
     "All %{count} messages in %{folder} are selected.":
       other: "已选择 %{folder} 中的全部 %{count} 封邮件。"
+    "%{app_name} brings your boards, mail, chat, docs, and more into one workspace. Pick a tool to start — you can rename it anytime.": "%{app_name} 将看板、邮件、聊天、文档等功能汇聚在同一个工作区中。选择一个工具开始使用 — 你可以随时重命名。"
+    "Or start with an example workspace": "或者从示例工作区开始"
+    "Your example workspace is ready.": "你的示例工作区已准备就绪。"

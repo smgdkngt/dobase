@@ -1683,3 +1683,6 @@ fi:
     "All %{count} messages in %{folder} are selected.":
       one: "%{count} viesti kansiossa %{folder} on valittu."
       other: "Kaikki %{count} viestiä kansiossa %{folder} on valittu."
+    "%{app_name} brings your boards, mail, chat, docs, and more into one workspace. Pick a tool to start — you can rename it anytime.": "%{app_name} kokoaa taulut, sähköpostin, chatin, asiakirjat ja paljon muuta yhteen työtilaan. Aloita valitsemalla työkalu — voit nimetä sen uudelleen milloin tahansa."
+    "Or start with an example workspace": "Tai aloita esimerkkityötilalla"
+    "Your example workspace is ready.": "Esimerkkityötilasi on valmis."

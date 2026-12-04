@@ -1803,3 +1803,6 @@ cs:
       few: "Vybrány všechny %{count} zprávy ve složce %{folder}."
       many: "Vybráno všech %{count} zprávy ve složce %{folder}."
       other: "Vybráno všech %{count} zpráv ve složce %{folder}."
+    "%{app_name} brings your boards, mail, chat, docs, and more into one workspace. Pick a tool to start — you can rename it anytime.": "%{app_name} spojuje vaše nástěnky, poštu, chat, dokumenty a další do jednoho pracovního prostoru. Začněte výběrem nástroje — můžete ho kdykoli přejmenovat."
+    "Or start with an example workspace": "Nebo začněte s ukázkovým pracovním prostorem"
+    "Your example workspace is ready.": "Váš ukázkový pracovní prostor je připraven."

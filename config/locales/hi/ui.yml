@@ -1683,3 +1683,6 @@ hi:
     "All %{count} messages in %{folder} are selected.":
       one: "%{folder} में %{count} संदेश चुना गया है।"
       other: "%{folder} में सभी %{count} संदेश चुने गए हैं।"
+    "%{app_name} brings your boards, mail, chat, docs, and more into one workspace. Pick a tool to start — you can rename it anytime.": "%{app_name} आपके बोर्ड, मेल, चैट, दस्तावेज़ और बहुत कुछ को एक ही वर्कस्पेस में लाता है। शुरू करने के लिए एक टूल चुनें — आप इसका नाम कभी भी बदल सकते हैं।"
+    "Or start with an example workspace": "या एक उदाहरण वर्कस्पेस से शुरू करें"
+    "Your example workspace is ready.": "आपका उदाहरण वर्कस्पेस तैयार है।"

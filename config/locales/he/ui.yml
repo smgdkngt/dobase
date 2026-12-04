@@ -1725,3 +1725,6 @@ he:
       one: "נבחרה הודעה אחת בתיקייה %{folder}."
       two: "נבחרו %{count} ההודעות בתיקייה %{folder}."
       other: "נבחרו כל %{count} ההודעות בתיקייה %{folder}."
+    "%{app_name} brings your boards, mail, chat, docs, and more into one workspace. Pick a tool to start — you can rename it anytime.": "%{app_name} מרכז את הלוחות, המייל, הצ'אט, המסמכים ועוד בסביבת עבודה אחת. בחר כלי כדי להתחיל — תוכל לשנות את שמו בכל עת."
+    "Or start with an example workspace": "או התחל עם סביבת עבודה לדוגמה"
+    "Your example workspace is ready.": "סביבת העבודה לדוגמה שלך מוכנה."

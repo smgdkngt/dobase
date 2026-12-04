@@ -353,7 +353,15 @@
   }
 
   .workspace-empty {
-    @apply absolute inset-0 flex items-center justify-center overflow-y-auto;
+    @apply absolute inset-0 flex items-start justify-center overflow-y-auto;
+  }
+
+  .workspace-empty > * {
+    @apply my-auto;
+  }
+
+  .workspace-empty .welcome-picker {
+    @apply min-h-full;
   }
 
   .workspace-empty-hints {

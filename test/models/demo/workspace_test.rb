@@ -11,7 +11,11 @@ class Demo::WorkspaceTest < ActiveSupport::TestCase
   end
 
   test "builds every kind of tool for its owner" do
-    Demo::Workspace.new(@owner).build
+    workspace = Demo::Workspace.new(@owner)
+
+    assert_difference -> { @owner.owned_tools.count }, workspace.tool_count do
+      workspace.build
+    end
 
     tools = @owner.owned_tools
     assert_equal %w[boards calendar chat docs files mail room todos], tools.joins(:tool_type).distinct.pluck("tool_types.slug").sort
@@ -78,5 +82,41 @@ class Demo::WorkspaceTest < ActiveSupport::TestCase
     end
   ensure
     RemoteHost.resolver = resolver
+  end
+
+  test "solo mode builds an example workspace without fake users, extra collaborators, or a mail tool" do
+    newcomer = User.create!(first_name: "New", last_name: "Owner", email_address: "new-owner@example.com", password: "password123")
+    workspace = Demo::Workspace.new(newcomer, solo: true)
+    first_tool = nil
+
+    assert_no_difference -> { User.count } do
+      assert_no_difference -> { Event.count } do
+        assert_no_difference -> { Mails::Account.count } do
+          first_tool = workspace.build
+        end
+      end
+    end
+
+    assert_equal "Product Launch", first_tool.name
+    tools = newcomer.owned_tools
+    assert_equal workspace.tool_count, tools.count
+    assert_equal Demo::Workspace.new(newcomer).tool_count - 1, workspace.tool_count
+    assert_equal %w[boards calendar chat docs files room todos], tools.joins(:tool_type).distinct.pluck("tool_types.slug").sort
+    assert_nil newcomer.owned_tools.find_by(name: "Mail")
+    assert tools.all? { |tool| tool.collaborators.pluck(:user_id) == [ newcomer.id ] }
+    assert_equal [ "Launch", "Team" ], newcomer.sidebar_groups.pluck(:name)
+    assert_equal 0, newcomer.notifications.count
+  end
+
+  test "skips duplicating the owner when included among teammates" do
+    teammates = [ @owner, users(:two) ]
+
+    assert_nothing_raised do
+      Demo::Workspace.new(@owner, teammates: teammates).build
+    end
+
+    board = @owner.owned_tools.find_by!(name: "Product Launch")
+    assert board.owned_by?(@owner)
+    assert board.accessible_by?(users(:two))
   end
 end

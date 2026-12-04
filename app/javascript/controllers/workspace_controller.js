@@ -54,6 +54,7 @@ const KEEP_AFTER_MS = 600
 // The kinds of tool that are part of this page. A room is a frame of its own: a call
 // is better off in a document that nothing else draws in.
 const IN_THIS_PAGE = [ "todos", "boards", "chat", "docs", "calendar", "files", "mail" ]
+const IN_THIS_PAGE_PATH = /^\/tools\/\d+\/(todo|board|chat|docs|calendar|files|mails?)(\/|$)/
 
 export default class extends Controller {
   static targets = ["tiles", "tileTemplate", "empty", "desks", "newDesk", "deskCard", "title", "menu", "hint", "status"]
@@ -194,7 +195,6 @@ export default class extends Controller {
     this.draw()
     this.arrive()
     this.grabFocus()
-    this.hintTarget.hidden = this.seen("hint")
     if (this.unsent) {
       this.write()
       this.keepSoon()
@@ -208,6 +208,10 @@ export default class extends Controller {
     } catch {
       return true
     }
+  }
+
+  updateHint(openTiles = leaves(this.desk.tree).length) {
+    this.hintTarget.hidden = this.seen("hint") || openTiles === 0
   }
 
   dismissHint() {
@@ -428,7 +432,9 @@ export default class extends Controller {
   // services/tool_frame.js#pageFrame), not into a frame with a document of its own
   // (an <iframe>), which a room has
   inThisPage(url) {
-    return IN_THIS_PAGE.includes(this.menuLinkFor(url)?.dataset.toolType)
+    const type = this.menuLinkFor(url)?.dataset.toolType
+    if (type) return IN_THIS_PAGE.includes(type)
+    return IN_THIS_PAGE_PATH.test(new URL(url, location.origin).pathname)
   }
 
   // What a tile shows, by the name its page gave it, or its tool's name in the menu
@@ -471,6 +477,7 @@ export default class extends Controller {
     }
 
     this.emptyTarget.hidden = tiles.size > 0
+    this.updateHint(tiles.size)
     this.drawHandles(alone ? [] : splits)
     if (before) this.glide(before)
   }
@@ -1218,8 +1225,6 @@ export default class extends Controller {
   // The server drew this page again (a morph, which leaves the tiles alone): the bar
   // is ours to fill, and a tile whose tool is no longer in the menu has lost it
   refreshed() {
-    this.hintTarget.hidden = this.seen("hint")
-
     const tools = new Set(Array.from(document.querySelectorAll("[data-sidebar-tool-link]")).map((link) => toolIdOf(link.getAttribute("href"))))
     for (const [ id, tile ] of Object.entries(this.state.tiles)) {
       if (tools.size > 0 && !tools.has(toolIdOf(tile.url))) this.drop(id)

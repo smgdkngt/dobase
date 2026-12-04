@@ -1683,3 +1683,6 @@ es:
     "All %{count} messages in %{folder} are selected.":
       one: "Está seleccionado %{count} mensaje en %{folder}."
       other: "Están seleccionados los %{count} mensajes en %{folder}."
+    "%{app_name} brings your boards, mail, chat, docs, and more into one workspace. Pick a tool to start — you can rename it anytime.": "%{app_name} reúne tus tableros, correo, chat, documentos y más en un solo espacio de trabajo. Elige una herramienta para empezar — puedes renombrarla en cualquier momento."
+    "Or start with an example workspace": "O empieza con un espacio de trabajo de ejemplo"
+    "Your example workspace is ready.": "Tu espacio de trabajo de ejemplo está listo."
