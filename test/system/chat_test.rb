@@ -646,7 +646,7 @@ class ChatTest < ApplicationSystemTestCase
   end
 
   test "topbar participant faces stay circular and aligned on a phone" do
-    3.times do |i|
+    4.times do |i|
       member = User.create!(first_name: "Team", last_name: "M#{i}", email_address: "phone-member-#{i}@example.com", password: "password123")
       @tool.collaborators.create!(user: member, role: "collaborator")
     end
@@ -657,7 +657,7 @@ class ChatTest < ApplicationSystemTestCase
     wait_for_stimulus "chat"
 
     rects = page.evaluate_script(<<~JS)
-      Array.from(document.querySelectorAll(".chat-participants-face")).map((el) => {
+      Array.from(document.querySelectorAll(".tool-member-face")).map((el) => {
         const r = el.getBoundingClientRect()
         return { width: r.width, height: r.height, left: r.left, right: r.right }
       })

@@ -873,7 +873,6 @@ nb:
     "Owner": "Eier"
     "PNG, JPEG, GIF or WebP. Max 5MB.": "PNG, JPEG, GIF eller WebP. Maks 5 MB."
     "Pages": "Sider"
-    "Participants (%{participants})": "Deltakere (%{participants})"
     "Participants in this call": "Deltakere i denne samtalen"
     "Password": "Passord"
     "Password (optional)": "Passord (valgfritt)"
@@ -1607,3 +1606,9 @@ nb:
     "Jump to message from %{name}": "Hopp til melding fra %{name}"
     "New": "Ny"
     "Unread messages": "Uleste meldinger"
+    "Private": "Privat"
+    "Private — manage collaborators": "Privat — administrer samarbeidspartnere"
+    "Only owners can rename this tool.": "Bare eiere kan gi nytt navn til dette verktøyet."
+    "Shared with %{count} others":
+      one: "Delt med %{count} annen"
+      other: "Delt med %{count} andre"

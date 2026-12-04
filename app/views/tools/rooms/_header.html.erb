@@ -9,6 +9,7 @@
       <h1 class="tool-topbar-title"><%= tool.name %></h1>
     </div>
     <div class="tool-topbar-actions">
+      <%= render "components/tool_members", tool: tool %>
       <button type="button"
               class="room-participant-count-btn"
               popovertarget="room-participant-list"

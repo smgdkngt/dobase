@@ -845,7 +845,6 @@ id:
     "Owner": "Pemilik"
     "PNG, JPEG, GIF or WebP. Max 5MB.": "PNG, JPEG, GIF, atau WebP. Maks. 5 MB."
     "Pages": "Halaman"
-    "Participants (%{participants})": "Peserta (%{participants})"
     "Participants in this call": "Peserta dalam panggilan ini"
     "Password": "Kata sandi"
     "Password (optional)": "Kata sandi (opsional)"
@@ -1557,3 +1556,8 @@ id:
     "Jump to message from %{name}": "Lompat ke pesan dari %{name}"
     "New": "Baru"
     "Unread messages": "Pesan belum dibaca"
+    "Private": "Pribadi"
+    "Private — manage collaborators": "Pribadi — kelola kolaborator"
+    "Only owners can rename this tool.": "Hanya pemilik yang dapat mengganti nama alat ini."
+    "Shared with %{count} others":
+      other: "Dibagikan dengan %{count} lainnya"

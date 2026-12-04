@@ -22,7 +22,7 @@
 
 <div class="tool-layout flex flex-col h-screen overflow-hidden" data-controller="board" data-board-tool-id-value="<%= @tool.id %>">
   <button data-controller="hotkey" data-hotkey="c" data-action="click->board#addCardToFirstColumn" hidden><%= _("Add card") %></button>
-  <%= render "components/tool_topbar", title: @tool.name do %>
+  <%= render "components/tool_topbar", title: @tool.name, tool: @tool do %>
     <% if reorder_mode %>
       <%= render "components/button", text: _("Done"), size: :sm, variant: :primary, href: tool_board_path(@tool), data: { turbo_action: "replace" } %>
     <% else %>

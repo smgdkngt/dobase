@@ -136,3 +136,4 @@ pl:
       many: "%{count} nowych wiadomości"
       other: "%{count} nowej wiadomości"
     "Jump to message from %{name}": "Przejdź do wiadomości od %{name}"
+    "%{name} is here": "%{name} jest tutaj"

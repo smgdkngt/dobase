@@ -845,7 +845,6 @@ zh:
     "Owner": "所有者"
     "PNG, JPEG, GIF or WebP. Max 5MB.": "支持 PNG、JPEG、GIF 或 WebP，最大 5 MB。"
     "Pages": "页面"
-    "Participants (%{participants})": "参与者 (%{participants})"
     "Participants in this call": "通话参与者"
     "Password": "密码"
     "Password (optional)": "密码（可选）"
@@ -1557,3 +1556,8 @@ zh:
     "Jump to message from %{name}": "跳到 %{name} 的消息"
     "New": "新消息"
     "Unread messages": "未读消息"
+    "Private": "私密"
+    "Private — manage collaborators": "私密 — 管理协作者"
+    "Only owners can rename this tool.": "只有所有者可以重命名此工具。"
+    "Shared with %{count} others":
+      other: "已与其他 %{count} 人共享"

@@ -132,3 +132,4 @@ da:
       one: "%{count} ny besked"
       other: "%{count} nye beskeder"
     "Jump to message from %{name}": "Gå til besked fra %{name}"
+    "%{name} is here": "%{name} er her"

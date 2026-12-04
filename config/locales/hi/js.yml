@@ -132,3 +132,4 @@ hi:
       one: "%{count} नया संदेश"
       other: "%{count} नए संदेश"
     "Jump to message from %{name}": "%{name} के संदेश पर जाएँ"
+    "%{name} is here": "%{name} यहाँ हैं"

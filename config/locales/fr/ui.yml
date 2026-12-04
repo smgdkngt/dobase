@@ -873,7 +873,6 @@ fr:
     "Owner": "Propriétaire"
     "PNG, JPEG, GIF or WebP. Max 5MB.": "PNG, JPEG, GIF ou WebP. 5 Mo max."
     "Pages": "Pages"
-    "Participants (%{participants})": "Participants (%{participants})"
     "Participants in this call": "Participants à cet appel"
     "Password": "Mot de passe"
     "Password (optional)": "Mot de passe (facultatif)"
@@ -1607,3 +1606,9 @@ fr:
     "Jump to message from %{name}": "Aller au message de %{name}"
     "New": "Nouveau"
     "Unread messages": "Messages non lus"
+    "Private": "Privé"
+    "Private — manage collaborators": "Privé — gérer les collaborateurs"
+    "Only owners can rename this tool.": "Seuls les propriétaires peuvent renommer cet outil."
+    "Shared with %{count} others":
+      one: "Partagé avec %{count} autre personne"
+      other: "Partagé avec %{count} autres personnes"

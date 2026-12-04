@@ -873,7 +873,6 @@ tr:
     "Owner": "Sahip"
     "PNG, JPEG, GIF or WebP. Max 5MB.": "PNG, JPEG, GIF veya WebP. En fazla 5 MB."
     "Pages": "Sayfalar"
-    "Participants (%{participants})": "Katılımcılar (%{participants})"
     "Participants in this call": "Bu görüşmedeki katılımcılar"
     "Password": "Parola"
     "Password (optional)": "Parola (isteğe bağlı)"
@@ -1607,3 +1606,9 @@ tr:
     "Jump to message from %{name}": "%{name} adlı kişiden gelen mesaja git"
     "New": "Yeni"
     "Unread messages": "Okunmamış mesajlar"
+    "Private": "Özel"
+    "Private — manage collaborators": "Özel — ortak çalışanları yönet"
+    "Only owners can rename this tool.": "Bu aracı yalnızca sahipler yeniden adlandırabilir."
+    "Shared with %{count} others":
+      one: "%{count} kişiyle daha paylaşıldı"
+      other: "%{count} kişiyle daha paylaşıldı"

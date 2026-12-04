@@ -132,3 +132,4 @@ nl:
       one: "%{count} nieuw bericht"
       other: "%{count} nieuwe berichten"
     "Jump to message from %{name}": "Naar bericht van %{name}"
+    "%{name} is here": "%{name} is hier"

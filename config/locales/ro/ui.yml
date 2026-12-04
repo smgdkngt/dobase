@@ -901,7 +901,6 @@ ro:
     "Owner": "Proprietar"
     "PNG, JPEG, GIF or WebP. Max 5MB.": "PNG, JPEG, GIF sau WebP. Max. 5 MB."
     "Pages": "Pagini"
-    "Participants (%{participants})": "Participanți (%{participants})"
     "Participants in this call": "Participanți la acest apel"
     "Password": "Parolă"
     "Password (optional)": "Parolă (opțional)"
@@ -1657,3 +1656,10 @@ ro:
     "Jump to message from %{name}": "Sari la mesajul de la %{name}"
     "New": "Nou"
     "Unread messages": "Mesaje necitite"
+    "Private": "Privat"
+    "Private — manage collaborators": "Privat — gestionează colaboratorii"
+    "Only owners can rename this tool.": "Doar proprietarii pot redenumi acest instrument."
+    "Shared with %{count} others":
+      one: "Partajat cu încă %{count} persoană"
+      few: "Partajat cu încă %{count} persoane"
+      other: "Partajat cu încă %{count} de persoane"

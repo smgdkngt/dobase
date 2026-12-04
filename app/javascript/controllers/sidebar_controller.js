@@ -1,5 +1,6 @@
 import { Controller } from "@hotwired/stimulus"
 import { api, apiPatch, apiPost, apiDelete } from "services/api"
+import { openToolSettings } from "services/tool_settings"
 
 export default class extends Controller {
   static targets = ["groupContent", "editToolFrame", "editToolDialog", "nav"]
@@ -83,23 +84,15 @@ export default class extends Controller {
   editTool(event) {
     event.stopPropagation()
     event.preventDefault()
-    const toolId = event.currentTarget.dataset.toolId
-    if (!toolId) return
-    const frame = document.getElementById("edit-tool-form")
-    const dialog = document.getElementById("edit-tool-modal")
-    if (frame) frame.src = `/tools/${toolId}/edit`
-    if (dialog) dialog.showModal()
+    const { toolId, toolName } = event.currentTarget.dataset
+    openToolSettings({ toolId, toolName })
   }
 
   shareGroup(event) {
     event.stopPropagation()
     event.preventDefault()
-    const { toolId, groupId } = event.currentTarget.dataset
-    if (!toolId) return
-    const frame = document.getElementById("edit-tool-form")
-    const dialog = document.getElementById("edit-tool-modal")
-    if (frame) frame.src = `/tools/${toolId}/edit?tab=collaborators&share_group_id=${groupId}`
-    if (dialog) dialog.showModal()
+    const { toolId, toolName, groupId } = event.currentTarget.dataset
+    openToolSettings({ toolId, toolName, tab: "collaborators", shareGroupId: groupId })
   }
 
   // ── Reorder Mode ──

@@ -1,0 +1,60 @@
+<%
+  tool = local_assigns[:tool]
+  max_faces = local_assigns.fetch(:max_faces, 4)
+  other_members = if tool && defined?(current_user) && current_user
+    User.joins(:collaborations)
+      .where(collaborations: { tool_id: tool.id })
+      .where.not(id: current_user.id)
+      .with_attached_avatar
+      .order(:first_name, :last_name)
+      .to_a
+  else
+    []
+  end
+  visible_members = other_members.first(max_faces)
+  overflow_members = other_members.drop(max_faces)
+  is_shared = other_members.any?
+  button_title = is_shared ? other_members.map(&:name).join(", ") : _("Private — manage collaborators")
+  button_aria_label = is_shared ? n_("Shared with %{count} other", "Shared with %{count} others", other_members.size) : _("Private — manage collaborators")
+%>
+<% if tool && defined?(current_user) && current_user %>
+  <%= tag.button type: "button",
+        class: [ "tool-audience", is_shared ? "tool-audience-shared" : "tool-audience-private" ],
+        title: button_title,
+        aria: { label: button_aria_label },
+        data: {
+          controller: "tool-settings",
+          action: "click->tool-settings#open",
+          presence_target: "audience",
+          presence_base_label: button_aria_label,
+          presence_here_label: _("Others here now"),
+          tool_settings_tool_id_value: tool.id,
+          tool_settings_tool_name_value: tool.name,
+          tool_settings_tab_value: "collaborators"
+        } do %>
+    <% unless is_shared %>
+      <span class="tool-audience-private-label" data-presence-target="privateLabel">
+        <%= render "shared/icon", name: "lock", size: 12 %>
+        <span><%= _("Private") %></span>
+      </span>
+    <% end %>
+    <span class="presence-facepile <%= 'hidden' unless is_shared %>" data-presence-target="facepile">
+      <% visible_members.each do |member| %>
+        <%= render "shared/avatar",
+              user: member,
+              tag: :span,
+              size: :sm,
+              class: "tool-member-face",
+              data: { presence_user_id: member.id, presence_user_name: member.name },
+              title: member.name,
+              aria_label: member.name %>
+      <% end %>
+      <% if overflow_members.any? %>
+        <span class="tool-member-more"
+              data-presence-overflow
+              data-presence-user-ids="<%= overflow_members.map(&:id).join(",") %>"
+              aria-hidden="true">+<%= Translation.digits(overflow_members.size) %></span>
+      <% end %>
+    </span>
+  <% end %>
+<% end %>

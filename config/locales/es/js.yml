@@ -132,3 +132,4 @@ es:
       one: "%{count} mensaje nuevo"
       other: "%{count} mensajes nuevos"
     "Jump to message from %{name}": "Ir al mensaje de %{name}"
+    "%{name} is here": "%{name} está aquí"

@@ -130,3 +130,4 @@ ko:
     "%{count} new messages":
       other: "새 메시지 %{count}개"
     "Jump to message from %{name}": "%{name}님의 메시지로 이동"
+    "%{name} is here": "%{name}님이 여기에 있습니다"

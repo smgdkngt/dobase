@@ -873,7 +873,6 @@ fi:
     "Owner": "Omistaja"
     "PNG, JPEG, GIF or WebP. Max 5MB.": "PNG, JPEG, GIF tai WebP. Enintään 5 Mt."
     "Pages": "Sivut"
-    "Participants (%{participants})": "Osallistujat (%{participants})"
     "Participants in this call": "Tämän puhelun osallistujat"
     "Password": "Salasana"
     "Password (optional)": "Salasana (valinnainen)"
@@ -1607,3 +1606,9 @@ fi:
     "Jump to message from %{name}": "Siirry käyttäjän %{name} viestiin"
     "New": "Uusi"
     "Unread messages": "Lukemattomat viestit"
+    "Private": "Yksityinen"
+    "Private — manage collaborators": "Yksityinen — hallitse jäseniä"
+    "Only owners can rename this tool.": "Vain omistajat voivat nimetä tämän työkalun uudelleen."
+    "Shared with %{count} others":
+      one: "Jaettu %{count} muun kanssa"
+      other: "Jaettu %{count} muun kanssa"

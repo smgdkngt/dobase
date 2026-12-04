@@ -39,6 +39,8 @@
     "app/javascript/services/add_again.js",
     "app/javascript/services/chat_files.js",
     "app/javascript/services/i18n.js",
+    "app/javascript/services/presence.js",
+    "app/javascript/services/tool_settings.js",
     "test/javascript/**/*.mjs",
     "test/javascript/support/globals.d.ts"
   ]

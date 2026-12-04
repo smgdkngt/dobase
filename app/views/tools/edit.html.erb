@@ -1,5 +1,5 @@
 <% content_for :title, _("Edit %{name} - %{app_name}", name: @tool.name, app_name: app_name) %>
-<% content_for :page_title, _("Edit Tool") %>
+<% content_for :page_title, @tool.name %>
 
 <%
   collabs = @tool.collaborators.includes(:user).order(Arel.sql("CASE WHEN role = 'owner' THEN 0 ELSE 1 END"), :created_at)
@@ -40,10 +40,10 @@
 <%# A failed save renders these settings as a page of their own, outside the modal %>
 <% unless turbo_frame_request? %>
   <div class="p-6"><div class="max-w-3xl mx-auto card overflow-hidden">
-    <div class="card-header"><h2 class="text-lg font-semibold"><%= _("Edit %{tool_name}", tool_name: @tool.name) %></h2></div>
+    <div class="card-header"><h2 class="text-lg font-semibold truncate" dir="auto"><%= @tool.name %></h2></div>
 <% end %>
 <%= turbo_frame_tag "edit-tool-form" do %>
-  <div data-controller="tabs" data-tabs-default-value="<%= default_tab %>" <%= tag.attributes("data-tabs-open-value": @open_tab) %> class="edit-modal-layout flex <%= turbo_frame_request? ? '-m-5 h-[500px]' : '' %>">
+  <div data-controller="tabs" data-tabs-default-value="<%= default_tab %>" data-modal-title="<%= @tool.name %>" <%= tag.attributes("data-tabs-open-value": @open_tab) %> class="edit-modal-layout flex <%= turbo_frame_request? ? '-m-5 h-[500px]' : '' %>">
     <%# Vertical tab navigation (horizontal on mobile) %>
     <div class="edit-modal-tabs flex flex-col gap-1 w-44 flex-shrink-0 p-4 border-e border-border-light bg-background-secondary/50">
       <button type="button" class="tab w-full justify-start" data-tabs-target="tab" data-tab="settings" data-action="click->tabs#select">
@@ -65,8 +65,10 @@
       <button type="button" class="tab w-full justify-start" data-tabs-target="tab" data-tab="collaborators" data-action="click->tabs#select">
         <%= render "shared/icon", name: "users", size: 16 %>
         <span><%= _("Collaborators") %></span>
-        <% if collabs.any? || pending_invitations.any? %>
-          <%= render "components/badge", text: collabs.count + pending_invitations.count, size: :sm %>
+        <% other_collabs_count = collabs.count { |c| c.user_id != current_user.id } %>
+        <% collaborators_badge_count = other_collabs_count + pending_invitations.size %>
+        <% if collaborators_badge_count.positive? %>
+          <%= render "components/badge", text: Translation.digits(collaborators_badge_count), size: :sm %>
         <% end %>
       </button>
 
@@ -120,31 +122,39 @@
     <div class="edit-modal-content flex-1 py-4 pe-5 ps-5 overflow-y-auto">
       <%# Settings panel %>
       <div data-tabs-target="panel" data-tab="settings">
-        <%= form_with model: @tool, data: { turbo_frame: "_top" } do |f| %>
-          <%= render "shared/error_flash", object: @tool %>
+        <%= render "shared/error_flash", object: @tool if is_owner %>
 
-          <div class="mb-4">
-            <p class="label"><%= _("Tool Type") %></p>
-            <div class="flex items-center gap-3 p-3 bg-background-secondary rounded-lg">
-              <div class="w-10 h-10 rounded-lg bg-accent/10 flex items-center justify-center">
-                <%= render "shared/icon", name: @tool.tool_type.icon, size: 20, class: "text-accent" %>
-              </div>
-              <span class="font-medium"><%= @tool.tool_type.human_name %></span>
+        <div class="mb-4">
+          <p class="label"><%= _("Tool Type") %></p>
+          <div class="flex items-center gap-3 p-3 bg-background-secondary rounded-lg">
+            <div class="w-10 h-10 rounded-lg bg-accent/10 flex items-center justify-center">
+              <%= render "shared/icon", name: @tool.tool_type.icon, size: 20, class: "text-accent" %>
             </div>
-            <p class="help-text"><%= _("Tool type cannot be changed after creation") %></p>
+            <span class="font-medium"><%= @tool.tool_type.human_name %></span>
           </div>
+          <p class="help-text"><%= _("Tool type cannot be changed after creation") %></p>
+        </div>
 
+        <% if is_owner %>
+          <%= form_with model: @tool, data: { turbo_frame: "_top" } do |f| %>
+            <div class="mb-5">
+              <%= f.label :name, _("Name"), class: "label" %>
+              <%= f.text_field :name,
+                class: "input #{@tool.errors[:name].any? ? 'input-error' : ''}",
+                required: true
+              %>
+              <p class="help-text"><%= _("Start with an emoji to use it as the icon, like 🚀 Updates") %></p>
+            </div>
+
+            <div class="flex items-center justify-end pt-4 border-t border-border-light">
+              <%= render "components/button", text: _("Save Changes") %>
+            </div>
+          <% end %>
+        <% else %>
           <div class="mb-5">
-            <%= f.label :name, _("Name"), class: "label" %>
-            <%= f.text_field :name,
-              class: "input #{@tool.errors[:name].any? ? 'input-error' : ''}",
-              required: true
-            %>
-            <p class="help-text"><%= _("Start with an emoji to use it as the icon, like 🚀 Updates") %></p>
-          </div>
-
-          <div class="flex items-center justify-end pt-4 border-t border-border-light">
-            <%= render "components/button", text: _("Save Changes") %>
+            <p class="label"><%= _("Name") %></p>
+            <div class="p-3 bg-background-secondary rounded-lg text-sm font-medium text-text-primary" dir="auto"><%= @tool.name %></div>
+            <p class="help-text"><%= _("Only owners can rename this tool.") %></p>
           </div>
         <% end %>
 

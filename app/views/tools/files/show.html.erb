@@ -49,6 +49,7 @@
     </div>
 
     <div class="tool-topbar-actions">
+      <%= render "components/tool_members", tool: @tool %>
       <div class="flex bg-background-secondary rounded-md p-0.5" role="group" aria-label="<%= _("View mode") %>">
         <%= link_to tool_files_path(@tool, folder_id: @folder&.id, view: "grid"),
             class: "touch-target p-1.5 rounded transition-all #{@view_mode == 'grid' ? 'bg-surface text-text-primary shadow-sm' : 'text-text-secondary hover:text-text-primary'}",

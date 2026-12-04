@@ -134,3 +134,4 @@ he:
       two: "שתי הודעות חדשות"
       other: "%{count} הודעות חדשות"
     "Jump to message from %{name}": "מעבר להודעה מאת %{name}"
+    "%{name} is here": "%{name} כאן"

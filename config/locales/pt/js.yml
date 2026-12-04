@@ -132,3 +132,4 @@ pt:
       one: "%{count} nova mensagem"
       other: "%{count} novas mensagens"
     "Jump to message from %{name}": "Ir para a mensagem de %{name}"
+    "%{name} is here": "%{name} está aqui"

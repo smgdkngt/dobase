@@ -132,3 +132,4 @@ tr:
       one: "%{count} yeni mesaj"
       other: "%{count} yeni mesaj"
     "Jump to message from %{name}": "%{name} adlı kişiden gelen mesaja git"
+    "%{name} is here": "%{name} burada"

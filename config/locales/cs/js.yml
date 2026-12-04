@@ -136,3 +136,4 @@ cs:
       many: "%{count} nové zprávy"
       other: "%{count} nových zpráv"
     "Jump to message from %{name}": "Přejít na zprávu od %{name}"
+    "%{name} is here": "%{name} je tady"

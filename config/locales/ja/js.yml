@@ -130,3 +130,4 @@ ja:
     "%{count} new messages":
       other: "新着メッセージ %{count}件"
     "Jump to message from %{name}": "%{name} のメッセージへ移動"
+    "%{name} is here": "%{name}さんがここにいます"

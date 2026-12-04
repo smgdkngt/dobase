@@ -5,6 +5,7 @@
     (request.path.include?("/tools/#{instance.id}/"))
   emoji = instance.emoji_icon
   has_unread = !is_active && unread_tool_ids.include?(instance.id)
+  shared_count = local_assigns[:shared_count].to_i
 %>
 <%# The settings button is a sibling of the link, never nested inside it:
     a button inside an anchor is invalid HTML and unreachable by keyboard. %>
@@ -29,6 +30,13 @@
       <%= render "shared/icon", name: instance.display_icon, size: 18 %>
     <% end %>
     <span class="truncate flex-1" dir="auto"><%= instance.display_name %></span>
+    <% if shared_count.positive? %>
+      <span class="sidebar-tool-shared"
+            title="<%= n_("Shared with %{count} other", "Shared with %{count} others", shared_count) %>">
+        <%= render "shared/icon", name: "users", size: 13 %>
+        <span class="sr-only"><%= _("Shared") %></span>
+      </span>
+    <% end %>
     <%# Who has this tool open right now; filled in by sidebar_presence_controller.js %>
     <span class="sidebar-presence" hidden data-sidebar-presence-target="slot" data-tool-id="<%= instance.id %>"></span>
     <% if has_unread %>
@@ -47,7 +55,8 @@
           aria-label="<%= _("Settings for %{name}", name: instance.display_name) %>"
           data-action="click->sidebar#editTool"
           data-context-menu-action="settings"
-          data-tool-id="<%= instance.id %>">
+          data-tool-id="<%= instance.id %>"
+          data-tool-name="<%= instance.name %>">
     <%= render "shared/icon", name: "settings", size: 14 %>
   </button>
 </div>

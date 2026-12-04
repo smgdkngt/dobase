@@ -130,3 +130,4 @@ fa:
       one: "%{count} پیام جدید"
       other: "%{count} پیام جدید"
     "Jump to message from %{name}": "رفتن به پیام %{name}"
+    "%{name} is here": "%{name} اینجاست"

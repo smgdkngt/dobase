@@ -1,14 +1,18 @@
 import { Controller } from "@hotwired/stimulus"
 
 export default class extends Controller {
+  static targets = ["title"]
+
   connect() {
     this.closeOnNavigate = this.close.bind(this)
     this.closeForVisit = this.closeForNavigation.bind(this)
     this.handleBeforeRender = this.handleBeforeRender.bind(this)
     this.handleSubmitEnd = this.handleSubmitEnd.bind(this)
     this.handleCancel = this.handleCancel.bind(this)
+    this.handleFrameLoad = this.handleFrameLoad.bind(this)
 
     this.element.addEventListener("cancel", this.handleCancel)
+    this.element.addEventListener("turbo:frame-load", this.handleFrameLoad)
     document.addEventListener("turbo:visit", this.closeForVisit)
     document.addEventListener("turbo:morph", this.closeOnNavigate)
     document.addEventListener("turbo:before-morph", this.closeOnNavigate)
@@ -18,11 +22,18 @@ export default class extends Controller {
 
   disconnect() {
     this.element.removeEventListener("cancel", this.handleCancel)
+    this.element.removeEventListener("turbo:frame-load", this.handleFrameLoad)
     document.removeEventListener("turbo:visit", this.closeForVisit)
     document.removeEventListener("turbo:morph", this.closeOnNavigate)
     document.removeEventListener("turbo:before-morph", this.closeOnNavigate)
     document.removeEventListener("turbo:before-stream-render", this.handleBeforeRender)
     document.removeEventListener("turbo:submit-end", this.handleSubmitEnd)
+  }
+
+  handleFrameLoad(event) {
+    if (!this.hasTitleTarget) return
+    const titled = event.target.querySelector("[data-modal-title]")
+    if (titled) this.titleTarget.textContent = titled.dataset.modalTitle
   }
 
   get locked() {

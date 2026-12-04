@@ -1,7 +1,8 @@
 import { Controller } from "@hotwired/stimulus"
 import consumer from "channels/consumer"
-import { recentlyReportedContext } from "services/presence"
+import { audienceAriaLabel, facepileLayout, parseUserIds, recentlyReportedContext } from "services/presence"
 import { wearLook } from "services/avatar"
+import { _, digits } from "services/i18n"
 
 // Who else is in this tool right now, and what they have open.
 //
@@ -18,7 +19,7 @@ const TYPING_SHOWS_FOR_MS = 4000
 const TYPING_SAYS_EVERY_MS = 2000
 
 export default class extends Controller {
-  static targets = ["facepile", "watchers", "typing"]
+  static targets = ["audience", "facepile", "privateLabel", "watchers", "typing"]
   static values = {
     toolId: Number,
     userId: Number,
@@ -38,8 +39,10 @@ export default class extends Controller {
     // A morph refresh or a frame swap draws the page from the server again,
     // which takes the rings and faces with it
     this._onRedraw = () => this.render()
+    this._keepThroughRefresh = this._keepThroughRefresh.bind(this)
     document.addEventListener("turbo:morph", this._onRedraw)
     document.addEventListener("turbo:frame-render", this._onRedraw)
+    this.element.addEventListener("turbo:before-morph-attribute", this._keepThroughRefresh)
   }
 
   disconnect() {
@@ -48,6 +51,7 @@ export default class extends Controller {
     window.removeEventListener("presence:context", this._onContext)
     document.removeEventListener("turbo:morph", this._onRedraw)
     document.removeEventListener("turbo:frame-render", this._onRedraw)
+    this.element.removeEventListener("turbo:before-morph-attribute", this._keepThroughRefresh)
     this.channel?.unsubscribe()
     this.channel = null
   }
@@ -210,19 +214,83 @@ export default class extends Controller {
     slot.hidden = people.length === 0
   }
 
+  // A morph refresh puts back the server-rendered attributes (dimmed static
+  // faces without presence-face, and the base audience label) before
+  // turbo:morph re-runs render(). Keep those across the morph so lit faces
+  // don't flicker dimmed.
+  _keepThroughRefresh(event) {
+    const { target, detail } = event
+    if (this.hasAudienceTarget && target === this.audienceTarget && detail.attributeName === "aria-label" && this.people.size > 0) {
+      event.preventDefault()
+      return
+    }
+    if (!this.hasFacepileTarget || !this.facepileTarget.contains(target)) return
+    if (detail.attributeName === "class" && target.dataset?.presenceUserId) {
+      event.preventDefault()
+    }
+  }
+
   renderFacepile() {
     if (!this.hasFacepileTarget) return
 
-    const people = Array.from(this.people.values()).sort((a, b) => a.name.localeCompare(b.name))
-    this.facepileTarget.replaceChildren(...people.map((person) => this.faceFor(person)))
-    this.facepileTarget.classList.toggle("hidden", people.length === 0)
+    const pile = this.facepileTarget
+    pile.querySelectorAll("[data-presence-dynamic]").forEach((el) => el.remove())
+
+    const staticFaces = Array.from(pile.querySelectorAll("[data-presence-user-id]"))
+    const staticIds = staticFaces.map((face) => Number(face.dataset.presenceUserId))
+    const overflow = pile.querySelector("[data-presence-overflow]")
+    const overflowIds = parseUserIds(overflow?.dataset.presenceUserIds)
+
+    const { extraPeople, overflowRemaining, presentIds, presentNames, hasAny } = facepileLayout({
+      staticIds,
+      overflowIds,
+      people: this.people.values()
+    })
+
+    staticFaces.forEach((face) => {
+      const id = Number(face.dataset.presenceUserId)
+      const present = presentIds.has(id)
+      const name = face.dataset.presenceUserName || ""
+      const label = present ? _("%{name} is here", { name }) : name
+      face.classList.toggle("presence-face", present)
+      face.title = label
+      face.setAttribute("aria-label", label)
+    })
+
+    extraPeople.forEach((person) => {
+      const face = this.faceFor(person)
+      face.dataset.presenceDynamic = "true"
+      overflow ? pile.insertBefore(face, overflow) : pile.appendChild(face)
+    })
+
+    if (overflow) {
+      overflow.classList.toggle("hidden", overflowRemaining === 0)
+      if (overflowRemaining > 0) overflow.textContent = `+${digits(overflowRemaining)}`
+    }
+
+    pile.classList.toggle("hidden", !hasAny)
+    if (this.hasPrivateLabelTarget) {
+      this.privateLabelTarget.classList.toggle("hidden", extraPeople.length > 0)
+    }
+
+    if (this.hasAudienceTarget) {
+      const baseLabel = this.audienceTarget.dataset.presenceBaseLabel || ""
+      const hereLabel = this.audienceTarget.dataset.presenceHereLabel || "Others here now"
+      this.audienceTarget.setAttribute("aria-label", audienceAriaLabel({
+        baseLabel,
+        hereLabel,
+        presentNames,
+        separator: _(", ")
+      }))
+    }
   }
 
   faceFor(person) {
     const face = document.createElement("span")
     face.className = "presence-face avatar avatar-sm"
-    face.title = person.name
-    face.setAttribute("aria-label", `${person.name} is here`)
+    const label = _("%{name} is here", { name: person.name })
+    face.title = label
+    face.setAttribute("aria-label", label)
 
     if (person.avatar_url) {
       const image = document.createElement("img")

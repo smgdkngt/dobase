@@ -873,7 +873,6 @@ hi:
     "Owner": "मालिक"
     "PNG, JPEG, GIF or WebP. Max 5MB.": "PNG, JPEG, GIF या WebP। अधिकतम 5MB।"
     "Pages": "पृष्ठ"
-    "Participants (%{participants})": "प्रतिभागी (%{participants})"
     "Participants in this call": "इस कॉल में प्रतिभागी"
     "Password": "पासवर्ड"
     "Password (optional)": "पासवर्ड (वैकल्पिक)"
@@ -1607,3 +1606,9 @@ hi:
     "Jump to message from %{name}": "%{name} के संदेश पर जाएँ"
     "New": "नया"
     "Unread messages": "अपठित संदेश"
+    "Private": "निजी"
+    "Private — manage collaborators": "निजी — सहयोगी प्रबंधित करें"
+    "Only owners can rename this tool.": "केवल मालिक ही इस टूल का नाम बदल सकते हैं।"
+    "Shared with %{count} others":
+      one: "%{count} अन्य के साथ साझा किया गया"
+      other: "%{count} अन्य लोगों के साथ साझा किया गया"

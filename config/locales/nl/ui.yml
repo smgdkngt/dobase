@@ -873,7 +873,6 @@ nl:
     "Owner": "Eigenaar"
     "PNG, JPEG, GIF or WebP. Max 5MB.": "PNG, JPEG, GIF of WebP. Max. 5 MB."
     "Pages": "Pagina's"
-    "Participants (%{participants})": "Deelnemers (%{participants})"
     "Participants in this call": "Deelnemers in dit gesprek"
     "Password": "Wachtwoord"
     "Password (optional)": "Wachtwoord (optioneel)"
@@ -1607,3 +1606,9 @@ nl:
     "Jump to message from %{name}": "Naar bericht van %{name}"
     "New": "Nieuw"
     "Unread messages": "Ongelezen berichten"
+    "Private": "Privé"
+    "Private — manage collaborators": "Privé — medewerkers beheren"
+    "Only owners can rename this tool.": "Alleen eigenaren kunnen deze tool hernoemen."
+    "Shared with %{count} others":
+      one: "Gedeeld met %{count} ander"
+      other: "Gedeeld met %{count} anderen"

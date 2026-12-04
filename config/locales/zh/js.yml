@@ -130,3 +130,4 @@ zh:
     "%{count} new messages":
       other: "%{count} 条新消息"
     "Jump to message from %{name}": "跳到 %{name} 的消息"
+    "%{name} is here": "%{name} 在这里"

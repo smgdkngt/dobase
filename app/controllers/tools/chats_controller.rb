@@ -14,7 +14,6 @@ module Tools
           @first_unread = @chat.first_unread_message_for(current_user) unless params[:message].present?
           @first_unread_id = @first_unread&.id
           set_page_of_messages
-          @participants = @chat.participants.with_attached_avatar.to_a
           @chat.mark_as_read_for!(current_user)
           current_user.read_notifications_about!(records: [ @tool ], urls: [ tool_chat_path(@tool) ],
             types: %w[ChatMessageNotifier MentionNotifier])

@@ -820,7 +820,6 @@ fa:
     "Owner": "مالک"
     "PNG, JPEG, GIF or WebP. Max 5MB.": "PNG، JPEG، GIF یا WebP. حداکثر ۵ مگابایت."
     "Pages": "صفحه‌ها"
-    "Participants (%{participants})": "شرکت‌کنندگان (%{participants})"
     "Participants in this call": "شرکت‌کنندگان در این تماس"
     "Password": "گذرواژه"
     "Password (optional)": "گذرواژه (اختیاری)"
@@ -1507,3 +1506,9 @@ fa:
     "Jump to message from %{name}": "رفتن به پیام %{name}"
     "New": "جدید"
     "Unread messages": "پیام‌های خوانده‌نشده"
+    "Private": "خصوصی"
+    "Private — manage collaborators": "خصوصی — مدیریت همکاران"
+    "Only owners can rename this tool.": "فقط مالکان می‌توانند نام این ابزار را تغییر دهند."
+    "Shared with %{count} others":
+      one: "هم‌رسانی‌شده با %{count} نفر دیگر"
+      other: "هم‌رسانی‌شده با %{count} نفر دیگر"

@@ -136,3 +136,4 @@ uk:
       many: "%{count} нових повідомлень"
       other: "%{count} нового повідомлення"
     "Jump to message from %{name}": "Перейти до повідомлення від %{name}"
+    "%{name} is here": "%{name} тут"

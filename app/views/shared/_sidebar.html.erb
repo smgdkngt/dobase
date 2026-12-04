@@ -51,6 +51,7 @@
     <% if defined?(current_user) && current_user %>
       <% unread_tool_ids = Tool.unread_tool_ids_for(current_user) %>
       <% muted_tool_ids = current_user.collaborations.where.not(muted_at: nil).pluck(:tool_id).to_set %>
+      <% other_collaborator_counts = Collaborator.where(tool_id: current_user.collaborations.select(:tool_id)).where.not(user_id: current_user.id).group(:tool_id).count %>
       <%# ── Ungrouped Tools ── %>
       <% ungrouped = current_user.ungrouped_tools %>
       <% if ungrouped.any? || current_user.sidebar_groups.any? %>
@@ -61,7 +62,7 @@
              data-sortable-enabled-value="false"
              data-group-id="ungrouped">
           <% ungrouped.each do |instance| %>
-            <%= render "shared/sidebar_tool_item", instance: instance, unread_tool_ids: unread_tool_ids, muted_tool_ids: muted_tool_ids %>
+            <%= render "shared/sidebar_tool_item", instance: instance, unread_tool_ids: unread_tool_ids, muted_tool_ids: muted_tool_ids, shared_count: other_collaborator_counts[instance.id].to_i %>
           <% end %>
         </div>
       <% end %>
@@ -115,6 +116,7 @@
                 <button type="button" class="dropdown-item flex items-center gap-2"
                         data-action="click->sidebar#shareGroup"
                         data-tool-id="<%= share_tool.id %>"
+                        data-tool-name="<%= share_tool.name %>"
                         data-group-id="<%= group.id %>"
                         popovertarget="group-menu-<%= group.id %>" popovertargetaction="hide">
                   <%= render "shared/icon", name: "users", size: 14 %>
@@ -142,7 +144,7 @@
               <% group.memberships.each do |membership| %>
                 <% instance = membership.tool %>
                 <% next unless instance && accessible_tool_ids.include?(instance.id) %>
-                <%= render "shared/sidebar_tool_item", instance: instance, unread_tool_ids: unread_tool_ids, muted_tool_ids: muted_tool_ids %>
+                <%= render "shared/sidebar_tool_item", instance: instance, unread_tool_ids: unread_tool_ids, muted_tool_ids: muted_tool_ids, shared_count: other_collaborator_counts[instance.id].to_i %>
               <% end %>
             </div>
           </div>

@@ -845,7 +845,6 @@ ja:
     "Owner": "オーナー"
     "PNG, JPEG, GIF or WebP. Max 5MB.": "PNG、JPEG、GIF、または WebP（最大 5 MB）。"
     "Pages": "ページ"
-    "Participants (%{participants})": "参加者 (%{participants})"
     "Participants in this call": "この通話の参加者"
     "Password": "パスワード"
     "Password (optional)": "パスワード（任意）"
@@ -1557,3 +1556,8 @@ ja:
     "Jump to message from %{name}": "%{name} のメッセージへ移動"
     "New": "新着"
     "Unread messages": "未読メッセージ"
+    "Private": "非公開"
+    "Private — manage collaborators": "非公開 — 共同作業者を管理"
+    "Only owners can rename this tool.": "このツールの名前を変更できるのはオーナーのみです。"
+    "Shared with %{count} others":
+      other: "他%{count}人と共有中"

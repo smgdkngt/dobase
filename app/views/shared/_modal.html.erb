@@ -35,7 +35,7 @@
   <% if title || show_close %>
     <div class="modal-header">
       <% if title %>
-        <h2 id="<%= modal_id %>-title" class="text-lg font-semibold text-text-primary"><%= title %></h2>
+        <h2 id="<%= modal_id %>-title" class="text-lg font-semibold text-text-primary truncate" dir="auto" data-modal-target="title" data-default-title="<%= title %>"><%= title %></h2>
       <% else %>
         <div></div>
       <% end %>

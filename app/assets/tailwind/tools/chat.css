@@ -51,41 +51,6 @@
            transition-transform hover:bg-background-tertiary hover:scale-110 active:scale-95;
   }
 
-  /* Participants popover: a plain JS-toggled dropdown (not a native
-     [popover]), so it gets its own quiet fade/scale entrance mirroring
-     .popover-menu[popover] rather than reusing that selector. */
-  .chat-participants-stack {
-    @apply inline-flex items-center isolate shrink-0 ps-1.5 hover:opacity-80 transition-opacity;
-  }
-
-  .chat-participants-face {
-    @apply relative inline-flex shrink-0 -ms-1.5 rounded-full ring-2 ring-surface;
-  }
-
-  .chat-participants-more {
-    @apply relative inline-flex shrink-0 items-center justify-center -ms-1.5 w-6 h-6 rounded-full
-           bg-background-secondary text-text-secondary text-xs font-medium ring-2 ring-surface;
-  }
-
-  .chat-participants-popover {
-    opacity: 0;
-    transform: scale(0.96) translateY(-2px);
-    transition: opacity 140ms var(--ease-out), transform 140ms var(--ease-out),
-                overlay 140ms allow-discrete, display 140ms allow-discrete;
-  }
-
-  .chat-participants-popover:not(.hidden) {
-    opacity: 1;
-    transform: scale(1) translateY(0);
-  }
-
-  @starting-style {
-    .chat-participants-popover:not(.hidden) {
-      opacity: 0;
-      transform: scale(0.96) translateY(-2px);
-    }
-  }
-
   .chat-unread-divider {
     @apply flex items-center gap-3 my-4 sm:my-5 px-2 sm:px-4;
   }

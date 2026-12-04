@@ -140,3 +140,4 @@ ar:
       many: "%{count} رسالة جديدة"
       other: "%{count} رسالة جديدة"
     "Jump to message from %{name}": "الانتقال إلى رسالة %{name}"
+    "%{name} is here": "%{name} هنا"

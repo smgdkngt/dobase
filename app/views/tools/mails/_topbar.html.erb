@@ -50,6 +50,7 @@
     <% end %>
 
     <div class="mail-topbar-actions flex items-center gap-2 ms-auto">
+      <%= render "components/tool_members", tool: @tool %>
       <div class="flex items-center gap-2 pe-3 me-2 border-e border-border-light"
            data-controller="sync-status"
            data-sync-status-url-value="<%= tool_sync_path(@tool) %>"

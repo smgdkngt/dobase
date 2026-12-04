@@ -132,3 +132,4 @@ sv:
       one: "%{count} nytt meddelande"
       other: "%{count} nya meddelanden"
     "Jump to message from %{name}": "Hoppa till meddelande från %{name}"
+    "%{name} is here": "%{name} är här"

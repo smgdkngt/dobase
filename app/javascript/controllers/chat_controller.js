@@ -8,14 +8,13 @@ import { _, n_ } from "services/i18n"
 import { clipboardFiles, droppedFiles, isExternalFileDrag, mergeFiles } from "services/chat_files"
 
 export default class extends Controller {
-  static targets = ["messages", "typingIndicator", "fileInput", "filePreview", "form", "replyPreview", "replyToId", "replyAuthor", "replyContent", "onlineIndicator", "imagePreviewTemplate", "filePreviewTemplate", "olderMessages", "olderMessagesTrigger", "olderMessagesPlaceholder", "unreadDivider", "newMessagesPill", "newMessagesLabel"]
+  static targets = ["messages", "typingIndicator", "fileInput", "filePreview", "form", "replyPreview", "replyToId", "replyAuthor", "replyContent", "imagePreviewTemplate", "filePreviewTemplate", "olderMessages", "olderMessagesTrigger", "olderMessagesPlaceholder", "unreadDivider", "newMessagesPill", "newMessagesLabel"]
   static values = { chatId: Number, userId: Number, readUrl: String, canModerate: Boolean, found: Number }
 
   connect() {
     this.selectedFiles = []
     this.objectUrls = []
     this.typingUsers = new Map()
-    this.onlineUsers = new Set()
     this.typingTimeout = null
     this.isTyping = false
     this.markAsReadPending = false
@@ -147,14 +146,10 @@ export default class extends Controller {
       case "presence":
         // Answer a newcomer's hello, so they see who was already here
         if (data.status === "online" && data.hello) this.channel?.perform("announce_presence")
-        data.status === "online"
-          ? this.onlineUsers.add(data.user_id)
-          : this.onlineUsers.delete(data.user_id)
         if (data.status === "offline") {
           this.typingUsers.delete(data.user_id)
           this.updateTypingIndicator()
         }
-        this.updateOnlineIndicators()
         break
     }
   }
@@ -173,12 +168,6 @@ export default class extends Controller {
       this.typingIndicatorTarget.querySelector("[data-typing-text]").textContent = text
       if (follow) this.scrollToBottom()
     }
-  }
-
-  updateOnlineIndicators() {
-    this.onlineIndicatorTargets.forEach(el => {
-      el.classList.toggle("hidden", !this.onlineUsers.has(parseInt(el.dataset.userId)))
-    })
   }
 
   typing() {

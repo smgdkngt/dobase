@@ -82,6 +82,14 @@
     @apply flex items-center justify-center shrink-0 w-4.5 h-4.5 text-[0.9375rem] leading-none;
   }
 
+  .sidebar-tool-shared {
+    @apply inline-flex items-center shrink-0 text-text-tertiary opacity-65;
+  }
+
+  .sidebar-tool-link:has(.sidebar-presence:not([hidden])) .sidebar-tool-shared {
+    @apply hidden;
+  }
+
   /* Faces of the people who have a tool open right now */
   .sidebar-presence {
     @apply flex items-center shrink-0 ps-1;
@@ -522,15 +530,11 @@ body[data-workspace] {
   }
 
   .edit-modal-tabs .tab-danger {
-    @apply relative flex-none! w-auto! text-text-tertiary hover:text-error hover:bg-error/10;
+    @apply relative flex-none! w-auto! text-error hover:bg-error/10;
   }
 
   .edit-modal-tabs > :not(.tab-danger) + .tab-danger {
     @apply ms-auto;
-  }
-
-  .edit-modal-tabs .tab-danger span {
-    @apply sr-only;
   }
 
   .edit-modal-content {

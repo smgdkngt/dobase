@@ -132,3 +132,4 @@ nb:
       one: "%{count} ny melding"
       other: "%{count} nye meldinger"
     "Jump to message from %{name}": "Hopp til melding fra %{name}"
+    "%{name} is here": "%{name} er her"

@@ -845,7 +845,6 @@ ko:
     "Owner": "소유자"
     "PNG, JPEG, GIF or WebP. Max 5MB.": "PNG, JPEG, GIF 또는 WebP. 최대 5MB."
     "Pages": "페이지"
-    "Participants (%{participants})": "참여자 (%{participants})"
     "Participants in this call": "이 통화의 참여자"
     "Password": "비밀번호"
     "Password (optional)": "비밀번호 (선택 사항)"
@@ -1557,3 +1556,8 @@ ko:
     "Jump to message from %{name}": "%{name}님의 메시지로 이동"
     "New": "새 메시지"
     "Unread messages": "읽지 않은 메시지"
+    "Private": "비공개"
+    "Private — manage collaborators": "비공개 — 공동작업자 관리"
+    "Only owners can rename this tool.": "소유자만 이 도구의 이름을 변경할 수 있습니다."
+    "Shared with %{count} others":
+      other: "다른 %{count}명과 공유됨"

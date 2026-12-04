@@ -134,3 +134,4 @@ ro:
       few: "%{count} mesaje noi"
       other: "%{count} de mesaje noi"
     "Jump to message from %{name}": "Sari la mesajul de la %{name}"
+    "%{name} is here": "%{name} este aici"

@@ -142,7 +142,7 @@ module Tools
     end
 
     test "topbar participants stack renders compact circular faces and overflow counter" do
-      3.times do |i|
+      4.times do |i|
         extra = User.create!(
           first_name: "Member", last_name: "#{i}",
           email_address: "member-#{i}@example.com", password: "password123"
@@ -153,9 +153,9 @@ module Tools
       get tool_chat_path(@tool)
 
       assert_response :success
-      assert_select "button.chat-participants-stack" do
-        assert_select "span.chat-participants-face", count: 4
-        assert_select "span.chat-participants-more", text: "+1"
+      assert_select "button.tool-audience.tool-audience-shared" do
+        assert_select "span.tool-member-face", count: 4
+        assert_select "span.tool-member-more", text: "+1"
       end
     end
   end

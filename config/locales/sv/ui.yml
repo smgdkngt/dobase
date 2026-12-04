@@ -873,7 +873,6 @@ sv:
     "Owner": "Ägare"
     "PNG, JPEG, GIF or WebP. Max 5MB.": "PNG, JPEG, GIF eller WebP. Max 5 MB."
     "Pages": "Sidor"
-    "Participants (%{participants})": "Deltagare (%{participants})"
     "Participants in this call": "Deltagare i det här samtalet"
     "Password": "Lösenord"
     "Password (optional)": "Lösenord (valfritt)"
@@ -1607,3 +1606,9 @@ sv:
     "Jump to message from %{name}": "Hoppa till meddelande från %{name}"
     "New": "Ny"
     "Unread messages": "Olästa meddelanden"
+    "Private": "Privat"
+    "Private — manage collaborators": "Privat — hantera medarbetare"
+    "Only owners can rename this tool.": "Endast ägare kan byta namn på det här verktyget."
+    "Shared with %{count} others":
+      one: "Delat med %{count} annan"
+      other: "Delat med %{count} andra"

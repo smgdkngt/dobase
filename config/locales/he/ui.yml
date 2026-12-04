@@ -901,7 +901,6 @@ he:
     "Owner": "בעלים"
     "PNG, JPEG, GIF or WebP. Max 5MB.": "PNG, JPEG, GIF או WebP. מקסימום 5MB."
     "Pages": "עמודים"
-    "Participants (%{participants})": "משתתפים (%{participants})"
     "Participants in this call": "משתתפים בשיחה זו"
     "Password": "סיסמה"
     "Password (optional)": "סיסמה (אופציונלי)"
@@ -1639,3 +1638,10 @@ he:
     "Jump to message from %{name}": "מעבר להודעה מאת %{name}"
     "New": "חדש"
     "Unread messages": "הודעות שלא נקראו"
+    "Private": "פרטי"
+    "Private — manage collaborators": "פרטי — ניהול שותפים"
+    "Only owners can rename this tool.": "רק בעלים יכולים לשנות את שם הכלי הזה."
+    "Shared with %{count} others":
+      one: "משותף עם אדם אחד נוסף"
+      two: "משותף עם שניים נוספים"
+      other: "משותף עם %{count} נוספים"

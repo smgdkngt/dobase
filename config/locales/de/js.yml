@@ -132,3 +132,4 @@ de:
       one: "%{count} neue Nachricht"
       other: "%{count} neue Nachrichten"
     "Jump to message from %{name}": "Zur Nachricht von %{name} springen"
+    "%{name} is here": "%{name} ist hier"

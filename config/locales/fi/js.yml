@@ -132,3 +132,4 @@ fi:
       one: "%{count} uusi viesti"
       other: "%{count} uutta viestiä"
     "Jump to message from %{name}": "Siirry käyttäjän %{name} viestiin"
+    "%{name} is here": "%{name} on täällä"

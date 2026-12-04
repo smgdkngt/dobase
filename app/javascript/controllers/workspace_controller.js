@@ -5,6 +5,7 @@ import { apiPost, csrfToken } from "services/api"
 import { typing } from "services/typing"
 import { showFlash, showFlashesOf } from "services/flash"
 import { _ } from "services/i18n"
+import { openToolSettings } from "services/tool_settings"
 import {
   GAP, MIN_TILE, DESKS, DESK_NAME_LENGTH, NOTHING_OPEN,
   deskAt, insert, remove, place, neighbour, cleaned, withChanges, parsed, deskOf, freeDesk, leaves, find, parentOf, deskName
@@ -1383,6 +1384,9 @@ export default class extends Controller {
         break
       case "open":
         this.open(message.url, { fresh: true })
+        break
+      case "editTool":
+        openToolSettings(message)
         break
       case "launcher":
         this.launch()

@@ -1015,17 +1015,47 @@
     .cell-table { @apply my-4; }
   }
 
+  .tool-audience {
+    @apply inline-flex items-center shrink-0 rounded-full cursor-pointer transition-colors
+           focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent;
+  }
+
+  .tool-audience-private-label {
+    @apply inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium
+           text-text-secondary bg-background-secondary border border-border-light
+           hover:bg-background-tertiary hover:text-text-primary transition-colors;
+  }
+
+  .tool-audience-shared {
+    @apply p-0.5 hover:bg-background-secondary;
+  }
+
   /* Who else is in this tool right now: overlapping faces in the topbar */
   .presence-facepile {
-    @apply flex items-center ps-1;
+    @apply inline-flex items-center isolate ps-1.5;
   }
 
   .presence-face {
-    @apply -ms-1.5 ring-2 ring-surface transition-transform duration-150;
+    @apply relative shrink-0 -ms-1.5 ring-2 ring-surface transition-transform duration-150;
   }
 
+  .tool-member-face {
+    @apply relative shrink-0 -ms-1.5 ring-2 ring-surface opacity-45 grayscale-[35%]
+           transition-[opacity,filter,transform] duration-150;
+  }
+
+  .tool-member-face.presence-face {
+    @apply opacity-100 grayscale-0 ring-accent;
+  }
+
+  .tool-member-face:hover,
   .presence-face:hover {
     @apply scale-110 z-10;
+  }
+
+  .tool-member-more {
+    @apply relative inline-flex shrink-0 items-center justify-center -ms-1.5 w-6 h-6 rounded-full
+           bg-background-secondary text-text-secondary text-xs font-medium ring-2 ring-surface;
   }
 
   /* Inside an open card or todo: the others who have it open too */
