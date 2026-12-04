@@ -28,10 +28,11 @@ test("openToolSettings updates modal title, loads frame, and opens dialog", () =
   const title = { textContent: "Edit tool", dataset: { defaultTitle: "Edit tool" } }
   let replaced = 0
   let reloaded = 0
+  /** @type {string | null} */
   let src = null
   const frame = {
-    getAttribute: (name) => (name === "src" ? src : null),
-    setAttribute: (name, value) => { if (name === "src") src = value },
+    getAttribute: (/** @type {string} */ name) => (name === "src" ? src : null),
+    setAttribute: (/** @type {string} */ name, /** @type {string} */ value) => { if (name === "src") src = value },
     replaceChildren: () => { replaced += 1 },
     reload: () => { reloaded += 1 }
   }
@@ -40,11 +41,11 @@ test("openToolSettings updates modal title, loads frame, and opens dialog", () =
   const prevDocument = globalThis.document
   globalThis.HTMLDialogElement = /** @type {any} */ (FakeDialog)
   globalThis.document = /** @type {any} */ ({
-    getElementById: (id) => ({
+    getElementById: (/** @type {string} */ id) => (/** @type {Record<string, unknown>} */ ({
       "edit-tool-modal": dialog,
       "edit-tool-form": frame,
       "edit-tool-modal-title": title
-    })[id] || null
+    }))[id] || null
   })
 
   try {

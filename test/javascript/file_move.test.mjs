@@ -3,6 +3,7 @@ import assert from "node:assert/strict"
 import { disabledFolderIds, moveItems } from "services/file_move"
 
 describe("disabledFolderIds", () => {
+  /** @type {import("services/file_move").Destination[]} */
   const destinations = [
     { id: "", pathIds: [] },
     { id: "1", pathIds: [ "1" ] },
@@ -34,10 +35,12 @@ describe("disabledFolderIds", () => {
 
 describe("moveItems", () => {
   it("patches files and folders to the target folder or null for root", async () => {
+    /** @type {any[]} */
     const calls = []
+    /** @type {(url: string, options: RequestInit) => Promise<Response>} */
     const fetchFn = async (url, options) => {
-      calls.push({ url, method: options.method, body: JSON.parse(options.body) })
-      return { ok: true, json: async () => ({}) }
+      calls.push({ url, method: options.method, body: JSON.parse(String(options.body)) })
+      return /** @type {Response} */ (/** @type {unknown} */ ({ ok: true, json: async () => ({}) }))
     }
 
     const result = await moveItems({
@@ -58,10 +61,12 @@ describe("moveItems", () => {
   })
 
   it("converts empty targetFolderId to null and surfaces server errors", async () => {
+    /** @type {any[]} */
     const calls = []
+    /** @type {(url: string, options: RequestInit) => Promise<Response>} */
     const fetchFn = async (url, options) => {
-      calls.push({ url, body: JSON.parse(options.body) })
-      return { ok: false, json: async () => ({ errors: [ "Maximum folder depth reached" ] }) }
+      calls.push({ url, body: JSON.parse(String(options.body)) })
+      return /** @type {Response} */ (/** @type {unknown} */ ({ ok: false, json: async () => ({ errors: [ "Maximum folder depth reached" ] }) }))
     }
 
     const result = await moveItems({
