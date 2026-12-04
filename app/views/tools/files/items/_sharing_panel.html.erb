@@ -1,0 +1,30 @@
+<%# locals: (file:) %>
+<div id="file_<%= file.id %>_sharing_panel">
+  <% if file.share %>
+    <h2 class="text-sm font-semibold text-text-secondary uppercase tracking-wide mt-6 mb-4"><%= _("Sharing") %></h2>
+    <div class="bg-accent-light p-3 rounded-lg">
+      <% if file.share.expired? %>
+        <p class="flex items-center gap-2 text-sm text-error">
+          <%= render "shared/icon", name: "alert-circle", size: 14 %>
+          <%= _("Public link expired") %>
+        </p>
+        <p class="text-xs text-text-tertiary">
+          <%= _("Expired %{expires_at}", expires_at: format_date(file.share.expires_at)) %>
+        </p>
+      <% else %>
+        <p class="flex items-center gap-2 text-sm">
+          <%= render "shared/icon", name: "link", size: 14 %>
+          <%= _("Public link active") %>
+        </p>
+        <% if file.share.expires_at %>
+          <p class="text-xs text-text-tertiary">
+            <%= _("Expires %{expires_at}", expires_at: format_date(file.share.expires_at)) %>
+          </p>
+        <% end %>
+      <% end %>
+      <p class="text-xs text-text-tertiary">
+        <%= _("Downloaded") %> <%= pluralize(file.share.download_count, "time") %>
+      </p>
+    </div>
+  <% end %>
+</div>

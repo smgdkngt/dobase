@@ -79,6 +79,17 @@ module Tools
           assert_not_includes response.body, @file.name
           assert_not_includes response.body, "/rails/active_storage/"
         end
+
+        test "shows a file inside a subfolder of a shared folder and links back to that subfolder" do
+          subfolder = file_folders(:nested_folder)
+          @file.update!(folder: subfolder)
+
+          get share_file_path(@share.token, @file)
+
+          assert_response :success
+          assert_includes response.body, @file.name
+          assert_select "a[href='#{share_path(@share.token, folder_id: subfolder.id)}']", text: /Back to folder/
+        end
       end
     end
   end

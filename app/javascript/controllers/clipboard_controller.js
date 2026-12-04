@@ -3,6 +3,14 @@ import { _ } from "services/i18n"
 
 export default class extends Controller {
   static targets = ["source", "button"]
+  static values = { selectOnConnect: Boolean }
+
+  connect() {
+    if (this.selectOnConnectValue && this.hasSourceTarget) {
+      this.sourceTarget.focus()
+      this.sourceTarget.select?.()
+    }
+  }
 
   disconnect() {
     clearTimeout(this._restore)

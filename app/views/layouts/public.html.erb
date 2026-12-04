@@ -22,18 +22,18 @@
 
   <body <%= tag.attributes(dir: Translation.direction) %> class="bg-background text-text-primary">
     <div class="min-h-screen flex flex-col">
-      <header class="px-8 py-4 border-b border-border-light">
+      <header class="px-4 sm:px-8 py-4 border-b border-border-light">
         <div class="flex items-center gap-3">
           <%= render "shared/logo", class: "w-8 h-8" %>
           <span class="font-semibold"><%= app_name %></span>
         </div>
       </header>
 
-      <main class="flex-1 flex flex-col items-center p-8">
+      <main class="flex-1 flex flex-col items-center p-4 sm:p-8">
         <%= yield %>
       </main>
 
-      <footer class="px-8 py-4 text-center border-t border-border-light">
+      <footer class="px-4 sm:px-8 py-4 text-center border-t border-border-light">
         <p class="text-text-tertiary text-sm">
           <%= _("Shared via %{app_name}", app_name: link_to(app_name, "/", class: "text-accent hover:underline")) %>
         </p>

@@ -84,5 +84,60 @@ module Files
       assert_nil report.folder_id
       assert @documents.reload.trashed?
     end
+
+    test "subtree_folder resolves self and active descendants and rejects folders outside" do
+      deep = @documents.tool.file_folders.create!(name: "Deep", parent: @subfolder)
+      other_tool = Tool.create!(name: "Other", tool_type: tool_types(:files), owner: users(:one))
+      other_folder = other_tool.file_folders.create!(name: "Elsewhere")
+
+      assert_equal @documents, @documents.subtree_folder(nil)
+      assert_equal @documents, @documents.subtree_folder("")
+      assert_equal @documents, @documents.subtree_folder(@documents.id)
+      assert_equal @subfolder, @documents.subtree_folder(@subfolder.id)
+      assert_equal deep, @documents.subtree_folder(deep.id)
+
+      assert_nil @documents.subtree_folder(@photos.id)
+      assert_nil @documents.subtree_folder(other_folder.id)
+      assert_nil @subfolder.subtree_folder(@documents.id)
+
+      @subfolder.trash!
+      assert_nil @documents.subtree_folder(@subfolder.id)
+      assert_nil @documents.subtree_folder(deep.id)
+    end
+
+    test "subtree_file resolves active files inside the folder or any active subfolder" do
+      report = file_items(:report)
+      deep_file = @documents.tool.file_items.create!(name: "notes.txt", folder: @subfolder)
+
+      assert_equal report, @documents.subtree_file(report.id)
+      assert_equal deep_file, @documents.subtree_file(deep_file.id)
+      assert_nil @documents.subtree_file(file_items(:readme).id)
+      assert_nil @documents.subtree_file(file_items(:photo).id)
+
+      @subfolder.trash!
+      assert_nil @documents.subtree_file(deep_file.id)
+    end
+
+    test "breadcrumbs_from starts at the given root without exposing ancestors above it" do
+      deep = @documents.tool.file_folders.create!(name: "Deep", parent: @subfolder)
+
+      assert_equal [ @documents, @subfolder, deep ], deep.breadcrumbs_from(@documents)
+      assert_equal [ @subfolder, deep ], deep.breadcrumbs_from(@subfolder)
+    end
+
+    test "tree_for returns active folders depth-first with their path ids" do
+      deep = @documents.tool.file_folders.create!(name: "Deep", parent: @subfolder)
+      trashed = @documents.tool.file_folders.create!(name: "Old", parent: @documents)
+      trashed.trash!
+
+      tree = ::Files::Folder.tree_for(@documents.tool)
+
+      assert_equal [
+        [ @documents, [ @documents.id ] ],
+        [ @subfolder, [ @documents.id, @subfolder.id ] ],
+        [ deep, [ @documents.id, @subfolder.id, deep.id ] ],
+        [ @photos, [ @photos.id ] ]
+      ], tree
+    end
   end
 end

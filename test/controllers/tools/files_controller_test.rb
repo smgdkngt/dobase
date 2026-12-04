@@ -49,5 +49,25 @@ module Tools
 
       assert_queries_independent_of(add_files) { get tool_files_path(@tool) }
     end
+
+    test "show renders context menu items with Copy link and Move to and the move folder tree" do
+      get tool_files_path(@tool)
+
+      assert_response :success
+      assert_select "template[data-context-menu-items]"
+      assert_includes response.body, "Copy link"
+      assert_includes response.body, "Move to…"
+      assert_select "dialog[data-files-target='moveDialog'] label[data-files-target='moveOption'][data-folder-id='#{file_folders(:nested_folder).id}']"
+      assert_select "dialog[data-files-target='shareDialog'] turbo-frame#share-content-#{@tool.id}"
+    end
+
+    test "show inside a subfolder renders breadcrumbs using the shared nav" do
+      get tool_files_path(@tool, folder_id: file_folders(:nested_folder).id)
+
+      assert_response :success
+      assert_select "nav[aria-label='Breadcrumb'] a[href='#{tool_files_path(@tool)}']"
+      assert_select "nav[aria-label='Breadcrumb'] a[href='#{tool_files_path(@tool, folder_id: file_folders(:documents).id)}']", text: "Documents"
+      assert_select "nav[aria-label='Breadcrumb'] span[aria-current='page']", text: "Subfolder"
+    end
   end
 end

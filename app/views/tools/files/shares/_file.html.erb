@@ -21,7 +21,7 @@
 
   <% if @share.expires_at %>
     <p class="text-center text-text-tertiary text-sm mt-6">
-      <%= _("This link expires") %> <%= @share.expires_at.strftime("%B %-d, %Y") %>
+      <%= _("This link expires") %> <%= format_date(@share.expires_at) %>
     </p>
   <% end %>
 </div>

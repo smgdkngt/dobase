@@ -996,7 +996,7 @@
     @apply border-collapse text-sm;
 
     td {
-      @apply px-2.5 py-1.5 border border-border-light align-top whitespace-pre-wrap max-w-[32rem] wrap-anywhere;
+      @apply px-2.5 py-1.5 border border-border-light align-top whitespace-pre-wrap max-w-[32rem] wrap-break-word;
     }
 
     tr:first-child td {

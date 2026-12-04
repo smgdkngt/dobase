@@ -1,7 +1,7 @@
 import { Controller } from "@hotwired/stimulus"
 import { visitPage } from "services/tile"
 import { showFlash } from "services/flash"
-import { _ } from "services/i18n"
+import { moveItems } from "services/file_move"
 
 // Handles dragging files/folders between folders
 export default class extends Controller {
@@ -123,30 +123,13 @@ export default class extends Controller {
   }
 
   async #moveItems(files, folders, targetFolderId) {
-    const promises = []
-    // Convert empty string to null for root folder
-    const folderId = targetFolderId === "" ? null : targetFolderId
-
-    files.forEach(id => {
-      // (through Turbo: the page knows the change for its own, live_controller.js)
-      promises.push(Turbo.fetch(`/tools/${this.toolIdValue}/files/items/${id}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json", "X-CSRF-Token": this.#csrfToken, "Accept": "application/json" },
-        body: JSON.stringify({ file: { folder_id: folderId } })
-      }))
+    const { refusal } = await moveItems({
+      toolId: this.toolIdValue,
+      files,
+      folders,
+      targetFolderId,
+      csrfToken: this.#csrfToken
     })
-
-    folders.forEach(id => {
-      if (id === targetFolderId) return
-      promises.push(Turbo.fetch(`/tools/${this.toolIdValue}/files/folders/${id}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json", "X-CSRF-Token": this.#csrfToken, "Accept": "application/json" },
-        body: JSON.stringify({ folder: { parent_id: folderId } })
-      }))
-    })
-
-    const responses = await Promise.all(promises)
-    const refusal = await this._refusalReason(responses)
 
     if (refusal) {
       // The refresh below renders a fresh page, flash and all, so the toast
@@ -155,17 +138,6 @@ export default class extends Controller {
     }
 
     visitPage(this.element)
-  }
-
-  // Why the server wouldn't take the move — a folder dropped into its own
-  // subtree, one nested too deep — rather than a silent refresh that leaves
-  // everything where it was.
-  async _refusalReason(responses) {
-    const refused = responses.find(response => !response.ok)
-    if (!refused) return null
-
-    const body = await refused.json().catch(() => null)
-    return body?.errors?.join(" ") || body?.error || _("Those items couldn't be moved.")
   }
 
   get #csrfToken() {

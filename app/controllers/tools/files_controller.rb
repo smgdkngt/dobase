@@ -16,6 +16,7 @@ module Tools
         format.html do
           @trash_count = @tool.file_folders.trashed_roots.count + @tool.file_items.trashed_roots.count
           @ancestors = @folder&.breadcrumbs || []
+          @folder_tree = ::Files::Folder.tree_for(@tool)
           @view_mode = params[:view].presence_in(%w[grid list]) || cookies[:files_view] || "grid"
           # The gallery's large view / slideshow steps through these, in the same order as the grid
           @images = @files.select(&:image?)

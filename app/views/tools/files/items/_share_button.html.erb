@@ -1,0 +1,20 @@
+<%# locals: (tool:, file:) %>
+<span id="file_<%= file.id %>_share_button">
+  <% if file.share %>
+    <%= render "components/button",
+        text: _("Shared"),
+        icon: "link",
+        size: :sm,
+        variant: :ghost,
+        type: :button,
+        data: { action: "file-preview#manageShare" } %>
+  <% else %>
+    <%= render "components/button",
+        text: _("Share"),
+        icon: "share",
+        size: :sm,
+        variant: :ghost,
+        type: :button,
+        data: { action: "file-preview#createShare" } %>
+  <% end %>
+</span>

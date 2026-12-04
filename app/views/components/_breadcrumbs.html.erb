@@ -1,0 +1,41 @@
+<%#
+  Breadcrumbs component - hierarchical path navigation
+
+  Required:
+    items: Array of breadcrumb hashes, each with:
+      - label: Text to display (optional when icon is set)
+      - href: URL to link to (omit for the current/last item)
+      - icon: (optional) Lucide icon name
+      - aria_label: (optional) Accessible name for icon-only links
+      - data: (optional) Hash of data attributes for the link
+
+  Options:
+    label: Accessible label for the nav (default: "Breadcrumb")
+    class: Classes on the <nav> element
+%>
+<%
+  nav_classes = local_assigns[:class] || "flex flex-wrap items-center gap-1.5 text-sm"
+  nav_label = local_assigns[:label] || _("Breadcrumb")
+%>
+<%= tag.nav class: nav_classes, "aria-label": nav_label do %>
+  <% items.each_with_index do |item, index| %>
+    <% if index > 0 %>
+      <span class="text-text-tertiary" aria-hidden="true">/</span>
+    <% end %>
+    <% if item[:href].present? %>
+      <% icon_only = item[:icon].present? && item[:label].blank? %>
+      <% link_classes = icon_only ?
+           "flex items-center justify-center w-8 h-8 rounded-lg text-text-secondary hover:text-accent hover:bg-background-tertiary transition-all" :
+           "px-2 py-1 rounded-lg text-text-secondary hover:text-accent hover:bg-background-tertiary transition-all" %>
+      <% link_options = { class: link_classes, data: item[:data].presence, "aria-label": (item[:aria_label] if icon_only) }.compact %>
+      <%= link_to item[:href], **link_options do %>
+        <% if item[:icon].present? %>
+          <%= render "shared/icon", name: item[:icon], size: 16 %>
+        <% end %>
+        <%= item[:label] if item[:label].present? %>
+      <% end %>
+    <% else %>
+      <span class="px-2 py-1 text-text-primary font-medium" aria-current="page"><%= item[:label] %></span>
+    <% end %>
+  <% end %>
+<% end %>

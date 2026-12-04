@@ -1,0 +1,12 @@
+<%# locals: (file:, tool:) %>
+<%= render "components/context_menu", label: _("File %{name}", name: file.name) do %>
+  <%= render "components/menu_item", text: _("Open"), icon: "eye", href: tool_files_item_path(tool, file) %>
+  <%= render "components/menu_item", text: _("Download"), icon: "download", href: tool_files_item_download_path(tool, file), data: { turbo: false } %>
+  <%= render "components/menu_divider" %>
+  <%= render "components/menu_item", text: _("Move to…"), icon: "folder-input", data: { action: "files#openMoveDialog", item_type: "file", item_id: file.id } %>
+  <%= render "components/menu_item", text: _("Rename"), icon: "edit-2", data: { action: "files#renameItem", item_type: "file", item_id: file.id } %>
+  <%= render "components/menu_item", text: _("Share"), icon: "share", data: { action: "files#shareItem", item_type: "file", item_id: file.id } %>
+  <%= render "components/menu_item", text: _("Copy link"), icon: "link", data: { copy: tool_files_item_url(tool, file) } %>
+  <%= render "components/menu_divider" %>
+  <%= render "components/menu_item", text: _("Delete"), icon: "trash-2", variant: :danger, data: { action: "file-selection#delete", item_type: "file", item_id: file.id } %>
+<% end %>

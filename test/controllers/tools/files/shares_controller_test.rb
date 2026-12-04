@@ -118,6 +118,77 @@ module Tools
         get share_path(@share.token)
         assert_response :not_found
       end
+
+      test "a shared folder links to its subfolders and shows breadcrumbs inside them" do
+        documents = file_folders(:documents)
+        subfolder = file_folders(:nested_folder)
+        deep = tools(:my_files).file_folders.create!(name: "Invoices", parent: subfolder)
+        nested_file = tools(:my_files).file_items.create!(name: "january.txt", folder: deep)
+        file_items(:report).update!(folder: subfolder)
+        folder_share = ::Files::Share.create!(shareable: documents, created_by: users(:one))
+
+        get share_path(folder_share.token)
+        assert_response :success
+        assert_select "a[href='#{share_path(folder_share.token, folder_id: subfolder.id)}']", text: /Subfolder/
+        assert_not_includes response.body, "0 files"
+        assert_includes response.body, "1 folder"
+
+        get share_path(folder_share.token, folder_id: deep.id)
+        assert_response :success
+        assert_select "nav[aria-label='Breadcrumb'] a[href='#{share_path(folder_share.token)}']", text: "Documents"
+        assert_select "nav[aria-label='Breadcrumb'] a[href='#{share_path(folder_share.token, folder_id: subfolder.id)}']", text: "Subfolder"
+        assert_select "nav[aria-label='Breadcrumb']", text: /Invoices/
+        assert_select "a[href='#{share_file_path(folder_share.token, nested_file)}']", text: /january\.txt/
+      end
+
+      test "a shared subfolder never exposes parent folders above the shared root" do
+        subfolder = file_folders(:nested_folder)
+        deep = tools(:my_files).file_folders.create!(name: "Invoices", parent: subfolder)
+        folder_share = ::Files::Share.create!(shareable: subfolder, created_by: users(:one))
+
+        get share_path(folder_share.token, folder_id: deep.id)
+        assert_response :success
+        assert_select "nav[aria-label='Breadcrumb'] a[href='#{share_path(folder_share.token)}']", text: "Subfolder"
+        assert_not_includes response.body, "Documents"
+      end
+
+      test "a shared folder rejects folder_id outside its subtree or trashed" do
+        documents = file_folders(:documents)
+        subfolder = file_folders(:nested_folder)
+        folder_share = ::Files::Share.create!(shareable: documents, created_by: users(:one))
+
+        get share_path(folder_share.token, folder_id: file_folders(:photos).id)
+        assert_response :not_found
+
+        subfolder.trash!
+        get share_path(folder_share.token, folder_id: subfolder.id)
+        assert_response :not_found
+      end
+
+      test "unlocking a password-protected folder share preserves folder_id" do
+        documents = file_folders(:documents)
+        subfolder = file_folders(:nested_folder)
+        folder_share = ::Files::Share.create!(shareable: documents, created_by: users(:one), password: "correct horse")
+
+        get share_path(folder_share.token, folder_id: subfolder.id)
+        assert_response :unauthorized
+        assert_select "input[type='hidden'][name='folder_id'][value='#{subfolder.id}']"
+
+        post share_unlock_path(folder_share.token), params: { password: "correct horse", folder_id: subfolder.id }
+        assert_redirected_to share_path(folder_share.token, folder_id: subfolder.id)
+      end
+
+      test "changing the share password locks previously unlocked sessions" do
+        @share.update!(password: "first secret")
+
+        post share_unlock_path(@share.token), params: { password: "first secret" }
+        get share_path(@share.token)
+        assert_response :success
+
+        @share.update!(password: "second secret")
+        get share_path(@share.token)
+        assert_response :unauthorized
+      end
     end
   end
 end

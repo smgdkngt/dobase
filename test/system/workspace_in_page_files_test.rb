@@ -63,10 +63,10 @@ class WorkspaceInPageFilesTest < ApplicationSystemTestCase
     target = find("#{FILES} #{item(readme)}")
     target.right_click
 
-    menu = find("[data-file-context-menu-target='menu']")
+    menu = find(".context-menu")
     at = page.evaluate_script(<<~JS)
       (() => {
-        const menu = document.querySelector("[data-file-context-menu-target='menu']").getBoundingClientRect()
+        const menu = document.querySelector(".context-menu").getBoundingClientRect()
         const file = document.querySelector(#{"#{FILES} #{item(readme)}".to_json}).getBoundingClientRect()
         return { left: menu.left, top: menu.top, fileLeft: file.left, fileRight: file.right, fileTop: file.top, fileBottom: file.bottom }
       })()
@@ -98,6 +98,37 @@ class WorkspaceInPageFilesTest < ApplicationSystemTestCase
     within(FILES) { find("a[aria-label='List view']").click }
     assert_selector "#{FILES} a[aria-label='List view'][aria-current='true']"
     assert_current_path workspace_path
+  end
+
+  test "with two files tiles on the page, sharing in the second tile redraws its own dialog" do
+    files_type = ToolType.find_by!(slug: "files")
+    other = Tool.create!(name: "Second Files", tool_type: files_type, owner: users(:one))
+    note = other.file_items.create!(name: "notes.txt", file: { io: StringIO.new("hello"), filename: "notes.txt", content_type: "text/plain" })
+
+    visit workspace_path
+    wait_for_stimulus "workspace"
+    assert_selector FILES, count: 1
+    find(".workspace-bar-btn[aria-label='Menu']").click
+    within(".sidebar.open") do
+      input = find("input[data-command-palette-target='input']")
+      input.set(other.name)
+      assert_selector ".command-palette-item.selected", text: other.name
+      input.send_keys(:enter)
+    end
+    assert_selector FILES, count: 2
+    assert_selector "#{FILES} #{item(note)}"
+
+    find("#{FILES} #{item(note)}").right_click
+    within(".context-menu") { click_on "Share" }
+
+    within("dialog[aria-labelledby='files-share-title-#{other.id}'][open]") do
+      assert_selector "turbo-frame#share-content-file-#{note.id}"
+      click_on "Create Link"
+      assert_selector "input[readonly]", wait: 5
+      assert_selector "button", text: "Copy"
+    end
+
+    assert note.reload.share.present?
   end
 
   test "the arrows go from file to file and never out of the files" do

@@ -19,9 +19,11 @@
      role="button"
      tabindex="0"
      data-arrow-keys-target="item"
+     data-context-menu
      <%= tag.attributes(drag_attributes(file, tool: @tool || file.tool).except(:draggable)) %>
      aria-label="<%= _("File %{name}", name: file.name) %>"
-     data-action="keydown->files#openItemKey click->file-selection#select click->file-drag#recordClick dblclick->files#openItem contextmenu->file-selection#selectForMenu contextmenu->file-context-menu#show dragstart->file-drag#dragStart dragend->file-drag#dragEnd">
+     data-action="keydown->files#openItemKey click->file-selection#select click->file-drag#recordClick dblclick->files#openItem context-menu:opened->file-selection#selectForMenu dragstart->file-drag#dragStart dragend->file-drag#dragEnd">
+  <%= render "tools/files/file_menu", file: file, tool: tool %>
   <% if file.image? && file.file.attached? %>
     <div class="<%= icon_base %> <%= icon_size %> overflow-hidden">
       <%= image_tag url_for(file.thumbnail), class: "w-full h-full object-cover", loading: "lazy", decoding: "async", alt: file.name %>
@@ -60,7 +62,7 @@
     <button type="button" class="<%= view_mode == 'grid' ? 'file-grid-more' : 'touch-target' %> p-1 rounded text-text-tertiary hover:bg-background-tertiary hover:text-text-primary transition-all <%= 'opacity-0 group-hover:opacity-100 group-focus-within:opacity-100' if view_mode == 'grid' %>"
             aria-label="<%= _("More actions for %{name}", name: file.name) %>"
             aria-haspopup="menu"
-            data-action="click->file-selection#selectForMenu click->file-context-menu#showFromButton:stop">
+            data-action="click->context-menu#show:stop">
       <%= render "shared/icon", name: "more-vertical", size: 16 %>
     </button>
   </div>

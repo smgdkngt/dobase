@@ -140,7 +140,7 @@ Rails.application.routes.draw do
           resources :folders, only: %i[create update destroy] do
             scope module: :folders do
               resource :download, only: :show
-              resource :share, only: %i[show create destroy]
+              resource :share, only: %i[show create update destroy]
               resource :restoration, only: :create
               resource :purge, only: :destroy
             end
@@ -148,7 +148,7 @@ Rails.application.routes.draw do
           resources :items, only: %i[show update destroy] do
             scope module: :items do
               resource :download, only: :show
-              resource :share, only: %i[show create destroy]
+              resource :share, only: %i[show create update destroy]
               resource :restoration, only: :create
               resource :purge, only: :destroy
             end

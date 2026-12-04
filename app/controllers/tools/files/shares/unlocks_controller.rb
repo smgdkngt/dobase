@@ -14,10 +14,10 @@ module Tools
 
         def create
           if @share_not_found || @share_expired || !@share.password_protected?
-            redirect_to share_path(params[:share_token]), status: :see_other
+            redirect_to share_path(params[:share_token], folder_id: params[:folder_id].presence), status: :see_other
           elsif @share.authenticate(params[:password].to_s)
             unlock_share
-            redirect_to share_path(@share.token), status: :see_other
+            redirect_to share_path(@share.token, folder_id: params[:folder_id].presence), status: :see_other
           else
             refuse_unlock(_("Incorrect password"), :unprocessable_entity)
           end

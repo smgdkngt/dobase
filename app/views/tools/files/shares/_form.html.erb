@@ -1,5 +1,6 @@
-<%# locals: (share:, shareable:, share_url:, errors: nil) %>
-<%= turbo_frame_tag "share-content" do %>
+<%# locals: (share:, shareable:, share_url:, errors: nil, just_created: false, saved: false) %>
+<% frame_id = Files::Share.frame_id(shareable) %>
+<%= turbo_frame_tag frame_id do %>
   <% if share&.persisted? %>
     <% if share.expired? %>
       <p class="flex items-center gap-1.5 text-sm text-error">
@@ -7,7 +8,7 @@
         <%= _("Expired on") %> <%= format_date(share.expires_at) %>
       </p>
     <% else %>
-      <div class="flex gap-2" data-controller="clipboard">
+      <div class="flex gap-2" data-controller="clipboard" data-clipboard-select-on-connect-value="<%= just_created %>">
         <input type="text" readonly aria-label="<%= _("Share link") %>" value="<%= share_url(share.token) %>" class="input flex-1" data-clipboard-target="source">
         <%= render "components/button", text: _("Copy"), variant: :secondary, size: :sm, type: :button, data: { action: "clipboard#copy", clipboard_target: "button" } %>
       </div>
@@ -23,25 +24,56 @@
     <p class="text-xs text-text-tertiary mt-1">
       <%= _("Downloaded") %> <%= pluralize(share.download_count, "time") %>
     </p>
-    <div class="mt-4 pt-4 border-t border-border flex justify-end">
-      <%= render "components/button", text: _("Remove Share"), variant: :danger, size: :sm, href: share_url, method: :delete, turbo_confirm: _("Remove public access?"), data: { turbo_frame: "_top", turbo_confirm_button: _("Remove") } %>
-    </div>
+    <% if saved %>
+      <p class="text-sm text-success mt-2" role="status"><%= _("Saved") %></p>
+    <% end %>
+    <% unless Demo.enabled? %>
+      <%= form_with url: share_url, method: :patch, class: "mt-4 pt-4 border-t border-border-light" do %>
+        <% if errors&.any? %>
+          <div class="mb-4 p-3 bg-error-light text-error rounded-lg text-sm">
+            <%= errors.join(", ") %>
+          </div>
+        <% end %>
+        <div class="mb-4">
+          <label class="label" for="share_expires_at_<%= share.id %>"><%= _("Expiration (optional)") %></label>
+          <input type="date" id="share_expires_at_<%= share.id %>" name="expires_at" class="input" min="<%= Date.current %>" value="<%= share.expires_at&.to_date&.iso8601 %>">
+        </div>
+        <div class="mb-4">
+          <label class="label" for="share_password_<%= share.id %>"><%= _("Password (optional)") %></label>
+          <input type="text" id="share_password_<%= share.id %>" name="password" class="input" placeholder="<%= share.password_protected? ? _("Leave blank to keep current") : _("Leave blank for no password") %>" autocomplete="off" data-1p-ignore data-lpignore="true" data-protonpass-ignore="true">
+          <% if share.password_protected? %>
+            <label class="flex items-center gap-2 mt-2 text-sm text-text-secondary cursor-pointer">
+              <input type="checkbox" name="remove_password" value="1" class="checkbox">
+              <span><%= _("Remove password") %></span>
+            </label>
+          <% end %>
+        </div>
+        <div class="pt-4 border-t border-border flex items-center justify-between gap-2">
+          <%= render "components/button", text: _("Remove Share"), variant: :danger, size: :sm, href: share_url, method: :delete, turbo_confirm: _("Remove public access?"), data: { turbo_frame: "_top", turbo_confirm_button: _("Remove") } %>
+          <%= render "components/button", text: _("Save"), variant: :primary, size: :sm %>
+        </div>
+      <% end %>
+    <% else %>
+      <div class="mt-4 pt-4 border-t border-border flex justify-end">
+        <%= render "components/button", text: _("Remove Share"), variant: :danger, size: :sm, href: share_url, method: :delete, turbo_confirm: _("Remove public access?"), data: { turbo_frame: "_top", turbo_confirm_button: _("Remove") } %>
+      </div>
+    <% end %>
   <% elsif Demo.enabled? %>
     <p class="text-sm text-text-secondary"><%= _("Public links are switched off in the demo.") %></p>
   <% else %>
-    <%= form_with url: share_url, method: :post, data: { action: "turbo:submit-end->file-preview#onShareCreated" } do |f| %>
+    <%= form_with url: share_url, method: :post do %>
       <% if errors&.any? %>
         <div class="mb-4 p-3 bg-error-light text-error rounded-lg text-sm">
           <%= errors.join(", ") %>
         </div>
       <% end %>
       <div class="mb-4">
-        <label class="label"><%= _("Expiration (optional)") %></label>
-        <input type="date" name="expires_at" class="input" min="<%= Date.tomorrow %>" value="<%= 1.week.from_now.to_date %>">
+        <label class="label" for="share_expires_at_<%= frame_id %>"><%= _("Expiration (optional)") %></label>
+        <input type="date" id="share_expires_at_<%= frame_id %>" name="expires_at" class="input" min="<%= Date.tomorrow %>" value="<%= 1.week.from_now.to_date %>">
       </div>
       <div class="mb-4">
-        <label class="label"><%= _("Password (optional)") %></label>
-        <input type="text" name="password" class="input" placeholder="<%= _("Leave blank for no password") %>" autocomplete="off" data-1p-ignore data-lpignore="true" data-protonpass-ignore="true">
+        <label class="label" for="share_password_<%= frame_id %>"><%= _("Password (optional)") %></label>
+        <input type="text" id="share_password_<%= frame_id %>" name="password" class="input" placeholder="<%= _("Leave blank for no password") %>" autocomplete="off" data-1p-ignore data-lpignore="true" data-protonpass-ignore="true">
       </div>
       <div class="flex justify-end gap-2">
         <%= render "components/button", text: _("Create Link"), variant: :primary %>

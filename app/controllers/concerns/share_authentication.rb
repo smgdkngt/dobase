@@ -44,7 +44,7 @@ module ShareAuthentication
   end
 
   def share_session_key
-    "share_#{@share.id}_authenticated_at"
+    "share_#{@share.id}_#{Digest::SHA256.hexdigest(@share.password_digest.to_s).first(12)}_authenticated_at"
   end
 
   # Pages and downloads inside a shared folder don't exist for a shared file.

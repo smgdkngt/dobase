@@ -50,6 +50,15 @@ module Tools
 
             assert_response :not_found
           end
+
+          test "downloads a file inside a subfolder of a shared folder" do
+            @file.update!(folder: file_folders(:nested_folder))
+
+            get share_file_download_path(@share.token, @file)
+
+            assert_response :success
+            assert_equal "quarterly numbers", response.body
+          end
         end
       end
     end

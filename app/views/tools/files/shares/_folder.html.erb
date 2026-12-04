@@ -1,19 +1,37 @@
 <% content_for(:title) { _("%{name} - Shared Folder", name: @folder.name) } %>
 
 <div class="w-full max-w-[900px]" data-controller="gallery">
-  <div class="flex items-center justify-between gap-4 mb-8">
-    <div class="text-start">
+  <% if @breadcrumbs.size > 1 %>
+    <%= render "components/breadcrumbs",
+        class: "flex flex-wrap items-center gap-1.5 mb-4 text-sm",
+        items: @breadcrumbs.map { |crumb|
+          if crumb == @folder
+            { label: crumb.name }
+          else
+            { label: crumb.name, href: share_path(@share.token, folder_id: (crumb == @root_folder ? nil : crumb.id)) }
+          end
+        } %>
+  <% end %>
+
+  <div class="flex flex-wrap items-center justify-between gap-4 mb-8">
+    <div class="text-start min-w-0">
       <h1 class="flex items-center gap-3 text-2xl font-semibold mb-2 text-accent">
         <%= render "shared/icon", name: "folder", size: 24 %>
-        <%= @folder.name %>
+        <span class="truncate"><%= @folder.name %></span>
       </h1>
       <p class="text-text-secondary">
-        <%= n_("%{count} file", "%{count} files", @files.count) %><%= _(", ") + n_("%{count} folder", "%{count} folders", @folders.count) if @folders.any? %>
+        <% if @files.any? && @folders.any? %>
+          <%= n_("%{count} file", "%{count} files", @files.count) %><%= _(", ") %><%= n_("%{count} folder", "%{count} folders", @folders.count) %>
+        <% elsif @folders.any? %>
+          <%= n_("%{count} folder", "%{count} folders", @folders.count) %>
+        <% else %>
+          <%= n_("%{count} file", "%{count} files", @files.count) %>
+        <% end %>
         · <%= _("Shared %{time}", time: ago(@share.created_at)) %>
       </p>
     </div>
     <% if @files.any? || @folders.any? %>
-      <%= link_to share_download_path(@share.token), class: "btn btn-primary", data: { turbo: false } do %>
+      <%= link_to share_download_path(@share.token, folder_id: (@folder == @root_folder ? nil : @folder.id)), class: "btn btn-primary", data: { turbo: false } do %>
         <%= render "shared/icon", name: "download", size: 16 %>
         <span><%= _("Download All") %></span>
       <% end %>
@@ -23,13 +41,14 @@
   <% if @folders.any? || @files.any? %>
     <div class="grid grid-cols-[repeat(auto-fill,minmax(160px,1fr))] gap-4">
       <% @folders.each do |folder| %>
-        <div class="min-w-0 flex flex-col items-center p-6 rounded-xl transition-colors hover:bg-background-tertiary">
+        <%= link_to share_path(@share.token, folder_id: folder.id),
+            class: "min-w-0 flex flex-col items-center p-6 rounded-xl transition-colors hover:bg-background-tertiary" do %>
           <div class="mb-3 text-accent">
             <%= render "shared/icon", name: "folder", size: 32 %>
           </div>
           <span class="w-full text-sm text-center line-clamp-2 wrap-anywhere"><%= folder.name %></span>
           <span class="text-xs text-text-tertiary mt-1"><%= _("Folder") %></span>
-        </div>
+        <% end %>
       <% end %>
 
       <% image_indices = @images.each_with_index.to_h { |file, index| [ file.id, index ] } %>
@@ -64,7 +83,7 @@
 
   <% if @share.expires_at %>
     <p class="text-center text-text-tertiary text-sm mt-8">
-      <%= _("This link expires") %> <%= @share.expires_at.strftime("%B %-d, %Y") %>
+      <%= _("This link expires") %> <%= format_date(@share.expires_at) %>
     </p>
   <% end %>
 

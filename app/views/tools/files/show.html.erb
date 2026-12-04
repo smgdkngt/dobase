@@ -23,11 +23,12 @@
 <%# A container: what a narrow page leaves out goes by the width this page has (a
     tile's, in the workspace), not by the window's %>
 <div class="tool-layout @container flex flex-col h-full"
-     data-controller="files file-selection file-context-menu file-upload file-drag gallery"
+     data-controller="files file-selection file-upload file-drag gallery"
      data-files-tool-id-value="<%= @tool.id %>"
+     data-files-current-folder-id-value="<%= @folder&.id %>"
      data-file-drag-tool-id-value="<%= @tool.id %>"
      <%= tag.attributes(drop_attributes(tool: @tool, url: tool_files_uploads_path(@tool, folder_id: @folder&.id), done: _("Saved in %{display_name}", display_name: @folder&.name || @tool.display_name))) %>
-     data-action="file-context-menu:action->files#handleContextAction file-selection:changed->file-drag#selectionChanged turbo:morph@document->file-selection#clear keydown.esc@document->file-context-menu#escape keydown.esc@document->file-selection#escape">
+     data-action="file-selection:changed->file-drag#selectionChanged turbo:morph@document->file-selection#clear keydown.esc@document->file-selection#escape">
   <%# Topbar %>
   <div class="tool-topbar">
     <h1 class="tool-topbar-title"><%= @tool.name %></h1>
@@ -37,6 +38,7 @@
       <%= render "components/nav_pill" do %>
         <%= render "components/nav_pill_button", icon: "x", title: _("Deselect all"), data: { action: "file-selection#clear" } %>
         <span class="px-1 text-sm font-medium" data-file-selection-target="bulkCount"><%= _("0 selected") %></span>
+        <%= render "components/nav_pill_button", icon: "folder-input", title: _("Move to…"), data: { action: "files#openMoveDialog" } %>
         <%= render "components/nav_pill_button", icon: "download", title: _("Download"), data: { action: "file-selection#download" } %>
         <%= render "components/nav_pill_button", icon: "trash-2", title: _("Delete"), data: { action: "file-selection#delete" } %>
       <% end %>
@@ -107,27 +109,33 @@
 
   <%# Breadcrumbs %>
   <% if @ancestors.any? %>
-    <nav class="flex items-center gap-2 px-3 @min-[40rem]:px-6 py-3 text-sm border-b border-border-light">
-      <%= link_to tool_files_path(@tool),
-          class: "flex items-center justify-center w-8 h-8 rounded-lg text-text-secondary hover:text-accent hover:bg-background-tertiary transition-all",
+    <%
+      drop_actions = "dragover->file-drag#dragOverFolder dragenter->file-drag#dragEnterFolder dragleave->file-drag#dragLeaveFolder drop->file-drag#dropOnFolder"
+      breadcrumb_items = [
+        {
+          icon: "home",
+          aria_label: @tool.name,
+          href: tool_files_path(@tool),
           data: { file_drag_target: "dropTarget", item_type: "folder", item_id: "",
                   arrow_keys_target: (@ancestors.size == 1 ? "back" : nil),
-                  action: "dragover->file-drag#dragOverFolder dragenter->file-drag#dragEnterFolder dragleave->file-drag#dragLeaveFolder drop->file-drag#dropOnFolder" } do %>
-        <%= render "shared/icon", name: "home", size: 16 %>
-      <% end %>
-      <% @ancestors.each do |ancestor| %>
-        <span class="text-text-tertiary">/</span>
-        <% if ancestor == @folder %>
-          <span class="px-2 py-1 text-text-primary font-medium"><%= ancestor.name %></span>
-        <% else %>
-          <%= link_to ancestor.name, tool_files_path(@tool, folder_id: ancestor.id),
-              class: "px-2 py-1 rounded-lg text-text-secondary hover:text-accent hover:bg-background-tertiary transition-all",
-              data: { file_drag_target: "dropTarget", item_type: "folder", item_id: ancestor.id,
-                      arrow_keys_target: (ancestor == @ancestors[-2] ? "back" : nil),
-                      action: "dragover->file-drag#dragOverFolder dragenter->file-drag#dragEnterFolder dragleave->file-drag#dragLeaveFolder drop->file-drag#dropOnFolder" } %>
-        <% end %>
-      <% end %>
-    </nav>
+                  action: drop_actions }.compact
+        }
+      ] + @ancestors.map do |ancestor|
+        if ancestor == @folder
+          { label: ancestor.name }
+        else
+          {
+            label: ancestor.name,
+            href: tool_files_path(@tool, folder_id: ancestor.id),
+            data: { file_drag_target: "dropTarget", item_type: "folder", item_id: ancestor.id,
+                    arrow_keys_target: (ancestor == @ancestors[-2] ? "back" : nil),
+                    action: drop_actions }.compact
+          }
+        end
+      end
+    %>
+    <%= render "components/breadcrumbs", items: breadcrumb_items,
+        class: "flex items-center gap-2 px-3 @min-[40rem]:px-6 py-3 text-sm border-b border-border-light" %>
   <% end %>
 
   <%# Drop zone %>
@@ -159,38 +167,6 @@
         <% end %>
       <% end %>
     </div>
-  </div>
-
-  <%# Context menu %>
-  <div class="hidden fixed min-w-[180px] bg-surface border border-border-light rounded-lg shadow-lg py-1 z-50"
-       data-file-context-menu-target="menu">
-    <button type="button" class="flex items-center gap-2.5 w-full px-3 py-2 text-sm text-start hover:bg-background-tertiary transition-colors"
-            data-action="file-context-menu#open">
-      <%= render "shared/icon", name: "external-link", size: 16 %>
-      <%= _("Open") %>
-    </button>
-    <button type="button" class="flex items-center gap-2.5 w-full px-3 py-2 text-sm text-start hover:bg-background-tertiary transition-colors"
-            data-action="file-context-menu#download">
-      <%= render "shared/icon", name: "download", size: 16 %>
-      <%= _("Download") %>
-    </button>
-    <div class="h-px bg-border-light my-1 mx-2"></div>
-    <button type="button" class="flex items-center gap-2.5 w-full px-3 py-2 text-sm text-start hover:bg-background-tertiary transition-colors"
-            data-action="file-context-menu#rename">
-      <%= render "shared/icon", name: "edit-2", size: 16 %>
-      <%= _("Rename") %>
-    </button>
-    <button type="button" class="flex items-center gap-2.5 w-full px-3 py-2 text-sm text-start hover:bg-background-tertiary transition-colors"
-            data-action="file-context-menu#share">
-      <%= render "shared/icon", name: "share", size: 16 %>
-      <%= _("Share") %>
-    </button>
-    <div class="h-px bg-border-light my-1 mx-2"></div>
-    <button type="button" class="flex items-center gap-2.5 w-full px-3 py-2 text-sm text-start text-error hover:bg-error-light transition-colors"
-            data-action="file-context-menu#close file-selection#delete">
-      <%= render "shared/icon", name: "trash-2", size: 16 %>
-      <%= _("Delete") %>
-    </button>
   </div>
 
   <%# Rename dialog %>
@@ -237,15 +213,62 @@
     <% end %>
   </dialog>
 
+  <dialog class="modal-dialog max-w-sm" aria-labelledby="files-move-title-<%= @tool.id %>" data-files-target="moveDialog">
+    <div class="modal-header">
+      <h2 id="files-move-title-<%= @tool.id %>" class="text-lg font-semibold"><%= _("Move to…") %></h2>
+      <%= render "components/icon_button", icon: "x", title: _("Close"), size: :sm,
+          data: { action: "files#closeMoveDialog" } %>
+    </div>
+    <form class="modal-body" data-action="submit->files#submitMove">
+      <p class="text-sm text-text-secondary mb-3 truncate" data-files-target="moveSubtitle"></p>
+      <div class="flex flex-col gap-0.5 max-h-64 overflow-y-auto mb-4" role="radiogroup" aria-labelledby="files-move-title-<%= @tool.id %>">
+        <label class="file-move-option"
+               data-files-target="moveOption"
+               data-folder-id=""
+               data-path-ids="">
+          <input type="radio" name="target_folder_id" value="" class="sr-only"
+                 data-action="change->files#moveDestinationChanged">
+          <%= render "shared/icon", name: "home", size: 16, class: "shrink-0 text-text-secondary" %>
+          <span class="flex-1 min-w-0 truncate text-sm"><%= @tool.name %></span>
+          <% if @folder.nil? %>
+            <span class="text-xs text-text-tertiary shrink-0"><%= _("Current") %></span>
+          <% end %>
+        </label>
+        <% @folder_tree.each do |folder, path_ids| %>
+          <label class="file-move-option"
+                 style="padding-inline-start: calc(0.75rem + <%= path_ids.size %> * 1.125rem)"
+                 data-files-target="moveOption"
+                 data-folder-id="<%= folder.id %>"
+                 data-path-ids="<%= path_ids.join(",") %>">
+            <input type="radio" name="target_folder_id" value="<%= folder.id %>" class="sr-only"
+                   data-action="change->files#moveDestinationChanged">
+            <%= render "shared/icon", name: "folder", size: 16, class: "shrink-0 text-accent" %>
+            <span class="flex-1 min-w-0 truncate text-sm"><%= folder.name %></span>
+            <% if folder.id == @folder&.id %>
+              <span class="text-xs text-text-tertiary shrink-0"><%= _("Current") %></span>
+            <% end %>
+          </label>
+        <% end %>
+      </div>
+      <div class="flex justify-end gap-2">
+        <%= render "components/button", text: _("Cancel"), variant: :ghost, type: :button,
+            data: { action: "files#closeMoveDialog" } %>
+        <%= render "components/button", text: _("Move"), variant: :primary,
+            data: { files_target: "moveSubmit" } %>
+      </div>
+    </form>
+  </dialog>
+
   <%# Share dialog %>
-  <dialog class="modal-dialog max-w-md" aria-labelledby="files-share-title-<%= @tool.id %>" data-files-target="shareDialog">
+  <dialog class="modal-dialog max-w-md" aria-labelledby="files-share-title-<%= @tool.id %>" data-files-target="shareDialog"
+          data-action="close->files#onShareDialogClose turbo:submit-end->files#onShareSubmitted">
     <div class="modal-header">
       <h2 id="files-share-title-<%= @tool.id %>" class="text-lg font-semibold"><%= _("Share") %></h2>
       <%= render "components/icon_button", icon: "x", title: _("Close"), size: :sm,
           data: { action: "files#closeShareDialog" } %>
     </div>
     <div class="modal-body">
-      <%= turbo_frame_tag "share-content" %>
+      <%= turbo_frame_tag "share-content-#{@tool.id}" %>
     </div>
   </dialog>
 

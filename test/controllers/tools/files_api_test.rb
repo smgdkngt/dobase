@@ -392,6 +392,15 @@ module Tools
       delete tool_files_item_share_path(@tool, @readme), headers: @headers, as: :json
       assert_response :forbidden
       assert_not_nil @readme.reload.share
+
+      patch tool_files_item_share_path(@tool, @readme), params: { password: "changed" }, headers: @headers, as: :json
+      assert_response :forbidden
+      assert_not @readme.reload.share.password_protected?
+
+      folder_share = @documents.create_share!(created_by: @user)
+      patch tool_files_folder_share_path(@tool, @documents), params: { password: "changed" }, headers: @headers, as: :json
+      assert_response :forbidden
+      assert_not folder_share.reload.password_protected?
     end
 
     test "read-only tokens can list and download but not change anything" do

@@ -1,5 +1,4 @@
 import { Controller } from "@hotwired/stimulus"
-import { visitPage } from "services/tile"
 import { api } from "services/api"
 import { _ } from "services/i18n"
 
@@ -29,12 +28,6 @@ export default class extends Controller {
     const originalText = btn.textContent
     btn.textContent = _("Copied!")
     setTimeout(() => btn.textContent = originalText, 2000)
-  }
-
-  onShareCreated(event) {
-    if (event.detail.success) {
-      visitPage(this.element)
-    }
   }
 
   async deleteFile() {

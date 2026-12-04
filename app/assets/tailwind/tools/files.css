@@ -13,6 +13,23 @@
     color: var(--color-background);
   }
 
+  .file-move-option {
+    @apply flex items-center gap-2.5 px-3 py-2 rounded-lg cursor-pointer transition-colors hover:bg-background-tertiary;
+  }
+
+  .file-move-option:has(input:checked) {
+    @apply bg-accent-light text-accent font-medium;
+  }
+
+  .file-move-option:has(input:focus-visible) {
+    outline: 2px solid var(--color-accent-solid);
+    outline-offset: -2px;
+  }
+
+  .file-move-option:has(input:disabled) {
+    @apply opacity-45 cursor-not-allowed pointer-events-none;
+  }
+
   .gallery-overlay {
     @apply fixed inset-0 z-[100] flex flex-col items-center justify-center gap-6 bg-black/95 p-4;
   }
@@ -61,5 +78,9 @@
   /* The dots in a tile's corner: a finger's size to press, drawn where they were */
   .file-grid-more {
     @apply inline-flex items-center justify-center min-w-10 min-h-10 -m-2;
+  }
+
+  .file-move-option {
+    @apply min-h-11;
   }
 }

@@ -88,6 +88,21 @@ module Tools
           assert_includes response.body, share_path(folder_share.token)
         end
 
+        test "downloads a subfolder of a shared folder and rejects folders outside" do
+          folder_share = share_documents
+          subfolder = file_folders(:nested_folder)
+          nested_file = tools(:my_files).file_items.new(name: "notes.txt", folder: subfolder)
+          nested_file.file.attach(io: StringIO.new("nested notes"), filename: "notes.txt", content_type: "text/plain")
+          nested_file.save!
+
+          get share_download_path(folder_share.token, folder_id: subfolder.id)
+          assert_response :success
+          assert_equal({ "notes.txt" => "nested notes" }, zip_contents(response.body))
+
+          get share_download_path(folder_share.token, folder_id: file_folders(:photos).id)
+          assert_response :not_found
+        end
+
         private
 
         def share_documents

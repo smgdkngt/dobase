@@ -2,7 +2,7 @@
 
 <div class="w-full max-w-[900px]">
   <div class="mb-4">
-    <%= render "components/back_link", href: share_path(@share.token), text: _("Back to folder") %>
+    <%= render "components/back_link", href: share_path(@share.token, folder_id: (@folder == @root_folder ? nil : @folder.id)), text: _("Back to folder") %>
   </div>
 
   <div class="mb-8">

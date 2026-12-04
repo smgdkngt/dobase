@@ -173,7 +173,7 @@ browse and download the folder, without signing in.
 `GET /tools/:tool_id/files/folders/:folder_id/share` for a folder, returns the
 link, or `404` when there is none.
 
-Links are created and removed in the browser only. Tokens get `403`, because a
+Links are created, changed and removed in the browser only. Tokens get `403`, because a
 public link made with a leaked token would keep working after the token is revoked.
 
 ```json

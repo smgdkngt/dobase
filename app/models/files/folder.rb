@@ -76,8 +76,50 @@ module Files
       ancestors.reverse + [ self ]
     end
 
-    # The images the share page shows, which are the ones its gallery can open:
-    # a subfolder's files have no page of their own behind a share link.
+    def breadcrumbs_from(root)
+      path = breadcrumbs
+      index = path.index(root)
+      index ? path[index..] : [ self ]
+    end
+
+    def subtree_folder(folder_id)
+      return self if folder_id.blank? || folder_id.to_i == id
+
+      candidate = tool.file_folders.active.find_by(id: folder_id)
+      return nil unless candidate
+
+      path = candidate.breadcrumbs
+      root_index = path.index(self)
+      return nil unless root_index
+      return nil if path[root_index..].any?(&:trashed?)
+
+      candidate
+    end
+
+    def subtree_file(file_id)
+      file = tool.file_items.active.find_by(id: file_id)
+      return nil unless file && file.folder_id.present?
+      return file if file.folder_id == id
+      return file if subtree_folder(file.folder_id)
+
+      nil
+    end
+
+    def self.tree_for(tool)
+      by_parent = tool.file_folders.active.ordered.select(:id, :name, :parent_id, :depth).group_by(&:parent_id)
+      result = []
+      walk = lambda do |parent_id, ancestor_ids|
+        (by_parent[parent_id] || []).each do |folder|
+          path_ids = ancestor_ids + [ folder.id ]
+          result << [ folder, path_ids ]
+          walk.call(folder.id, path_ids)
+        end
+      end
+      walk.call(nil, [])
+      result
+    end
+
+    # Active image files directly in this folder, shown in the share page's gallery.
     def image_files
       files.active.select(&:image?)
     end

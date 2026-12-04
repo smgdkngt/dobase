@@ -1,5 +1,9 @@
 import { Controller } from "@hotwired/stimulus"
+import { openPage } from "services/tile"
 import { _, n_ } from "services/i18n"
+
+const LONG_PRESS_MS = 450
+const MOVE_TOLERANCE = 10
 
 // Handles file/folder selection (single, multi, shift-select)
 export default class extends Controller {
@@ -9,19 +13,55 @@ export default class extends Controller {
     this.selectedItems = new Set()
     this.lastSelectedIndex = null
     this.lastClickTime = 0
+    this._press = null
+    this._pointerType = null
+    this._suppressNextClick = false
+    this._suppressContextMenuUntil = 0
+    this._pendingDelete = null
+    this._listening = new AbortController()
+    const options = { signal: this._listening.signal }
+
+    this.element.addEventListener("pointerdown", (event) => this.#pressStart(event), options)
+    this.element.addEventListener("pointermove", (event) => this.#pressMove(event), options)
+    this.element.addEventListener("pointerup", () => this.#cancelPress(), options)
+    this.element.addEventListener("pointercancel", () => this.#cancelPress(), options)
+    this.element.addEventListener("contextmenu", (event) => this.#suppressTouchContextMenu(event), { ...options, capture: true })
+  }
+
+  disconnect() {
+    this.#cancelPress()
+    this._pendingDelete = null
+    this._listening?.abort()
   }
 
   select(event) {
     event.stopPropagation()
 
+    if (this._suppressNextClick) {
+      this._suppressNextClick = false
+      this._pointerType = null
+      return
+    }
+
+    if (event.target.closest("button, a")) return
+
     const item = event.currentTarget.closest("[data-file-selection-target='item']")
     if (!item) return
+
+    const isTouch = this._pointerType === "touch"
+    this._pointerType = null
 
     this.lastClickTime = Date.now()
     const index = this.itemTargets.indexOf(item)
     const itemId = this.#getItemId(item)
 
-    if (event.shiftKey && this.lastSelectedIndex !== null) {
+    if (isTouch && !event.shiftKey && !event.metaKey && !event.ctrlKey) {
+      if (this.selectedItems.size === 0) {
+        if (item.dataset.itemUrl) openPage(this.element, item.dataset.itemUrl)
+        return
+      }
+      this.#toggleSelect(item, itemId)
+    } else if (event.shiftKey && this.lastSelectedIndex !== null) {
       this.#rangeSelect(index, event)
     } else if (event.metaKey || event.ctrlKey) {
       this.#toggleSelect(item, itemId)
@@ -87,6 +127,9 @@ export default class extends Controller {
   selectForMenu(event) {
     const item = event.currentTarget.closest("[data-file-selection-target='item']")
     if (!item) return
+    const isTouch = this._pointerType === "touch"
+    this._pointerType = null
+    if (isTouch && this.selectedItems.size === 0) return
 
     this.#singleSelect(item, this.#getItemId(item))
     this.lastSelectedIndex = this.itemTargets.indexOf(item)
@@ -94,16 +137,37 @@ export default class extends Controller {
     this.dispatch("changed", { detail: { selected: this.selectedItems } })
   }
 
-  delete() {
-    const items = this.itemTargets.filter(item => this.selectedItems.has(this.#getItemId(item)))
+  delete(event) {
+    const targetType = event?.currentTarget?.dataset?.itemType
+    const targetId = event?.currentTarget?.dataset?.itemId
+    let items
+
+    if (targetType && targetId && !this.selectedItems.has(`${targetType}-${targetId}`)) {
+      const single = this.itemTargets.find(item => item.dataset.itemType === targetType && item.dataset.itemId === targetId)
+      if (!single) return
+      items = [ single ]
+      this._pendingDelete = targetType === "folder" ? { files: [], folders: [ targetId ] } : { files: [ targetId ], folders: [] }
+    } else {
+      items = this.itemTargets.filter(item => this.selectedItems.has(this.#getItemId(item)))
+      this._pendingDelete = null
+    }
+
     if (items.length === 0) return
 
     this.deleteFormTarget.dataset.turboConfirm = this._deleteConfirmation(items)
+    if (this._pendingDelete) {
+      const dialog = document.getElementById("turbo-confirm-dialog")
+      dialog?.addEventListener("close", () => {
+        if (dialog.returnValue !== "confirm") this._pendingDelete = null
+      }, { once: true, signal: this._listening.signal })
+    }
     this.deleteFormTarget.requestSubmit()
   }
 
   appendSelection(event) {
-    const { files, folders } = this.getSelected()
+    const isDelete = event.target === this.deleteFormTarget
+    const { files, folders } = (isDelete && this._pendingDelete) || this.getSelected()
+    if (isDelete) this._pendingDelete = null
     files.forEach(id => event.formData.append("file_ids[]", id))
     folders.forEach(id => event.formData.append("folder_ids[]", id))
   }
@@ -118,6 +182,65 @@ export default class extends Controller {
       return withFolders ? _("Delete %{name} and everything in it?", { name }) : _("Delete %{name}?", { name })
     }
     return withFolders ? _("Delete %{count} items and everything in them?", { count: items.length }) : _("Delete %{count} files?", { count: items.length })
+  }
+
+  #pressStart(event) {
+    this._pointerType = event.pointerType
+    this._suppressNextClick = false
+    if (event.pointerType !== "touch") {
+      this._suppressContextMenuUntil = 0
+      return
+    }
+    if (event.button !== 0 || event.target.closest("button, a")) return
+
+    const item = event.target.closest("[data-file-selection-target='item']")
+    if (!item) return
+
+    this.#cancelPress()
+    this._press = {
+      item,
+      x: event.clientX,
+      y: event.clientY,
+      timer: setTimeout(() => this.#longPress(item), LONG_PRESS_MS)
+    }
+  }
+
+  #pressMove(event) {
+    if (!this._press) return
+    if (Math.hypot(event.clientX - this._press.x, event.clientY - this._press.y) > MOVE_TOLERANCE) {
+      this.#cancelPress()
+    }
+  }
+
+  #cancelPress() {
+    if (!this._press) return
+    clearTimeout(this._press.timer)
+    this._press = null
+  }
+
+  #longPress(item) {
+    this._press = null
+    this._suppressNextClick = true
+    this._suppressContextMenuUntil = Date.now() + 800
+
+    const itemId = this.#getItemId(item)
+    this.#toggleSelect(item, itemId)
+    this.lastSelectedIndex = this.itemTargets.indexOf(item)
+    this.#updateToolbar()
+    this.dispatch("changed", { detail: { selected: this.selectedItems } })
+  }
+
+  #suppressTouchContextMenu(event) {
+    if (this._press) {
+      event.preventDefault()
+      event.stopPropagation()
+      const item = this._press.item
+      this.#cancelPress()
+      this.#longPress(item)
+    } else if (Date.now() < this._suppressContextMenuUntil) {
+      event.preventDefault()
+      event.stopPropagation()
+    }
   }
 
   #rangeSelect(index, event) {

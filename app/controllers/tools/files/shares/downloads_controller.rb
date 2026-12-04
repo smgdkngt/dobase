@@ -10,7 +10,10 @@ module Tools
 
         def show
           if @share.folder?
-            archive = ::Files::FolderArchive.new(@share.shareable)
+            folder = @share.shareable.subtree_folder(params[:folder_id])
+            return render_share_not_found unless folder
+
+            archive = ::Files::FolderArchive.new(folder)
             return render(:too_large, status: :content_too_large) if archive.too_large?
 
             @share.increment_download!

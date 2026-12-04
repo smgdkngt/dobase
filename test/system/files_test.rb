@@ -141,11 +141,22 @@ class FilesTest < ApplicationSystemTestCase
     wait_for_stimulus "file-preview"
 
     click_on "Share"
-    within("dialog[open]") { click_on "Create Link" }
+    within("dialog[open]") do
+      click_on "Create Link"
+      assert_selector "input[readonly]", wait: 5
+      assert_selector "button", text: "Copy"
+    end
 
     assert_selector "button", text: "Shared", wait: 5
     assert_no_selector "button", text: /\AShare\z/
     assert_text "Public link active"
+    selected = page.evaluate_script(<<~JS)
+      (() => {
+        const input = document.querySelector("dialog[open] input[readonly]")
+        return Boolean(input && input.selectionStart === 0 && input.selectionEnd === input.value.length && input.value.length > 0)
+      })()
+    JS
+    assert selected, "Expected share link input to stay open and selected after Create Link"
   end
 
   test "an expired share is shown as expired, not active" do
@@ -238,7 +249,7 @@ class FilesTest < ApplicationSystemTestCase
     select_items documents
     find(item_selector(readme)).right_click
     assert_text "1 selected"
-    within("[data-file-context-menu-target='menu']") { click_on "Delete" }
+    within(".context-menu") { click_on "Delete" }
 
     within "dialog#turbo-confirm-dialog" do
       assert_text "Delete readme.txt?"
@@ -250,6 +261,34 @@ class FilesTest < ApplicationSystemTestCase
     assert ::Files::Folder.exists?(documents.id)
   end
 
+  test "cancelling context-menu delete clears the pending delete target" do
+    documents, readme, report = file_folders(:documents), file_items(:readme), file_items(:report)
+    readme.file.attach(io: StringIO.new("read me first"), filename: "readme.txt", content_type: "text/plain")
+    report.file.attach(io: StringIO.new("quarterly numbers"), filename: "report.pdf", content_type: "application/pdf")
+
+    visit tool_files_path(@tool)
+    wait_for_turbo
+
+    Dir.mktmpdir do |downloads|
+      page.driver.browser.download_path = downloads
+
+      select_items documents
+      find(item_selector(readme)).right_click
+      within(".context-menu") { click_on "Delete" }
+
+      within "dialog#turbo-confirm-dialog" do
+        assert_text "Delete readme.txt?"
+        click_on "Cancel"
+      end
+
+      assert_selector item_selector(readme)
+      click_on "Download"
+
+      file = wait_for_download(File.join(downloads, "readme.txt"))
+      assert_equal "read me first", File.read(file)
+    end
+  end
+
   test "the context menu deletes the whole selection when the item is part of it" do
     documents, readme = file_folders(:documents), file_items(:readme)
     visit tool_files_path(@tool)
@@ -258,7 +297,7 @@ class FilesTest < ApplicationSystemTestCase
     select_items documents, readme
     find(item_selector(readme)).right_click
     assert_text "2 selected"
-    within("[data-file-context-menu-target='menu']") { click_on "Delete" }
+    within(".context-menu") { click_on "Delete" }
 
     within "dialog#turbo-confirm-dialog" do
       assert_text "Delete 2 items and everything in them?"
@@ -321,6 +360,170 @@ class FilesTest < ApplicationSystemTestCase
     assert_nil documents.reload.parent_id
   end
 
+  test "moving a file and a folder selection via the Move to dialog" do
+    readme = file_items(:readme)
+    documents = file_folders(:documents)
+    subfolder = file_folders(:nested_folder)
+    photos = file_folders(:photos)
+
+    visit tool_files_path(@tool)
+    wait_for_turbo
+
+    open_context_menu(readme)
+    within(".context-menu") { click_on "Move to…" }
+
+    within "dialog[data-files-target='moveDialog'][open]" do
+      find("label[data-folder-id='#{subfolder.id}']").click
+      click_on "Move"
+    end
+
+    assert_db_change(-> { readme.reload.folder_id == subfolder.id })
+    assert_no_selector item_selector(readme)
+
+    select_items documents
+    find("[data-file-selection-target='bulkToolbar'] button[title='Move to…']").click
+
+    within "dialog[data-files-target='moveDialog'][open]" do
+      assert_selector "label[data-folder-id='#{documents.id}'] input[disabled]", visible: :all
+      assert_selector "label[data-folder-id='#{subfolder.id}'] input[disabled]", visible: :all
+      find("label[data-folder-id='#{photos.id}']").click
+      click_on "Move"
+    end
+
+    assert_db_change(-> { documents.reload.parent_id == photos.id })
+  end
+
+  test "copying a link from the Files context menu" do
+    readme = file_items(:readme)
+    visit tool_files_path(@tool)
+    wait_for_turbo
+
+    page.execute_script(<<~JS)
+      window.__copied = null
+      Object.defineProperty(navigator, "clipboard", { value: { writeText: (text) => { window.__copied = text; return Promise.resolve() } }, configurable: true })
+    JS
+
+    find(item_selector(readme)).right_click
+    find(".context-menu [role=menuitem]", text: "Copy link").click
+
+    assert_text "Copied"
+    assert_equal "#{page.evaluate_script("location.origin")}#{tool_files_item_path(@tool, readme)}", page.evaluate_script("window.__copied")
+  end
+
+  test "editing expiry and password on an existing share link" do
+    file = file_items(:readme)
+    visit tool_files_path(@tool)
+    wait_for_turbo
+
+    open_context_menu(file)
+    within(".context-menu") { click_on "Share" }
+
+    within "dialog[open]" do
+      fill_in "Expiration (optional)", with: Date.new(2031, 5, 15)
+      fill_in "Password (optional)", with: "new-secret"
+      click_on "Save"
+
+      assert_text "Saved", wait: 5
+      assert_text "Password protected"
+      assert_text "Expires May 15, 2031"
+
+      check "Remove password"
+      click_on "Save"
+
+      assert_no_text "Password protected", wait: 5
+    end
+
+    assert_not file.reload.share.password_protected?
+  end
+
+  test "navigating subfolders and opening files on a public shared folder link" do
+    documents = file_folders(:documents)
+    subfolder = file_folders(:nested_folder)
+    report = file_items(:report)
+    report.update!(folder: subfolder)
+    report.file.attach(io: StringIO.new("%PDF-1.4"), filename: "report.pdf", content_type: "application/pdf")
+    share = documents.create_share!(created_by: @user)
+
+    using_session("a stranger") do
+      visit share_path(share.token)
+      assert_text "1 folder"
+      assert_no_text "0 files"
+
+      click_on "Subfolder"
+      assert_selector "nav[aria-label='Breadcrumb']", text: "Documents"
+      assert_text "report.pdf"
+
+      click_on "report.pdf"
+      assert_text "report.pdf"
+
+      click_on "Back to folder"
+      assert_selector "nav[aria-label='Breadcrumb']", text: "Subfolder"
+    end
+  end
+
+  test "on a touch pointer a single tap opens an item and a long press selects it" do
+    documents = file_folders(:documents)
+    readme = file_items(:readme)
+
+    visit tool_files_path(@tool)
+    wait_for_turbo
+    wait_for_stimulus "file-selection"
+
+    page.execute_script(<<~JS, find(item_selector(readme)))
+      const el = arguments[0]
+      el.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, button: 0, clientX: 10, clientY: 10, pointerType: "touch" }))
+    JS
+    assert_text "1 selected", wait: 3
+
+    page.execute_script(<<~JS, find(item_selector(readme)))
+      arguments[0].dispatchEvent(new PointerEvent("pointerup", { bubbles: true, button: 0, clientX: 10, clientY: 10, pointerType: "touch" }))
+    JS
+    find("[data-file-selection-target='bulkToolbar'] button[title='Deselect all']").click
+    assert_no_text "1 selected"
+
+    # Mouse click selects instead of opening
+    find(item_selector(readme)).click
+    assert_text "1 selected"
+    find("[data-file-selection-target='bulkToolbar'] button[title='Deselect all']").click
+    assert_no_text "1 selected"
+
+    # Touch tap opens the folder
+    page.execute_script(<<~JS, find(item_selector(documents)))
+      const el = arguments[0]
+      el.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, button: 0, clientX: 10, clientY: 10, pointerType: "touch" }))
+      el.dispatchEvent(new PointerEvent("pointerup", { bubbles: true, button: 0, clientX: 10, clientY: 10, pointerType: "touch" }))
+      el.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }))
+    JS
+    assert_selector "nav", text: "Documents", wait: 10
+  end
+
+  test "a shared csv on a phone keeps words intact instead of breaking per letter" do
+    page.driver.browser.manage.window.resize_to(390, 844)
+    csv = "Customer,Status,Invoice,Amount,Department,Notes\nAcme,Approved,INV-2026,1250,Engineering,Quarterly\n"
+    item = @tool.file_items.create!(name: "invoices.csv", file: { io: StringIO.new(csv), filename: "invoices.csv", content_type: "text/csv" })
+    share = item.create_share!(created_by: @user)
+
+    using_session("a stranger") do
+      visit share_path(share.token)
+      assert_selector "table.cell-table td", text: "Customer"
+
+      line_counts = page.evaluate_script(<<~JS)
+        [...document.querySelectorAll("table.cell-table td")].map(td => {
+          const style = getComputedStyle(td)
+          const lh = parseFloat(style.lineHeight)
+          const height = td.getBoundingClientRect().height - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom)
+          return { text: td.textContent.trim(), lines: Math.round(height / lh) }
+        })
+      JS
+
+      line_counts.each do |cell|
+        assert_operator cell["lines"], :<=, 2, "Expected #{cell['text']} not to break letter-by-letter"
+      end
+    end
+  ensure
+    page.driver.browser.manage.window.resize_to(1400, 1400)
+  end
+
   private
 
   # A drag that ends on a folder, without the pointer gymnastics: the browser
@@ -356,12 +559,11 @@ class FilesTest < ApplicationSystemTestCase
 
   def open_context_menu(record)
     wait_for_stimulus "file-selection"
-    wait_for_stimulus "file-context-menu"
     item = find(item_selector(record))
     # Make the menu button visible (hover CSS unreliable in headless Chrome)
-    menu_btn = item.find("button[data-action*='file-context-menu#showFromButton']", visible: :all)
+    menu_btn = item.find("button[data-action*='context-menu#show']", visible: :all)
     page.execute_script("arguments[0].style.opacity = '1'; arguments[0].style.pointerEvents = 'auto'", menu_btn.native)
     menu_btn.click
-    find("[data-file-context-menu-target='menu']", visible: true, wait: 10)
+    find(".context-menu", visible: true, wait: 10)
   end
 end

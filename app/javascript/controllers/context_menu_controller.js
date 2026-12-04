@@ -102,13 +102,14 @@ export default class extends Controller {
     menu.addEventListener("toggle", (event) => { if (event.newState === "closed") this.closed(menu) })
 
     // In an open dialog it goes into the dialog: what lies outside a modal one can't be pressed
-    ;(item.closest("dialog[open]") || item.closest(".tile-page") || item.closest("main") || document.body).append(menu)
+    ;(item.closest("dialog[open]") || item.closest(".tool-layout") || item.closest(".tile-page") || item.closest("main") || document.body).append(menu)
     menu.showPopover()
     place(menu, x, y)
 
     this.menu = menu
     this.item = item
     item.setAttribute("data-context-menu-open", "")
+    item.dispatchEvent(new CustomEvent("context-menu:opened", { bubbles: true }))
     if (keyboard) menu.querySelector("[role=menuitem]")?.focus()
   }
 

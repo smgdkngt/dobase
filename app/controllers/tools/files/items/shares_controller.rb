@@ -10,13 +10,13 @@ module Tools
         # with a leaked token would outlive revoking it.
         allow_access_tokens only: :show
         before_action :set_file
-        restrict_in_demo only: :create
+        restrict_in_demo only: %i[create update]
 
         def show
           @share = @file.share
 
           respond_to do |format|
-            format.html { render partial: "tools/files/shares/form", locals: { share: @share, shareable: @file, share_url: tool_files_item_share_path(@tool, @file) }, layout: false }
+            format.html { render partial: "tools/files/shares/form", locals: form_locals, layout: false }
             format.json do
               if @share
                 render :show
@@ -32,9 +32,25 @@ module Tools
           @share.assign_attributes(share_params)
 
           if @share.save
-            render partial: "tools/files/shares/form", locals: { share: @share, shareable: @file, share_url: tool_files_item_share_path(@tool, @file) }, layout: false
+            render_form(just_created: true)
           else
-            render partial: "tools/files/shares/form", locals: { share: @share, shareable: @file, share_url: tool_files_item_share_path(@tool, @file), errors: @share.errors.full_messages }, layout: false
+            render_form(errors: @share.errors.full_messages, status: :unprocessable_entity)
+          end
+        end
+
+        def update
+          @share = @file.share
+          raise ActiveRecord::RecordNotFound unless @share
+
+          if @share.update_settings(
+            expires_at: params[:expires_at],
+            password: params[:password],
+            remove_password: params[:remove_password],
+            expires_at_present: params.key?(:expires_at)
+          )
+            render_form(saved: true)
+          else
+            render_form(errors: @share.errors.full_messages, status: :unprocessable_entity)
           end
         end
 
@@ -51,6 +67,25 @@ module Tools
 
         def share_params
           params.permit(:expires_at, :password)
+        end
+
+        def form_locals(extra = {})
+          { share: @share, shareable: @file, share_url: tool_files_item_share_path(@tool, @file) }.merge(extra)
+        end
+
+        def render_form(status: :ok, **extra)
+          locals = form_locals(extra)
+          respond_to do |format|
+            format.turbo_stream do
+              @file.reload
+              render turbo_stream: [
+                turbo_stream.replace(::Files::Share.frame_id(@file), partial: "tools/files/shares/form", locals: locals),
+                turbo_stream.replace("file_#{@file.id}_share_button", partial: "tools/files/items/share_button", locals: { tool: @tool, file: @file }),
+                turbo_stream.replace("file_#{@file.id}_sharing_panel", partial: "tools/files/items/sharing_panel", locals: { file: @file })
+              ], status: status
+            end
+            format.html { render partial: "tools/files/shares/form", locals: locals, status: status, layout: false }
+          end
         end
       end
     end
