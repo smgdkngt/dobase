@@ -1903,3 +1903,5 @@ ar:
     "%{count} matches":
       one: "نتيجة واحدة"
       other: "%{count} نتائج"
+    "%{name} is in the call": "%{name} في المكالمة"
+    "%{names} are in the call": "%{names} في المكالمة"

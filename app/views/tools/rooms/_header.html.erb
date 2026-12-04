@@ -16,7 +16,7 @@
               style="anchor-name: --room-participants-btn"
               aria-label="<%= _("Participants in this call") %>">
         <%= render "shared/icon", name: "users", size: 14, class: "text-text-tertiary" %>
-        <span data-room-target="participantCount"><%= _("0 participants") %></span>
+        <span data-room-target="participantCount"><%= n_("%{count} participant", "%{count} participants", active_users.size) %></span>
       </button>
 
       <div id="room-participant-list"
@@ -24,7 +24,14 @@
            class="popover-menu w-64 p-0 m-0 inset-auto"
            style="position-anchor: --room-participants-btn; position-area: block-end span-inline-end">
         <div class="text-xs font-semibold text-text-tertiary uppercase tracking-wider px-4 pt-3 pb-2"><%= _("In this call") %></div>
-        <div class="max-h-64 overflow-y-auto pb-2" data-room-target="participantListBody"></div>
+        <div class="max-h-64 overflow-y-auto pb-2" data-room-target="participantListBody">
+          <% active_users.each do |user| %>
+            <div class="room-participant-row">
+              <%= render "shared/avatar", user: user, size: :sm %>
+              <span class="room-participant-row-name"><%= user.name %></span>
+            </div>
+          <% end %>
+        </div>
       </div>
     </div>
     <span class="pip-grip-handle"><%= render "shared/icon", name: "grip-vertical", size: 14 %></span>

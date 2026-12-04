@@ -137,3 +137,17 @@ hi:
     "%{count} files already exist in this folder: %{names}. What would you like to do?":
       one: "%{count} फ़ाइल इस फ़ोल्डर में पहले से मौजूद है: %{names}। आप क्या करना चाहेंगे?"
       other: "%{count} फ़ाइलें इस फ़ोल्डर में पहले से मौजूद हैं: %{names}। आप क्या करना चाहेंगे?"
+    "Camera access is blocked. Allow access in your browser's settings, or join without video.": "कैमरे की पहुँच अवरुद्ध है। अपने ब्राउज़र की सेटिंग्स में अनुमति दें, या बिना वीडियो के जुड़ें।"
+    "No camera was found. You can still join without video.": "कोई कैमरा नहीं मिला। आप बिना वीडियो के भी जुड़ सकते हैं।"
+    "Your camera is already in use by another application. You can still join without video.": "आपका कैमरा पहले से किसी अन्य ऐप द्वारा उपयोग में है। आप बिना वीडियो के भी जुड़ सकते हैं।"
+    "Couldn't access your camera. You can still join without video.": "आपके कैमरे तक पहुँच नहीं हो सकी। आप बिना वीडियो के भी जुड़ सकते हैं।"
+    "Microphone access is blocked. Allow access in your browser's settings, or join without audio.": "माइक्रोफ़ोन की पहुँच अवरुद्ध है। अपने ब्राउज़र की सेटिंग्स में अनुमति दें, या बिना ऑडियो के जुड़ें।"
+    "No microphone was found. You can still join without audio.": "कोई माइक्रोफ़ोन नहीं मिला। आप बिना ऑडियो के भी जुड़ सकते हैं।"
+    "Your microphone is already in use by another application. You can still join without audio.": "आपका माइक्रोफ़ोन पहले से किसी अन्य ऐप द्वारा उपयोग में है। आप बिना ऑडियो के भी जुड़ सकते हैं।"
+    "Couldn't access your microphone. You can still join without audio.": "आपके माइक्रोफ़ोन तक पहुँच नहीं हो सकी। आप बिना ऑडियो के भी जुड़ सकते हैं।"
+    "%{name} is in the call": "%{name} कॉल में हैं"
+    "%{names} are in the call": "%{names} कॉल में हैं"
+    "%{names} and %{count} more": "%{names} और %{count} अन्य"
+    "%{count} participants":
+      one: "%{count} प्रतिभागी"
+      other: "%{count} प्रतिभागी"

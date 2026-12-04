@@ -1590,3 +1590,5 @@ fa:
     "%{count} matches":
       one: "%{count} مورد"
       other: "%{count} مورد"
+    "%{name} is in the call": "%{name} در تماس است"
+    "%{names} are in the call": "%{names} در تماس هستند"

@@ -211,6 +211,16 @@ class Tool < ApplicationRecord
     unread
   end
 
+  def self.in_call_tool_ids_for(user, at: Time.current)
+    active.joins(:collaborators, room: :participants)
+      .where(collaborators: { user_id: user.id, muted_at: nil })
+      .where.not(room_participants: { user_id: user.id })
+      .merge(Rooms::Participant.active(at: at))
+      .distinct
+      .pluck(:id)
+      .to_set
+  end
+
   private
 
   def deletion_content_parts

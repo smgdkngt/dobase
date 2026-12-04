@@ -60,6 +60,8 @@ module ActiveSupport
     setup do
       Mails::SearchIndex.rebuild
       Files::SearchIndex.rebuild
+
+      Rooms::ActivityBroadcast.reset!
     end
 
     # Add more helper methods to be used by all tests here...

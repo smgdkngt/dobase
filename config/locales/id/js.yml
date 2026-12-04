@@ -134,3 +134,16 @@ id:
     "%{name} already exists in this folder. What would you like to do?": "%{name} sudah ada di folder ini. Apa yang ingin Anda lakukan?"
     "%{count} files already exist in this folder: %{names}. What would you like to do?":
       other: "%{count} file sudah ada di folder ini: %{names}. Apa yang ingin Anda lakukan?"
+    "Camera access is blocked. Allow access in your browser's settings, or join without video.": "Akses kamera diblokir. Izinkan akses di pengaturan browser Anda, atau bergabung tanpa video."
+    "No camera was found. You can still join without video.": "Kamera tidak ditemukan. Anda tetap bisa bergabung tanpa video."
+    "Your camera is already in use by another application. You can still join without video.": "Kamera Anda sedang digunakan oleh aplikasi lain. Anda tetap bisa bergabung tanpa video."
+    "Couldn't access your camera. You can still join without video.": "Tidak dapat mengakses kamera Anda. Anda tetap bisa bergabung tanpa video."
+    "Microphone access is blocked. Allow access in your browser's settings, or join without audio.": "Akses mikrofon diblokir. Izinkan akses di pengaturan browser Anda, atau bergabung tanpa audio."
+    "No microphone was found. You can still join without audio.": "Mikrofon tidak ditemukan. Anda tetap bisa bergabung tanpa audio."
+    "Your microphone is already in use by another application. You can still join without audio.": "Mikrofon Anda sedang digunakan oleh aplikasi lain. Anda tetap bisa bergabung tanpa audio."
+    "Couldn't access your microphone. You can still join without audio.": "Tidak dapat mengakses mikrofon Anda. Anda tetap bisa bergabung tanpa audio."
+    "%{name} is in the call": "%{name} sedang dalam panggilan"
+    "%{names} are in the call": "%{names} sedang dalam panggilan"
+    "%{names} and %{count} more": "%{names} dan %{count} lainnya"
+    "%{count} participants":
+      other: "%{count} peserta"

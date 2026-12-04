@@ -1,11 +1,28 @@
 import { Controller } from "@hotwired/stimulus"
 import { showFlash } from "services/flash"
 import { play } from "services/sound"
-import { _ } from "services/i18n"
+import { _, n_ } from "services/i18n"
+import { wearLook } from "services/avatar"
+import {
+  ROOM_STALE_MS,
+  createCallNonce,
+  otherParticipants,
+  readMediaPreferences,
+  saveMediaPreferences,
+  mediaErrorMessage,
+  formatParticipantsSummary
+} from "services/room_pre_join"
+
+const HEARTBEAT_MS = 30000
 
 export default class extends Controller {
   static targets = [
     "preJoin",
+    "preJoinMicButton",
+    "preJoinCameraButton",
+    "preJoinRoster",
+    "preJoinAvatars",
+    "preJoinRosterText",
     "joinButton",
     "preJoinError",
     "preJoinErrorMessage",
@@ -36,6 +53,7 @@ export default class extends Controller {
   static values = {
     tokenUrl: String,
     activityUrl: String,
+    userId: Number,
     userName: String,
     toolPath: String,
     toolId: Number,
@@ -50,10 +68,12 @@ export default class extends Controller {
       this._showInCall()
       this._renderLocalParticipant()
       this._renderExistingParticipants()
+      this._syncInCallMediaButtons()
       this.updateParticipantCount()
       this._updateEmptyState()
       this._updateMode()
       this._applySidebarIndicator()
+      this._startHeartbeat()
       this._listenForNavigation()
       return
     }
@@ -76,13 +96,25 @@ export default class extends Controller {
     }
 
     // Normal first connect
+    const prefs = readMediaPreferences()
+    this.micEnabled = prefs.mic
+    this.cameraEnabled = prefs.camera
+    this._audioError = null
+    this._videoError = null
+    this._mediaRequestId = 0
     this.previewStream = null
+    this._audioProbeStream = null
+    this._syncPreJoinToggles()
     this._boundDeviceChange = () => this._enumerateDevices()
     navigator.mediaDevices?.addEventListener("devicechange", this._boundDeviceChange)
+    if (this.hasPreJoinRosterTarget && !this.preJoinRosterTarget.classList.contains("hidden")) {
+      this._schedulePreJoinExpiry()
+    }
     this._requestDeviceAccess()
   }
 
   disconnect() {
+    this._clearPreJoinExpiry()
     this._tileObserver?.disconnect()
     this._tileObserver = null
     this._stopDrag()
@@ -151,20 +183,25 @@ export default class extends Controller {
       return
     }
 
-    try {
-      // Enable camera and mic with explicitly selected devices
+    // Enable camera and mic with explicitly selected devices
+    if (this.cameraEnabled) {
       const camOptions = { resolution: { width: 640, height: 360, frameRate: 24 } }
       if (videoDeviceId) camOptions.deviceId = videoDeviceId
+      try {
+        await room.localParticipant.setCameraEnabled(true, camOptions)
+      } catch (e) {
+        console.warn("Room: could not enable camera on join:", e)
+      }
+    }
+
+    if (this.micEnabled) {
       const micOptions = {}
       if (audioDeviceId) micOptions.deviceId = audioDeviceId
-
-      await room.localParticipant.setCameraEnabled(true, camOptions)
-      await room.localParticipant.setMicrophoneEnabled(true, micOptions)
-    } catch (e) {
-      console.error("Room: failed to enable camera/microphone", e)
-      await this._teardownFailedRoom(room)
-      this._showJoinError(this._mediaErrorMessage(e), () => this.join())
-      return
+      try {
+        await room.localParticipant.setMicrophoneEnabled(true, micOptions)
+      } catch (e) {
+        console.warn("Room: could not enable microphone on join:", e)
+      }
     }
 
     // Sync settings selects with pre-join selections
@@ -182,12 +219,16 @@ export default class extends Controller {
     this._showInCall()
     this._renderLocalParticipant()
     this._renderExistingParticipants()
+    this._syncInCallMediaButtons()
     this.updateParticipantCount()
     this._updateEmptyState()
 
-    this._pingActivity(true)
-    this._boundPageHide = () => this._pingActivity(false)
-    window.addEventListener("pagehide", this._boundPageHide)
+    this._clearPreJoinExpiry()
+    this.element._callNonce = createCallNonce()
+    this._pingActivity("POST")
+    this._startHeartbeat()
+    this.element._boundPageHide = () => this._pingActivity("DELETE")
+    window.addEventListener("pagehide", this.element._boundPageHide)
     this._guardAgainstUnload()
 
     // Move into persistent container
@@ -202,7 +243,7 @@ export default class extends Controller {
   async leave() {
     const wasOnRoomPage = window.location.pathname === this.toolPathValue
 
-    this._pingActivity(false)
+    this._pingActivity("DELETE")
 
     // Stop all local media tracks (camera/mic/screen share) explicitly
     if (this.room) {
@@ -221,9 +262,10 @@ export default class extends Controller {
   // behind that makes the next visit (connect() runs again on every one) take this
   // element for a call that is still going.
   _endCall(wasOnRoomPage) {
-    if (this._boundPageHide) {
-      window.removeEventListener("pagehide", this._boundPageHide)
-      this._boundPageHide = null
+    this._stopHeartbeat()
+    if (this.element._boundPageHide) {
+      window.removeEventListener("pagehide", this.element._boundPageHide)
+      delete this.element._boundPageHide
     }
 
     window.removeEventListener("beforeunload", this.element._guardUnload)
@@ -232,6 +274,7 @@ export default class extends Controller {
     // Clear DOM-stored state
     delete this.element._liveKitRoom
     delete this.element._liveKitTrack
+    delete this.element._callNonce
 
     // Clear UI state
     this.modeValue = ""
@@ -253,11 +296,11 @@ export default class extends Controller {
 
   // The connection gave out during a call. The room is gone, so the call ends here as it
   // does for someone who leaves, and they are told why.
-  _callDropped(remaining) {
+  _callDropped() {
     const wasOnRoomPage = window.location.pathname === this.toolPathValue
     const message = _("You were disconnected from the call. Check your connection and join again.")
 
-    this._pingActivity(false, remaining)
+    this._pingActivity("DELETE")
     this._endCall(wasOnRoomPage)
 
     if (wasOnRoomPage) {
@@ -289,23 +332,64 @@ export default class extends Controller {
     this._retryAction?.()
   }
 
-  toggleMic() {
-    if (!this.room) return
-    const local = this.room.localParticipant
-    const enabled = local.isMicrophoneEnabled
-    local.setMicrophoneEnabled(!enabled)
-    this.micButtonTarget.classList.toggle("text-error", enabled)
-    this.micButtonTarget.title = enabled ? _("Unmute microphone") : _("Mute microphone")
-    if (this.hasLocalMutedIconTarget) this.localMutedIconTarget.classList.toggle("hidden", !enabled)
+  togglePreJoinMic() {
+    if (this.room) return
+    this.micEnabled = !this.micEnabled
+    saveMediaPreferences({ mic: this.micEnabled, camera: this.cameraEnabled })
+    this._syncPreJoinToggles()
+    if (this.micEnabled) {
+      this._requestAudioAccess()
+    } else {
+      this._stopAudioProbe()
+      this._audioError = null
+      this._refreshPreJoinMediaError()
+    }
   }
 
-  toggleCamera() {
-    if (!this.room) return
+  togglePreJoinCamera() {
+    if (this.room) return
+    this.cameraEnabled = !this.cameraEnabled
+    saveMediaPreferences({ mic: this.micEnabled, camera: this.cameraEnabled })
+    this._syncPreJoinToggles()
+    if (this.cameraEnabled) {
+      this._requestVideoAccess()
+    } else {
+      this._stopVideoPreview()
+      this._videoError = null
+      this._refreshPreJoinMediaError()
+    }
+  }
+
+  async toggleMic() {
+    if (!this.room) {
+      this.togglePreJoinMic()
+      return
+    }
     const local = this.room.localParticipant
-    const enabled = local.isCameraEnabled
-    local.setCameraEnabled(!enabled)
-    this.cameraButtonTarget.classList.toggle("text-error", enabled)
-    this.cameraButtonTarget.title = enabled ? _("Turn on camera") : _("Turn off camera")
+    const next = !local.isMicrophoneEnabled
+    try {
+      await local.setMicrophoneEnabled(next)
+    } catch (e) {
+      const message = mediaErrorMessage(e, null)
+      if (message) showFlash(message, "alert")
+    }
+    this._syncInCallMediaButtons()
+  }
+
+  async toggleCamera() {
+    if (!this.room) {
+      this.togglePreJoinCamera()
+      return
+    }
+    const local = this.room.localParticipant
+    const next = !local.isCameraEnabled
+    try {
+      await local.setCameraEnabled(next)
+    } catch (e) {
+      const message = mediaErrorMessage(null, e)
+      if (message) showFlash(message, "alert")
+    }
+    this._syncInCallMediaButtons()
   }
 
   async toggleScreen() {
@@ -367,31 +451,81 @@ export default class extends Controller {
   }
 
   async changePreviewCamera() {
-    if (!this.previewStream || !this.hasVideoSelectTarget) return
+    if (!this.cameraEnabled || !this.hasVideoSelectTarget) return
     const deviceId = this.videoSelectTarget.value
     if (!deviceId) return
 
-    this.previewStream.getVideoTracks().forEach(t => t.stop())
+    this._stopVideoPreview()
 
     try {
       const newStream = await navigator.mediaDevices.getUserMedia({
         video: { deviceId: { exact: deviceId } }
       })
-      const newTrack = newStream.getVideoTracks()[0]
-      this.previewStream.getVideoTracks().forEach(t => this.previewStream.removeTrack(t))
-      this.previewStream.addTrack(newTrack)
+      if (!this.element.isConnected || this.room || !this.cameraEnabled) {
+        newStream.getTracks().forEach(t => t.stop())
+        return
+      }
+      this.previewStream = newStream
       if (this.hasPreviewVideoTarget) {
         this.previewVideoTarget.srcObject = this.previewStream
       }
+      this._videoError = null
+      this._refreshPreJoinMediaError()
     } catch (e) {
       console.warn("Room: could not switch preview camera:", e)
     }
   }
 
+  updatePreJoinParticipants(event) {
+    if (this.room) return
+    if (event.detail?.toolId !== this.toolIdValue) return
+    const participants = otherParticipants(event.detail.participants || [], this.userIdValue)
+    this._renderPreJoinParticipants(participants)
+  }
+
+  _renderPreJoinParticipants(participants) {
+    this._clearPreJoinExpiry()
+    if (participants.length > 0) this._schedulePreJoinExpiry()
+
+    if (this.hasPreJoinRosterTarget) {
+      this.preJoinRosterTarget.classList.toggle("hidden", participants.length === 0)
+    }
+    if (this.hasPreJoinRosterTextTarget) {
+      this.preJoinRosterTextTarget.textContent = formatParticipantsSummary(participants)
+    }
+    if (this.hasPreJoinAvatarsTarget) {
+      this._renderPreJoinAvatars(participants.slice(0, 4))
+    }
+    if (this.hasParticipantCountTarget) {
+      this.participantCountTarget.textContent = n_("%{count} participant", "%{count} participants", participants.length)
+    }
+    if (this.hasParticipantListBodyTarget) {
+      this.participantListBodyTarget.innerHTML = ""
+      participants.forEach((participant) => {
+        this._appendParticipantRow(participant.name || "", participant.initials || this.initials(participant.name), false)
+      })
+    }
+  }
+
+  _schedulePreJoinExpiry() {
+    this._clearPreJoinExpiry()
+    this._preJoinExpiryTimer = setTimeout(() => {
+      this._preJoinExpiryTimer = null
+      if (this.room) return
+      this._renderPreJoinParticipants([])
+    }, ROOM_STALE_MS)
+  }
+
+  _clearPreJoinExpiry() {
+    if (!this._preJoinExpiryTimer) return
+    clearTimeout(this._preJoinExpiryTimer)
+    this._preJoinExpiryTimer = null
+  }
+
   updateParticipantCount() {
     if (this.hasParticipantCountTarget) {
       const count = this.room ? this.room.remoteParticipants.size + 1 : 0
-      this.participantCountTarget.textContent = count === 1 ? "1 participant" : `${count} participants`
+      this.participantCountTarget.textContent = n_("%{count} participant", "%{count} participants", count)
     }
     this._renderParticipantList()
   }
@@ -505,17 +639,77 @@ export default class extends Controller {
     return data
   }
 
-  _mediaErrorMessage(e) {
-    switch (e?.name) {
-      case "NotAllowedError":
-        return _("Camera and microphone access is blocked. Allow access in your browser's settings, then try again.")
-      case "NotFoundError":
-        return _("No camera or microphone was found. Connect a device and try again.")
-      case "NotReadableError":
-        return _("Your camera or microphone is already in use by another application.")
-      default:
-        return _("Couldn't access your camera or microphone. Try again.")
+  _syncPreJoinToggles() {
+    if (this.hasPreJoinMicButtonTarget) {
+      const on = Boolean(this.micEnabled)
+      this.preJoinMicButtonTarget.setAttribute("aria-pressed", String(on))
+      this.preJoinMicButtonTarget.title = on ? _("Mute microphone") : _("Unmute microphone")
     }
+    if (this.hasPreJoinCameraButtonTarget) {
+      const on = Boolean(this.cameraEnabled)
+      this.preJoinCameraButtonTarget.setAttribute("aria-pressed", String(on))
+      this.preJoinCameraButtonTarget.title = on ? _("Turn off camera") : _("Turn on camera")
+    }
+  }
+
+  _syncInCallMediaButtons() {
+    if (!this.room) return
+    const local = this.room.localParticipant
+    const micOn = Boolean(local.isMicrophoneEnabled)
+    const camOn = Boolean(local.isCameraEnabled)
+
+    if (this.hasMicButtonTarget) {
+      const label = micOn ? _("Mute microphone") : _("Unmute microphone")
+      this.micButtonTarget.classList.toggle("text-error", !micOn)
+      this.micButtonTarget.setAttribute("aria-pressed", String(micOn))
+      this.micButtonTarget.title = label
+      this.micButtonTarget.setAttribute("aria-label", label)
+    }
+    if (this.hasLocalMutedIconTarget) {
+      this.localMutedIconTarget.classList.toggle("hidden", micOn)
+    }
+    if (this.hasCameraButtonTarget) {
+      const label = camOn ? _("Turn off camera") : _("Turn on camera")
+      this.cameraButtonTarget.classList.toggle("text-error", !camOn)
+      this.cameraButtonTarget.setAttribute("aria-pressed", String(camOn))
+      this.cameraButtonTarget.title = label
+      this.cameraButtonTarget.setAttribute("aria-label", label)
+    }
+  }
+
+  _renderPreJoinAvatars(participants) {
+    this.preJoinAvatarsTarget.replaceChildren(...participants.map((person) => {
+      const face = document.createElement("div")
+      face.className = "avatar avatar-xs"
+      if (person.avatar_url) {
+        const img = document.createElement("img")
+        img.src = person.avatar_url
+        img.alt = person.name || ""
+        img.className = "w-full h-full object-cover"
+        face.appendChild(img)
+      } else {
+        const span = document.createElement("span")
+        span.textContent = person.initials || this.initials(person.name)
+        face.appendChild(span)
+        wearLook(face, person.avatar_look)
+      }
+      return face
+    }))
+  }
+
+  _startHeartbeat() {
+    if (this.element._heartbeatTimer) return
+    this.element._heartbeatTimer = setInterval(() => {
+      if (this.element._liveKitRoom?.state === "connected") {
+        this._pingActivity("PATCH")
+      }
+    }, HEARTBEAT_MS)
+  }
+
+  _stopHeartbeat() {
+    if (!this.element._heartbeatTimer) return
+    clearInterval(this.element._heartbeatTimer)
+    delete this.element._heartbeatTimer
   }
 
   // Takes down the room a failed join made, and only resets the page if it's still the current one
@@ -546,23 +740,18 @@ export default class extends Controller {
     if (this.hasPreJoinErrorTarget) this.preJoinErrorTarget.classList.add("hidden")
   }
 
-  _pingActivity(active, remaining = this._remainingParticipantCount()) {
-    if (!this.activityUrlValue) return
-    // A leave ping carries how many participants are still in the call, so the
-    // sidebar dot only clears for everyone once the last one has left.
-    const url = active
-      ? this.activityUrlValue
-      : `${this.activityUrlValue}?remaining=${remaining}`
-    fetch(url, {
-      method: active ? "POST" : "DELETE",
+  _pingActivity(method) {
+    const nonce = this.element._callNonce
+    if (!this.activityUrlValue || !nonce) return
+    fetch(this.activityUrlValue, {
+      method,
       keepalive: true,
-      headers: { "X-CSRF-Token": document.querySelector('meta[name="csrf-token"]')?.content }
+      headers: {
+        "Content-Type": "application/json",
+        "X-CSRF-Token": document.querySelector('meta[name="csrf-token"]')?.content
+      },
+      body: JSON.stringify({ nonce })
     }).catch(() => {})
-  }
-
-  // Everyone but us: the ping is sent while we are still connected.
-  _remainingParticipantCount() {
-    return this.room?.remoteParticipants?.size ?? 0
   }
 
   _listenForNavigation() {
@@ -615,29 +804,129 @@ export default class extends Controller {
   }
 
   async _requestDeviceAccess() {
+    const requestId = ++this._mediaRequestId
+    this._stopPreview()
+    this._audioError = null
+    this._videoError = null
+
+    await Promise.all([
+      this.micEnabled ? this._probeAudio(requestId) : null,
+      this.cameraEnabled ? this._startVideoPreview(requestId) : null
+    ])
+
+    if (requestId !== this._mediaRequestId || !this.element.isConnected || this.room) {
+      this._stopAudioProbe()
+      return
+    }
+
+    await this._enumerateDevices()
+    this._stopAudioProbe()
+    this._refreshPreJoinMediaError()
+  }
+
+  async _requestAudioAccess() {
+    const requestId = ++this._mediaRequestId
+    this._stopAudioProbe()
+    this._audioError = null
+    await this._probeAudio(requestId)
+
+    if (requestId !== this._mediaRequestId || !this.element.isConnected || this.room) {
+      this._stopAudioProbe()
+      return
+    }
+
+    await this._enumerateDevices()
+    this._stopAudioProbe()
+    this._refreshPreJoinMediaError()
+  }
+
+  async _requestVideoAccess() {
+    const requestId = ++this._mediaRequestId
+    this._stopVideoPreview()
+    this._videoError = null
+    await this._startVideoPreview(requestId)
+
+    if (requestId !== this._mediaRequestId || !this.element.isConnected || this.room) {
+      return
+    }
+
+    await this._enumerateDevices()
+    this._refreshPreJoinMediaError()
+  }
+
+  async _probeAudio(requestId) {
+    if (!navigator.mediaDevices?.getUserMedia) {
+      this._audioError = { name: "NotSupportedError" }
+      return
+    }
+
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: true })
+      const stream = await this._getUserMediaWithFallback("audio", this.hasAudioSelectTarget ? this.audioSelectTarget.value : "")
       // The browser can take a while to answer (a permission prompt, a slow camera). By
       // then the reader may have left the page or joined the call, and nothing would
       // ever stop this stream: the camera light stayed on.
-      this._stopPreview()
-      if (!this.element.isConnected || this.room) {
+      if (!this.element.isConnected || this.room || requestId !== this._mediaRequestId || !this.micEnabled) {
         stream.getTracks().forEach(track => track.stop())
         return
       }
+      this._stopAudioProbe()
+      this._audioProbeStream = stream
+      this._audioError = null
+    } catch (e) {
+      console.warn("Room: could not access microphone:", e)
+      this._audioError = e
+    }
+  }
+
+  async _startVideoPreview(requestId) {
+    if (!navigator.mediaDevices?.getUserMedia) {
+      this._videoError = { name: "NotSupportedError" }
+      return
+    }
+
+    try {
+      const stream = await this._getUserMediaWithFallback("video", this.hasVideoSelectTarget ? this.videoSelectTarget.value : "")
+      if (!this.element.isConnected || this.room || requestId !== this._mediaRequestId || !this.cameraEnabled) {
+        stream.getTracks().forEach(track => track.stop())
+        return
+      }
+      this._stopVideoPreview()
       this.previewStream = stream
       if (this.hasPreviewVideoTarget) {
         this.previewVideoTarget.srcObject = this.previewStream
       }
-      this._clearJoinError()
+      this._videoError = null
     } catch (e) {
-      console.warn("Room: could not access media devices:", e)
-      this._showJoinError(this._mediaErrorMessage(e), () => this._requestDeviceAccess())
+      console.warn("Room: could not access camera:", e)
+      this._videoError = e
     }
-    await this._enumerateDevices()
+  }
+
+  async _getUserMediaWithFallback(kind, deviceId) {
+    if (!deviceId) {
+      return navigator.mediaDevices.getUserMedia({ [kind]: true })
+    }
+    try {
+      return await navigator.mediaDevices.getUserMedia({ [kind]: { deviceId: { exact: deviceId } } })
+    } catch (e) {
+      if (e?.name === "OverconstrainedError") {
+        return navigator.mediaDevices.getUserMedia({ [kind]: true })
+      }
+      throw e
+    }
+  }
+
+  _refreshPreJoinMediaError() {
+    const message = mediaErrorMessage(this._audioError, this._videoError)
+    if (message) {
+      this._showJoinError(message, () => this._requestDeviceAccess())
+    } else {
+      this._clearJoinError()
+    }
   }
 
   async _enumerateDevices() {
+    if (!navigator.mediaDevices?.enumerateDevices) return
     try {
       const devices = await navigator.mediaDevices.enumerateDevices()
       const audioDevices = devices.filter(d => d.kind === "audioinput")
@@ -672,12 +961,24 @@ export default class extends Controller {
   }
 
   _stopPreview() {
+    this._stopVideoPreview()
+    this._stopAudioProbe()
+  }
+
+  _stopVideoPreview() {
     if (this.previewStream) {
       this.previewStream.getTracks().forEach(t => t.stop())
       this.previewStream = null
     }
     if (this.hasPreviewVideoTarget) {
       this.previewVideoTarget.srcObject = null
+    }
+  }
+
+  _stopAudioProbe() {
+    if (this._audioProbeStream) {
+      this._audioProbeStream.getTracks().forEach(t => t.stop())
+      this._audioProbeStream = null
     }
   }
 
@@ -724,6 +1025,7 @@ export default class extends Controller {
             this.screenButtonTarget.title = _("Stop sharing")
           }
         }
+        this._syncInCallMediaButtons()
       })
       .on(RoomEvent.LocalTrackUnpublished, (pub) => {
         const track = pub.track
@@ -738,25 +1040,31 @@ export default class extends Controller {
             this.screenButtonTarget.title = _("Share screen")
           }
         }
+        this._syncInCallMediaButtons()
       })
       .on(RoomEvent.TrackMuted, (pub, participant) => {
-        if (participant.identity !== this.room?.localParticipant?.identity) {
+        if (participant.identity === this.room?.localParticipant?.identity) {
+          this._syncInCallMediaButtons()
+        } else {
           this._updateMutedState(participant.identity, pub.kind, true)
         }
       })
       .on(RoomEvent.TrackUnmuted, (pub, participant) => {
-        if (participant.identity !== this.room?.localParticipant?.identity) {
+        if (participant.identity === this.room?.localParticipant?.identity) {
+          this._syncInCallMediaButtons()
+        } else {
           this._updateMutedState(participant.identity, pub.kind, false)
         }
       })
       .on(RoomEvent.ActiveSpeakersChanged, (speakers) => this._updateActiveSpeakers(speakers))
       .on(RoomEvent.ConnectionQualityChanged, (quality, participant) => this._updateConnectionQuality(quality, participant))
       .on(RoomEvent.Reconnecting, () => this._showReconnecting())
-      .on(RoomEvent.Reconnected, () => this._hideReconnecting())
+      .on(RoomEvent.Reconnected, () => {
+        this._hideReconnecting()
+        this._pingActivity("POST")
+      })
       .on(RoomEvent.Disconnected, () => {
         const dropped = !this._leavingIntentionally
-        // The room has let go of everyone by now; their tiles still say who was there
-        const others = this.videoGridTarget.querySelectorAll("[data-participant-id]").length
         this._leavingIntentionally = false
 
         this.room = null
@@ -768,7 +1076,7 @@ export default class extends Controller {
         if (!dropped) return
 
         if (this.element._liveKitRoom) {
-          this._callDropped(others)
+          this._callDropped()
         } else {
           // Dropped while still joining: back to the pre-join page it never left
           this._showPreJoin()

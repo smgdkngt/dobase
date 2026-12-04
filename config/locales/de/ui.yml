@@ -1708,3 +1708,5 @@ de:
     "%{count} matches":
       one: "%{count} Treffer"
       other: "%{count} Treffer"
+    "%{name} is in the call": "%{name} ist im Anruf"
+    "%{names} are in the call": "%{names} sind im Anruf"

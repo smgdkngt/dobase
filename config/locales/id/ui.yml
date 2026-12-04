@@ -1646,3 +1646,5 @@ id:
       other: "%{count} file sudah ada di folder ini: %{names}."
     "%{count} matches":
       other: "%{count} hasil"
+    "%{name} is in the call": "%{name} sedang dalam panggilan"
+    "%{names} are in the call": "%{names} sedang dalam panggilan"

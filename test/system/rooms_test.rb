@@ -88,7 +88,7 @@ class RoomsTest < ApplicationSystemTestCase
     assert_selector "[data-room-target='preJoin']"
     assert_no_selector "[data-room-mode-value='full']"
     assert_no_selector "[data-in-call]"
-    assert_equal [ "DELETE", "remaining=1" ], evaluate_script("window.__activityPings.at(-1)")
+    assert_equal [ "DELETE", "test-call-nonce" ], evaluate_script("window.__activityPings.at(-1)")
 
     find(".sidebar a", text: "My Files").click
     assert_selector "h1", text: "My Files"
@@ -317,6 +317,82 @@ class RoomsTest < ApplicationSystemTestCase
     assert beside, "the cameras sit beside the shared screen, not under it"
   end
 
+  test "pre-join switches remember microphone and camera choices in localStorage" do
+    visit tool_path(@tool)
+    wait_for_turbo
+    wait_for_stimulus "room"
+    assert_selector "[data-room-target='preJoinError']:not(.hidden)", wait: 5
+
+    find("[data-room-target='preJoinCameraButton']").click
+    assert_selector "[data-room-target='preJoinCameraButton'][aria-pressed='false']"
+    find("[data-room-target='preJoinMicButton']").click
+    assert_selector "[data-room-target='preJoinMicButton'][aria-pressed='false']"
+    assert_selector "[data-room-target='preJoinError'].hidden", visible: :all
+
+    visit tool_path(@tool)
+    wait_for_turbo
+    wait_for_stimulus "room"
+    assert_selector "[data-room-target='preJoinCameraButton'][aria-pressed='false']"
+    assert_selector "[data-room-target='preJoinMicButton'][aria-pressed='false']"
+    assert_selector "[data-room-target='preJoinError'].hidden", visible: :all
+  ensure
+    page.execute_script("localStorage.removeItem('dobase:room:media')")
+  end
+
+  test "separate audio and video requests show a camera-only notice when only the camera is missing" do
+    visit tool_files_path(tools(:my_files))
+    wait_for_turbo
+
+    page.execute_script(<<~JS)
+      window.__mediaRequests = []
+      const audioCtx = new AudioContext()
+      const dest = audioCtx.createMediaStreamDestination()
+      navigator.mediaDevices.getUserMedia = (constraints) => {
+        window.__mediaRequests.push(Object.keys(constraints))
+        if (constraints.audio) return Promise.resolve(dest.stream)
+        return Promise.reject(Object.assign(new Error("No camera"), { name: "NotFoundError" }))
+      }
+    JS
+
+    find(".sidebar a", text: @tool.name).click
+    wait_for_stimulus "room"
+
+    assert_selector "[data-room-target='preJoinError']:not(.hidden)", text: "No camera was found. You can still join without video.", wait: 5
+    requests = evaluate_script("window.__mediaRequests")
+    assert_includes requests, [ "audio" ]
+    assert_includes requests, [ "video" ]
+  end
+
+  test "pre-join screen and sidebar show active participants from the server and update live" do
+    marcus = User.create!(first_name: "Marcus", last_name: "Bell", email_address: "marcus-sys@example.com", password: "password123")
+    priya = User.create!(first_name: "Priya", last_name: "Nair", email_address: "priya-sys@example.com", password: "password123")
+    @tool.room.record_participant!(marcus)
+    @tool.room.record_participant!(priya)
+
+    visit tool_path(@tool)
+    wait_for_turbo
+    wait_for_stimulus "room"
+
+    assert_selector ".sidebar [data-tool-id='#{@tool.id}'][data-in-call]"
+    assert_selector "[data-room-target='participantCount']", text: "2 participants"
+    assert_selector "[data-room-target='preJoinRoster']:not(.hidden)", text: "Marcus and Priya are in the call"
+
+    page.execute_script(<<~JS, @tool.id, users(:one).id)
+      window.dispatchEvent(new CustomEvent("presence:room-participants", {
+        detail: {
+          toolId: arguments[0],
+          participants: [
+            { id: arguments[1], name: "One User", first_name: "One", initials: "OU" },
+            { id: 99, name: "Marcus Bell", first_name: "Marcus", initials: "MB" }
+          ]
+        }
+      }))
+    JS
+
+    assert_selector "[data-room-target='participantCount']", text: "1 participant"
+    assert_selector "[data-room-target='preJoinRoster']:not(.hidden)", text: "Marcus is in the call"
+  end
+
   private
 
   # No video server here: puts the page in a call the way a finished join does, with a room
@@ -339,7 +415,11 @@ class RoomsTest < ApplicationSystemTestCase
         window.__activityPings = []
         const original = window.fetch
         window.fetch = (url, options = {}) => {
-          if (String(url).includes("/activity")) window.__activityPings.push([options.method, String(url).split("?")[1] || ""])
+          if (String(url).includes("/activity")) {
+            let nonce = null
+            try { nonce = JSON.parse(options.body || "{}").nonce ?? null } catch {}
+            window.__activityPings.push([options.method, nonce])
+          }
           return original(url, options)
         }
         window.__dropCall = () => {
@@ -354,7 +434,8 @@ class RoomsTest < ApplicationSystemTestCase
         controller._bindRoomEvents(RoomEvent)
         element._liveKitRoom = room
         element._liveKitTrack = Track
-        controller._pingActivity(true)
+        element._callNonce = "test-call-nonce"
+        controller._pingActivity("POST")
         controller._guardAgainstUnload()
         const container = document.getElementById("persistent-room")
         container.hidden = false

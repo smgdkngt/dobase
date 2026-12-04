@@ -4,6 +4,7 @@ import { applyTheme, refreshTheme } from "services/theme"
 import { play } from "services/sound"
 import { showFlash } from "services/flash"
 import { _ } from "services/i18n"
+import { ROOM_STALE_MS } from "services/room_pre_join"
 
 const handledDeletedTools = new Set()
 
@@ -12,12 +13,16 @@ export default class extends Controller {
   static values = { userId: Number, unreadCount: Number, unreadMailCount: Number, appName: String }
 
   connect() {
+    this.inCallTimers = new Map()
     this.updateBadge()
     this.setupActionCable()
+    this._scheduleExistingInCallExpirations()
   }
 
   disconnect() {
     this.channel?.unsubscribe()
+    this.inCallTimers?.forEach((timer) => clearTimeout(timer))
+    this.inCallTimers?.clear()
   }
 
   setupActionCable() {
@@ -151,13 +156,40 @@ export default class extends Controller {
   }
 
   updateInCallIndicator(toolId, active) {
+    const key = String(toolId)
+    clearTimeout(this.inCallTimers?.get(key))
+    this.inCallTimers?.delete(key)
+
     const toolItem = document.querySelector(`[data-tool-id="${toolId}"]`)
     if (!toolItem) return
     if (active) {
       toolItem.setAttribute("data-in-call", "")
+      this._scheduleInCallExpiration(key)
     } else {
+      if (this._inLocalCall(key)) return
       toolItem.removeAttribute("data-in-call")
     }
+  }
+
+  _scheduleExistingInCallExpirations() {
+    document.querySelectorAll("[data-tool-id][data-in-call]").forEach((item) => {
+      const toolId = item.getAttribute("data-tool-id")
+      if (toolId) this._scheduleInCallExpiration(toolId)
+    })
+  }
+
+  _scheduleInCallExpiration(toolId) {
+    const timer = setTimeout(() => {
+      this.inCallTimers?.delete(toolId)
+      if (this._inLocalCall(toolId)) return
+      document.querySelector(`[data-tool-id="${toolId}"]`)?.removeAttribute("data-in-call")
+    }, ROOM_STALE_MS)
+    this.inCallTimers?.set(toolId, timer)
+  }
+
+  _inLocalCall(toolId) {
+    const localCall = document.querySelector(`#persistent-room [data-controller~="room"][data-room-tool-id-value="${toolId}"]`)
+    return Boolean(localCall?._liveKitRoom)
   }
 
   togglePopover() {

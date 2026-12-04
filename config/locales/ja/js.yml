@@ -134,3 +134,16 @@ ja:
     "%{name} already exists in this folder. What would you like to do?": "%{name} はこのフォルダにすでに存在します。どうしますか？"
     "%{count} files already exist in this folder: %{names}. What would you like to do?":
       other: "%{count}件のファイルがこのフォルダにすでに存在します: %{names}。どうしますか？"
+    "Camera access is blocked. Allow access in your browser's settings, or join without video.": "カメラへのアクセスがブロックされています。ブラウザの設定で許可するか、ビデオなしで参加してください。"
+    "No camera was found. You can still join without video.": "カメラが見つかりませんでした。ビデオなしで参加できます。"
+    "Your camera is already in use by another application. You can still join without video.": "カメラは別のアプリで使用中です。ビデオなしで参加できます。"
+    "Couldn't access your camera. You can still join without video.": "カメラにアクセスできませんでした。ビデオなしで参加できます。"
+    "Microphone access is blocked. Allow access in your browser's settings, or join without audio.": "マイクへのアクセスがブロックされています。ブラウザの設定で許可するか、音声なしで参加してください。"
+    "No microphone was found. You can still join without audio.": "マイクが見つかりませんでした。音声なしで参加できます。"
+    "Your microphone is already in use by another application. You can still join without audio.": "マイクは別のアプリで使用中です。音声なしで参加できます。"
+    "Couldn't access your microphone. You can still join without audio.": "マイクにアクセスできませんでした。音声なしで参加できます。"
+    "%{name} is in the call": "%{name}が通話に参加中"
+    "%{names} are in the call": "%{names}が通話に参加中"
+    "%{names} and %{count} more": "%{names}、他%{count}人"
+    "%{count} participants":
+      other: "%{count}人の参加者"

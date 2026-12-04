@@ -1750,3 +1750,5 @@ he:
     "%{count} matches":
       one: "תוצאה %{count}"
       other: "%{count} תוצאות"
+    "%{name} is in the call": "%{name} בשיחה"
+    "%{names} are in the call": "%{names} בשיחה"

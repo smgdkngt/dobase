@@ -1708,3 +1708,5 @@ hi:
     "%{count} matches":
       one: "%{count} परिणाम"
       other: "%{count} परिणाम"
+    "%{name} is in the call": "%{name} कॉल में हैं"
+    "%{names} are in the call": "%{names} कॉल में हैं"

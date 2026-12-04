@@ -1708,3 +1708,5 @@ nb:
     "%{count} matches":
       one: "%{count} treff"
       other: "%{count} treff"
+    "%{name} is in the call": "%{name} er i samtalen"
+    "%{names} are in the call": "%{names} er i samtalen"

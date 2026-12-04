@@ -1,10 +1,12 @@
 <%
   instance = local_assigns[:instance]
   unread_tool_ids = local_assigns[:unread_tool_ids] || Set.new
+  in_call_tool_ids = local_assigns[:in_call_tool_ids] || Set.new
   is_active = current_page?(tool_path(instance)) ||
     (request.path.include?("/tools/#{instance.id}/"))
   emoji = instance.emoji_icon
   has_unread = !is_active && unread_tool_ids.include?(instance.id)
+  in_call = in_call_tool_ids.include?(instance.id)
   shared_count = local_assigns[:shared_count].to_i
 %>
 <%# The settings button is a sibling of the link, never nested inside it:
@@ -12,6 +14,7 @@
 <div class="sidebar-tool-item group/tool sidebar-item <%= is_active ? 'sidebar-item-active' : '' %>"
      data-sort-id="<%= instance.id %>"
      data-tool-id="<%= instance.id %>"
+     <%= "data-in-call" if in_call %>
      <%= tag.attributes(tool_drop_attributes(instance)) %>
      data-context-menu>
   <%= render "shared/sidebar_tool_menu", instance: instance, muted: local_assigns[:muted_tool_ids]&.include?(instance.id) %>

@@ -1646,3 +1646,5 @@ zh:
       other: "此文件夹中已存在 %{count} 个文件：%{names}。"
     "%{count} matches":
       other: "%{count} 条结果"
+    "%{name} is in the call": "%{name} 正在通话中"
+    "%{names} are in the call": "%{names} 正在通话中"

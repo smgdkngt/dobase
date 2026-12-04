@@ -1828,3 +1828,5 @@ uk:
     "%{count} matches":
       one: "%{count} збіг"
       other: "%{count} збігів"
+    "%{name} is in the call": "%{name} у дзвінку"
+    "%{names} are in the call": "%{names} у дзвінку"

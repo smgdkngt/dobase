@@ -139,3 +139,18 @@ he:
     "%{count} files already exist in this folder: %{names}. What would you like to do?":
       one: "קובץ %{count} כבר קיים בתיקייה הזו: %{names}. מה תרצה לעשות?"
       other: "%{count} קבצים כבר קיימים בתיקייה הזו: %{names}. מה תרצה לעשות?"
+    "Camera access is blocked. Allow access in your browser's settings, or join without video.": "הגישה למצלמה חסומה. יש לאפשר גישה בהגדרות הדפדפן, או להצטרף ללא וידאו."
+    "No camera was found. You can still join without video.": "לא נמצאה מצלמה. עדיין ניתן להצטרף ללא וידאו."
+    "Your camera is already in use by another application. You can still join without video.": "המצלמה שלך כבר בשימוש על ידי יישום אחר. עדיין ניתן להצטרף ללא וידאו."
+    "Couldn't access your camera. You can still join without video.": "לא ניתן לגשת למצלמה שלך. עדיין ניתן להצטרף ללא וידאו."
+    "Microphone access is blocked. Allow access in your browser's settings, or join without audio.": "הגישה למיקרופון חסומה. יש לאפשר גישה בהגדרות הדפדפן, או להצטרף ללא שמע."
+    "No microphone was found. You can still join without audio.": "לא נמצא מיקרופון. עדיין ניתן להצטרף ללא שמע."
+    "Your microphone is already in use by another application. You can still join without audio.": "המיקרופון שלך כבר בשימוש על ידי יישום אחר. עדיין ניתן להצטרף ללא שמע."
+    "Couldn't access your microphone. You can still join without audio.": "לא ניתן לגשת למיקרופון שלך. עדיין ניתן להצטרף ללא שמע."
+    "%{name} is in the call": "%{name} בשיחה"
+    "%{names} are in the call": "%{names} בשיחה"
+    "%{names} and %{count} more": "%{names} ועוד %{count}"
+    "%{count} participants":
+      one: "משתתף %{count}"
+      two: "%{count} משתתפים"
+      other: "%{count} משתתפים"

@@ -106,6 +106,13 @@ export default class extends Controller {
       return
     }
 
+    if (data.type === "room_participants") {
+      window.dispatchEvent(new CustomEvent("presence:room-participants", {
+        detail: { toolId: data.tool_id, participants: data.participants || [] }
+      }))
+      return
+    }
+
     // Our own arrival tells us nothing we don't know
     if (!data.user || data.user.id === this.userIdValue) return
 

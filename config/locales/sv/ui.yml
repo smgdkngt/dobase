@@ -1708,3 +1708,5 @@ sv:
     "%{count} matches":
       one: "%{count} träff"
       other: "%{count} träffar"
+    "%{name} is in the call": "%{name} är med i samtalet"
+    "%{names} are in the call": "%{names} är med i samtalet"

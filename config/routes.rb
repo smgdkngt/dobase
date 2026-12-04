@@ -228,7 +228,7 @@ Rails.application.routes.draw do
       resource :room, only: :show do
         scope module: :rooms do
           resources :tokens, only: :create
-          resource :activity, only: %i[create destroy]
+          resource :activity, only: %i[create update destroy]
         end
       end
 

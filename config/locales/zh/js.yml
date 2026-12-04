@@ -134,3 +134,16 @@ zh:
     "%{name} already exists in this folder. What would you like to do?": "此文件夹中已存在 %{name}。您想要怎么做？"
     "%{count} files already exist in this folder: %{names}. What would you like to do?":
       other: "此文件夹中已存在 %{count} 个文件：%{names}。您想要怎么做？"
+    "Camera access is blocked. Allow access in your browser's settings, or join without video.": "摄像头权限已被阻止。请在浏览器设置中允许访问，或不开摄像头加入。"
+    "No camera was found. You can still join without video.": "未找到摄像头。您仍可以不开摄像头加入。"
+    "Your camera is already in use by another application. You can still join without video.": "摄像头已被其他应用占用。您仍可以不开摄像头加入。"
+    "Couldn't access your camera. You can still join without video.": "无法访问摄像头。您仍可以不开摄像头加入。"
+    "Microphone access is blocked. Allow access in your browser's settings, or join without audio.": "麦克风权限已被阻止。请在浏览器设置中允许访问，或不开麦克风加入。"
+    "No microphone was found. You can still join without audio.": "未找到麦克风。您仍可以不开麦克风加入。"
+    "Your microphone is already in use by another application. You can still join without audio.": "麦克风已被其他应用占用。您仍可以不开麦克风加入。"
+    "Couldn't access your microphone. You can still join without audio.": "无法访问麦克风。您仍可以不开麦克风加入。"
+    "%{name} is in the call": "%{name} 正在通话中"
+    "%{names} are in the call": "%{names} 正在通话中"
+    "%{names} and %{count} more": "%{names} 以及其他 %{count} 人"
+    "%{count} participants":
+      other: "%{count} 位参与者"

@@ -137,3 +137,17 @@ da:
     "%{count} files already exist in this folder: %{names}. What would you like to do?":
       one: "%{count} fil findes allerede i denne mappe: %{names}. Hvad vil du gøre?"
       other: "%{count} filer findes allerede i denne mappe: %{names}. Hvad vil du gøre?"
+    "Camera access is blocked. Allow access in your browser's settings, or join without video.": "Adgang til kamera er blokeret. Tillad adgang i din browsers indstillinger, eller deltag uden video."
+    "No camera was found. You can still join without video.": "Intet kamera fundet. Du kan stadig deltage uden video."
+    "Your camera is already in use by another application. You can still join without video.": "Dit kamera bruges allerede af et andet program. Du kan stadig deltage uden video."
+    "Couldn't access your camera. You can still join without video.": "Kunne ikke få adgang til dit kamera. Du kan stadig deltage uden video."
+    "Microphone access is blocked. Allow access in your browser's settings, or join without audio.": "Adgang til mikrofon er blokeret. Tillad adgang i din browsers indstillinger, eller deltag uden lyd."
+    "No microphone was found. You can still join without audio.": "Ingen mikrofon fundet. Du kan stadig deltage uden lyd."
+    "Your microphone is already in use by another application. You can still join without audio.": "Din mikrofon bruges allerede af et andet program. Du kan stadig deltage uden lyd."
+    "Couldn't access your microphone. You can still join without audio.": "Kunne ikke få adgang til din mikrofon. Du kan stadig deltage uden lyd."
+    "%{name} is in the call": "%{name} er med i opkaldet"
+    "%{names} are in the call": "%{names} er med i opkaldet"
+    "%{names} and %{count} more": "%{names} og %{count} flere"
+    "%{count} participants":
+      one: "%{count} deltager"
+      other: "%{count} deltagere"

@@ -42,6 +42,44 @@
     background: transparent;
   }
 
+  .room-pre-join-roster {
+    @apply w-full flex items-center justify-center gap-2 px-3 py-2 rounded-lg
+           bg-success-light text-text-primary text-sm;
+  }
+
+  .room-live-dot {
+    @apply w-2 h-2 rounded-full bg-success shrink-0;
+    animation: pulse-call 2s ease-in-out infinite;
+  }
+
+  .room-pre-join-avatars {
+    @apply flex items-center shrink-0;
+  }
+
+  .room-pre-join-avatars > .avatar {
+    @apply ring-2 ring-success-light;
+  }
+
+  .room-pre-join-avatars > .avatar + .avatar {
+    margin-inline-start: -0.375rem;
+  }
+
+  .room-pre-join-roster-text {
+    @apply min-w-0 truncate font-medium text-text-primary;
+  }
+
+  .room-pre-join-toggles {
+    @apply w-full grid grid-cols-2 gap-2;
+  }
+
+  .room-media-toggle {
+    @apply w-full justify-center;
+  }
+
+  .room-media-toggle[aria-pressed="false"] {
+    @apply bg-error-light text-error border-transparent;
+  }
+
   /* ── In-call layout ───────────────────────────────────────────── */
 
   .room-in-call {

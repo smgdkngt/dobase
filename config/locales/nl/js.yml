@@ -137,3 +137,17 @@ nl:
     "%{count} files already exist in this folder: %{names}. What would you like to do?":
       one: "%{count} bestand bestaat al in deze map: %{names}. Wat wil je doen?"
       other: "%{count} bestanden bestaan al in deze map: %{names}. Wat wil je doen?"
+    "Camera access is blocked. Allow access in your browser's settings, or join without video.": "Toegang tot de camera is geblokkeerd. Sta toegang toe in je browserinstellingen of neem deel zonder beeld."
+    "No camera was found. You can still join without video.": "Geen camera gevonden. Je kunt nog steeds deelnemen zonder beeld."
+    "Your camera is already in use by another application. You can still join without video.": "Je camera wordt al gebruikt door een andere app. Je kunt nog steeds deelnemen zonder beeld."
+    "Couldn't access your camera. You can still join without video.": "Geen toegang tot je camera. Je kunt nog steeds deelnemen zonder beeld."
+    "Microphone access is blocked. Allow access in your browser's settings, or join without audio.": "Toegang tot de microfoon is geblokkeerd. Sta toegang toe in je browserinstellingen of neem deel zonder geluid."
+    "No microphone was found. You can still join without audio.": "Geen microfoon gevonden. Je kunt nog steeds deelnemen zonder geluid."
+    "Your microphone is already in use by another application. You can still join without audio.": "Je microfoon wordt al gebruikt door een andere app. Je kunt nog steeds deelnemen zonder geluid."
+    "Couldn't access your microphone. You can still join without audio.": "Geen toegang tot je microfoon. Je kunt nog steeds deelnemen zonder geluid."
+    "%{name} is in the call": "%{name} zit in het gesprek"
+    "%{names} are in the call": "%{names} zitten in het gesprek"
+    "%{names} and %{count} more": "%{names} en %{count} anderen"
+    "%{count} participants":
+      one: "%{count} deelnemer"
+      other: "%{count} deelnemers"

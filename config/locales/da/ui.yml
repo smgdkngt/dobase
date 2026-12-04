@@ -1708,3 +1708,5 @@ da:
     "%{count} matches":
       one: "%{count} resultat"
       other: "%{count} resultater"
+    "%{name} is in the call": "%{name} er med i opkaldet"
+    "%{names} are in the call": "%{names} er med i opkaldet"

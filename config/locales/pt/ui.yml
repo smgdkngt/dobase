@@ -1708,3 +1708,5 @@ pt:
     "%{count} matches":
       one: "%{count} resultado"
       other: "%{count} resultados"
+    "%{name} is in the call": "%{name} está na chamada"
+    "%{names} are in the call": "%{names} estão na chamada"

@@ -137,3 +137,17 @@ de:
     "%{count} files already exist in this folder: %{names}. What would you like to do?":
       one: "%{count} Datei existiert bereits in diesem Ordner: %{names}. Was möchtest du tun?"
       other: "%{count} Dateien existieren bereits in diesem Ordner: %{names}. Was möchtest du tun?"
+    "Camera access is blocked. Allow access in your browser's settings, or join without video.": "Der Zugriff auf die Kamera ist blockiert. Erlaube den Zugriff in den Browsereinstellungen oder tritt ohne Video bei."
+    "No camera was found. You can still join without video.": "Keine Kamera gefunden. Du kannst trotzdem ohne Video beitreten."
+    "Your camera is already in use by another application. You can still join without video.": "Deine Kamera wird bereits von einer anderen App verwendet. Du kannst trotzdem ohne Video beitreten."
+    "Couldn't access your camera. You can still join without video.": "Kein Zugriff auf deine Kamera. Du kannst trotzdem ohne Video beitreten."
+    "Microphone access is blocked. Allow access in your browser's settings, or join without audio.": "Der Zugriff auf das Mikrofon ist blockiert. Erlaube den Zugriff in den Browsereinstellungen oder tritt ohne Ton bei."
+    "No microphone was found. You can still join without audio.": "Kein Mikrofon gefunden. Du kannst trotzdem ohne Ton beitreten."
+    "Your microphone is already in use by another application. You can still join without audio.": "Dein Mikrofon wird bereits von einer anderen App verwendet. Du kannst trotzdem ohne Ton beitreten."
+    "Couldn't access your microphone. You can still join without audio.": "Kein Zugriff auf dein Mikrofon. Du kannst trotzdem ohne Ton beitreten."
+    "%{name} is in the call": "%{name} ist im Anruf"
+    "%{names} are in the call": "%{names} sind im Anruf"
+    "%{names} and %{count} more": "%{names} und %{count} weitere"
+    "%{count} participants":
+      one: "%{count} teilnehmende Person"
+      other: "%{count} Teilnehmende"

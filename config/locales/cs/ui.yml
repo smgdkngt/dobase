@@ -1828,3 +1828,5 @@ cs:
     "%{count} matches":
       one: "%{count} výsledek"
       other: "%{count} výsledků"
+    "%{name} is in the call": "%{name} je v hovoru"
+    "%{names} are in the call": "%{names} jsou v hovoru"

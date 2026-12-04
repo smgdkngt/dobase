@@ -47,6 +47,7 @@
       <%= render "components/icon_button",
             icon: "mic",
             title: _("Mute microphone"),
+            pressed: true,
             data: {
               room_target: "micButton",
               action: "click->room#toggleMic"
@@ -55,6 +56,7 @@
       <%= render "components/icon_button",
             icon: "video",
             title: _("Turn off camera"),
+            pressed: true,
             data: {
               room_target: "cameraButton",
               action: "click->room#toggleCamera"

@@ -137,3 +137,17 @@ nb:
     "%{count} files already exist in this folder: %{names}. What would you like to do?":
       one: "%{count} fil finnes allerede i denne mappen: %{names}. Hva vil du gjøre?"
       other: "%{count} filer finnes allerede i denne mappen: %{names}. Hva vil du gjøre?"
+    "Camera access is blocked. Allow access in your browser's settings, or join without video.": "Tilgang til kamera er blokkert. Tillat tilgang i nettleserinnstillingene, eller bli med uten video."
+    "No camera was found. You can still join without video.": "Fant ikke noe kamera. Du kan fortsatt bli med uten video."
+    "Your camera is already in use by another application. You can still join without video.": "Kameraet ditt brukes allerede av et annet program. Du kan fortsatt bli med uten video."
+    "Couldn't access your camera. You can still join without video.": "Fikk ikke tilgang til kameraet ditt. Du kan fortsatt bli med uten video."
+    "Microphone access is blocked. Allow access in your browser's settings, or join without audio.": "Tilgang til mikrofon er blokkert. Tillat tilgang i nettleserinnstillingene, eller bli med uten lyd."
+    "No microphone was found. You can still join without audio.": "Fant ikke noen mikrofon. Du kan fortsatt bli med uten lyd."
+    "Your microphone is already in use by another application. You can still join without audio.": "Mikrofonen din brukes allerede av et annet program. Du kan fortsatt bli med uten lyd."
+    "Couldn't access your microphone. You can still join without audio.": "Fikk ikke tilgang til mikrofonen din. Du kan fortsatt bli med uten lyd."
+    "%{name} is in the call": "%{name} er i samtalen"
+    "%{names} are in the call": "%{names} er i samtalen"
+    "%{names} and %{count} more": "%{names} og %{count} til"
+    "%{count} participants":
+      one: "%{count} deltaker"
+      other: "%{count} deltakere"

@@ -134,3 +134,16 @@ ko:
     "%{name} already exists in this folder. What would you like to do?": "%{name} 파일이 이 폴더에 이미 있습니다. 어떻게 할까요?"
     "%{count} files already exist in this folder: %{names}. What would you like to do?":
       other: "%{count}개 파일이 이 폴더에 이미 있습니다: %{names}. 어떻게 할까요?"
+    "Camera access is blocked. Allow access in your browser's settings, or join without video.": "카메라 액세스가 차단되어 있습니다. 브라우저 설정에서 허용하거나 비디오 없이 참여하세요."
+    "No camera was found. You can still join without video.": "카메라를 찾을 수 없습니다. 비디오 없이도 참여할 수 있습니다."
+    "Your camera is already in use by another application. You can still join without video.": "카메라가 이미 다른 앱에서 사용 중입니다. 비디오 없이도 참여할 수 있습니다."
+    "Couldn't access your camera. You can still join without video.": "카메라에 액세스할 수 없습니다. 비디오 없이도 참여할 수 있습니다."
+    "Microphone access is blocked. Allow access in your browser's settings, or join without audio.": "마이크 액세스가 차단되어 있습니다. 브라우저 설정에서 허용하거나 오디오 없이 참여하세요."
+    "No microphone was found. You can still join without audio.": "마이크를 찾을 수 없습니다. 오디오 없이도 참여할 수 있습니다."
+    "Your microphone is already in use by another application. You can still join without audio.": "마이크가 이미 다른 앱에서 사용 중입니다. 오디오 없이도 참여할 수 있습니다."
+    "Couldn't access your microphone. You can still join without audio.": "마이크에 액세스할 수 없습니다. 오디오 없이도 참여할 수 있습니다."
+    "%{name} is in the call": "%{name} 님이 통화 중입니다"
+    "%{names} are in the call": "%{names} 님이 통화 중입니다"
+    "%{names} and %{count} more": "%{names} 외 %{count}명"
+    "%{count} participants":
+      other: "참여자 %{count}명"

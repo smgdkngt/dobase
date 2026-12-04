@@ -137,3 +137,17 @@ tr:
     "%{count} files already exist in this folder: %{names}. What would you like to do?":
       one: "%{count} dosya bu klasörde zaten var: %{names}. Ne yapmak istersiniz?"
       other: "%{count} dosya bu klasörde zaten var: %{names}. Ne yapmak istersiniz?"
+    "Camera access is blocked. Allow access in your browser's settings, or join without video.": "Kamera erişimi engellendi. Tarayıcı ayarlarınızdan izin verin veya görüntüsüz katılın."
+    "No camera was found. You can still join without video.": "Kamera bulunamadı. Görüntüsüz olarak yine de katılabilirsiniz."
+    "Your camera is already in use by another application. You can still join without video.": "Kameranız zaten başka bir uygulama tarafından kullanılıyor. Görüntüsüz olarak yine de katılabilirsiniz."
+    "Couldn't access your camera. You can still join without video.": "Kameranıza erişilemedi. Görüntüsüz olarak yine de katılabilirsiniz."
+    "Microphone access is blocked. Allow access in your browser's settings, or join without audio.": "Mikrofon erişimi engellendi. Tarayıcı ayarlarınızdan izin verin veya sessiz katılın."
+    "No microphone was found. You can still join without audio.": "Mikrofon bulunamadı. Sessiz olarak yine de katılabilirsiniz."
+    "Your microphone is already in use by another application. You can still join without audio.": "Mikrofonunuz zaten başka bir uygulama tarafından kullanılıyor. Sessiz olarak yine de katılabilirsiniz."
+    "Couldn't access your microphone. You can still join without audio.": "Mikrofonunuza erişilemedi. Sessiz olarak yine de katılabilirsiniz."
+    "%{name} is in the call": "%{name} görüşmede"
+    "%{names} are in the call": "%{names} görüşmede"
+    "%{names} and %{count} more": "%{names} ve %{count} kişi daha"
+    "%{count} participants":
+      one: "%{count} katılımcı"
+      other: "%{count} katılımcı"

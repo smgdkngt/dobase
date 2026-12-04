@@ -1708,3 +1708,5 @@ tr:
     "%{count} matches":
       one: "%{count} sonuç"
       other: "%{count} sonuç"
+    "%{name} is in the call": "%{name} görüşmede"
+    "%{names} are in the call": "%{names} görüşmede"

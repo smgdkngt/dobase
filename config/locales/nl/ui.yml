@@ -1708,3 +1708,5 @@ nl:
     "%{count} matches":
       one: "%{count} treffer"
       other: "%{count} treffers"
+    "%{name} is in the call": "%{name} zit in het gesprek"
+    "%{names} are in the call": "%{names} zitten in het gesprek"

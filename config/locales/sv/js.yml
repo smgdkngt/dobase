@@ -137,3 +137,17 @@ sv:
     "%{count} files already exist in this folder: %{names}. What would you like to do?":
       one: "%{count} fil finns redan i den här mappen: %{names}. Vad vill du göra?"
       other: "%{count} filer finns redan i den här mappen: %{names}. Vad vill du göra?"
+    "Camera access is blocked. Allow access in your browser's settings, or join without video.": "Åtkomst till kameran är blockerad. Tillåt åtkomst i webbläsarens inställningar eller gå med utan video."
+    "No camera was found. You can still join without video.": "Ingen kamera hittades. Du kan ändå gå med utan video."
+    "Your camera is already in use by another application. You can still join without video.": "Din kamera används redan av en annan app. Du kan ändå gå med utan video."
+    "Couldn't access your camera. You can still join without video.": "Kunde inte komma åt din kamera. Du kan ändå gå med utan video."
+    "Microphone access is blocked. Allow access in your browser's settings, or join without audio.": "Åtkomst till mikrofonen är blockerad. Tillåt åtkomst i webbläsarens inställningar eller gå med utan ljud."
+    "No microphone was found. You can still join without audio.": "Ingen mikrofon hittades. Du kan ändå gå med utan ljud."
+    "Your microphone is already in use by another application. You can still join without audio.": "Din mikrofon används redan av en annan app. Du kan ändå gå med utan ljud."
+    "Couldn't access your microphone. You can still join without audio.": "Kunde inte komma åt din mikrofon. Du kan ändå gå med utan ljud."
+    "%{name} is in the call": "%{name} är med i samtalet"
+    "%{names} are in the call": "%{names} är med i samtalet"
+    "%{names} and %{count} more": "%{names} och %{count} till"
+    "%{count} participants":
+      one: "%{count} deltagare"
+      other: "%{count} deltagare"

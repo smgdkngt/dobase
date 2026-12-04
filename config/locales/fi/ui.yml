@@ -1708,3 +1708,5 @@ fi:
     "%{count} matches":
       one: "%{count} osuma"
       other: "%{count} osumaa"
+    "%{name} is in the call": "%{name} on puhelussa"
+    "%{names} are in the call": "%{names} ovat puhelussa"

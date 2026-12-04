@@ -1828,3 +1828,5 @@ pl:
     "%{count} matches":
       one: "%{count} wynik"
       other: "%{count} wyników"
+    "%{name} is in the call": "%{name} jest na rozmowie"
+    "%{names} are in the call": "%{names} są na rozmowie"

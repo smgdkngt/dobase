@@ -139,3 +139,18 @@ ro:
     "%{count} files already exist in this folder: %{names}. What would you like to do?":
       one: "%{count} fișier există deja în acest dosar: %{names}. Ce dorești să faci?"
       other: "%{count} fișiere există deja în acest dosar: %{names}. Ce dorești să faci?"
+    "Camera access is blocked. Allow access in your browser's settings, or join without video.": "Accesul la cameră este blocat. Permite accesul în setările browserului sau intră fără video."
+    "No camera was found. You can still join without video.": "Nu a fost găsită nicio cameră. Poți intra în continuare fără video."
+    "Your camera is already in use by another application. You can still join without video.": "Camera ta este deja folosită de o altă aplicație. Poți intra în continuare fără video."
+    "Couldn't access your camera. You can still join without video.": "Nu s-a putut accesa camera ta. Poți intra în continuare fără video."
+    "Microphone access is blocked. Allow access in your browser's settings, or join without audio.": "Accesul la microfon este blocat. Permite accesul în setările browserului sau intră fără sunet."
+    "No microphone was found. You can still join without audio.": "Nu a fost găsit niciun microfon. Poți intra în continuare fără sunet."
+    "Your microphone is already in use by another application. You can still join without audio.": "Microfonul tău este deja folosit de o altă aplicație. Poți intra în continuare fără sunet."
+    "Couldn't access your microphone. You can still join without audio.": "Nu s-a putut accesa microfonul tău. Poți intra în continuare fără sunet."
+    "%{name} is in the call": "%{name} este în apel"
+    "%{names} are in the call": "%{names} sunt în apel"
+    "%{names} and %{count} more": "%{names} și încă %{count}"
+    "%{count} participants":
+      one: "%{count} participant"
+      few: "%{count} participanți"
+      other: "%{count} de participanți"

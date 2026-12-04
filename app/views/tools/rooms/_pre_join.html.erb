@@ -6,6 +6,20 @@
         <p class="text-sm text-text-secondary mt-1"><%= _("Check your camera and microphone first.") %></p>
       </div>
 
+      <div class="room-pre-join-roster <%= "hidden" if active_users.empty? %>"
+           data-room-target="preJoinRoster"
+           role="status">
+        <span class="room-live-dot" aria-hidden="true"></span>
+        <div class="room-pre-join-avatars" data-room-target="preJoinAvatars">
+          <% active_users.first(4).each do |user| %>
+            <%= render "shared/avatar", user: user, size: :xs %>
+          <% end %>
+        </div>
+        <span class="room-pre-join-roster-text" data-room-target="preJoinRosterText">
+          <%= room_participants_summary(active_users) %>
+        </span>
+      </div>
+
       <div class="hidden flex flex-col items-center gap-2 w-full" data-room-target="preJoinError">
         <div class="flash flash-alert w-full">
           <%= render "shared/icon", name: "alert-circle", size: 18 %>
@@ -29,6 +43,35 @@
         <video class="room-preview-video"
                data-room-target="previewVideo"
                autoplay playsinline muted></video>
+      </div>
+
+      <div class="room-pre-join-toggles">
+        <%= render "components/button",
+              text: _("Microphone"),
+              icon: "mic",
+              variant: :secondary,
+              size: :sm,
+              type: :button,
+              pressed: true,
+              title: _("Mute microphone"),
+              class: "room-media-toggle",
+              data: {
+                room_target: "preJoinMicButton",
+                action: "click->room#togglePreJoinMic"
+              } %>
+        <%= render "components/button",
+              text: _("Camera"),
+              icon: "video",
+              variant: :secondary,
+              size: :sm,
+              type: :button,
+              pressed: true,
+              title: _("Turn off camera"),
+              class: "room-media-toggle",
+              data: {
+                room_target: "preJoinCameraButton",
+                action: "click->room#togglePreJoinCamera"
+              } %>
       </div>
 
       <%# Device selectors %>

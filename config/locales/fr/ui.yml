@@ -1708,3 +1708,5 @@ fr:
     "%{count} matches":
       one: "%{count} résultat"
       other: "%{count} résultats"
+    "%{name} is in the call": "%{name} est dans l'appel"
+    "%{names} are in the call": "%{names} sont dans l'appel"

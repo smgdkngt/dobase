@@ -24,7 +24,8 @@ class ChangesAnnouncedTest < ActionDispatch::IntegrationTest
   ].freeze
 
   # Shown by the tool's own stream as it happens: a chat's messages and reactions
-  # (Turbo Streams), who is in a call (the notification stream)
+  # (Turbo Streams), who is in a call (the notification and presence streams;
+  # heartbeats refresh last_seen_at without reloading open pages)
   SHOWN_AS_IT_HAPPENS = %w[
     tools/chats/messages#create
     tools/chats/messages#update
@@ -32,6 +33,7 @@ class ChangesAnnouncedTest < ActionDispatch::IntegrationTest
     tools/chats/messages/reactions#create
     tools/chats/messages/reactions#destroy
     tools/rooms/activities#create
+    tools/rooms/activities#update
     tools/rooms/activities#destroy
   ].freeze
 

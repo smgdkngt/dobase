@@ -1646,3 +1646,5 @@ ko:
       other: "%{count}개 파일이 이 폴더에 이미 있습니다: %{names}."
     "%{count} matches":
       other: "%{count}개 일치"
+    "%{name} is in the call": "%{name} 님이 통화 중입니다"
+    "%{names} are in the call": "%{names} 님이 통화 중입니다"

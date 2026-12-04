@@ -14,6 +14,7 @@ class User < ApplicationRecord
   # survives the account that created it.
   before_destroy :hand_over_co_owned_tools, prepend: true
   has_many :collaborations, class_name: "Collaborator", dependent: :destroy
+  has_many :room_participants, class_name: "Rooms::Participant", dependent: :delete_all
   has_many :board_column_collapses, class_name: "Boards::ColumnCollapse", dependent: :delete_all
   has_many :sidebar_groups, -> { order(:position) }, class_name: "Sidebar::Group", dependent: :destroy
 

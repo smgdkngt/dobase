@@ -4,16 +4,18 @@
 
 <div class="tool-layout tool-layout-anchored room-layout"
      data-controller="room"
+     data-action="presence:room-participants@window->room#updatePreJoinParticipants"
      data-room-token-url-value="<%= tool_room_tokens_path(@tool) %>"
      data-room-activity-url-value="<%= tool_room_activity_path(@tool) %>"
+     data-room-user-id-value="<%= current_user.id %>"
      data-room-user-name-value="<%= current_user.name %>"
      data-room-tool-path-value="<%= tool_room_path(@tool) %>"
      data-room-tool-id-value="<%= @tool.id %>"
      data-persistent-room-placeholder>
 
-  <%= render "tools/rooms/header", tool: @tool %>
+  <%= render "tools/rooms/header", tool: @tool, active_users: @active_users %>
 
-  <%= render "tools/rooms/pre_join", tool: @tool %>
+  <%= render "tools/rooms/pre_join", tool: @tool, active_users: @active_users %>
 
   <%= render "tools/rooms/in_call", tool: @tool %>
 

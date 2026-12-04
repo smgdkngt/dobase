@@ -1768,3 +1768,5 @@ ro:
     "%{count} matches":
       one: "%{count} rezultat"
       other: "%{count} rezultate"
+    "%{name} is in the call": "%{name} este în apel"
+    "%{names} are in the call": "%{names} sunt în apel"

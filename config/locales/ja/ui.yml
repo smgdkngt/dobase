@@ -1646,3 +1646,5 @@ ja:
       other: "%{count}件のファイルがこのフォルダにすでに存在します: %{names}。"
     "%{count} matches":
       other: "%{count}件の一致"
+    "%{name} is in the call": "%{name}が通話に参加中"
+    "%{names} are in the call": "%{names}が通話に参加中"

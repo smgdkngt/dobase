@@ -1708,3 +1708,5 @@ es:
     "%{count} matches":
       one: "%{count} coincidencia"
       other: "%{count} coincidencias"
+    "%{name} is in the call": "%{name} está en la llamada"
+    "%{names} are in the call": "%{names} están en la llamada"

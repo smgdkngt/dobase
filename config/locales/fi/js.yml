@@ -137,3 +137,17 @@ fi:
     "%{count} files already exist in this folder: %{names}. What would you like to do?":
       one: "%{count} tiedosto on jo tässä kansiossa: %{names}. Mitä haluat tehdä?"
       other: "%{count} tiedostoa on jo tässä kansiossa: %{names}. Mitä haluat tehdä?"
+    "Camera access is blocked. Allow access in your browser's settings, or join without video.": "Kameran käyttö on estetty. Salli käyttö selaimesi asetuksista tai liity ilman videota."
+    "No camera was found. You can still join without video.": "Kameraa ei löytynyt. Voit silti liittyä ilman videota."
+    "Your camera is already in use by another application. You can still join without video.": "Kamerasi on jo toisen sovelluksen käytössä. Voit silti liittyä ilman videota."
+    "Couldn't access your camera. You can still join without video.": "Kameraasi ei saatu yhteyttä. Voit silti liittyä ilman videota."
+    "Microphone access is blocked. Allow access in your browser's settings, or join without audio.": "Mikrofonin käyttö on estetty. Salli käyttö selaimesi asetuksista tai liity ilman ääntä."
+    "No microphone was found. You can still join without audio.": "Mikrofonia ei löytynyt. Voit silti liittyä ilman ääntä."
+    "Your microphone is already in use by another application. You can still join without audio.": "Mikrofonisi on jo toisen sovelluksen käytössä. Voit silti liittyä ilman ääntä."
+    "Couldn't access your microphone. You can still join without audio.": "Mikrofoniisi ei saatu yhteyttä. Voit silti liittyä ilman ääntä."
+    "%{name} is in the call": "%{name} on puhelussa"
+    "%{names} are in the call": "%{names} ovat puhelussa"
+    "%{names} and %{count} more": "%{names} ja %{count} muuta"
+    "%{count} participants":
+      one: "%{count} osallistuja"
+      other: "%{count} osallistujaa"
