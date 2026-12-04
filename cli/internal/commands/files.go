@@ -16,10 +16,18 @@ func fileDownloadFlags() []Flag {
 
 func files() []*Definition {
 	return []*Definition{
-		New("file list", "List the folders and files at the top level, or in FOLDER (a folder id, name or path)", []string{"TOOL", "[FOLDER]"}, nil, listFiles),
+		New("file list", "List the folders and files at the top level, or in FOLDER (a folder id, name or path)", []string{"TOOL", "[FOLDER]"},
+			[]Flag{
+				F("search", "QUERY", "Find files by name, folder path, or text content"),
+				F("sort", "FIELD", "Sort by name, size, or date"),
+				F("dir", "DIR", "Sort direction: asc or desc"),
+			}, listFiles),
 		New("file show", "Show a file's details and its public link, if it has one", []string{"TOOL/FILE"}, nil, showFile),
 		New("file upload", "Upload files (200 MB max each), to the top level unless --folder", []string{"TOOL", "PATH..."},
-			[]Flag{F("folder", "FOLDER", "Folder id, name or path to upload into")}, uploadFiles),
+			[]Flag{
+				F("folder", "FOLDER", "Folder id, name or path to upload into"),
+				F("on-conflict", "ACTION", "When a file with the same name exists: replace, keep, or skip"),
+			}, uploadFiles),
 		New("file download", "Download a file, to its own name in the current directory unless --output", []string{"TOOL/FILE"},
 			fileDownloadFlags(), downloadFile),
 		New("file rename", "Rename a file", []string{"TOOL/FILE", "NAME"}, nil, renameFile),
@@ -47,7 +55,17 @@ func listFiles(ctx *Ctx, args *Args) error {
 			return err
 		}
 	}
-	listing, err := ctx.Call("file_list", toolArgs("tool_id", tool.Get("id"), "folder_id", folder))
+	params := toolArgs("tool_id", tool.Get("id"), "folder_id", folder)
+	if search, ok := args.Flag("search"); ok {
+		params["query"] = search
+	}
+	if sort, ok := args.Flag("sort"); ok {
+		params["sort"] = sort
+	}
+	if dir, ok := args.Flag("dir"); ok {
+		params["dir"] = dir
+	}
+	listing, err := ctx.Call("file_list", params)
 	if err != nil {
 		return err
 	}
@@ -73,13 +91,21 @@ func listFiles(ctx *Ctx, args *Args) error {
 			rows = append(rows, []string{fmt.Sprintf("folder %s/%s", tool.Get("id").S(), entry.Get("id").S()), entry.Get("name").S(), "", "", shared(entry)})
 		}
 		for _, entry := range listing.Get("files").Items() {
-			rows = append(rows, []string{
+			name := entry.Get("name").S()
+			if folderPath := entry.Get("folder_path").S(); folderPath != "" {
+				name = folderPath + "/" + name
+			}
+			row := []string{
 				tool.Get("id").S() + "/" + entry.Get("id").S(),
-				entry.Get("name").S(),
+				name,
 				Bytes(entry.Get("file_size")),
 				Day(entry.Get("created_at")),
 				shared(entry),
-			})
+			}
+			if excerpt := entry.Get("excerpt").S(); excerpt != "" {
+				row = append(row, excerpt)
+			}
+			rows = append(rows, row)
 		}
 		if len(rows) == 0 {
 			ctx.Say("  (empty)")
@@ -140,6 +166,9 @@ func uploadFiles(ctx *Ctx, args *Args) error {
 			fields = append(fields, api.Param{Name: "folder_id", Value: folder.S()})
 		}
 	}
+	if value, ok := args.Flag("on-conflict"); ok {
+		fields = append(fields, api.Param{Name: "on_conflict", Value: value})
+	}
 
 	parts := make([]api.FilePart, len(paths))
 	for i, path := range paths {
@@ -154,7 +183,12 @@ func uploadFiles(ctx *Ctx, args *Args) error {
 		return err
 	}
 	return ctx.Output(uploaded, func() error {
-		for _, file := range uploaded.Items() {
+		items := uploaded.Items()
+		if len(items) == 0 {
+			ctx.Say("Skipped (already exists).")
+			return nil
+		}
+		for _, file := range items {
 			ctx.Sayf("Uploaded %s (%s) to %s as %s/%s.", file.Get("name").S(), Bytes(file.Get("file_size")),
 				folderPlace(tool, file.Get("folder_id")), tool.Get("id").S(), file.Get("id").S())
 		}

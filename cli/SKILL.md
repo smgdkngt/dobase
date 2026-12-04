@@ -333,9 +333,10 @@ for one occurrence.
 
 ```bash
 dobase file list team-files              # root; pass a folder id to go deeper
+dobase file list team-files --search "budget" --sort date --dir desc
 dobase file show 5/31                    # includes its public link, if the user made one
 dobase folder show 5/7                   # where it is, how much it holds, and its public link
-dobase file upload team-files ~/Downloads/contract.pdf --folder 7
+dobase file upload team-files ~/Downloads/contract.pdf --folder 7 --on-conflict replace
 dobase file download 5/31 --output /tmp/contract.pdf  # --output - writes to stdout
 dobase file rename 5/31 "Contract 2026.pdf"
 dobase file move 5/31 Invoices           # folder id, name, path ("Brand/Photos"), or root

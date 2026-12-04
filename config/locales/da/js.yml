@@ -133,3 +133,7 @@ da:
       other: "%{count} nye beskeder"
     "Jump to message from %{name}": "Gå til besked fra %{name}"
     "%{name} is here": "%{name} er her"
+    "%{name} already exists in this folder. What would you like to do?": "%{name} findes allerede i denne mappe. Hvad vil du gøre?"
+    "%{count} files already exist in this folder: %{names}. What would you like to do?":
+      one: "%{count} fil findes allerede i denne mappe: %{names}. Hvad vil du gøre?"
+      other: "%{count} filer findes allerede i denne mappe: %{names}. Hvad vil du gøre?"

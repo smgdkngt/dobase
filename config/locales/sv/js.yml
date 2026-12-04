@@ -133,3 +133,7 @@ sv:
       other: "%{count} nya meddelanden"
     "Jump to message from %{name}": "Hoppa till meddelande från %{name}"
     "%{name} is here": "%{name} är här"
+    "%{name} already exists in this folder. What would you like to do?": "%{name} finns redan i den här mappen. Vad vill du göra?"
+    "%{count} files already exist in this folder: %{names}. What would you like to do?":
+      one: "%{count} fil finns redan i den här mappen: %{names}. Vad vill du göra?"
+      other: "%{count} filer finns redan i den här mappen: %{names}. Vad vill du göra?"

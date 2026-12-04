@@ -5,6 +5,8 @@ require "zip"
 
 module Tools
   class FilesApiTest < ActionDispatch::IntegrationTest
+    include ActiveJob::TestHelper
+
     setup do
       @user = users(:one)
       @headers = api_headers(@user)
@@ -54,10 +56,108 @@ module Tools
     end
 
     test "listing doesn't store the view preference cookie" do
-      get tool_files_path(@tool, view: "list"), headers: @headers
+      get tool_files_path(@tool, view: "list", sort: "size", dir: "desc"), headers: @headers
 
       assert_response :success
       assert_nil response.cookies["files_view"]
+      assert_nil response.cookies["files_sort"]
+      assert_nil response.cookies["files_dir"]
+    end
+
+    test "listing supports full-text search with folder_path and excerpt, and sorting" do
+      acme = @tool.file_folders.create!(name: "Acme")
+      perform_enqueued_jobs do
+        @tool.file_items.create!(name: "call.md", folder: acme,
+          file: { io: StringIO.new("Client asked about chinchilla delivery dates."), filename: "call.md", content_type: "text/markdown" })
+      end
+
+      get tool_files_path(@tool, q: "chinchilla"), headers: @headers
+      assert_response :success
+      body = response.parsed_body
+      assert_equal "chinchilla", body["query"]
+      assert_equal 1, body["files"].size
+      assert_equal "call.md", body["files"].first["name"]
+      assert_equal "Acme", body["files"].first["folder_path"]
+      assert_includes body["files"].first["excerpt"], "chinchilla"
+
+      get tool_files_path(@tool, folder_id: @documents.id, q: "chinchilla"), headers: @headers
+      assert_response :success
+      assert_equal [], response.parsed_body["files"]
+
+      @tool.file_items.create!(name: "small.txt", file_size: 10, created_at: 2.days.ago)
+      @tool.file_items.create!(name: "big.txt", file_size: 50_000, created_at: 1.hour.ago)
+      get tool_files_path(@tool, sort: "size", dir: "desc"), headers: @headers
+      assert_response :success
+      assert_equal "size", response.parsed_body["sort"]
+      assert_equal "desc", response.parsed_body["dir"]
+      assert_equal "big.txt", response.parsed_body["files"].first["name"]
+    end
+
+    test "uploading a duplicate adds it by default, and supports on_conflict ask, replace, keep, and skip" do
+      @readme.file.attach(io: StringIO.new("original readme body"), filename: "readme.txt", content_type: "text/plain")
+
+      # Default without on_conflict adds the duplicate alongside the existing file
+      assert_difference -> { ::Files::Item.count }, 1 do
+        post tool_files_uploads_path(@tool), params: { file: uploaded_file("readme.txt", "duplicate copy") }, headers: @headers
+      end
+      assert_response :created
+      duplicate = ::Files::Item.find(response.parsed_body.sole["id"])
+      assert_equal "readme.txt", duplicate.name
+      assert_not_equal @readme.id, duplicate.id
+      duplicate.destroy!
+
+      # on_conflict=ask returns 409 without saving anything
+      assert_no_difference -> { ::Files::Item.count } do
+        post tool_files_uploads_path(@tool), params: { file: uploaded_file("readme.txt", "new version"), on_conflict: "ask" }, headers: @headers
+      end
+      assert_response :conflict
+      assert_equal [ @readme.id ], response.parsed_body["conflicts"].pluck("id")
+
+      # on_conflict=replace with an invalid sibling refuses everything and leaves existing untouched
+      assert_no_difference -> { ::Files::Item.count } do
+        post tool_files_uploads_path(@tool),
+          params: { files: [ uploaded_file("readme.txt", "ok"), uploaded_file("bad.exe", "nope") ], on_conflict: "replace" },
+          headers: @headers
+      end
+      assert_response :unprocessable_entity
+      assert_not @readme.reload.trashed?
+
+      # on_conflict=replace trashes the old item (restorable), creates a new item, and records file.created
+      events_before = Event.maximum(:id).to_i
+      perform_enqueued_jobs do
+        assert_difference -> { ::Files::Item.count }, 1 do
+          post tool_files_uploads_path(@tool), params: { file: uploaded_file("readme.txt", "updated aardvark text"), on_conflict: "replace" }, headers: @headers
+        end
+      end
+      assert_response :created
+      replacement = ::Files::Item.find(response.parsed_body.sole["id"])
+      assert_not_equal @readme.id, replacement.id
+      assert_equal "readme.txt", replacement.name
+      assert_equal "updated aardvark text", replacement.file.download
+      assert_includes @tool.file_items.active.search("aardvark").to_a, replacement
+      assert @readme.reload.trashed?
+      assert_equal "original readme body", @readme.file.download
+      assert_not_includes @tool.file_items.active.search("original").to_a, @readme
+
+      created_events = Event.where(id: (events_before + 1)..).to_a
+      assert_equal [ [ "file.created", replacement.id, "readme.txt" ] ],
+        created_events.map { |event| [ event.kind, event.record_id, event.data["name"] ] }
+
+      # The trashed old item can still be restored
+      @readme.restore!
+      assert_not @readme.reload.trashed?
+      @readme.trash!
+
+      post tool_files_uploads_path(@tool), params: { file: uploaded_file("readme.txt", "copy"), on_conflict: "keep" }, headers: @headers
+      assert_response :created
+      assert_equal "readme (2).txt", response.parsed_body.first["name"]
+
+      post tool_files_uploads_path(@tool), params: { files: [ uploaded_file("readme.txt", "ignored"), uploaded_file("fresh.txt", "kept") ], on_conflict: "skip" }, headers: @headers
+      assert_response :created
+      assert_equal [ "fresh.txt" ], response.parsed_body.pluck("name")
+
+      post tool_files_uploads_path(@tool), params: { file: uploaded_file("readme.txt", "x"), on_conflict: "bogus" }, headers: @headers
+      assert_response :unprocessable_entity
     end
 
     test "show returns the file with its share and never the password" do

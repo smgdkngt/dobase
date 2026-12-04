@@ -131,3 +131,7 @@ fa:
       other: "%{count} پیام جدید"
     "Jump to message from %{name}": "رفتن به پیام %{name}"
     "%{name} is here": "%{name} اینجاست"
+    "%{name} already exists in this folder. What would you like to do?": "«%{name}» از قبل در این پوشه وجود دارد. چه کاری می‌خواهید انجام دهید؟"
+    "%{count} files already exist in this folder: %{names}. What would you like to do?":
+      one: "%{count} فایل از قبل در این پوشه وجود دارد: %{names}. چه کاری می‌خواهید انجام دهید؟"
+      other: "%{count} فایل از قبل در این پوشه وجود دارد: %{names}. چه کاری می‌خواهید انجام دهید؟"

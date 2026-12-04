@@ -131,3 +131,6 @@ id:
       other: "%{count} pesan baru"
     "Jump to message from %{name}": "Lompat ke pesan dari %{name}"
     "%{name} is here": "%{name} ada di sini"
+    "%{name} already exists in this folder. What would you like to do?": "%{name} sudah ada di folder ini. Apa yang ingin Anda lakukan?"
+    "%{count} files already exist in this folder: %{names}. What would you like to do?":
+      other: "%{count} file sudah ada di folder ini: %{names}. Apa yang ingin Anda lakukan?"

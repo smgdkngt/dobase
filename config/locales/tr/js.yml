@@ -133,3 +133,7 @@ tr:
       other: "%{count} yeni mesaj"
     "Jump to message from %{name}": "%{name} adlı kişiden gelen mesaja git"
     "%{name} is here": "%{name} burada"
+    "%{name} already exists in this folder. What would you like to do?": "%{name} bu klasörde zaten var. Ne yapmak istersiniz?"
+    "%{count} files already exist in this folder: %{names}. What would you like to do?":
+      one: "%{count} dosya bu klasörde zaten var: %{names}. Ne yapmak istersiniz?"
+      other: "%{count} dosya bu klasörde zaten var: %{names}. Ne yapmak istersiniz?"

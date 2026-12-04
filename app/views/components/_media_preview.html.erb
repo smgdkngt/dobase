@@ -81,8 +81,8 @@
   </div>
 <% elsif file.document? && (document = file.document) %>
   <%# A word processor's document: its text in order, without its layout or pictures %>
-  <div class="file-text-preview <%= radius_class %> <%= "file-text-preview-fill" if fill %>" data-zoom-target="scroller">
-    <div class="markdown-preview document-preview">
+  <div class="file-text-preview <%= radius_class %> <%= "file-text-preview-fill" if fill %>" data-zoom-target="scroller" data-document-toc-target="scroller">
+    <div class="markdown-preview document-preview" data-document-toc-target="content">
       <p class="file-preview-note"><%= _("The text of this document. Download the file for its layout and pictures.") %></p>
       <% document.blocks.chunk_while { |a, b| a.kind == :list_item && b.kind == :list_item }.each do |group| %>
         <% if group.first.kind == :list_item %>
@@ -104,25 +104,26 @@
     </div>
   </div>
 <% elsif file.text? && (preview = file.preview_text) %>
-  <div class="file-text-preview <%= radius_class %> <%= "file-text-preview-fill" if fill %>" data-zoom-target="scroller">
+  <div class="file-text-preview <%= radius_class %> <%= "file-text-preview-fill" if fill %>" data-zoom-target="scroller" data-document-toc-target="scroller">
     <% if file.markdown? %>
-      <div class="markdown-preview"><%= markdown_preview(preview) %></div>
+      <div class="markdown-preview" data-document-toc-target="content"><%= markdown_preview(preview) %></div>
     <% elsif (lexer = code_lexer(file.name)) %>
       <pre class="file-text-preview-plain highlight"><code><%= highlighted_code(preview, lexer) %></code></pre>
     <% else %>
-      <pre class="file-text-preview-plain"><%= preview %></pre>
+      <pre class="file-text-preview-plain file-text-preview-prose"><%= preview %></pre>
     <% end %>
-  </div>
-<% elsif file.text? && file.preview_too_large? %>
-  <div class="flex flex-col items-center p-16 bg-background-secondary <%= radius_class %> text-text-tertiary">
-    <%= render "shared/icon", name: file.icon_name, size: 64 %>
-    <p class="mt-4 text-lg font-medium text-text-primary"><%= file.name %></p>
-    <p class="text-text-secondary"><%= _("Too large to show here (%{file})", file: file.human_file_size) %></p>
-    <% if local_assigns[:download_path] %>
-      <%= link_to download_path, class: "btn btn-primary mt-4", data: { turbo: false } do %>
-        <%= render "shared/icon", name: "download", size: 16 %>
-        <span><%= _("Download") %></span>
-      <% end %>
+    <% if file.preview_too_large? %>
+      <div class="file-preview-truncated-note">
+        <p class="file-preview-note">
+          <% if local_assigns[:download_path] %>
+            <%= _("Only the first part of this file (%{size}) is shown here. %{download}",
+                  size: file.human_file_size,
+                  download: link_to(_("Download for all of it"), download_path, class: "text-accent underline", data: { turbo: false })) %>
+          <% else %>
+            <%= _("Only the first part of this file (%{size}) is shown here. Download the file for all of it.", size: file.human_file_size) %>
+          <% end %>
+        </p>
+      </div>
     <% end %>
   </div>
 <% elsif file.pdf? %>

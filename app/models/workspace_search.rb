@@ -203,11 +203,19 @@ class WorkspaceSearch
   end
 
   def file_scope
-    Files::Item.active.where(tool_id: tools.keys).where(*every_word_in("file_items.name")).order(updated_at: :desc)
+    Files::Item.active.search(query).where(tool_id: tools.keys)
+      .select("file_items.*, file_hits.hit_score, file_hits.hit_folder_path, file_hits.hit_snippet")
+      .order(Arel.sql("file_hits.hit_score"), updated_at: :desc)
   end
 
   def file_hits(files)
-    files.map { |file| hit(:file, file.name, file, routes.tool_files_item_path(file.tool_id, file), date: file.updated_at) }
+    files.map do |file|
+      path = file.try(:hit_folder_path).presence
+      snippet = Files::SearchIndex.excerpt_from(file.try(:hit_snippet))
+      excerpt = [ path, snippet ].compact_blank.join(" — ")
+      hit(:file, file.name, file, routes.tool_files_item_path(file.tool_id, file),
+        excerpt: excerpt.presence, date: file.updated_at)
+    end
   end
 
   def message_scope

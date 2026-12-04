@@ -133,3 +133,7 @@ nb:
       other: "%{count} nye meldinger"
     "Jump to message from %{name}": "Hopp til melding fra %{name}"
     "%{name} is here": "%{name} er her"
+    "%{name} already exists in this folder. What would you like to do?": "%{name} finnes allerede i denne mappen. Hva vil du gjøre?"
+    "%{count} files already exist in this folder: %{names}. What would you like to do?":
+      one: "%{count} fil finnes allerede i denne mappen: %{names}. Hva vil du gjøre?"
+      other: "%{count} filer finnes allerede i denne mappen: %{names}. Hva vil du gjøre?"

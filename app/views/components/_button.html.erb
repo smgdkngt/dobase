@@ -107,7 +107,8 @@
       value: local_assigns[:value],
       commandfor: local_assigns[:commandfor],
       command: local_assigns[:command],
-      popovertarget: local_assigns[:popovertarget]
+      popovertarget: local_assigns[:popovertarget],
+      hidden: local_assigns[:hidden] || nil
     ).compact!
   %>
   <%= tag.button(**html_options) { content } %>

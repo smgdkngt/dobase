@@ -44,6 +44,7 @@
     "app/javascript/services/i18n.js",
     "app/javascript/services/presence.js",
     "app/javascript/services/tool_settings.js",
+    "app/javascript/services/file_conflict.js",
     "test/javascript/**/*.mjs",
     "test/javascript/support/globals.d.ts"
   ]

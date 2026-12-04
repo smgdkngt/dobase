@@ -149,7 +149,6 @@ class FilesTest < ApplicationSystemTestCase
 
     assert_selector "button", text: "Shared", wait: 5
     assert_no_selector "button", text: /\AShare\z/
-    assert_text "Public link active"
     selected = page.evaluate_script(<<~JS)
       (() => {
         const input = document.querySelector("dialog[open] input[readonly]")
@@ -157,6 +156,11 @@ class FilesTest < ApplicationSystemTestCase
       })()
     JS
     assert selected, "Expected share link input to stay open and selected after Create Link"
+
+    find("dialog[open]").send_keys(:escape)
+    assert_no_selector "dialog[open]"
+    find("button[aria-label='Details']").click
+    assert_text "Public link active"
   end
 
   test "an expired share is shown as expired, not active" do
@@ -166,6 +170,7 @@ class FilesTest < ApplicationSystemTestCase
     visit tool_files_item_path(@tool, file)
     wait_for_turbo
 
+    find("button[aria-label='Details']").click
     assert_text "Public link expired"
     assert_no_text "Public link active"
 
@@ -343,8 +348,13 @@ class FilesTest < ApplicationSystemTestCase
       "the input still holds the uploaded file, so picking it again would do nothing"
 
     find("[data-file-upload-target='input']", visible: :all).attach_file(picture, make_visible: true)
-    assert_db_change(-> { @tool.file_items.where(name: "sample.png").count == 2 })
-    assert_selector "[aria-label='View sample.png']", visible: :all, count: 2
+    assert_selector "dialog[data-file-upload-target='conflictDialog'][open]"
+    within "dialog[data-file-upload-target='conflictDialog']" do
+      assert_text "sample.png already exists in this folder"
+      click_button "Keep both"
+    end
+    assert_db_change(-> { @tool.file_items.where(name: "sample (2).png").count == 1 })
+    assert_selector "[aria-label='View sample (2).png']", visible: :all, count: 1
   end
 
   test "dragging a folder into its own subfolder says why it can't go there" do
@@ -522,6 +532,63 @@ class FilesTest < ApplicationSystemTestCase
     end
   ensure
     page.driver.browser.manage.window.resize_to(1400, 1400)
+  end
+
+  test "searching files in the topbar finds text inside files and shows folder path and excerpt" do
+    acme = @tool.file_folders.create!(name: "Acme")
+    item = @tool.file_items.create!(name: "overleg.md", folder: acme,
+      file: { io: StringIO.new("Client asked about the meerkat rollout timeline."), filename: "overleg.md", content_type: "text/markdown" })
+    Files::SearchIndex.write(item)
+
+    visit tool_files_path(@tool)
+    wait_for_turbo
+
+    find("input[name='q']").fill_in(with: "meerkat\n")
+
+    assert_text "Results for “meerkat”"
+    assert_text "overleg.md"
+    assert_text "Acme"
+    assert_text "rollout timeline"
+
+    click_link "Clear"
+    assert_no_text "Results for “meerkat”"
+  end
+
+  test "list view column headers sort by name, size, and date" do
+    @tool.file_items.create!(name: "alpha.txt", file_size: 10, created_at: 3.days.ago)
+    @tool.file_items.create!(name: "zeta.txt", file_size: 50_000, created_at: 1.day.ago)
+
+    visit tool_files_path(@tool, view: "list")
+    wait_for_turbo
+
+    within ".files-list-header" do
+      click_link "Size"
+    end
+    wait_for_turbo
+
+    names = all("[data-item-type='file'] [data-item-name]").map { |el| el.text.strip }
+    assert_operator names.index("zeta.txt"), :<, names.index("alpha.txt")
+  end
+
+  test "file reading page puts Details in a popover, navigates siblings, and builds a TOC" do
+    first = @tool.file_items.create!(name: "01-alpha.md",
+      file: { io: StringIO.new("# Intro\n\nFirst\n\n## Agenda\n\nItems"), filename: "01-alpha.md", content_type: "text/markdown" })
+    second = @tool.file_items.create!(name: "02-beta.md",
+      file: { io: StringIO.new("# Second\n\nBody"), filename: "02-beta.md", content_type: "text/markdown" })
+
+    visit tool_files_item_path(@tool, first)
+    wait_for_turbo
+
+    assert_no_selector "#file-details-#{@tool.id}-#{first.id}:popover-open"
+    find("button[aria-label='Details']").click
+    assert_selector "#file-details-#{@tool.id}-#{first.id}:popover-open"
+    assert_text "Size"
+
+    assert_selector "[data-document-toc-target='railList'] button", text: "Agenda"
+
+    find("a[href='#{tool_files_item_path(@tool, second)}']").click
+    wait_for_turbo
+    assert_selector "h1", text: "02-beta.md"
   end
 
   private

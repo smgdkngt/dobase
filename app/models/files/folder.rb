@@ -19,6 +19,7 @@ module Files
 
     before_save :set_depth
     after_update :restamp_subtree_depth, if: :saved_change_to_depth?
+    after_update_commit :refresh_search_folder_paths, if: -> { saved_change_to_name? || saved_change_to_parent_id? }
 
     scope :active, -> { where(trashed_at: nil) }
     scope :trashed, -> { where.not(trashed_at: nil) }
@@ -28,6 +29,20 @@ module Files
     scope :recently_trashed, -> { trashed.order(trashed_at: :desc, id: :desc) }
     scope :roots, -> { where(parent_id: nil) }
     scope :ordered, -> { order(:position, :name) }
+    scope :sorted, ->(field = nil, dir = nil) {
+      field = field.to_s.presence_in(Item::SORT_FIELDS) || "name"
+      direction = dir.to_s.presence_in(Item::SORT_DIRECTIONS) || Item::DEFAULT_SORT_DIRECTIONS.fetch(field)
+      sql_dir = direction == "desc" ? "DESC" : "ASC"
+
+      case field
+      when "date"
+        order(created_at: direction.to_sym, id: direction.to_sym)
+      when "size"
+        order(Arel.sql("LOWER(file_folders.name) ASC"), id: :asc)
+      else
+        order(Arel.sql("LOWER(file_folders.name) #{sql_dir}"), id: direction.to_sym)
+      end
+    }
 
     def trashed? = trashed_at.present?
 
@@ -170,6 +185,10 @@ module Files
       if parent && parent.breadcrumbs.include?(self)
         errors.add(:base, _("A folder can't be moved into itself or one of its subfolders"))
       end
+    end
+
+    def refresh_search_folder_paths
+      SearchIndex.refresh_folder_paths(self)
     end
   end
 end

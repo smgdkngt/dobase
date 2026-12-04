@@ -57,7 +57,10 @@ module ActiveSupport
     fixtures :all
 
     # Fixtures skip the callbacks that write a message into the mail search index
-    setup { Mails::SearchIndex.rebuild }
+    setup do
+      Mails::SearchIndex.rebuild
+      Files::SearchIndex.rebuild
+    end
 
     # Add more helper methods to be used by all tests here...
   end

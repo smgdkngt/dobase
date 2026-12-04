@@ -131,3 +131,6 @@ zh:
       other: "%{count} 条新消息"
     "Jump to message from %{name}": "跳到 %{name} 的消息"
     "%{name} is here": "%{name} 在这里"
+    "%{name} already exists in this folder. What would you like to do?": "此文件夹中已存在 %{name}。您想要怎么做？"
+    "%{count} files already exist in this folder: %{names}. What would you like to do?":
+      other: "此文件夹中已存在 %{count} 个文件：%{names}。您想要怎么做？"

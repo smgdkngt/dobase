@@ -44,12 +44,18 @@ module Files
       assert_not item.text?
     end
 
-    test "a file too large to show says so instead of loading it" do
-      item = upload("big.log", "x")
-      item.file.blob.update_column(:byte_size, FilePreview::MAX_TEXT_BYTES + 1)
+    test "a file larger than the limit shows its first part and trims split UTF-8 characters" do
+      chunk = "é" * (FilePreview::MAX_TEXT_BYTES / 2)
+      content = "a#{chunk}tail"
+      item = upload("big.log", content)
 
       assert item.preview_too_large?
-      assert_nil item.preview_text
+      preview = item.preview_text
+      assert_not_nil preview
+      assert preview.valid_encoding?
+      assert_operator preview.bytesize, :<=, FilePreview::MAX_TEXT_BYTES
+      assert preview.start_with?("aéé")
+      assert_not preview.end_with?("tail")
     end
 
     test "a file that only claims to be text has nothing to show" do

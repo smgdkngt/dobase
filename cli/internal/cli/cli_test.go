@@ -303,8 +303,21 @@ var readTools = map[string]func(a api.Value) string{
 	"calendar_sync_status": func(a api.Value) string { return "/tools/" + a.Get("tool_id").S() + "/calendar/sync" },
 	"file_list": func(a api.Value) string {
 		base := "/tools/" + a.Get("tool_id").S() + "/files"
+		var params []string
 		if !a.Get("folder_id").IsNull() {
-			return base + "?folder_id=" + a.Get("folder_id").S()
+			params = append(params, "folder_id="+a.Get("folder_id").S())
+		}
+		if !a.Get("query").IsNull() {
+			params = append(params, "q="+a.Get("query").S())
+		}
+		if !a.Get("sort").IsNull() {
+			params = append(params, "sort="+a.Get("sort").S())
+		}
+		if !a.Get("dir").IsNull() {
+			params = append(params, "dir="+a.Get("dir").S())
+		}
+		if len(params) > 0 {
+			return base + "?" + strings.Join(params, "&")
 		}
 		return base
 	},
@@ -942,5 +955,48 @@ func TestResolveFolderFallsBackToNameWhenNoFolderHasThatID(t *testing.T) {
 	// Numeric value matching neither an id nor a folder name fails clearly
 	if err := invoke(ctx, "file move", "19/7", "9999"); err == nil || !strings.Contains(err.Error(), `No folder matches "9999"`) {
 		t.Errorf("file move 9999: got %v", err)
+	}
+}
+
+func TestFileSearchSortAndUploadOnConflict(t *testing.T) {
+	responses := `{
+  "/tools": [{"id": 19, "name": "Stuff", "type": "files"}],
+  "/tools/19/files?q=budget&sort=date&dir=desc": {
+    "url": "https://dobase.test/tools/19/files?q=budget",
+    "query": "budget",
+    "sort": "date",
+    "dir": "desc",
+    "folder": null,
+    "breadcrumbs": [],
+    "folders": [],
+    "files": [
+      {"id": 41, "name": "overleg.md", "folder_path": "Acme", "excerpt": "…approved budget for Q3…", "file_size": 1200, "created_at": "2026-10-01T10:00:00Z", "shared": false}
+    ]
+  }
+}`
+	var sent []api.Value
+	fake := newFakeAPI(responses, &sent)
+	var out bytes.Buffer
+	ctx := command.NewCtx(&config.Config{}, &out, false, "test")
+	ctx.SetAPI(fake)
+
+	if err := invoke(ctx, "file list", "stuff", "--search", "budget", "--sort", "date", "--dir", "desc"); err != nil {
+		t.Fatalf("file list --search: %v", err)
+	}
+	got := out.String()
+	if !strings.Contains(got, "Acme/overleg.md") || !strings.Contains(got, "approved budget for Q3") {
+		t.Errorf("unexpected search output:\n%s", got)
+	}
+
+	dir := t.TempDir()
+	doc := filepath.Join(dir, "report.txt")
+	if err := os.WriteFile(doc, []byte("hi"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := invoke(ctx, "file upload", "stuff", doc, "--on-conflict", "replace"); err != nil {
+		t.Fatalf("file upload --on-conflict: %v", err)
+	}
+	if !slices.Equal(fake.fields, []string{"on_conflict=replace"}) {
+		t.Errorf("upload fields = %v, want [on_conflict=replace]", fake.fields)
 	}
 }

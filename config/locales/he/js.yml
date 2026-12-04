@@ -135,3 +135,7 @@ he:
       other: "%{count} הודעות חדשות"
     "Jump to message from %{name}": "מעבר להודעה מאת %{name}"
     "%{name} is here": "%{name} כאן"
+    "%{name} already exists in this folder. What would you like to do?": "%{name} כבר קיים בתיקייה הזו. מה תרצה לעשות?"
+    "%{count} files already exist in this folder: %{names}. What would you like to do?":
+      one: "קובץ %{count} כבר קיים בתיקייה הזו: %{names}. מה תרצה לעשות?"
+      other: "%{count} קבצים כבר קיימים בתיקייה הזו: %{names}. מה תרצה לעשות?"

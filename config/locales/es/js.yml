@@ -133,3 +133,7 @@ es:
       other: "%{count} mensajes nuevos"
     "Jump to message from %{name}": "Ir al mensaje de %{name}"
     "%{name} is here": "%{name} está aquí"
+    "%{name} already exists in this folder. What would you like to do?": "%{name} ya existe en esta carpeta. ¿Qué quieres hacer?"
+    "%{count} files already exist in this folder: %{names}. What would you like to do?":
+      one: "%{count} archivo ya existe en esta carpeta: %{names}. ¿Qué quieres hacer?"
+      other: "%{count} archivos ya existen en esta carpeta: %{names}. ¿Qué quieres hacer?"

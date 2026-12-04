@@ -133,3 +133,7 @@ hi:
       other: "%{count} नए संदेश"
     "Jump to message from %{name}": "%{name} के संदेश पर जाएँ"
     "%{name} is here": "%{name} यहाँ हैं"
+    "%{name} already exists in this folder. What would you like to do?": "%{name} इस फ़ोल्डर में पहले से मौजूद है। आप क्या करना चाहेंगे?"
+    "%{count} files already exist in this folder: %{names}. What would you like to do?":
+      one: "%{count} फ़ाइल इस फ़ोल्डर में पहले से मौजूद है: %{names}। आप क्या करना चाहेंगे?"
+      other: "%{count} फ़ाइलें इस फ़ोल्डर में पहले से मौजूद हैं: %{names}। आप क्या करना चाहेंगे?"

@@ -141,3 +141,7 @@ ar:
       other: "%{count} رسالة جديدة"
     "Jump to message from %{name}": "الانتقال إلى رسالة %{name}"
     "%{name} is here": "%{name} هنا"
+    "%{name} already exists in this folder. What would you like to do?": "%{name} موجود بالفعل في هذا المجلد. ماذا تريد أن تفعل؟"
+    "%{count} files already exist in this folder: %{names}. What would you like to do?":
+      one: "ملف واحد موجود بالفعل في هذا المجلد: %{names}. ماذا تريد أن تفعل؟"
+      other: "%{count} ملفات موجودة بالفعل في هذا المجلد: %{names}. ماذا تريد أن تفعل؟"

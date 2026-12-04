@@ -9,6 +9,9 @@ module Files
     self.table_name = "file_items"
 
     MAX_FILE_SIZE = 200.megabytes
+    SORT_FIELDS = %w[name size date].freeze
+    SORT_DIRECTIONS = %w[asc desc].freeze
+    DEFAULT_SORT_DIRECTIONS = { "name" => "asc", "size" => "desc", "date" => "desc" }.freeze
 
     belongs_to :tool
     belongs_to :folder, class_name: "Files::Folder", optional: true
@@ -34,6 +37,40 @@ module Files
     scope :recently_trashed, -> { trashed.order(trashed_at: :desc, id: :desc) }
     scope :roots, -> { where(folder_id: nil) }
     scope :ordered, -> { order(:position, :name) }
+    scope :search, ->(query) {
+      fts = SearchIndex.query(query)
+      fts ? joins(sanitize_sql_array([ "JOIN #{SearchIndex::HITS} ON file_hits.hit_id = file_items.id", fts ])) : none
+    }
+    scope :sorted, ->(field = nil, dir = nil) {
+      field = field.to_s.presence_in(SORT_FIELDS) || "name"
+      direction = dir.to_s.presence_in(SORT_DIRECTIONS) || DEFAULT_SORT_DIRECTIONS.fetch(field)
+      sql_dir = direction == "desc" ? "DESC" : "ASC"
+
+      case field
+      when "size"
+        order(Arel.sql("COALESCE(file_items.file_size, 0) #{sql_dir}"), Arel.sql("LOWER(file_items.name) ASC"), id: :asc)
+      when "date"
+        order(created_at: direction.to_sym, id: direction.to_sym)
+      else
+        order(Arel.sql("LOWER(file_items.name) #{sql_dir}"), id: direction.to_sym)
+      end
+    }
+
+    def self.unique_name_in(tool, folder_id, name, taken: [])
+      existing = tool.file_items.active.where(folder_id: folder_id).pluck(:name).to_set
+      existing.merge(taken)
+      return name unless existing.include?(name)
+
+      ext = File.extname(name)
+      stem = ext.empty? ? name : name[0...-ext.length]
+      number = 2
+      loop do
+        candidate = "#{stem} (#{number})#{ext}"
+        return candidate unless existing.include?(candidate)
+
+        number += 1
+      end
+    end
 
     def trashed? = trashed_at.present?
 
@@ -50,8 +87,12 @@ module Files
     end
 
     before_save :cache_file_metadata, if: -> { file.attached? }
+    before_save :track_file_replacement
     # A file added is heard outside the browser (Event): its name, where it is and how big
     after_create_commit -> { ::Event.record("file.created", tool: tool, record: self, name: name, folder: folder_path, size: file_size) }
+    after_create_commit :sync_search_index_on_create
+    after_update_commit :sync_search_index_on_update
+    after_destroy_commit -> { SearchIndex.remove(id) }
 
     def extension
       File.extname(name).delete(".").downcase
@@ -112,6 +153,30 @@ module Files
     def cache_file_metadata
       self.file_size = file.blob.byte_size
       self.content_type = file.blob.content_type
+    end
+
+    def track_file_replacement
+      @reindex_body = true if attachment_changes.key?("file")
+    end
+
+    def sync_search_index_on_create
+      @reindex_body = false
+      SearchIndex.write_metadata(self)
+      IndexSearchJob.perform_later(id) if file.attached? && preview&.searchable?
+    end
+
+    def sync_search_index_on_update
+      replaced = @reindex_body
+      @reindex_body = false
+      return unless saved_change_to_name? || saved_change_to_folder_id? || replaced
+
+      searchable = file.attached? && preview&.searchable?
+      if (saved_change_to_name? || replaced) && !searchable
+        SearchIndex.write_metadata(self, body: "")
+      else
+        SearchIndex.write_metadata(self)
+        IndexSearchJob.perform_later(id) if (replaced || saved_change_to_name?) && searchable
+      end
     end
 
     # The same words as for a refused upload, and said once when both the

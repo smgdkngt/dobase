@@ -46,3 +46,6 @@ production:
   backfill_document_previews:
     class: Docs::BackfillPreviewsJob
     schedule: every hour at minute 20
+  backfill_file_search_index:
+    class: Files::BackfillSearchIndexJob
+    schedule: every hour at minute 25

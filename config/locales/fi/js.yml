@@ -133,3 +133,7 @@ fi:
       other: "%{count} uutta viestiä"
     "Jump to message from %{name}": "Siirry käyttäjän %{name} viestiin"
     "%{name} is here": "%{name} on täällä"
+    "%{name} already exists in this folder. What would you like to do?": "%{name} on jo tässä kansiossa. Mitä haluat tehdä?"
+    "%{count} files already exist in this folder: %{names}. What would you like to do?":
+      one: "%{count} tiedosto on jo tässä kansiossa: %{names}. Mitä haluat tehdä?"
+      other: "%{count} tiedostoa on jo tässä kansiossa: %{names}. Mitä haluat tehdä?"

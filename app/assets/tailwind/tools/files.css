@@ -30,6 +30,85 @@
     @apply opacity-45 cursor-not-allowed pointer-events-none;
   }
 
+  .files-topbar-controls {
+    @apply flex items-center gap-2;
+  }
+
+  .files-topbar-buttons {
+    @apply flex items-center gap-2 flex-shrink-0;
+  }
+
+  .files-layout .tool-topbar-title,
+  .file-item-page .tool-topbar-title {
+    @apply truncate;
+  }
+
+  @container (max-width: 48rem) {
+    .files-layout .tool-topbar {
+      @apply flex-wrap gap-x-2 gap-y-2 py-2;
+    }
+
+    .files-layout .tool-topbar-actions,
+    .files-layout .files-topbar-controls {
+      display: contents;
+    }
+
+    .files-layout .files-topbar-buttons {
+      @apply order-1 gap-1.5;
+    }
+
+    .files-layout .tool-topbar .search-form {
+      @apply order-2 min-w-0;
+      flex: 1 1 100%;
+    }
+
+    .files-layout .tool-topbar .search-form-input {
+      @apply w-full min-w-0 flex-1;
+    }
+  }
+
+  .files-list-header {
+    @apply flex items-center gap-3 px-4 py-2 border-b border-border-light text-xs font-medium text-text-tertiary uppercase tracking-wider select-none;
+  }
+
+  .files-sort-link {
+    @apply inline-flex items-center gap-1 text-text-tertiary hover:text-text-primary transition-colors;
+  }
+
+  .files-sort-link[aria-current="true"] {
+    @apply text-text-primary font-semibold;
+  }
+
+  .file-details-popover {
+    width: 20rem;
+    max-width: calc(100vw - 2rem);
+    max-height: 70vh;
+    overflow-y: auto;
+    padding-block: 1rem;
+    padding-inline: 1rem;
+  }
+
+  .file-toc-rail {
+    display: none;
+  }
+
+  @container (min-width: 68rem) {
+    .file-item-page[data-has-toc] .file-toc-toggle {
+      display: none;
+    }
+
+    .file-item-page[data-has-toc] .file-toc-rail:not([hidden]) {
+      display: block;
+      width: 15rem;
+      flex-shrink: 0;
+      overflow-y: auto;
+      padding-block: 1rem;
+      padding-inline: 0.75rem 1rem;
+      background-color: var(--color-surface);
+      border-inline-start: 1px solid var(--color-border-light);
+    }
+  }
+
   .gallery-overlay {
     @apply fixed inset-0 z-[100] flex flex-col items-center justify-center gap-6 bg-black/95 p-4;
   }
@@ -64,17 +143,12 @@
 /* A file's page on a phone: its name has the room, the buttons beside it are icons
    (their words stay for whoever can't see them) */
 @container (max-width: 40rem) {
-  .file-page-header > a > span,
-  .file-page-header .btn > span {
+  .file-item-page .tool-topbar .btn > span {
     @apply sr-only;
   }
 }
 
 @media (pointer: coarse) {
-  .file-page-header > a:first-child {
-    @apply min-w-11 min-h-11;
-  }
-
   /* The dots in a tile's corner: a finger's size to press, drawn where they were */
   .file-grid-more {
     @apply inline-flex items-center justify-center min-w-10 min-h-10 -m-2;

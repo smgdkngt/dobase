@@ -83,4 +83,16 @@ module FilesHelper
     formatter = ::Rouge::Formatters::HTML.new
     formatter.format(lexer.new.lex(text.to_s)).html_safe
   end
+
+  def file_sort_next_dir(field, current_sort, current_dir)
+    if current_sort == field
+      current_dir == "asc" ? "desc" : "asc"
+    else
+      ::Files::Item::DEFAULT_SORT_DIRECTIONS.fetch(field, "asc")
+    end
+  end
+
+  def file_search_words(query)
+    query.to_s.scan(/"([^"]+)"|(\S+)/).map { |phrase, word| (phrase || word).squish }.reject(&:empty?).uniq(&:downcase).first(8)
+  end
 end

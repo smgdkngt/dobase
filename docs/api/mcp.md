@@ -104,7 +104,7 @@ it is called with `confirm: true`.
 | `mail_read`, `mail_unread`, `mail_star`, `mail_unstar`, `mail_archive`, `mail_unarchive`, `mail_move`, `mail_trash`, `mail_restore`, `mail_junk`, `mail_not_junk`, `mail_bulk`, `mail_folder_create` | Flags, folders and bulk actions (`mail_bulk` also takes `select_all: true` with `folder` and/or `query`, requiring `confirm: true` and answering `202` in the background); trashing is a move, undone by `mail_restore` | [Mail](mail.md#flags-archive-and-folders) |
 | `mail_draft`, `mail_update`, `mail_reply`, `mail_forward`, `mail_discard`, `mail_send`\* | Writing mail. Every one but `mail_send` saves a draft; `mail_send` sends a saved draft as it is | [Mail](mail.md#drafts) |
 | `appointment_list`, `appointment_show`, `appointment_create`, `appointment_update`, `appointment_delete`\*, `appointment_respond`, `calendar_sync` | Calendars and invitation responses | [Calendar](calendar.md) |
-| `file_list`, `file_show`, `file_read`, `file_trash`, `file_upload`, `file_rename`, `file_move`, `file_delete`\*, `file_restore`, `folder_create`, `folder_rename`, `folder_move`, `folder_delete`\*, `folder_restore` | Files, and what can be read out of a file or attachment | [Files](files.md) |
+| `file_list`, `file_show`, `file_read`, `file_trash`, `file_upload`, `file_rename`, `file_move`, `file_delete`\*, `file_restore`, `folder_create`, `folder_rename`, `folder_move`, `folder_delete`\*, `folder_restore` | Files (list, full-text search, sort, upload with `on_conflict`), and what can be read out of a file or attachment | [Files](files.md) |
 
 \* destructive: does nothing without `confirm: true`.
 

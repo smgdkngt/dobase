@@ -131,3 +131,6 @@ ja:
       other: "新着メッセージ %{count}件"
     "Jump to message from %{name}": "%{name} のメッセージへ移動"
     "%{name} is here": "%{name}さんがここにいます"
+    "%{name} already exists in this folder. What would you like to do?": "%{name} はこのフォルダにすでに存在します。どうしますか？"
+    "%{count} files already exist in this folder: %{names}. What would you like to do?":
+      other: "%{count}件のファイルがこのフォルダにすでに存在します: %{names}。どうしますか？"

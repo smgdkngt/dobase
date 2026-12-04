@@ -137,3 +137,7 @@ uk:
       other: "%{count} нового повідомлення"
     "Jump to message from %{name}": "Перейти до повідомлення від %{name}"
     "%{name} is here": "%{name} тут"
+    "%{name} already exists in this folder. What would you like to do?": "%{name} вже існує в цій папці. Що ви хочете зробити?"
+    "%{count} files already exist in this folder: %{names}. What would you like to do?":
+      one: "%{count} файл уже існує в цій папці: %{names}. Що ви хочете зробити?"
+      other: "%{count} файлів уже існують у цій папці: %{names}. Що ви хочете зробити?"

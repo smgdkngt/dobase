@@ -1,7 +1,10 @@
 json.tool do
   json.partial! "tools/tool", tool: @tool
 end
-json.url tool_files_url(@tool, folder_id: @folder&.id)
+json.url tool_files_url(@tool, folder_id: @folder&.id, q: @query)
+json.query @query if @query.present?
+json.sort @sort
+json.dir @dir
 
 if @folder
   json.folder do

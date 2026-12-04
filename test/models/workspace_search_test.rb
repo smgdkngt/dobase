@@ -3,6 +3,8 @@
 require "test_helper"
 
 class WorkspaceSearchTest < ActiveSupport::TestCase
+  include ActiveJob::TestHelper
+
   test "finds a card, and links to the board with the card open" do
     hit = search(users(:one), "First task").find { |h| h.kind == :card }
 
@@ -200,6 +202,35 @@ class WorkspaceSearchTest < ActiveSupport::TestCase
 
     assert_not search(users(:one), "href").any? { |hit| hit.kind == :document }
     assert search(users(:one), "the plan").any? { |hit| hit.kind == :document }
+  end
+
+  test "finds files by transcript text with folder path and excerpt, and reports more past five" do
+    tool = tools(:my_files)
+    acme = tool.file_folders.create!(name: "Acme")
+    perform_enqueued_jobs do
+      tool.file_items.create!(name: "overleg.md", folder: acme,
+        file: { io: StringIO.new("Notes about the capybara contract renewal."), filename: "overleg.md", content_type: "text/markdown" })
+    end
+
+    hit = search(users(:one), "capybara").find { |found| found.kind == :file }
+    assert_equal "overleg.md", hit.title
+    assert_includes hit.excerpt, "Acme"
+    assert_includes hit.excerpt, "capybara"
+
+    7.times do |i|
+      client = tool.file_folders.create!(name: "Client #{i}")
+      tool.file_items.create!(name: "standup-quokka.md", folder: client)
+    end
+
+    ws = WorkspaceSearch.new(users(:one), "quokka")
+    assert_equal WorkspaceSearch::PER_KIND, ws.hits.count { |h| h.kind == :file }
+    assert_equal 7, ws.totals[:file]
+    assert ws.more?(:file)
+    assert ws.hits.select { |h| h.kind == :file }.all? { |h| h.excerpt.start_with?("Client ") }
+
+    all = WorkspaceSearch.new(users(:one), "quokka", kind: "file")
+    assert_equal 7, all.hits.size
+    assert_not all.more?(:file)
   end
 
   private

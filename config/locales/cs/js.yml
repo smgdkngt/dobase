@@ -137,3 +137,7 @@ cs:
       other: "%{count} nových zpráv"
     "Jump to message from %{name}": "Přejít na zprávu od %{name}"
     "%{name} is here": "%{name} je tady"
+    "%{name} already exists in this folder. What would you like to do?": "%{name} už v této složce existuje. Co chcete udělat?"
+    "%{count} files already exist in this folder: %{names}. What would you like to do?":
+      one: "%{count} soubor už v této složce existuje: %{names}. Co chcete udělat?"
+      other: "%{count} souborů už v této složce existuje: %{names}. Co chcete udělat?"

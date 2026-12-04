@@ -326,6 +326,13 @@ class Tools::FilePreviewsControllerTest < ActionDispatch::IntegrationTest
 
     get tool_file_preview_path(tools(:my_mail), text), headers: headers
     assert_equal "Hello", response.parsed_body["text"]
+    assert_equal false, response.parsed_body["more"]
+
+    large = mail_attachment(mails_messages(:inbox_unread), "big.txt", "Start\n" + ("a" * (FilePreview::MAX_TEXT_BYTES + 100)), content_type: "text/plain")
+    get tool_file_preview_path(tools(:my_mail), large), headers: headers
+    assert_equal "text", response.parsed_body["kind"]
+    assert_equal true, response.parsed_body["more"]
+    assert response.parsed_body["text"].start_with?("Start\n")
   end
 
   test "a token for someone without the tool gets nothing" do

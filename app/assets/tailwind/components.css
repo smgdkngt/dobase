@@ -878,6 +878,14 @@
     @apply p-5 sm:p-6 text-sm font-mono leading-relaxed whitespace-pre-wrap break-words;
   }
 
+  .file-text-preview-prose {
+    @apply max-w-[46rem] mx-auto;
+  }
+
+  .file-preview-truncated-note {
+    @apply max-w-[46rem] mx-auto px-5 sm:px-8 pb-4 border-t border-border-light;
+  }
+
   /* The dialog a file is shown in: most of the window, the file's name and Download
      over what is shown of it */
   .file-viewer {
@@ -1009,7 +1017,7 @@
   }
 
   .document-preview {
-    @apply max-w-3xl mx-auto;
+    @apply max-w-[46rem] mx-auto;
 
     p, li { @apply whitespace-pre-wrap; }
     .cell-table { @apply my-4; }
@@ -1096,13 +1104,14 @@
 
   /* A markdown file reads as a document, not as a chat message */
   .markdown-preview {
-    @apply p-5 sm:p-8 text-text-primary leading-relaxed wrap-anywhere;
+    @apply max-w-[46rem] mx-auto p-5 sm:p-8 text-text-primary leading-relaxed wrap-anywhere;
 
     > :first-child { @apply mt-0; }
     p { @apply my-3; }
     strong, b { @apply font-semibold; }
     em, i { @apply italic; }
     a { @apply text-accent underline; }
+    h1, h2, h3, h4 { scroll-margin-top: 1.5rem; }
     h1 { @apply text-2xl font-semibold mt-8 mb-3 text-balance; }
     h2 { @apply text-xl font-semibold mt-7 mb-3 text-balance; }
     h3 { @apply text-lg font-semibold mt-6 mb-2; }

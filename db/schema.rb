@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_04_143000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_04_164000) do
   create_table "access_tokens", force: :cascade do |t|
     t.datetime "created_at", null: false
     t.datetime "last_used_at"
@@ -902,5 +902,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_04_143000) do
 
   # Virtual tables defined in this database.
   # Note that virtual tables may not work with other database engines. Be careful if changing database.
+  create_virtual_table "file_search", "fts5", ["name", "folder_path", "body", "tokenize='unicode61 remove_diacritics 2'"]
   create_virtual_table "mail_search", "fts5", ["subject", "people", "body", "attachments", "tokenize='unicode61 remove_diacritics 2'"]
 end

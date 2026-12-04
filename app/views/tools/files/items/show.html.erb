@@ -1,80 +1,160 @@
 <% content_for(:title) { "#{@file.name} - #{@tool.name} - #{app_name}" } %>
 
-<%# A container, with the page's grid inside it: where the file's details stand goes by
-    the width this page has, and a container can't ask that of itself %>
-<div class="tool-layout @container h-full" data-controller="file-preview" data-file-preview-file-id-value="<%= @file.id %>" data-file-preview-tool-id-value="<%= @tool.id %>">
-  <div class="grid grid-rows-[auto_1fr] grid-cols-1 @3xl:grid-cols-[1fr_280px] h-full overflow-hidden">
-  <%# Header %>
-  <div class="file-page-header col-span-full flex items-center gap-2 @min-[40rem]:gap-4 px-3 @min-[40rem]:px-6 py-3 border-b border-border-light">
-    <%= render "components/back_link", href: tool_files_path(@tool, folder_id: @file.folder_id) %>
+<% has_toc_source = @file.markdown? || @file.document? %>
 
-    <h1 class="flex-1 text-lg font-semibold truncate"><%= @file.name %></h1>
+<% content_for :command_palette_actions do %>
+  <% if @previous_file %>
+    <%= render "shared/command_palette_action", key: "[", description: _("Previous file"), icon: "chevron-left" %>
+  <% end %>
+  <% if @next_file %>
+    <%= render "shared/command_palette_action", key: "]", description: _("Next file"), icon: "chevron-right" %>
+  <% end %>
+<% end %>
 
-    <div class="flex items-center gap-2">
-      <%= render "tools/files/items/share_button", tool: @tool, file: @file %>
-      <%= link_to tool_files_item_download_path(@tool, @file), class: "btn btn-sm btn-primary", data: { turbo: false } do %>
-        <%= render "shared/icon", name: "download", size: 16 %>
-        <span><%= _("Download") %></span>
-      <% end %>
-      <%= button_to tool_files_item_path(@tool, @file), method: :delete, class: "icon-btn icon-btn-sm", title: _("Delete"), data: { turbo_confirm: _("Delete this file?"), turbo_confirm_button: _("Delete") } do %>
-        <%= render "shared/icon", name: "trash-2", size: 16 %>
-      <% end %>
+<% content_for :keyboard_shortcuts do %>
+  <div>
+    <h3 class="text-xs font-semibold text-text-secondary uppercase tracking-wider mb-2"><%= _("Files") %></h3>
+    <div class="shortcut-list">
+      <%= render "shared/shortcut_row", key: "[", description: _("Previous file") %>
+      <%= render "shared/shortcut_row", key: "]", description: _("Next file") %>
+      <%= render "shared/shortcut_row", key: "←", description: _("Back to folder") %>
     </div>
   </div>
+<% end %>
 
-  <%# Content %>
-  <%# Zoomed in on with the buttons at its foot, the wheel or two fingers (zoom_controller.js) %>
-  <div class="zoom-stage" data-controller="zoom">
-    <% if @file.read? %>
-      <%# Something you read takes the whole pane and scrolls inside its own frame %>
-      <div class="grid min-h-0 p-3 @min-[40rem]:p-4 bg-background-secondary overflow-hidden">
-        <%= render "components/media_preview", file: @file, fill: true, download_path: tool_files_item_download_path(@tool, @file) %>
+<div class="tool-layout file-item-page @container flex flex-col h-full"
+     data-controller="file-preview<%= " document-toc" if has_toc_source %>"
+     data-file-preview-file-id-value="<%= @file.id %>"
+     data-file-preview-tool-id-value="<%= @tool.id %>">
+  <%= render "components/tool_topbar",
+      back_path: tool_files_path(@tool, folder_id: @file.folder_id),
+      back_label: _("Back to folder"),
+      title: @file.name do %>
+    <% if @previous_file || @next_file %>
+      <div class="flex items-center gap-0.5" role="group" aria-label="<%= _("File navigation") %>">
+        <% if @previous_file %>
+          <%= render "components/icon_button",
+              icon: "chevron-left",
+              title: _("Previous file: %{name}", name: @previous_file.name),
+              size: :sm,
+              href: tool_files_item_path(@tool, @previous_file),
+              data: { controller: "hotkey", hotkey: "[" } %>
+        <% end %>
+        <% if @next_file %>
+          <%= render "components/icon_button",
+              icon: "chevron-right",
+              title: _("Next file: %{name}", name: @next_file.name),
+              size: :sm,
+              href: tool_files_item_path(@tool, @next_file),
+              data: { controller: "hotkey", hotkey: "]" } %>
+        <% end %>
       </div>
-    <% else %>
-      <%# In the middle by its margins: what is zoomed past the pane's width then starts at
-          the pane's edge, where centring it would put its left half out of reach %>
-      <%= tag.div class: "flex items-start *:mx-auto p-4 @min-[40rem]:p-8 bg-background-secondary overflow-auto",
-            data: { zoom_target: ("scroller" if @file.image?) } do %>
-        <%= render "components/media_preview", file: @file, download_path: tool_files_item_download_path(@tool, @file) %>
-      <% end %>
     <% end %>
-    <%= render "components/zoom_controls" %>
-  </div>
 
-  <%# Sidebar %>
-  <div class="p-4 @min-[40rem]:p-6 border-t @3xl:border-t-0 @3xl:border-s border-border-light overflow-y-auto">
-    <h2 class="text-sm font-semibold text-text-secondary uppercase tracking-wide mb-4"><%= _("Details") %></h2>
-    <dl class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
-      <dt class="text-text-tertiary"><%= _("Type") %></dt>
-      <dd class="min-w-0 text-text-primary wrap-anywhere"><%= @file.content_type || _("Unknown") %></dd>
+    <% if has_toc_source %>
+      <% toc_menu_id = "file-toc-#{@tool.id}-#{@file.id}" %>
+      <% toc_anchor = "--file-toc-#{@tool.id}-#{@file.id}" %>
+      <div class="relative file-toc-toggle" data-document-toc-target="toggle" hidden>
+        <button type="button"
+                class="icon-btn icon-btn-sm"
+                title="<%= _("Table of contents") %>"
+                aria-label="<%= _("Table of contents") %>"
+                aria-haspopup="true"
+                popovertarget="<%= toc_menu_id %>"
+                style="anchor-name: <%= toc_anchor %>">
+          <%= render "shared/icon", name: "align-left", size: 16 %>
+        </button>
+        <div id="<%= toc_menu_id %>" popover="auto" class="popover-menu docs-toc-popover"
+             style="position-anchor: <%= toc_anchor %>; position-area: block-end span-inline-start"
+             data-document-toc-target="popover">
+          <nav aria-label="<%= _("Table of contents") %>">
+            <div class="docs-toc-heading"><%= _("Table of contents") %></div>
+            <div class="docs-toc-list" data-document-toc-target="popoverList"></div>
+          </nav>
+        </div>
+      </div>
+    <% end %>
 
-      <dt class="text-text-tertiary"><%= _("Size") %></dt>
-      <dd class="min-w-0 text-text-primary wrap-anywhere"><%= @file.human_file_size %></dd>
+    <% details_id = "file-details-#{@tool.id}-#{@file.id}" %>
+    <% details_anchor = "--file-details-#{@tool.id}-#{@file.id}" %>
+    <div class="relative">
+      <button type="button"
+              class="icon-btn icon-btn-sm"
+              title="<%= _("Details") %>"
+              aria-label="<%= _("Details") %>"
+              aria-haspopup="true"
+              popovertarget="<%= details_id %>"
+              style="anchor-name: <%= details_anchor %>">
+        <%= render "shared/icon", name: "info", size: 16 %>
+      </button>
+      <div id="<%= details_id %>" popover="auto" class="popover-menu file-details-popover"
+           style="position-anchor: <%= details_anchor %>; position-area: block-end span-inline-start">
+        <h2 class="text-xs font-semibold text-text-secondary uppercase tracking-wider mb-3"><%= _("Details") %></h2>
+        <dl class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
+          <dt class="text-text-tertiary"><%= _("Type") %></dt>
+          <dd class="min-w-0 text-text-primary wrap-anywhere"><%= @file.content_type || _("Unknown") %></dd>
 
-      <dt class="text-text-tertiary"><%= _("Created") %></dt>
-      <dd class="min-w-0 text-text-primary wrap-anywhere"><%= format_datetime(@file.created_at) %><%= _(" by %{name}", name: @file.created_by.name) if @file.created_by && @file.created_by != current_user %></dd>
+          <dt class="text-text-tertiary"><%= _("Size") %></dt>
+          <dd class="min-w-0 text-text-primary wrap-anywhere"><%= @file.human_file_size %></dd>
 
-      <dt class="text-text-tertiary"><%= _("Modified") %></dt>
-      <dd class="min-w-0 text-text-primary wrap-anywhere"><%= format_datetime(@file.updated_at) %><%= _(" by %{name}", name: @file.updated_by.name) if @file.updated_by && @file.updated_by != current_user %></dd>
+          <dt class="text-text-tertiary"><%= _("Created") %></dt>
+          <dd class="min-w-0 text-text-primary wrap-anywhere"><%= format_datetime(@file.created_at) %><%= _(" by %{name}", name: @file.created_by.name) if @file.created_by && @file.created_by != current_user %></dd>
 
-      <% if @file.folder %>
-        <dt class="text-text-tertiary"><%= _("Location") %></dt>
-        <dd class="min-w-0 text-text-primary wrap-anywhere"><%= @file.folder.breadcrumbs.map(&:name).join(" / ") %></dd>
+          <dt class="text-text-tertiary"><%= _("Modified") %></dt>
+          <dd class="min-w-0 text-text-primary wrap-anywhere"><%= format_datetime(@file.updated_at) %><%= _(" by %{name}", name: @file.updated_by.name) if @file.updated_by && @file.updated_by != current_user %></dd>
+
+          <% if @file.folder %>
+            <dt class="text-text-tertiary"><%= _("Location") %></dt>
+            <dd class="min-w-0 text-text-primary wrap-anywhere"><%= @file.folder.breadcrumbs.map(&:name).join(" / ") %></dd>
+          <% end %>
+        </dl>
+
+        <%= render "tools/files/items/sharing_panel", file: @file %>
+      </div>
+    </div>
+
+    <%= render "tools/files/items/share_button", tool: @tool, file: @file %>
+    <%= link_to tool_files_item_download_path(@tool, @file), class: "btn btn-sm btn-primary", data: { turbo: false } do %>
+      <%= render "shared/icon", name: "download", size: 16 %>
+      <span><%= _("Download") %></span>
+    <% end %>
+    <%= button_to tool_files_item_path(@tool, @file), method: :delete, class: "icon-btn icon-btn-sm", title: _("Delete"), "aria-label": _("Delete"), data: { turbo_confirm: _("Delete this file?"), turbo_confirm_button: _("Delete") } do %>
+      <%= render "shared/icon", name: "trash-2", size: 16 %>
+    <% end %>
+  <% end %>
+
+  <div class="file-item-body flex-1 min-h-0 flex overflow-hidden">
+    <div class="zoom-stage" data-controller="zoom">
+      <% if @file.read? %>
+        <div class="grid min-h-0 p-3 @min-[40rem]:p-4 bg-background-secondary overflow-hidden">
+          <%= render "components/media_preview", file: @file, fill: true, download_path: tool_files_item_download_path(@tool, @file) %>
+        </div>
+      <% else %>
+        <%= tag.div class: "flex items-start *:mx-auto p-4 @min-[40rem]:p-8 bg-background-secondary overflow-auto",
+              data: { zoom_target: ("scroller" if @file.image?) } do %>
+          <%= render "components/media_preview", file: @file, download_path: tool_files_item_download_path(@tool, @file) %>
+        <% end %>
       <% end %>
-    </dl>
+      <%= render "components/zoom_controls" %>
+    </div>
 
-    <%= render "tools/files/items/sharing_panel", file: @file %>
+    <% if has_toc_source %>
+      <aside class="file-toc-rail" data-document-toc-target="rail" hidden>
+        <nav aria-label="<%= _("Table of contents") %>">
+          <div class="docs-toc-heading"><%= _("Table of contents") %></div>
+          <div class="docs-toc-list" data-document-toc-target="railList"></div>
+        </nav>
+      </aside>
+    <% end %>
   </div>
 
-  <%# Share dialog %>
-  <dialog class="modal-dialog max-w-sm" aria-labelledby="file-share-title" data-file-preview-target="shareDialog">
+  <dialog class="modal-dialog max-w-sm" aria-labelledby="file-share-title-<%= @tool.id %>-<%= @file.id %>" data-file-preview-target="shareDialog">
     <div class="modal-header">
-      <h2 id="file-share-title"><%= _("Share File") %></h2>
+      <h2 id="file-share-title-<%= @tool.id %>-<%= @file.id %>"><%= _("Share File") %></h2>
       <%= render "components/icon_button", icon: "x", title: _("Close"), size: :sm, data: { action: "file-preview#closeShareDialog" } %>
     </div>
     <div class="modal-body">
       <%= render "tools/files/shares/form", share: @file.share, shareable: @file, share_url: tool_files_item_share_path(@tool, @file) %>
     </div>
   </dialog>
-  </div>
 </div>

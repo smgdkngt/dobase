@@ -10,6 +10,7 @@ json.download_url file_download_url(@tool, @attachment)
 case kind
 when "text"
   json.text @preview.preview_text
+  json.more @preview.preview_too_large?
 when "table"
   json.sheets @preview.sheets do |sheet|
     json.(sheet, :name, :rows, :more)

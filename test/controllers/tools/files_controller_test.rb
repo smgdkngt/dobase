@@ -4,6 +4,8 @@ require "test_helper"
 
 module Tools
   class FilesControllerTest < ActionDispatch::IntegrationTest
+    include ActiveJob::TestHelper
+
     setup do
       sign_in_as users(:one)
       @tool = tools(:my_files)
@@ -68,6 +70,38 @@ module Tools
       assert_select "nav[aria-label='Breadcrumb'] a[href='#{tool_files_path(@tool)}']"
       assert_select "nav[aria-label='Breadcrumb'] a[href='#{tool_files_path(@tool, folder_id: file_folders(:documents).id)}']", text: "Documents"
       assert_select "nav[aria-label='Breadcrumb'] span[aria-current='page']", text: "Subfolder"
+    end
+
+    test "show searches across folders by file content and displays folder path and excerpt" do
+      acme = @tool.file_folders.create!(name: "Acme")
+      perform_enqueued_jobs do
+        @tool.file_items.create!(name: "overleg.md", folder: acme,
+          file: { io: StringIO.new("Discussed the platypus migration plan."), filename: "overleg.md", content_type: "text/markdown" })
+      end
+
+      get tool_files_path(@tool, q: "platypus")
+
+      assert_response :success
+      assert_select "form.search-form input[name='q'][value='platypus']"
+      assert_includes response.body, "overleg.md"
+      assert_includes response.body, "Acme"
+      assert_includes response.body, "migration plan"
+    end
+
+    test "show sorts files by name, size, and date and renders sortable headers in list view" do
+      @tool.file_items.create!(name: "alpha.txt", file_size: 100, created_at: 3.days.ago)
+      @tool.file_items.create!(name: "zeta.txt", file_size: 9000, created_at: 1.day.ago)
+
+      get tool_files_path(@tool, view: "list", sort: "size", dir: "desc")
+      assert_response :success
+      assert_select ".files-list-header a[aria-current='true']", text: "Size"
+      assert_operator response.body.index("zeta.txt"), :<, response.body.index("alpha.txt")
+      assert_equal "size", response.cookies["files_sort"]
+      assert_equal "desc", response.cookies["files_dir"]
+
+      get tool_files_path(@tool, view: "list", sort: "name", dir: "asc")
+      assert_response :success
+      assert_operator response.body.index("alpha.txt"), :<, response.body.index("zeta.txt")
     end
   end
 end

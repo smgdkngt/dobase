@@ -1,20 +1,22 @@
 import { Controller } from "@hotwired/stimulus"
 import { visitPage } from "services/tile"
-import { _ } from "services/i18n"
+import { _, n_ } from "services/i18n"
+import { findDuplicateNames, formatDuplicateNames } from "services/file_conflict"
 
 // Handles file uploads via form and drag-drop
 export default class extends Controller {
-  static targets = ["dropzone", "form", "input", "folderId", "button", "label"]
+  static targets = [
+    "dropzone", "form", "input", "folderId", "button", "label",
+    "conflictDialog", "conflictMessage", "skipButton"
+  ]
 
   // The page refreshes with a morph after the upload, which keeps this input and the
   // file picked in it: picking the same file again would change nothing, and nothing
-  // would happen. The form has taken the files by the time requestSubmit returns.
+  // would happen.
   upload(event) {
-    if (event.target.files.length > 0) {
-      this.#uploading(event.target.files.length)
-      this.formTarget.requestSubmit()
-      event.target.value = ""
-    }
+    const files = Array.from(event.target.files)
+    event.target.value = ""
+    if (files.length > 0) this.#handleFiles(files)
   }
 
   // Drag and drop for external files
@@ -41,10 +43,26 @@ export default class extends Controller {
     event.preventDefault()
     this.dropzoneTarget.classList.remove("drag-active")
 
-    const files = event.dataTransfer.files
+    const files = Array.from(event.dataTransfer.files)
     if (files.length === 0) return
 
-    await this.#uploadFiles(files)
+    await this.#handleFiles(files)
+  }
+
+  resolveConflict(event) {
+    const onConflict = event.currentTarget.dataset.onConflict
+    const files = this.pendingFiles
+    this.pendingFiles = null
+    if (this.hasConflictDialogTarget) this.conflictDialogTarget.close()
+    if (!files || !onConflict) return
+
+    this.#uploadFiles(files, { onConflict })
+  }
+
+  cancelConflict() {
+    this.pendingFiles = null
+    if (this.hasConflictDialogTarget) this.conflictDialogTarget.close()
+    this.#uploaded()
   }
 
   // Private
@@ -54,11 +72,49 @@ export default class extends Controller {
            !event.dataTransfer.types.includes("application/json")
   }
 
-  async #uploadFiles(files) {
+  async #handleFiles(files) {
+    if (this.hasConflictDialogTarget && !this.element.hasAttribute("data-files-searching")) {
+      const duplicates = findDuplicateNames(files.map(file => file.name), this.#existingFileNames())
+      if (duplicates.length > 0) {
+        this.#askConflict(files, duplicates)
+        return
+      }
+    }
+
+    await this.#uploadFiles(files)
+  }
+
+  #existingFileNames() {
+    return Array.from(this.element.querySelectorAll("[data-item-type='file'] [data-item-name]"))
+      .map(el => el.textContent.trim())
+      .filter(Boolean)
+  }
+
+  #askConflict(files, duplicateNames) {
+    this.pendingFiles = files
+    if (this.hasConflictMessageTarget) {
+      this.conflictMessageTarget.textContent = duplicateNames.length === 1
+        ? _("%{name} already exists in this folder. What would you like to do?", { name: duplicateNames[0] })
+        : n_(
+          "%{count} file already exists in this folder: %{names}. What would you like to do?",
+          "%{count} files already exist in this folder: %{names}. What would you like to do?",
+          duplicateNames.length,
+          { names: formatDuplicateNames(duplicateNames) }
+        )
+    }
+    if (this.hasSkipButtonTarget) {
+      this.skipButtonTarget.hidden = files.length <= duplicateNames.length
+    }
+    this.conflictDialogTarget.showModal()
+  }
+
+  async #uploadFiles(files, { onConflict } = {}) {
     const formData = new FormData()
     const folderId = this.hasFolderIdTarget ? this.folderIdTarget.value : ""
 
     if (folderId) formData.append("folder_id", folderId)
+    const conflict = onConflict || (this.hasConflictDialogTarget ? "ask" : null)
+    if (conflict) formData.append("on_conflict", conflict)
     this.#uploading(files.length)
     for (const file of files) formData.append("files[]", file)
 
@@ -75,10 +131,15 @@ export default class extends Controller {
 
       if (response.ok) {
         visitPage(this.element)
+      } else if (response.status === 409 && !onConflict && this.hasConflictDialogTarget) {
+        this.#uploaded()
+        const data = await response.json()
+        const names = (data.conflicts || []).map(item => item.name).filter(Boolean)
+        this.#askConflict(files, names.length > 0 ? names : [files[0].name])
       } else {
         this.#uploaded()
         const data = await response.json()
-        alert(data.errors?.join(", ") || _("Upload failed"))
+        alert(data.errors?.join(", ") || data.error || _("Upload failed"))
       }
     } catch (error) {
       this.#uploaded()

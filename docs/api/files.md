@@ -1,16 +1,27 @@
 # Files
 
-## List a folder
+## List and search files
 
 `GET /tools/:tool_id/files` lists the folders and files at the top level. Add
 `?folder_id=5` to list that folder instead. `folder` is `null` at the top
 level, and `breadcrumbs` are the folders above it, from the top down. `shared`
 is true when a folder or file has a [share link](#share-links).
 
+Optional query parameters:
+- `q`: searches across file names, folder paths, and the text of text, markdown,
+  CSV/TSV, and DOCX files (across the whole tool, or within `folder_id` and its
+  subfolders). Each matching file includes `folder_path` and `excerpt` (when the
+  match is in the file's text).
+- `sort`: `name` (default), `size`, or `date`.
+- `dir`: `asc` or `desc` (defaults to `asc` for `name`, `desc` for `size` and
+  `date`). When `q` is given without `sort`, files are ordered by relevance.
+
 ```json
 {
   "tool": { "id": 5, "name": "Team Files", "type": "files", "url": "...", "created_at": "...", "updated_at": "..." },
   "url": "https://dobase.example.com/tools/5/files?folder_id=5",
+  "sort": "name",
+  "dir": "asc",
   "folder": { "id": 5, "name": "Photos", "parent_id": 1 },
   "breadcrumbs": [
     { "id": 1, "name": "Brand Assets", "parent_id": null }
@@ -81,6 +92,15 @@ curl -H "Authorization: Bearer $DOBASE_TOKEN" -H "Accept: application/json" \
   https://dobase.example.com/tools/5/files/uploads
 ```
 
+By default, uploading a file with the same name as an existing one adds it
+alongside the existing file. Pass `on_conflict` to handle duplicates instead:
+- `ask`: returns `409` with `{ "error": "...", "conflicts": [{ "id", "name", "file_size", "updated_at" }] }`
+  and saves nothing when a file with the same name already exists.
+- `replace`: moves the existing file to the trash (kept for 30 days) and adds
+  the new file under that name.
+- `keep`: saves the new file under a numbered name (e.g. `budget (2).csv`).
+- `skip`: skips conflicting files and uploads only the rest (returns `200` and `[]` if all were skipped).
+
 When a file is refused, because it is too large or a blocked type such as
 `.exe` or `.sh`, none of the files are saved and you get `422`:
 
@@ -122,7 +142,8 @@ address in every tool, with that tool's id.
   `{"kind": "heading", "text": "...", "level": 1}`, `paragraph` and `list_item`
   with `text`, and `table` with `rows`; and `more` when the document goes on
   past what is given (3,000 blocks, 500,000 characters). `text` (plain text,
-  markdown, code, up to 512 KB) has `text`.
+  markdown, code) has `text` (the first 512 KB) and `more` when the file is
+  larger.
 - `image`, `pdf`, `audio` and `video` have nothing more: download the file.
   `kind` is `null` for a file Dobase can't read (a presentation, a zip, an
   older Office file), an xlsx or docx over 20 MB or one that unpacks to more

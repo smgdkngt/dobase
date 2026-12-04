@@ -8,9 +8,17 @@ module Tools
     before_action :set_folder, only: :show
 
     def show
-      @folders = current_folders.ordered.includes(:share)
-      # Thumbnails need the attachment, the blob and the variant record of each file
-      @files = current_files.ordered.includes(:share, file_attachment: { blob: :variant_records })
+      @query = params[:q].to_s.squish.presence
+      @sort, @dir = resolve_sort
+
+      if @query
+        @folders = search_folders
+        @files = search_files
+      else
+        @folders = current_folders.sorted(@sort, @dir).includes(:share)
+        # Thumbnails need the attachment, the blob and the variant record of each file
+        @files = current_files.sorted(@sort, @dir).includes(:share, file_attachment: { blob: :variant_records })
+      end
 
       respond_to do |format|
         format.html do
@@ -25,6 +33,10 @@ module Tools
           if params[:view].present? && params[:view] != cookies[:files_view]
             cookies[:files_view] = { value: params[:view], expires: 1.year.from_now }
           end
+          if params[:sort].present? && params[:sort].in?(::Files::Item::SORT_FIELDS)
+            cookies[:files_sort] = { value: @sort, expires: 1.year.from_now }
+            cookies[:files_dir] = { value: @dir, expires: 1.year.from_now }
+          end
         end
         format.json
       end
@@ -36,12 +48,46 @@ module Tools
       @folder = @tool.file_folders.active.find(params[:folder_id]) if params[:folder_id].present?
     end
 
+    def resolve_sort
+      raw_sort = params[:sort].presence || (cookies[:files_sort] if request.format.html?)
+      sort = raw_sort.presence_in(::Files::Item::SORT_FIELDS) || "name"
+      raw_dir = params[:dir].presence || (cookies[:files_dir] if request.format.html? && params[:sort].blank?)
+      dir = raw_dir.presence_in(::Files::Item::SORT_DIRECTIONS) || ::Files::Item::DEFAULT_SORT_DIRECTIONS.fetch(sort)
+      [ sort, dir ]
+    end
+
     def current_folders
       @folder ? @folder.children.active : @tool.file_folders.active.roots
     end
 
     def current_files
       @folder ? @folder.files.active : @tool.file_items.active.roots
+    end
+
+    def search_folders
+      scope = @folder ? @tool.file_folders.active.where(id: @folder.descendant_ids) : @tool.file_folders.active
+      words = @query.scan(/"([^"]+)"|(\S+)/).map { |phrase, word| (phrase || word).squish }.reject(&:empty?).first(8)
+      return scope.none if words.empty?
+
+      binds = {}
+      conditions = words.each_with_index.map do |typed, index|
+        forms = [ typed.downcase, typed ].uniq
+        likes = forms.each_with_index.map do |form, variant|
+          binds[:"w#{index}_#{variant}"] = "%#{ActiveRecord::Base.sanitize_sql_like(form)}%"
+          "file_folders.name LIKE :w#{index}_#{variant} ESCAPE '\\'"
+        end
+        "(#{likes.join(" OR ")})"
+      end
+
+      scope.where(conditions.join(" AND "), binds).sorted(@sort, @dir).includes(:share)
+    end
+
+    def search_files
+      scope = @tool.file_items.active.search(@query)
+      scope = scope.where(folder_id: [ @folder.id ] + @folder.descendant_ids) if @folder
+      scope = scope.select("file_items.*, file_hits.hit_score, file_hits.hit_folder_path, file_hits.hit_snippet")
+      scope = params[:sort].present? ? scope.sorted(@sort, @dir) : scope.order(Arel.sql("file_hits.hit_score"), updated_at: :desc)
+      scope.includes(:share, file_attachment: { blob: :variant_records })
     end
   end
 end

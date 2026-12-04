@@ -140,14 +140,25 @@ class FilePreview
   # The file's text, as far as a page should show it. Nil when it turns out not to be text
   # after all: the name and the type both only claim it is.
   def preview_text
-    return if preview_too_large?
+    return @preview_text if defined?(@preview_text)
 
-    text = blob.download.force_encoding(Encoding::UTF_8)
-    return unless text.valid_encoding?
+    bytes = preview_too_large? ? blob.download_chunk(0...MAX_TEXT_BYTES) : blob.download
+    bytes = trim_incomplete_utf8(bytes) if preview_too_large?
+    text = bytes.force_encoding(Encoding::UTF_8)
+    @preview_text = text.valid_encoding? ? text : nil
+  rescue ActiveStorage::FileNotFoundError, ActiveStorage::IntegrityError
+    @preview_text = nil
+  end
 
-    text
-  rescue ActiveStorage::FileNotFoundError
-    nil
+  def searchable_text(limit: 200_000)
+    raw = if document?
+      document_plain_text
+    elsif separated?
+      separated_plain_text
+    elsif text?
+      preview_text
+    end
+    raw.to_s[0, limit]
   end
 
   # Rows and columns: a csv or a spreadsheet
@@ -188,6 +199,10 @@ class FilePreview
     text? || pdf? || table? || document?
   end
 
+  def searchable?
+    document? || separated? || text?
+  end
+
   private
 
   def separated?
@@ -196,5 +211,54 @@ class FilePreview
 
   def workbook?
     extension.in?(WORKBOOK_EXTENSIONS) || content_type.in?(WORKBOOK_CONTENT_TYPES)
+  end
+
+  def document_plain_text
+    contents = document
+    return unless contents
+
+    contents.blocks.filter_map do |block|
+      if block.rows
+        block.rows.map { |row| row.join(" ") }.join("\n")
+      else
+        block.text
+      end
+    end.join("\n")
+  end
+
+  def separated_plain_text
+    tables = sheets
+    return unless tables
+
+    tables.flat_map { |sheet| sheet.rows.map { |row| row.join(" ") } }.join("\n")
+  end
+
+  def trim_incomplete_utf8(bytes)
+    bytes = bytes.b
+    length = bytes.bytesize
+    return bytes if length.zero?
+
+    trailing = 0
+    while trailing < 3 && trailing < length
+      byte = bytes.getbyte(length - 1 - trailing)
+      break unless (byte & 0xC0) == 0x80
+
+      trailing += 1
+    end
+
+    lead_index = length - 1 - trailing
+    return bytes if lead_index.negative?
+
+    lead = bytes.getbyte(lead_index)
+    expected = if lead < 0x80 then 1
+    elsif (lead & 0xE0) == 0xC0 then 2
+    elsif (lead & 0xF0) == 0xE0 then 3
+    elsif (lead & 0xF8) == 0xF0 then 4
+    else 0
+    end
+
+    return bytes if expected.positive? && trailing + 1 == expected
+
+    lead_index.positive? ? bytes.byteslice(0, lead_index) : "".b
   end
 end

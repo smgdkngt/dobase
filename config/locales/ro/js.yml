@@ -135,3 +135,7 @@ ro:
       other: "%{count} de mesaje noi"
     "Jump to message from %{name}": "Sari la mesajul de la %{name}"
     "%{name} is here": "%{name} este aici"
+    "%{name} already exists in this folder. What would you like to do?": "%{name} există deja în acest dosar. Ce dorești să faci?"
+    "%{count} files already exist in this folder: %{names}. What would you like to do?":
+      one: "%{count} fișier există deja în acest dosar: %{names}. Ce dorești să faci?"
+      other: "%{count} fișiere există deja în acest dosar: %{names}. Ce dorești să faci?"

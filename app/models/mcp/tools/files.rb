@@ -21,9 +21,15 @@ module Mcp
         "/tools/#{call.arg(:tool_id)}/files/folders/#{call.arg(:folder_id)}"
       end
 
-      tool "file_list", "List a folder", "The folders and files at the top of a files tool, or in one folder.",
-        params: { tool_id: tool_id("files"), folder_id: id("The folder to list instead of the top") }, read_only: true do
-        get "/tools/#{arg(:tool_id)}/files", folder_id: arg(:folder_id)
+      tool "file_list", "List or search files", "The folders and files at the top of a files tool, in one folder, or matching a search query (name, folder path, and text of text, markdown, csv and docx files).",
+        params: {
+          tool_id: tool_id("files"),
+          folder_id: id("The folder to list or search inside instead of the top"),
+          query: text("Find files by name, folder path, or text content"),
+          sort: choice(%w[name size date], "Sort by name, size, or date"),
+          dir: choice(%w[asc desc], "Sort direction: asc or desc")
+        }, read_only: true do
+        get "/tools/#{arg(:tool_id)}/files", folder_id: arg(:folder_id), q: arg(:query), sort: arg(:sort), dir: arg(:dir)
       end
 
       tool "file_show", "Show a file", "A file's name, size, type, folder and links.", params: file, read_only: true do
@@ -49,9 +55,14 @@ module Mcp
         raise unless error.status == 404
       end
 
-      tool "file_upload", "Upload files", "Adds files to a files tool, at the top or in a folder.",
-        params: { tool_id: tool_id("files"), folder_id: id("The folder to put them in"), files: file_list("The files", required: true) } do
-        upload "/tools/#{arg(:tool_id)}/files/uploads", { files: files(:files), folder_id: arg(:folder_id) }.compact
+      tool "file_upload", "Upload files", "Adds files to a files tool, at the top or in a folder. Without on_conflict, a file with the same name is added alongside.",
+        params: {
+          tool_id: tool_id("files"),
+          folder_id: id("The folder to put them in"),
+          files: file_list("The files", required: true),
+          on_conflict: choice(%w[replace keep skip], "When a file with the same name exists: replace (moves the old file to trash), keep (adds a number), or skip")
+        } do
+        upload "/tools/#{arg(:tool_id)}/files/uploads", { files: files(:files), folder_id: arg(:folder_id), on_conflict: arg(:on_conflict) }.compact
       end
 
       tool "file_rename", "Rename a file", "Renames a file.", params: file.merge(name: text("Its new name", required: true)) do

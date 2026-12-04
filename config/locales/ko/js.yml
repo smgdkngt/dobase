@@ -131,3 +131,6 @@ ko:
       other: "새 메시지 %{count}개"
     "Jump to message from %{name}": "%{name}님의 메시지로 이동"
     "%{name} is here": "%{name}님이 여기에 있습니다"
+    "%{name} already exists in this folder. What would you like to do?": "%{name} 파일이 이 폴더에 이미 있습니다. 어떻게 할까요?"
+    "%{count} files already exist in this folder: %{names}. What would you like to do?":
+      other: "%{count}개 파일이 이 폴더에 이미 있습니다: %{names}. 어떻게 할까요?"

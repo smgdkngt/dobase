@@ -133,3 +133,7 @@ nl:
       other: "%{count} nieuwe berichten"
     "Jump to message from %{name}": "Naar bericht van %{name}"
     "%{name} is here": "%{name} is hier"
+    "%{name} already exists in this folder. What would you like to do?": "%{name} bestaat al in deze map. Wat wil je doen?"
+    "%{count} files already exist in this folder: %{names}. What would you like to do?":
+      one: "%{count} bestand bestaat al in deze map: %{names}. Wat wil je doen?"
+      other: "%{count} bestanden bestaan al in deze map: %{names}. Wat wil je doen?"

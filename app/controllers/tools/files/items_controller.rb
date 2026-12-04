@@ -15,7 +15,17 @@ module Tools
         current_user.read_notifications_about!(records: [ @file ]) if request.format.html?
 
         respond_to do |format|
-          format.html { @siblings = (@file.folder&.files&.active || @tool.file_items.active.roots).ordered.where.not(id: @file.id) }
+          format.html do
+            @sort = params[:sort].presence || cookies[:files_sort]
+            @sort = @sort.presence_in(::Files::Item::SORT_FIELDS) || "name"
+            @dir = params[:dir].presence || (cookies[:files_dir] if params[:sort].blank?)
+            @dir = @dir.presence_in(::Files::Item::SORT_DIRECTIONS) || ::Files::Item::DEFAULT_SORT_DIRECTIONS.fetch(@sort)
+
+            sibling_ids = (@file.folder&.files&.active || @tool.file_items.active.roots).sorted(@sort, @dir).pluck(:id)
+            index = sibling_ids.index(@file.id)
+            @previous_file = index&.positive? ? @tool.file_items.active.find_by(id: sibling_ids[index - 1]) : nil
+            @next_file = index && index + 1 < sibling_ids.size ? @tool.file_items.active.find_by(id: sibling_ids[index + 1]) : nil
+          end
           format.json
         end
       end
