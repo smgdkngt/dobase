@@ -37,8 +37,8 @@ module Mcp
         { type: "boolean", description: }
       end
 
-      def number(description, minimum: 1, maximum: nil)
-        { type: "integer", minimum:, maximum:, description: }.compact
+      def number(description, minimum: 1, maximum: nil, required: false)
+        { type: "integer", minimum:, maximum:, description:, required: }.compact
       end
 
       def date(description, required: false)

@@ -21,9 +21,9 @@ module Oauth
     validates :permission, inclusion: { in: AccessToken::PERMISSIONS }
 
     # Returns the record and the plain device code
-    def self.issue(client)
+    def self.issue(client, agent: false)
       device_code = Oauth.secret
-      record = create!(client:, device_code_digest: Oauth.digest(device_code), user_code: new_user_code,
+      record = create!(client:, agent: !!agent, device_code_digest: Oauth.digest(device_code), user_code: new_user_code,
         expires_at: LIFETIME.from_now)
       [ record, device_code ]
     end

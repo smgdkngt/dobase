@@ -18,6 +18,8 @@ id:
       other: "%{count} hari sebelumnya pukul %{time}"
     "%{count} emails archived.":
       other: "%{count} email diarsipkan."
+    "%{count} emails unarchived.":
+      other: "%{count} email dikeluarkan dari arsip."
     "%{count} emails marked as read.":
       other: "%{count} email ditandai sudah dibaca."
     "%{count} emails marked as unread.":
@@ -1090,6 +1092,7 @@ id:
     "This draft was already sent or deleted elsewhere, so it wasn't sent again. Send it once more to send it as new mail.": "Draf ini sudah dikirim atau dihapus di tempat lain sehingga tidak dikirim ulang. Kirim sekali lagi untuk mengirimnya sebagai email baru."
     "This draft was sent or deleted elsewhere, so it can't be sent from here again.": "Draf ini sudah dikirim atau dihapus di tempat lain sehingga tidak dapat dikirim lagi dari sini."
     "This event has been cancelled.": "Acara ini telah dibatalkan."
+    "Only meeting requests can be added to a calendar.": "Hanya undangan rapat yang dapat ditambahkan ke kalender."
     "This folder is empty": "Folder ini kosong"
     "This invitation expires in 7 days. If you don't have an account yet, you'll be able to": "Undangan ini berakhir dalam 7 hari. Jika Anda belum punya akun, Anda dapat"
     "This invitation expires in 7 days. If you don't have an account yet, you'll be able to create one when you accept.": "Undangan ini berakhir dalam 7 hari. Jika Anda belum punya akun, Anda dapat membuatnya saat menerima undangan."

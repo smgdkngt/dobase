@@ -2,6 +2,8 @@ package cli
 
 import (
 	"bytes"
+	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -165,5 +167,83 @@ func TestCommentsAreDeletedByTheIDShowPrints(t *testing.T) {
 		if err := invoke(ctx, "card uncomment", "13/104", comment); api.KindOf(err) != api.Usage || !strings.Contains(err.Error(), "comment id like 77") {
 			t.Errorf("%s: %v", comment, err)
 		}
+	}
+}
+
+func TestColumnsAndTodoListsMoveToPosition(t *testing.T) {
+	var sent []api.Value
+	var out bytes.Buffer
+	fake := newFakeAPI(boardsAndTodos, &sent)
+	ctx := command.NewCtx(&config.Config{}, &out, false, "test")
+	ctx.SetAPI(fake)
+
+	if err := invoke(ctx, "column move", "13/31", "1"); err != nil {
+		t.Fatal(err)
+	}
+	if err := invoke(ctx, "todolist move", "14/41", "2"); err != nil {
+		t.Fatal(err)
+	}
+	if want := []string{"column_move", "todolist_move"}; !slices.Equal(fake.requests, want) {
+		t.Errorf("requests %v", fake.requests)
+	}
+	if got := sent[0].JSON() + " " + sent[1].JSON(); got != `{"column_id":31,"position":1,"tool_id":13} {"list_id":41,"position":2,"tool_id":14}` {
+		t.Errorf("sent %s", got)
+	}
+	for _, bad := range []string{"0", "-1", "top"} {
+		if err := invoke(ctx, "column move", "13/31", bad); api.KindOf(err) != api.Usage {
+			t.Errorf("column move %s: %v", bad, err)
+		}
+		if err := invoke(ctx, "todolist move", "14/41", bad); api.KindOf(err) != api.Usage {
+			t.Errorf("todolist move %s: %v", bad, err)
+		}
+	}
+}
+
+func TestCardAndTodoAttachmentsDetachAndSave(t *testing.T) {
+	responses := `{
+  "/tools": [{"id": 13, "name": "Roadmap", "type": "boards"}, {"id": 14, "name": "Chores", "type": "todos"}],
+  "/tools/13/board/cards/104": {
+    "id": 104, "title": "Launch",
+    "attachments": [{"id": 3, "filename": "brief.pdf", "file_size": 1024, "download_url": "https://dobase.test/tools/13/file_downloads/3"}]
+  },
+  "/tools/14/todo/items/7": {
+    "id": 7, "title": "Water plants",
+    "attachments": [{"id": 4, "filename": "guide.txt", "file_size": 512, "download_url": "https://dobase.test/tools/14/file_downloads/4"}]
+  }
+}`
+	dir := t.TempDir()
+	var sent []api.Value
+	var out bytes.Buffer
+	fake := newFakeAPI(responses, &sent)
+	ctx := command.NewCtx(&config.Config{}, &out, false, "test")
+	ctx.SetAPI(fake)
+
+	if err := invoke(ctx, "card attachments", "13/104", "--save", dir); err != nil {
+		t.Fatal(err)
+	}
+	if data, err := os.ReadFile(filepath.Join(dir, "brief.pdf")); err != nil || string(data) != "data from https://dobase.test/tools/13/file_downloads/3" {
+		t.Errorf("brief.pdf: %q %v", data, err)
+	}
+	if err := invoke(ctx, "todo attachments", "14/7", "--save", dir); err != nil {
+		t.Fatal(err)
+	}
+	if data, err := os.ReadFile(filepath.Join(dir, "guide.txt")); err != nil || string(data) != "data from https://dobase.test/tools/14/file_downloads/4" {
+		t.Errorf("guide.txt: %q %v", data, err)
+	}
+
+	if err := invoke(ctx, "card detach", "13/104", "3"); err != nil {
+		t.Fatal(err)
+	}
+	if err := invoke(ctx, "todo detach", "14/7", "4"); err != nil {
+		t.Fatal(err)
+	}
+	if want := []string{"card_detach", "todo_detach"}; !slices.Equal(fake.requests, want) {
+		t.Errorf("requests %v", fake.requests)
+	}
+	if got := sent[0].JSON() + " " + sent[1].JSON(); got != `{"attachment_id":3,"card_id":104,"confirm":true,"tool_id":13} {"attachment_id":4,"confirm":true,"todo_id":7,"tool_id":14}` {
+		t.Errorf("sent %s", got)
+	}
+	if err := invoke(ctx, "card detach", "13/104", "brief.pdf"); api.KindOf(err) != api.Usage {
+		t.Errorf("non-numeric attachment: %v", err)
 	}
 }

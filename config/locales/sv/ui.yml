@@ -23,6 +23,9 @@ sv:
     "%{count} emails archived.":
       one: "%{count} mejl arkiverat."
       other: "%{count} mejl arkiverade."
+    "%{count} emails unarchived.":
+      one: "%{count} mejl flyttades tillbaka från arkivet."
+      other: "%{count} mejl flyttades tillbaka från arkivet."
     "%{count} emails marked as read.":
       one: "%{count} mejl markerat som läst."
       other: "%{count} mejl markerade som lästa."
@@ -1118,6 +1121,7 @@ sv:
     "This draft was already sent or deleted elsewhere, so it wasn't sent again. Send it once more to send it as new mail.": "Det här utkastet har redan skickats eller raderats någon annanstans, så det skickades inte igen. Skicka det en gång till om du vill skicka det som ett nytt mejl."
     "This draft was sent or deleted elsewhere, so it can't be sent from here again.": "Det här utkastet har skickats eller raderats någon annanstans och kan därför inte skickas härifrån igen."
     "This event has been cancelled.": "Den här händelsen har ställts in."
+    "Only meeting requests can be added to a calendar.": "Endast mötesinbjudningar kan läggas till i en kalender."
     "This folder is empty": "Den här mappen är tom"
     "This invitation expires in 7 days. If you don't have an account yet, you'll be able to": "Den här inbjudan går ut om 7 dagar. Om du inte har något konto ännu kan du"
     "This invitation expires in 7 days. If you don't have an account yet, you'll be able to create one when you accept.": "Den här inbjudan går ut om 7 dagar. Om du inte har något konto ännu kan du skapa ett när du accepterar."

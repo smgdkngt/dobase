@@ -23,6 +23,9 @@ hi:
     "%{count} emails archived.":
       one: "%{count} ईमेल आर्काइव किया गया।"
       other: "%{count} ईमेल आर्काइव किए गए।"
+    "%{count} emails unarchived.":
+      one: "%{count} ईमेल आर्काइव से बाहर निकाला गया।"
+      other: "%{count} ईमेल आर्काइव से बाहर निकाले गए।"
     "%{count} emails marked as read.":
       one: "%{count} ईमेल पढ़ा हुआ चिह्नित किया गया।"
       other: "%{count} ईमेल पढ़े हुए चिह्नित किए गए।"
@@ -1118,6 +1121,7 @@ hi:
     "This draft was already sent or deleted elsewhere, so it wasn't sent again. Send it once more to send it as new mail.": "यह ड्राफ़्ट पहले ही कहीं और से भेजा या हटाया जा चुका था, इसलिए इसे दोबारा नहीं भेजा गया। नया मेल भेजने के लिए इसे एक बार फिर भेजें।"
     "This draft was sent or deleted elsewhere, so it can't be sent from here again.": "यह ड्राफ़्ट कहीं और से भेजा या हटाया जा चुका है, इसलिए इसे यहाँ से दोबारा नहीं भेजा जा सकता।"
     "This event has been cancelled.": "यह इवेंट रद्द कर दिया गया है।"
+    "Only meeting requests can be added to a calendar.": "केवल मीटिंग निमंत्रण ही कैलेंडर में जोड़े जा सकते हैं।"
     "This folder is empty": "यह फ़ोल्डर खाली है"
     "This invitation expires in 7 days. If you don't have an account yet, you'll be able to": "यह निमंत्रण 7 दिनों में समाप्त हो जाएगा। यदि आपका अभी खाता नहीं है, तो आप"
     "This invitation expires in 7 days. If you don't have an account yet, you'll be able to create one when you accept.": "यह निमंत्रण 7 दिनों में समाप्त हो जाएगा। यदि आपका अभी खाता नहीं है, तो स्वीकार करते समय आप नया खाता बना सकेंगे।"

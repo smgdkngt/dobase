@@ -4,6 +4,8 @@ module Tools
   module Calendars
     class InvitesController < ApplicationController
       include ToolScoped
+
+      allow_access_tokens
       before_action :set_calendar_account
       before_action :set_invite, only: :destroy
 
@@ -11,7 +13,37 @@ module Tools
       # Accept an invite and create event
       def create
         @invite = accessible_invites.find(params[:invite_id] || params[:id])
+
+        unless @invite.method == "REQUEST" && !@invite.cancelled?
+          respond_to do |format|
+            format.html do
+              alert = @invite.cancelled? ? _("This event has been cancelled.") : _("Only meeting requests can be added to a calendar.")
+              redirect_to invite_mail_path, alert: alert
+            end
+            format.json do
+              error = @invite.cancelled? ? "This event has been cancelled." : "Only meeting requests can be added to a calendar."
+              render json: { error: error }, status: :unprocessable_entity
+            end
+          end
+          return
+        end
+
         @calendar = find_target_calendar
+
+        if @calendar.nil? || @calendar.read_only? || !@calendar.enabled?
+          error = if @calendar.nil?
+            "No writable calendar available"
+          elsif @calendar.read_only?
+            "Calendar is read-only"
+          else
+            "Calendar is disabled"
+          end
+          respond_to do |format|
+            format.html { redirect_to invite_mail_path, alert: _("Couldn't add it to %{name}: %{to_sentence}", name: @calendar&.name || @tool.name, to_sentence: error) }
+            format.json { render json: { errors: [ error ] }, status: :unprocessable_entity }
+          end
+          return
+        end
 
         # Nothing keeps a calendar from holding an event twice, so one that is there already is used:
         # the server's own copy as it is, one added from an earlier invitation with what this one says
@@ -34,11 +66,19 @@ module Tools
           PushEventJob.perform_later(@event.id, push) if push
           # Back to the mail the invitation came in, which now says where it went. Not "back where you came
           # from": in the workspace that is the mail's tile, which is another tool than this calendar
-          offer_undo tool_calendar_invite_acceptance_path(@tool, @invite), method: :delete,
-            params: { token: ::Calendars::InviteAcceptance.token_for(@invite, created: created, user: current_user) }
-          redirect_to invite_mail_path, notice: _("Added to %{name}: %{invite_when}.", name: @calendar.name, invite_when: helpers.invite_when(@invite))
+          respond_to do |format|
+            format.html do
+              offer_undo tool_calendar_invite_acceptance_path(@tool, @invite), method: :delete,
+                params: { token: ::Calendars::InviteAcceptance.token_for(@invite, created: created, user: current_user) }
+              redirect_to invite_mail_path, notice: _("Added to %{name}: %{invite_when}.", name: @calendar.name, invite_when: helpers.invite_when(@invite))
+            end
+            format.json { render :show, status: :created }
+          end
         else
-          redirect_to invite_mail_path, alert: _("Couldn't add it to %{name}: %{to_sentence}", name: @calendar.name, to_sentence: @event.errors.full_messages.to_sentence)
+          respond_to do |format|
+            format.html { redirect_to invite_mail_path, alert: _("Couldn't add it to %{name}: %{to_sentence}", name: @calendar.name, to_sentence: @event.errors.full_messages.to_sentence) }
+            format.json { render json: { errors: @event.errors.full_messages }, status: :unprocessable_entity }
+          end
         end
       end
 
@@ -46,14 +86,22 @@ module Tools
       # Decline an invite
       def destroy
         @invite.update!(status: "declined")
-        redirect_to invite_mail_path, notice: _("Invite declined.")
+        respond_to do |format|
+          format.html { redirect_to invite_mail_path, notice: _("Invite declined.") }
+          format.json { render :show }
+        end
       end
 
       private
 
       def set_calendar_account
         @calendar_account = @tool.calendar_account
-        redirect_to new_tool_calendar_account_path(@tool), alert: _("Please configure your calendar account first.") unless @calendar_account
+        return if @calendar_account
+
+        respond_to do |format|
+          format.html { redirect_to new_tool_calendar_account_path(@tool), alert: _("Please configure your calendar account first.") }
+          format.json { render json: { error: "Calendar account not configured" }, status: :not_found }
+        end
       end
 
       def set_invite

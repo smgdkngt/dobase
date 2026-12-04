@@ -41,8 +41,12 @@ func todos() []*Definition {
 		New("todo edit-comment", "Edit one of your own comments on a todo", []string{"TOOL/ITEM", "COMMENT", "TEXT"}, []Flag{Switch("html", "TEXT is HTML")}, editTodoComment),
 		New("todo uncomment", "Delete a comment from a todo: one of your own, or anyone's on a tool you own", []string{"TOOL/ITEM", "COMMENT"}, nil, uncommentTodo),
 		New("todo attach", "Attach files to a todo (25 MB max each)", []string{"TOOL/ITEM", "PATH..."}, nil, attachTodo),
+		New("todo detach", "Delete an attachment from a todo", []string{"TOOL/ITEM", "ATTACHMENT"}, nil, detachTodo),
+		New("todo attachments", "List a todo's attachments, or download them with --save or --name", []string{"TOOL/ITEM"},
+			attachmentFlags(), todoAttachments),
 		New("todolist create", "Add a list to the end of a todos tool", []string{"TOOL", "TITLE"}, nil, createTodoList),
 		New("todolist rename", "Rename a list", []string{"TOOL/LIST", "TITLE"}, nil, renameTodoList),
+		New("todolist move", "Move a list to a new position in a todos tool (1 = first)", []string{"TOOL/LIST", "POSITION"}, nil, moveTodoList),
 		New("todolist delete", "Delete a list and every todo on it", []string{"TOOL/LIST"}, nil, deleteTodoList),
 	}
 }
@@ -296,6 +300,27 @@ func attachTodo(ctx *Ctx, args *Args) error {
 	return attachFiles(ctx, path, args.Rest(1), label)
 }
 
+func detachTodo(ctx *Ctx, args *Args) error {
+	tool, id, err := ctx.ToolAndID(args.At(0), "todos", "item")
+	if err != nil {
+		return err
+	}
+	return deleteAttachment(ctx, "todo_detach", toolArgs("tool_id", tool.Get("id"), "todo_id", id), args.At(1), fmt.Sprintf("todo %s/%d", tool.Get("id").S(), id))
+}
+
+func todoAttachments(ctx *Ctx, args *Args) error {
+	tool, id, err := ctx.ToolAndID(args.At(0), "todos", "item")
+	if err != nil {
+		return err
+	}
+	item, err := ctx.Call("todo_show", toolArgs("tool_id", tool.Get("id"), "todo_id", id))
+	if err != nil {
+		return err
+	}
+	ref := fmt.Sprintf("%s/%d", tool.Get("id").S(), id)
+	return handleAttachments(ctx, args, item.Get("attachments").Items(), ref, fmt.Sprintf("Todo %s %s", ref, Quoted(item.Get("title").S())))
+}
+
 func createTodoList(ctx *Ctx, args *Args) error {
 	tool, err := ctx.Tool(args.At(0), "todos")
 	if err != nil {
@@ -322,6 +347,25 @@ func renameTodoList(ctx *Ctx, args *Args) error {
 	}
 	return ctx.Output(list, func() error {
 		ctx.Sayf("Renamed list %s/%s to %s.", tool.Get("id").S(), list.Get("id").S(), Quoted(list.Get("title").S()))
+		return nil
+	})
+}
+
+func moveTodoList(ctx *Ctx, args *Args) error {
+	tool, id, err := ctx.ToolAndID(args.At(0), "todos", "list")
+	if err != nil {
+		return err
+	}
+	pos, err := positionArg(args.At(1))
+	if err != nil {
+		return err
+	}
+	list, err := ctx.Call("todolist_move", toolArgs("tool_id", tool.Get("id"), "list_id", id, "position", pos))
+	if err != nil {
+		return err
+	}
+	return ctx.Output(list, func() error {
+		ctx.Sayf("Moved list %s/%s %s to position %d.", tool.Get("id").S(), list.Get("id").S(), Quoted(list.Get("title").S()), list.Get("position").Int()+1)
 		return nil
 	})
 }

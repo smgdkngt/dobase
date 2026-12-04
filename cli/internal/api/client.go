@@ -39,6 +39,9 @@ type API interface {
 	// Download streams path to destination, following redirects, and returns
 	// the filename the server suggested, if any.
 	Download(path, destination string) (string, error)
+	// DownloadTo streams path to dst, following redirects, and returns
+	// the filename the server suggested and bytes written.
+	DownloadTo(path string, dst io.Writer) (string, int64, error)
 }
 
 // Client talks JSON over HTTP to a Dobase server.
@@ -266,20 +269,20 @@ func (c *Client) Upload(path string, files []FilePart, fields []Param) (Value, e
 	return c.json(response)
 }
 
-func (c *Client) Download(path, destination string) (string, error) {
+func (c *Client) download(path string, write func(body io.Reader) (int64, error)) (string, int64, error) {
 	target, err := c.urlFor(path)
 	if err != nil {
-		return "", err
+		return "", 0, err
 	}
 
 	for range 6 {
 		request, err := c.newRequest(Get, target, nil)
 		if err != nil {
-			return "", err
+			return "", 0, err
 		}
 		response, err := c.do(request)
 		if err != nil {
-			return "", err
+			return "", 0, err
 		}
 		status := response.StatusCode
 
@@ -288,7 +291,7 @@ func (c *Client) Download(path, destination string) (string, error) {
 			response.Body.Close()
 			next, err := target.Parse(location)
 			if err != nil {
-				return "", Failf("The server redirected to %s, which isn't a URL.", location)
+				return "", 0, Failf("The server redirected to %s, which isn't a URL.", location)
 			}
 			target = next
 			continue
@@ -296,31 +299,62 @@ func (c *Client) Download(path, destination string) (string, error) {
 		if status < 200 || status >= 300 {
 			body, _ := io.ReadAll(response.Body)
 			response.Body.Close()
-			return "", apiError(status, body)
+			return "", 0, apiError(status, body)
 		}
 
 		filename := ""
 		if _, rest, ok := strings.Cut(response.Header.Get("Content-Disposition"), "filename=\""); ok {
 			filename, _, _ = strings.Cut(rest, "\"")
 		}
+		written, err := write(response.Body)
+		response.Body.Close()
+		if err != nil {
+			return "", written, err
+		}
+		return filename, written, nil
+	}
+	return "", 0, Failf("Too many redirects")
+}
+
+func (c *Client) DownloadTo(path string, dst io.Writer) (string, int64, error) {
+	return c.download(path, func(body io.Reader) (int64, error) {
+		written, err := io.Copy(dst, body)
+		if err != nil {
+			return written, Failf("Download failed: %v", err)
+		}
+		return written, nil
+	})
+}
+
+func (c *Client) Download(path, destination string) (string, error) {
+	filename, _, err := c.download(path, func(body io.Reader) (int64, error) {
 		file, err := os.Create(destination)
 		if err != nil {
-			response.Body.Close()
-			return "", PathError(destination, err)
+			return 0, PathError(destination, err)
 		}
-		_, err = io.Copy(file, response.Body)
-		response.Body.Close()
+		written, err := io.Copy(file, body)
 		if closeErr := file.Close(); err == nil {
 			err = closeErr
 		}
 		if err != nil {
 			// Part of a file passes for the file: better none.
 			os.Remove(destination)
-			return "", Failf("Download failed: %v", err)
+			return written, Failf("Download failed: %v", err)
 		}
-		return filename, nil
+		return written, nil
+	})
+	return filename, err
+}
+
+func DownloadToWhole(server API, path string, dst io.Writer, name string, size Value) (string, error) {
+	filename, written, err := server.DownloadTo(path, dst)
+	if err != nil || size.IsNull() {
+		return filename, err
 	}
-	return "", Failf("Too many redirects")
+	if written != size.Int() {
+		return "", Failf("Download failed: %s came in at %d of %d bytes. Try again.", name, written, size.Int())
+	}
+	return filename, nil
 }
 
 // DownloadWhole downloads like server.Download and then checks that the file

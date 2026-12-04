@@ -36,10 +36,16 @@ OAuth 2.1 for public clients, as the MCP specification asks:
   only go to `https://claude.ai`, `https://claude.com` (and their subdomains)
   or to this computer (`localhost`, `127.0.0.1`, `[::1]`). No client secrets.
 - `GET /oauth/authorize`: the consent page. PKCE with `S256` only.
-- `POST /oauth/token`: `authorization_code` (with `code_verifier`) and
-  `refresh_token`. An access token lasts an hour. Every refresh gives a new
-  pair and ends the old one; a refresh token or a code used a second time ends
-  the whole connection.
+- `POST /oauth/device_authorization` (RFC 8628): device login for the CLI (`dobase login`).
+  Takes `client_id` and an optional `agent=true` to preselect posting as an
+  agent on the confirmation page (`/oauth/device`; the default is posting as the
+  person, and the person still sees and can change the choice). `dobase login --agent`
+  sends `agent=true`, and `dobase login` does so automatically when `CLAUDECODE`
+  is set in the environment.
+- `POST /oauth/token`: `authorization_code` (with `code_verifier`),
+  `urn:ietf:params:oauth:grant-type:device_code`, and `refresh_token`. An access
+  token lasts an hour. Every refresh gives a new pair and ends the old one; a
+  refresh token or a code used a second time ends the whole connection.
 - `POST /oauth/revoke` (RFC 7009) with `token` and `client_id`: either token of
   a pair ends the connection.
 
@@ -90,14 +96,14 @@ it is called with `confirm: true`.
 | `search` | Every tool at once (`kind` for all of one kind) | [Search](search.md) |
 | `notification_list`, `notification_read` | Your notifications | [Notifications](notifications.md) |
 | `event_list` | What happened, by number | [Events](events.md) |
-| `card_list`, `card_show`, `card_create`, `card_update`, `card_move`, `card_archive`, `card_unarchive`, `card_delete`\*, `card_comment`, `card_edit_comment`, `card_uncomment`\*, `card_attach`, `column_create`, `column_rename`, `column_delete`\* | Boards | [Boards](boards.md) |
-| `todo_list`, `todo_show`, `todo_create`, `todo_update`, `todo_finish`, `todo_reopen`, `todo_move`, `todo_delete`\*, `todo_comment`, `todo_edit_comment`, `todo_uncomment`\*, `todo_attach`, `todolist_create`, `todolist_rename`, `todolist_delete`\* | Todos | [Todos](todos.md) |
+| `card_list`, `card_show`, `card_create`, `card_update`, `card_move`, `card_archive`, `card_unarchive`, `card_delete`\*, `card_comment`, `card_edit_comment`, `card_uncomment`\*, `card_attach`, `card_detach`\*, `column_create`, `column_rename`, `column_move`, `column_delete`\* | Boards | [Boards](boards.md) |
+| `todo_list`, `todo_show`, `todo_create`, `todo_update`, `todo_finish`, `todo_reopen`, `todo_move`, `todo_delete`\*, `todo_comment`, `todo_edit_comment`, `todo_uncomment`\*, `todo_attach`, `todo_detach`\*, `todolist_create`, `todolist_rename`, `todolist_move`, `todolist_delete`\* | Todos | [Todos](todos.md) |
 | `doc_list`, `doc_show`, `doc_trash`, `doc_create`, `doc_update`, `doc_append`, `doc_edit`, `doc_delete`\*, `doc_restore` | Documents | [Docs](docs.md) |
 | `chat_list`, `chat_post`, `chat_edit`, `chat_delete`\*, `chat_react`, `chat_read` | Chat | [Chat](chat.md) |
 | `mail_list`, `mail_search`, `mail_show`, `mail_contacts`, `mail_sync`, `mail_sync_status` | Conversations in a folder, or found in every folder (`mail_search`; `mail_show` leaves out the HTML unless `include_html`), people to mail, fetching new mail | [Mail](mail.md) |
-| `mail_read`, `mail_unread`, `mail_star`, `mail_unstar`, `mail_archive`, `mail_unarchive`, `mail_move`, `mail_trash`, `mail_restore`, `mail_junk`, `mail_not_junk` | Flags and folders; trashing is a move, undone by `mail_restore` | [Mail](mail.md#flags-archive-and-folders) |
+| `mail_read`, `mail_unread`, `mail_star`, `mail_unstar`, `mail_archive`, `mail_unarchive`, `mail_move`, `mail_trash`, `mail_restore`, `mail_junk`, `mail_not_junk`, `mail_bulk`, `mail_folder_create` | Flags, folders and bulk actions; trashing is a move, undone by `mail_restore` | [Mail](mail.md#flags-archive-and-folders) |
 | `mail_draft`, `mail_update`, `mail_reply`, `mail_forward`, `mail_discard`, `mail_send`\* | Writing mail. Every one but `mail_send` saves a draft; `mail_send` sends a saved draft as it is | [Mail](mail.md#drafts) |
-| `appointment_list`, `appointment_show`, `appointment_create`, `appointment_update`, `appointment_delete`\*, `calendar_sync` | Calendars | [Calendar](calendar.md) |
+| `appointment_list`, `appointment_show`, `appointment_create`, `appointment_update`, `appointment_delete`\*, `appointment_respond`, `calendar_sync` | Calendars and invitation responses | [Calendar](calendar.md) |
 | `file_list`, `file_show`, `file_read`, `file_trash`, `file_upload`, `file_rename`, `file_move`, `file_delete`\*, `file_restore`, `folder_create`, `folder_rename`, `folder_move`, `folder_delete`\*, `folder_restore` | Files, and what can be read out of a file or attachment | [Files](files.md) |
 
 \* destructive: does nothing without `confirm: true`.

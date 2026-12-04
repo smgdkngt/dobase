@@ -303,7 +303,7 @@ module Tools
       assert_equal %w[one.txt two.txt], @card.attachments.order(:id).pluck(:filename)
     end
 
-    test "columns can be created, renamed and deleted" do
+    test "columns can be created, renamed, reordered and deleted" do
       post tool_board_columns_path(@tool), params: { name: "Review" }, headers: @headers, as: :json
       assert_response :created
       column_id = response.parsed_body["id"]
@@ -312,6 +312,12 @@ module Tools
       patch tool_board_column_path(@tool, column_id), params: { name: "QA" }, headers: @headers, as: :json
       assert_response :success
       assert_equal "QA", response.parsed_body["name"]
+
+      ordered = [ column_id, columns(:todo).id, columns(:in_progress).id, columns(:done).id ]
+      patch tool_board_positions_path(@tool), params: { column_ids: ordered }, headers: @headers, as: :json
+      assert_response :success
+      assert_equal ordered, response.parsed_body["columns"].pluck("id")
+      assert_equal ordered, @tool.board.columns.order(:position).pluck(:id)
 
       delete tool_board_column_path(@tool, column_id), headers: @headers, as: :json
       assert_response :no_content
@@ -326,6 +332,9 @@ module Tools
       patch tool_board_card_path(@tool, @card), params: { card: { title: "Nope" } }, headers: headers, as: :json
       assert_response :forbidden
       assert_equal "First task", @card.reload.title
+
+      patch tool_board_positions_path(@tool), params: { column_ids: [ columns(:done).id, columns(:todo).id ] }, headers: headers, as: :json
+      assert_response :forbidden
     end
 
     test "cards and comments accept markdown format without returning *_markdown" do

@@ -41,8 +41,12 @@ func boards() []*Definition {
 		New("card edit-comment", "Edit one of your own comments on a card", []string{"TOOL/CARD", "COMMENT", "TEXT"}, []Flag{Switch("html", "TEXT is HTML")}, editCardComment),
 		New("card uncomment", "Delete a comment from a card: one of your own, or anyone's on a board you own", []string{"TOOL/CARD", "COMMENT"}, nil, uncommentCard),
 		New("card attach", "Attach files to a card (25 MB max each)", []string{"TOOL/CARD", "PATH..."}, nil, attachCard),
+		New("card detach", "Delete an attachment from a card", []string{"TOOL/CARD", "ATTACHMENT"}, nil, detachCard),
+		New("card attachments", "List a card's attachments, or download them with --save or --name", []string{"TOOL/CARD"},
+			attachmentFlags(), cardAttachments),
 		New("column create", "Add a column to the end of a board", []string{"TOOL", "NAME"}, nil, createColumn),
 		New("column rename", "Rename a column", []string{"TOOL/COLUMN", "NAME"}, nil, renameColumn),
+		New("column move", "Move a column to a new position on a board (1 = first)", []string{"TOOL/COLUMN", "POSITION"}, nil, moveColumn),
 		New("column delete", "Delete a column and every card in it", []string{"TOOL/COLUMN"}, nil, deleteColumn),
 	}
 }
@@ -283,6 +287,27 @@ func attachCard(ctx *Ctx, args *Args) error {
 	return attachFiles(ctx, path, args.Rest(1), label)
 }
 
+func detachCard(ctx *Ctx, args *Args) error {
+	tool, id, err := ctx.ToolAndID(args.At(0), "boards", "card")
+	if err != nil {
+		return err
+	}
+	return deleteAttachment(ctx, "card_detach", toolArgs("tool_id", tool.Get("id"), "card_id", id), args.At(1), fmt.Sprintf("card %s/%d", tool.Get("id").S(), id))
+}
+
+func cardAttachments(ctx *Ctx, args *Args) error {
+	tool, id, err := ctx.ToolAndID(args.At(0), "boards", "card")
+	if err != nil {
+		return err
+	}
+	card, err := ctx.Call("card_show", toolArgs("tool_id", tool.Get("id"), "card_id", id))
+	if err != nil {
+		return err
+	}
+	ref := fmt.Sprintf("%s/%d", tool.Get("id").S(), id)
+	return handleAttachments(ctx, args, card.Get("attachments").Items(), ref, fmt.Sprintf("Card %s %s", ref, Quoted(card.Get("title").S())))
+}
+
 func createColumn(ctx *Ctx, args *Args) error {
 	tool, err := ctx.Tool(args.At(0), "boards")
 	if err != nil {
@@ -309,6 +334,25 @@ func renameColumn(ctx *Ctx, args *Args) error {
 	}
 	return ctx.Output(column, func() error {
 		ctx.Sayf("Renamed column %s/%s to %s.", tool.Get("id").S(), column.Get("id").S(), Quoted(column.Get("name").S()))
+		return nil
+	})
+}
+
+func moveColumn(ctx *Ctx, args *Args) error {
+	tool, id, err := ctx.ToolAndID(args.At(0), "boards", "column")
+	if err != nil {
+		return err
+	}
+	pos, err := positionArg(args.At(1))
+	if err != nil {
+		return err
+	}
+	column, err := ctx.Call("column_move", toolArgs("tool_id", tool.Get("id"), "column_id", id, "position", pos))
+	if err != nil {
+		return err
+	}
+	return ctx.Output(column, func() error {
+		ctx.Sayf("Moved column %s/%s %s to position %d.", tool.Get("id").S(), column.Get("id").S(), Quoted(column.Get("name").S()), column.Get("position").Int()+1)
 		return nil
 	})
 }

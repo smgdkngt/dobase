@@ -33,6 +33,11 @@ uk:
       few: "Архівовано %{count} листи."
       many: "Архівовано %{count} листів."
       other: "Архівовано %{count} листа."
+    "%{count} emails unarchived.":
+      one: "Повернуто %{count} лист з архіву."
+      few: "Повернуто %{count} листи з архіву."
+      many: "Повернуто %{count} листів з архіву."
+      other: "Повернуто %{count} листа з архіву."
     "%{count} emails marked as read.":
       one: "%{count} лист позначено як прочитаний."
       few: "%{count} листи позначено як прочитані."
@@ -1174,6 +1179,7 @@ uk:
     "This draft was already sent or deleted elsewhere, so it wasn't sent again. Send it once more to send it as new mail.": "Цю чернетку вже було надіслано або видалено в іншому місці, тому її не надіслано повторно. Надішліть ще раз, щоб відправити як новий лист."
     "This draft was sent or deleted elsewhere, so it can't be sent from here again.": "Цю чернетку було надіслано або видалено в іншому місці, тому її не можна надіслати звідси знову."
     "This event has been cancelled.": "Цю подію скасовано."
+    "Only meeting requests can be added to a calendar.": "До календаря можна додати лише запрошення на зустріч."
     "This folder is empty": "Ця папка порожня"
     "This invitation expires in 7 days. If you don't have an account yet, you'll be able to": "Термін дії цього запрошення спливає через 7 днів. Якщо у вас ще немає облікового запису, ви зможете"
     "This invitation expires in 7 days. If you don't have an account yet, you'll be able to create one when you accept.": "Термін дії цього запрошення спливає через 7 днів. Якщо у вас ще немає облікового запису, ви зможете створити його під час прийняття."

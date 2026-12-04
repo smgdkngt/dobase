@@ -176,7 +176,7 @@ class ChangesAnnouncedTest < ActionDispatch::IntegrationTest
     tool = tools(:my_calendar)
     event = calendars_events(:meeting)
     invite = ->(summary) do
-      mails_messages(:inbox_unread).calendar_invites.create!(uid: "#{SecureRandom.uuid}@example.com", summary: summary,
+      mails_messages(:inbox_unread).calendar_invites.create!(uid: "#{SecureRandom.uuid}@example.com", method: "REQUEST", summary: summary,
         starts_at: 2.days.from_now, ends_at: 2.days.from_now + 1.hour, status: "pending")
     end
     unconnected = Tool.create!(name: "Team Calendar", tool_type: tool_types(:calendar), owner: @user)

@@ -18,6 +18,8 @@ ja:
       other: "%{count}日前の %{time}"
     "%{count} emails archived.":
       other: "%{count}件のメールをアーカイブしました。"
+    "%{count} emails unarchived.":
+      other: "%{count}件のメールのアーカイブを解除しました。"
     "%{count} emails marked as read.":
       other: "%{count}件のメールを既読にしました。"
     "%{count} emails marked as unread.":
@@ -1090,6 +1092,7 @@ ja:
     "This draft was already sent or deleted elsewhere, so it wasn't sent again. Send it once more to send it as new mail.": "この下書きは他の場所で送信または削除済みのため、再送信されませんでした。新しいメールとして送る場合はもう一度送信してください。"
     "This draft was sent or deleted elsewhere, so it can't be sent from here again.": "この下書きは他の場所で送信または削除済みのため、ここからは再送信できません。"
     "This event has been cancelled.": "この予定はキャンセルされました。"
+    "Only meeting requests can be added to a calendar.": "カレンダーに追加できるのは予定の招待のみです。"
     "This folder is empty": "このフォルダは空です"
     "This invitation expires in 7 days. If you don't have an account yet, you'll be able to": "この招待は7日間有効です。アカウントをお持ちでない場合も、"
     "This invitation expires in 7 days. If you don't have an account yet, you'll be able to create one when you accept.": "この招待は7日間有効です。アカウントをお持ちでない場合も、承諾時に作成できます。"

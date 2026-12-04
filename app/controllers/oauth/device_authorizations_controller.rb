@@ -10,7 +10,8 @@ module Oauth
       client = Client.find_by(uid: params[:client_id].to_s)
       return render(json: { error: "invalid_client" }, status: :unauthorized) if client.nil?
 
-      record, device_code = DeviceCode.issue(client)
+      agent = ActiveModel::Type::Boolean.new.cast(params[:agent]) || false
+      record, device_code = DeviceCode.issue(client, agent:)
       render json: {
         device_code:,
         user_code: record.user_code,

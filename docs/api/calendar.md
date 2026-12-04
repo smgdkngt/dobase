@@ -217,6 +217,19 @@ from the server too. For a repeating event, passing `?occurrence=<recurrence_id>
 skips only that occurrence (writing an `EXDATE` on the server); without
 `occurrence`, the whole series is deleted.
 
+## Invitations
+
+Calendar invitations received by email appear under `calendar_invites` in
+`GET /tools/:tool_id/mails/:id`.
+
+- `POST /tools/:tool_id/calendar/invites` with `{"invite_id": 42}` (and an
+  optional `calendar_id`, defaulting to the default calendar) accepts the
+  invitation, adds the event to the calendar, pushes it to the CalDAV server,
+  and returns `201` with the invitation, target `calendar`, and `event_id`.
+  Only non-cancelled `REQUEST` invitations can be accepted (`422` otherwise).
+- `DELETE /tools/:tool_id/calendar/invites/:id` declines the invitation and
+  returns `200` with the updated invitation (`"status": "declined"`).
+
 ## Sync
 
 Dobase syncs every CalDAV account every 15 minutes.

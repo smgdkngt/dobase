@@ -77,6 +77,8 @@ class McpWriteToolsTest < ActionDispatch::IntegrationTest
 
     attached = call!("card_attach", tool_id: board.id, card_id: record.id, files: [ base64_file("notes.txt", "hello") ])
     assert_equal [ "notes.txt" ], attached["items"].pluck("filename")
+    call!("card_detach", tool_id: board.id, card_id: record.id, attachment_id: attached["items"].first["id"], confirm: true)
+    assert_empty record.attachments.reload
 
     call!("card_delete", tool_id: board.id, card_id: record.id, confirm: true)
     assert_not Boards::Card.exists?(record.id)
@@ -84,6 +86,9 @@ class McpWriteToolsTest < ActionDispatch::IntegrationTest
     column = call!("column_create", tool_id: board.id, name: "Later")
     call!("column_rename", tool_id: board.id, column_id: column["id"], name: "Someday")
     assert_equal "Someday", Boards::Column.find(column["id"]).name
+    moved_col = call!("column_move", tool_id: board.id, column_id: column["id"], position: 1)
+    assert_equal 0, moved_col["position"]
+    assert_equal column["id"], board.board.columns.order(:position).first.id
     call!("column_delete", tool_id: board.id, column_id: column["id"], confirm: true)
     assert_not Boards::Column.exists?(column["id"])
   end
@@ -110,6 +115,9 @@ class McpWriteToolsTest < ActionDispatch::IntegrationTest
 
     list = call!("todolist_create", tool_id: todo.id, title: "Later")
     call!("todolist_rename", tool_id: todo.id, list_id: list["id"], title: "Someday")
+    moved_list = call!("todolist_move", tool_id: todo.id, list_id: list["id"], position: 1)
+    assert_equal 0, moved_list["position"]
+    assert_equal list["id"], todo.todo_lists.order(:position).first.id
     call!("todo_move", tool_id: todo.id, todo_id: record.id, list: "Someday")
     assert_equal list["id"], record.reload.todo_list_id
 
@@ -119,8 +127,10 @@ class McpWriteToolsTest < ActionDispatch::IntegrationTest
     assert_equal "Done today", edited["body"]
     assert_not_nil edited["edited_at"]
     call!("todo_uncomment", tool_id: todo.id, todo_id: record.id, comment_id: comment["id"], confirm: true)
-    call!("todo_attach", tool_id: todo.id, todo_id: record.id, files: [ base64_file("list.csv", "a,b\n1,2\n") ])
+    todo_attached = call!("todo_attach", tool_id: todo.id, todo_id: record.id, files: [ base64_file("list.csv", "a,b\n1,2\n") ])
     assert_equal 1, record.reload.attachments.count
+    call!("todo_detach", tool_id: todo.id, todo_id: record.id, attachment_id: todo_attached["items"].first["id"], confirm: true)
+    assert_equal 0, record.reload.attachments.count
 
     call!("todo_delete", tool_id: todo.id, todo_id: record.id, confirm: true)
     call!("todolist_delete", tool_id: todo.id, list_id: list["id"], confirm: true)
@@ -236,6 +246,29 @@ class McpWriteToolsTest < ActionDispatch::IntegrationTest
     call!("appointment_delete", tool_id: calendar.id, appointment_id: record.id, confirm: true)
     assert_not Calendars::Event.exists?(record.id)
     assert call!("calendar_sync", tool_id: calendar.id).key?("status")
+
+    invite = mails_messages(:inbox_unread).calendar_invites.create!(
+      uid: "mcp-invite@example.com",
+      method: "REQUEST",
+      summary: "Tasting",
+      starts_at: Time.utc(2030, 3, 1, 14),
+      ends_at: Time.utc(2030, 3, 1, 15),
+      status: "pending"
+    )
+    accepted = call!("appointment_respond", tool_id: calendar.id, invite_id: invite.id, response: "accept", calendar: "Work")
+    assert_equal "accepted", accepted["status"]
+    assert_equal "Work", accepted.dig("calendar", "name")
+
+    second_invite = mails_messages(:inbox_read).calendar_invites.create!(
+      uid: "mcp-decline@example.com",
+      method: "REQUEST",
+      summary: "Optional",
+      starts_at: Time.utc(2030, 3, 2, 14),
+      ends_at: Time.utc(2030, 3, 2, 15),
+      status: "pending"
+    )
+    declined = call!("appointment_respond", tool_id: calendar.id, invite_id: second_invite.id, response: "decline")
+    assert_equal "declined", declined["status"]
   end
 
   test "files" do
@@ -284,6 +317,17 @@ class McpWriteToolsTest < ActionDispatch::IntegrationTest
     assert message.reload.trashed?
     call!("mail_restore", **args)
     assert_not message.reload.trashed?
+    bulk = call!("mail_bulk", tool_id: mail.id, action: "archive", mail_ids: [ message.id, mails_messages(:inbox_read).id ])
+    assert_equal 2, bulk["count"]
+    assert message.reload.archived
+    call!("mail_bulk", tool_id: mail.id, action: "unarchive", mail_ids: [ message.id, mails_messages(:inbox_read).id ])
+    assert_not message.reload.archived
+
+    connect_to_imap(FakeImapServer.new(folders: [ "INBOX" ])) do
+      folder = call!("mail_folder_create", tool_id: mail.id, name: "Clients")
+      assert_equal "Clients", folder["folder"]
+    end
+
     assert call!("mail_sync", tool_id: mail.id).key?("status")
     assert call!("mail_sync_status", tool_id: mail.id).key?("status")
   end

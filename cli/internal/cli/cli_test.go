@@ -5,6 +5,7 @@ package cli
 import (
 	"bytes"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -51,9 +52,49 @@ func TestCommandHelpShowsUsage(t *testing.T) {
 }
 
 func TestUnknownCommandsExitWithAUsageError(t *testing.T) {
-	status, _, err := run("frobnicate")
-	if status != 2 || !strings.Contains(err, "Unknown command") {
-		t.Fatalf("status %d, err %q", status, err)
+	status, out, err := run("frobnicate")
+	if status != 2 || !strings.Contains(err, "Unknown command") || out != "" {
+		t.Fatalf("status %d, out %q, err %q", status, out, err)
+	}
+	if lines := strings.Count(err, "\n"); lines > 4 {
+		t.Fatalf("too many lines on unknown command (%d): %q", lines, err)
+	}
+}
+
+func TestHelpPerCommandAndDidYouMean(t *testing.T) {
+	status, out, errOut := run("help", "events")
+	if status != 0 || errOut != "" || !strings.HasPrefix(out, "Usage: dobase events") || !strings.Contains(out, "--follow") || !strings.Contains(out, "--skip-own") {
+		t.Fatalf("help events: status %d, out %q, err %q", status, out, errOut)
+	}
+
+	status, out, errOut = run("help", "card", "move")
+	if status != 0 || errOut != "" || !strings.HasPrefix(out, "Usage: dobase card move TOOL/CARD [COLUMN]") || !strings.Contains(out, "--position N") {
+		t.Fatalf("help card move: status %d, out %q, err %q", status, out, errOut)
+	}
+
+	status, out, errOut = run("help", "mail", "folder", "create")
+	if status != 0 || errOut != "" || !strings.HasPrefix(out, "Usage: dobase mail folder create TOOL NAME") {
+		t.Fatalf("help mail folder create: status %d, out %q, err %q", status, out, errOut)
+	}
+
+	status, out, errOut = run("help", "bogus")
+	if status != 2 || out != "" || !strings.Contains(errOut, "Unknown command: dobase bogus") {
+		t.Fatalf("help bogus: status %d, out %q, err %q", status, out, errOut)
+	}
+
+	for _, c := range []struct {
+		argv []string
+		want string
+	}{
+		{[]string{"evnts"}, "Did you mean `dobase events`?"},
+		{[]string{"card", "mve"}, "Did you mean `dobase card move`?"},
+		{[]string{"cards", "list"}, "Did you mean `dobase card list`?"},
+		{[]string{"mail", "archve"}, "Did you mean `dobase mail archive`?"},
+	} {
+		status, out, errOut = run(c.argv...)
+		if status != 2 || out != "" || !strings.Contains(errOut, c.want) {
+			t.Errorf("%v: status %d, out %q, err %q (want %q)", c.argv, status, out, errOut, c.want)
+		}
 	}
 }
 
@@ -117,17 +158,7 @@ func TestTheSkillAndReadmesOnlyShowCommandsAndFlagsThatExist(t *testing.T) {
 			}
 			examples++
 
-			var definition *command.Definition
-			for _, d := range definitions {
-				if len(words) > 1 && d.Name == words[0]+" "+words[1] {
-					definition = d
-				}
-			}
-			for _, d := range definitions {
-				if definition == nil && d.Name == words[0] {
-					definition = d
-				}
-			}
+			definition, _ := find(definitions, words)
 			if definition == nil {
 				t.Errorf("%s: unknown command in `%s`", file, line)
 				continue
@@ -270,7 +301,13 @@ var readTools = map[string]func(a api.Value) string{
 		return "/tools/" + a.Get("tool_id").S() + "/calendar/events/" + a.Get("appointment_id").S()
 	},
 	"calendar_sync_status": func(a api.Value) string { return "/tools/" + a.Get("tool_id").S() + "/calendar/sync" },
-	"file_list":            func(a api.Value) string { return "/tools/" + a.Get("tool_id").S() + "/files" },
+	"file_list": func(a api.Value) string {
+		base := "/tools/" + a.Get("tool_id").S() + "/files"
+		if !a.Get("folder_id").IsNull() {
+			return base + "?folder_id=" + a.Get("folder_id").S()
+		}
+		return base
+	},
 	"file_show": func(a api.Value) string {
 		return "/tools/" + a.Get("tool_id").S() + "/files/items/" + a.Get("file_id").S()
 	},
@@ -285,10 +322,17 @@ var readTools = map[string]func(a api.Value) string{
 func (f *fakeAPI) Call(tool string, args map[string]any) (api.Value, error) {
 	arguments := api.Of(args)
 	if path, reads := readTools[tool]; reads {
-		if err := f.errors[path(arguments)]; err != nil {
+		key := path(arguments)
+		if err := f.errors[key]; err != nil {
 			return api.Null, err
 		}
-		return f.responses.Get(path(arguments)), nil
+		response := f.responses.Get(key)
+		if response.IsNull() {
+			if base, _, ok := strings.Cut(key, "?"); ok {
+				response = f.responses.Get(base)
+			}
+		}
+		return response, nil
 	}
 	if err := f.errors[tool]; err != nil {
 		return api.Null, err
@@ -328,6 +372,12 @@ func (f *fakeAPI) Download(path, destination string) (string, error) {
 		panic(err)
 	}
 	return "", nil
+}
+
+func (f *fakeAPI) DownloadTo(path string, dst io.Writer) (string, int64, error) {
+	f.paths = append(f.paths, path)
+	n, err := dst.Write([]byte("data from " + path))
+	return "", int64(n), err
 }
 
 // invoke runs one command in ctx.
@@ -843,5 +893,54 @@ func TestMarkdownFlagsAndDocShowMarkdown(t *testing.T) {
 		if err := invoke(ctx, argv[0], argv[1:]...); api.KindOf(err) != api.Usage {
 			t.Errorf("%v: expected usage error, got %v", argv, err)
 		}
+	}
+}
+
+func TestResolveFolderFallsBackToNameWhenNoFolderHasThatID(t *testing.T) {
+	responses := `{
+  "/tools": [{"id": 19, "name": "Stuff", "type": "files"}],
+  "/tools/19/files": {"folders": [{"id": 77, "name": "2024"}, {"id": 5, "name": "Photos"}], "files": [], "breadcrumbs": []},
+  "/tools/19/files?folder_id=5": {"folder": {"id": 5, "name": "Photos"}, "folders": [], "files": [], "breadcrumbs": []}
+}`
+	var sent []api.Value
+	fake := newFakeAPI(responses, &sent)
+	fake.errors = map[string]error{
+		"/tools/19/files?folder_id=2024": &api.Error{Kind: api.Failed, Status: 404, Message: "Not found (HTTP 404)"},
+		"/tools/19/files?folder_id=9999": &api.Error{Kind: api.Failed, Status: 404, Message: "Not found (HTTP 404)"},
+	}
+	var out bytes.Buffer
+	ctx := command.NewCtx(&config.Config{}, &out, false, "test")
+	ctx.SetAPI(fake)
+
+	// Upload with --folder 2024 resolves by name to folder id 77
+	dir := t.TempDir()
+	doc := filepath.Join(dir, "report.txt")
+	if err := os.WriteFile(doc, []byte("hi"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := invoke(ctx, "file upload", "stuff", doc, "--folder", "2024"); err != nil {
+		t.Fatalf("file upload --folder 2024: %v", err)
+	}
+	if !slices.Equal(fake.fields, []string{"folder_id=77"}) {
+		t.Errorf("upload fields = %v, want [folder_id=77]", fake.fields)
+	}
+
+	// Move to 2024 resolves by name to folder id 77; move to 5 resolves by existing id 5
+	if err := invoke(ctx, "file move", "19/7", "2024"); err != nil {
+		t.Fatalf("file move 2024: %v", err)
+	}
+	if err := invoke(ctx, "file move", "19/7", "5"); err != nil {
+		t.Fatalf("file move 5: %v", err)
+	}
+	if got := sent[0].JSON(); got != `{"file_id":7,"to_folder_id":77,"tool_id":19}` {
+		t.Errorf("sent[0] = %s", got)
+	}
+	if got := sent[1].JSON(); got != `{"file_id":7,"to_folder_id":5,"tool_id":19}` {
+		t.Errorf("sent[1] = %s", got)
+	}
+
+	// Numeric value matching neither an id nor a folder name fails clearly
+	if err := invoke(ctx, "file move", "19/7", "9999"); err == nil || !strings.Contains(err.Error(), `No folder matches "9999"`) {
+		t.Errorf("file move 9999: got %v", err)
 	}
 }

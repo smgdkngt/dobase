@@ -37,8 +37,10 @@ dobase login https://dobase.example.com
 `login` shows a code and an address. Open it in any browser where you are
 signed in to Dobase (your phone will do), check the code, and pick whether
 `dobase` may change things or only read, and whether what it writes shows
-under its own name or yours. The terminal carries on by itself. Nothing to
-copy, and no browser needed on the machine itself, so it works over SSH too.
+under its own name or yours (pass `--agent` to preselect posting as an agent;
+this happens automatically when `CLAUDECODE` is set). The terminal carries on by
+itself. Nothing to copy, and no browser needed on the machine itself, so it
+works over SSH too.
 The connection is listed under **Profile → API**, where you can end it. It
 ends by itself once the machine hasn't used it for thirty days.
 

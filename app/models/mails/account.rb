@@ -168,6 +168,7 @@ module Mails
           message.record_event(:unarchived, moved_from: was_in)
         end
       end
+      archived_here + in_archive_folder.reject(&:destroyed?)
     end
 
     # Junk goes to the server's junk folder, and mail that isn't junk back to the inbox, as

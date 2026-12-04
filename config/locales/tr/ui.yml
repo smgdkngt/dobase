@@ -23,6 +23,9 @@ tr:
     "%{count} emails archived.":
       one: "%{count} e-posta arşivlendi."
       other: "%{count} e-posta arşivlendi."
+    "%{count} emails unarchived.":
+      one: "%{count} e-posta arşivden çıkarıldı."
+      other: "%{count} e-posta arşivden çıkarıldı."
     "%{count} emails marked as read.":
       one: "%{count} e-posta okundu olarak işaretlendi."
       other: "%{count} e-posta okundu olarak işaretlendi."
@@ -1118,6 +1121,7 @@ tr:
     "This draft was already sent or deleted elsewhere, so it wasn't sent again. Send it once more to send it as new mail.": "Bu taslak başka bir yerde zaten gönderildiği veya silindiği için yeniden gönderilmedi. Yeni posta olarak göndermek için tekrar gönderin."
     "This draft was sent or deleted elsewhere, so it can't be sent from here again.": "Bu taslak başka bir yerde gönderildi veya silindi, bu yüzden buradan tekrar gönderilemez."
     "This event has been cancelled.": "Bu etkinlik iptal edildi."
+    "Only meeting requests can be added to a calendar.": "Takvime yalnızca toplantı davetleri eklenebilir."
     "This folder is empty": "Bu klasör boş"
     "This invitation expires in 7 days. If you don't have an account yet, you'll be able to": "Bu davetin süresi 7 gün içinde dolacak. Henüz bir hesabınız yoksa,"
     "This invitation expires in 7 days. If you don't have an account yet, you'll be able to create one when you accept.": "Bu davetin süresi 7 gün içinde dolacak. Henüz bir hesabınız yoksa kabul ederken bir hesap oluşturabilirsiniz."

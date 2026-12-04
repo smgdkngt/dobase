@@ -11,15 +11,18 @@ else to install.
 
 ```bash
 dobase whoami                            # who and where; says whether the token can write
-dobase help                              # every command; `dobase help card` shows a noun's flags
+dobase help                              # every command; `dobase help card` or `dobase help events` shows flags
 ```
 
 If `dobase` isn't found, ask the user to install it (`cli/README.md` in the
 Dobase repository says how). Don't install it yourself.
 
-If `whoami` says you're not signed in, ask the user to run `dobase login URL`
-in their own terminal: it shows a code they confirm in a browser. Never ask for
-a token in the conversation and never print `~/.config/dobase/config.json`.
+If `whoami` says you're not signed in, ask the user to run `dobase login --agent URL`
+in their own terminal: it shows a code they confirm in a browser, with posting
+as an agent preselected (running `dobase login URL` from a Claude Code session
+where `CLAUDECODE` is set preselects agent automatically; the user still sees
+and can change the choice). Never ask for a token in the conversation and never
+print `~/.config/dobase/config.json`.
 A `403 This access token is read-only` means the user chose a read-only
 token. Tell them; don't look for a way around it.
 
@@ -91,7 +94,10 @@ dobase card edit-comment 12/104 77 "Deployed to production."
 dobase card uncomment 12/104 77          # deletes comment 77; card show prints the ids
 dobase card archive 12/104               # card unarchive brings it back
 dobase card attach 12/104 ~/Desktop/trace.txt
+dobase card attachments 12/104 --save /tmp/   # list attachments, or download with --save / --name
+dobase card detach 12/104 3                   # deletes attachment 3; card show prints [attachment ID]
 dobase column create roadmap "Review"
+dobase column move 12/5 1                     # 1 = first column
 ```
 
 ## Todos
@@ -107,7 +113,11 @@ dobase todo move 3/55 "Later"
 dobase todo comment 3/55 "Booked for Friday."
 dobase todo edit-comment 3/55 78 "Booked for Monday."
 dobase todo uncomment 3/55 78
+dobase todo attach 3/55 ~/Desktop/receipt.pdf
+dobase todo attachments 3/55 --save /tmp/
+dobase todo detach 3/55 4
 dobase todolist create chores "Groceries"
+dobase todolist move 3/2 1                    # 1 = first list
 ```
 
 ## Docs
@@ -224,8 +234,9 @@ server, and sending sends real email.
 dobase mail list inbox                   # --folder sent|starred|archive|drafts|junk|NAME, --search Q (in that folder), --page N
 dobase mail search inbox harbour fees    # every folder at once (not trash/junk), best match first, each with its folder; --folder F, --newest
 dobase mail show 8/310                   # the whole conversation as text; --html for bodies
-dobase mail archive 8/310                # also: read, unread, star, unstar, unarchive
-dobase mail move 8/310 Receipts          # INBOX, Sent or a custom folder
+dobase mail archive 8/310 8/311          # one or many refs; also: read, unread, star, unstar, unarchive
+dobase mail move 8/310 8/311 Receipts    # INBOX, Sent or a custom folder
+dobase mail folder create 8 Receipts     # create a new folder on the mail server
 dobase mail trash 8/310                  # to the server's trash, with its conversation in the inbox; restore brings it back
 dobase mail not-junk 8/314               # out of junk, back to the inbox; mail junk 8/310 moves it there
 dobase mail reply 8/310 --body "Thanks, I'll take a look."  # a DRAFT with the original quoted below; --all to reply all
@@ -301,6 +312,7 @@ dobase event update 9/77 --occurrence "2026-09-28T09:00:00+02:00" --start "2026-
 dobase event update 9/77 --reminder 1d@17:00 --reminder 75m  # alerts (replace the ones it had); the calendar app on the phone gives them
 dobase event create agenda "Standup" --start "2026-09-21 09:00" --duration 15m --repeat weekly --repeat-count 10
 dobase event delete 9/77 --occurrence "2026-09-28T09:00:00+02:00"  # skip only that occurrence
+dobase event respond agenda 42 accept --calendar Work  # accept or decline an invite ([invite ID] in mail show)
 dobase calendar list agenda              # which calendars exist and which are writable
 ```
 
@@ -317,9 +329,9 @@ dobase file list team-files              # root; pass a folder id to go deeper
 dobase file show 5/31                    # includes its public link, if the user made one
 dobase folder show 5/7                   # where it is, how much it holds, and its public link
 dobase file upload team-files ~/Downloads/contract.pdf --folder 7
-dobase file download 5/31 --output /tmp/contract.pdf
+dobase file download 5/31 --output /tmp/contract.pdf  # --output - writes to stdout
 dobase file rename 5/31 "Contract 2026.pdf"
-dobase file move 5/31 root
+dobase file move 5/31 Invoices           # folder id, name, path ("Brand/Photos"), or root
 dobase folder create team-files "Invoices" --parent 7
 dobase folder rename 5/7 "Invoices 2026"
 dobase folder move 5/7 root               # or into another folder id
@@ -348,7 +360,7 @@ Folders have their own noun: `dobase folder create|rename|move|delete|show|downl
   under the user's own name with "via" and the token's name.
 - **Deleting is permanent.** `card delete`, `todo delete`, `doc delete`,
   `chat delete`, `event delete`, `file delete`, `folder delete`, `column delete`,
-  `todolist delete`, `card uncomment` and `todo uncomment` can't be undone, and
+  `todolist delete`, `card uncomment`, `todo uncomment`, `card detach` and `todo detach` can't be undone, and
   a column or folder takes its contents with it. Only delete what the user explicitly asked you to delete,
   and name it first. Prefer the reversible options: archive a card, finish a
   todo, archive an email.

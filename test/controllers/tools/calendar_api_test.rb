@@ -477,7 +477,99 @@ module Tools
       assert_no_enqueued_jobs
     end
 
-    test "tokens can't reach calendar accounts or invites" do
+    test "tokens can accept and decline calendar invitations from accessible mail" do
+      invite = mails_messages(:inbox_unread).calendar_invites.create!(
+        uid: "api-invite@example.com",
+        method: "REQUEST",
+        summary: "Partner sync",
+        starts_at: Time.utc(2030, 2, 5, 14),
+        ends_at: Time.utc(2030, 2, 5, 15),
+        status: "pending"
+      )
+
+      post tool_calendar_invites_path(@tool), headers: @headers, as: :json, params: { invite_id: invite.id, calendar_id: @work.id }
+      assert_response :created
+      body = response.parsed_body
+      assert_equal "REQUEST", body["method"]
+      assert_equal "accepted", body["status"]
+      assert_equal "Work", body.dig("calendar", "name")
+      assert_not_nil body["event_id"]
+      assert_equal "accepted", invite.reload.status
+
+      second = mails_messages(:inbox_read).calendar_invites.create!(
+        uid: "api-decline@example.com",
+        method: "REQUEST",
+        summary: "Skip me",
+        starts_at: Time.utc(2030, 2, 6, 14),
+        ends_at: Time.utc(2030, 2, 6, 15),
+        status: "pending"
+      )
+
+      delete tool_calendar_invite_path(@tool, second), headers: @headers, as: :json
+      assert_response :success
+      assert_equal "declined", response.parsed_body["status"]
+      assert_equal "declined", second.reload.status
+
+      @work.update!(read_only: true)
+      third = mails_messages(:inbox_read).calendar_invites.create!(
+        uid: "api-ro@example.com",
+        method: "REQUEST",
+        summary: "Read only",
+        starts_at: Time.utc(2030, 2, 7, 14),
+        ends_at: Time.utc(2030, 2, 7, 15),
+        status: "pending"
+      )
+      post tool_calendar_invites_path(@tool), headers: @headers, as: :json, params: { invite_id: third.id, calendar_id: @work.id }
+      assert_response :unprocessable_entity
+      assert_equal [ "Calendar is read-only" ], response.parsed_body["errors"]
+
+      foreign = mails_messages(:other_inbox).calendar_invites.create!(
+        uid: "api-foreign@example.com",
+        method: "REQUEST",
+        summary: "Not yours",
+        starts_at: Time.utc(2030, 2, 8, 14),
+        ends_at: Time.utc(2030, 2, 8, 15),
+        status: "pending"
+      )
+      post tool_calendar_invites_path(@tool), headers: @headers, as: :json, params: { invite_id: foreign.id }
+      assert_response :not_found
+      delete tool_calendar_invite_path(@tool, foreign), headers: @headers, as: :json
+      assert_response :not_found
+    end
+
+    test "tokens cannot accept REPLY, CANCEL, PUBLISH, nil-method or cancelled invites" do
+      cases = [
+        [ "api-reply@example.com", "REPLY", "pending" ],
+        [ "api-cancel@example.com", "CANCEL", "cancelled" ],
+        [ "api-publish@example.com", "PUBLISH", "pending" ],
+        [ "api-nil@example.com", nil, "pending" ],
+        [ "api-cancelled-req@example.com", "REQUEST", "cancelled" ]
+      ]
+
+      cases.each do |uid, method, status|
+        invite = mails_messages(:inbox_unread).calendar_invites.create!(
+          uid: uid,
+          method: method,
+          summary: "Not acceptable",
+          starts_at: Time.utc(2030, 2, 9, 14),
+          ends_at: Time.utc(2030, 2, 9, 15),
+          status: status
+        )
+
+        assert_no_difference -> { ::Calendars::Event.count } do
+          assert_no_enqueued_jobs only: PushEventJob do
+            post tool_calendar_invites_path(@tool), headers: @headers, as: :json, params: { invite_id: invite.id, calendar_id: @personal.id }
+          end
+        end
+
+        assert_response :unprocessable_entity
+        assert response.parsed_body["error"].present?, "expected {error:} for method=#{method.inspect} status=#{status}"
+        assert_equal status, invite.reload.status
+        assert_nil invite.created_event_id
+      end
+    end
+
+    test "tokens can't reach calendar accounts" do
       get new_tool_calendar_account_path(@tool), headers: @headers
       assert_response :forbidden
       get edit_tool_calendar_account_path(@tool), headers: @headers
@@ -488,11 +580,6 @@ module Tools
       assert_response :forbidden
       assert_equal "This action isn't available to access tokens", response.parsed_body["error"]
       assert_equal "user@icloud.com", calendars_accounts(:icloud_account).reload.username
-
-      post tool_calendar_invites_path(@tool), headers: @headers, as: :json, params: { invite_id: 1 }
-      assert_response :forbidden
-      delete tool_calendar_invite_path(@tool, 1), headers: @headers, as: :json
-      assert_response :forbidden
     end
 
     private

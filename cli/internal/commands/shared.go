@@ -1,7 +1,10 @@
 package commands
 
 import (
+	"errors"
+	"fmt"
 	"os"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -46,7 +49,11 @@ func showDetails(ctx *Ctx, record api.Value) {
 		ctx.Sayf("Attachments (%d):", len(attachments))
 		var rows [][]string
 		for _, attachment := range attachments {
-			rows = append(rows, []string{attachment.Get("filename").S(), Bytes(attachment.Get("file_size")), attachment.Get("download_url").S()})
+			id := ""
+			if !attachment.Get("id").IsNull() {
+				id = "[attachment " + attachment.Get("id").S() + "]"
+			}
+			rows = append(rows, []string{attachment.Get("filename").S(), Bytes(attachment.Get("file_size")), id, attachment.Get("download_url").S()})
 		}
 		ctx.Table(rows, 2)
 	}
@@ -137,6 +144,178 @@ func deleteComment(ctx *Ctx, tool string, args map[string]any, comment, label st
 		ctx.Sayf("Deleted comment %s from %s.", comment, label)
 		return nil
 	})
+}
+
+func deleteAttachment(ctx *Ctx, tool string, args map[string]any, attachment, label string) error {
+	if !IsDigits(attachment) {
+		return api.Usagef("Expected an attachment id like 3, got %s. `show` prints them as [attachment ID].", Quoted(attachment))
+	}
+	id, _ := strconv.ParseInt(attachment, 10, 64)
+	args["attachment_id"] = id
+	args["confirm"] = true
+	if _, err := ctx.Call(tool, args); err != nil {
+		return err
+	}
+	return ctx.Output(api.Null, func() error {
+		ctx.Sayf("Deleted attachment %s from %s.", attachment, label)
+		return nil
+	})
+}
+
+func attachmentFlags() []Flag {
+	return []Flag{
+		F("save", "DIR", "Download every attachment into DIR"),
+		F("name", "FILENAME", "Only this attachment (into the current directory unless --save)"),
+		Switch("force", "Overwrite existing files"),
+	}
+}
+
+func handleAttachments(ctx *Ctx, args *Args, attachments []api.Value, ref, description string) error {
+	chosen := attachments
+
+	if name, ok := args.Flag("name"); ok {
+		var exact, loose []api.Value
+		for _, attachment := range chosen {
+			if attachment.Get("filename").S() == name {
+				exact = append(exact, attachment)
+			}
+			if equalFoldASCII(attachment.Get("filename").S(), name) {
+				loose = append(loose, attachment)
+			}
+		}
+		chosen = exact
+		if len(exact) == 0 {
+			chosen = loose
+		}
+		if len(chosen) == 0 {
+			var names []string
+			for _, attachment := range attachments {
+				names = append(names, Quoted(attachment.Get("filename").S()))
+			}
+			list := "none"
+			if len(names) > 0 {
+				list = strings.Join(names, ", ")
+			}
+			return api.Failf("%s has no attachment called %s. It has: %s.", ref, Quoted(name), list)
+		}
+	}
+
+	if !args.Any("save", "name") {
+		return ctx.Output(api.Of(chosen), func() error {
+			if len(chosen) == 0 {
+				ctx.Sayf("%s has no attachments.", description)
+			}
+			var rows [][]string
+			for _, attachment := range chosen {
+				rows = append(rows, []string{attachment.Get("filename").S(), Bytes(attachment.Get("file_size"))})
+			}
+			ctx.Table(rows, 0)
+			return nil
+		})
+	}
+
+	if len(chosen) == 0 {
+		return api.Failf("%s has no attachments.", description)
+	}
+	for _, attachment := range chosen {
+		if attachment.Get("download_url").IsNull() {
+			return api.Failf("%s isn't stored in Dobase (too big when it was synced).", Quoted(attachment.Get("filename").S()))
+		}
+	}
+	directory, ok := args.Flag("save")
+	if !ok {
+		directory = "."
+	}
+	if info, err := os.Stat(directory); err != nil || !info.IsDir() {
+		return api.Failf("%s is not a directory.", directory)
+	}
+
+	force := args.On("force")
+	var destinations []string
+	for _, attachment := range chosen {
+		destination := unusedPath(directory, attachmentFilename(attachment.Get("filename").S()), destinations)
+		if _, err := os.Lstat(destination); err == nil && !force {
+			return api.Failf("%s already exists. Use --force to overwrite it.", destination)
+		}
+		destinations = append(destinations, destination)
+	}
+
+	server, err := ctx.API()
+	if err != nil {
+		return err
+	}
+	var saved []api.Value
+	for i, attachment := range chosen {
+		if err := saveAttachment(server, attachment.Get("download_url").S(), destinations[i], force); err != nil {
+			return err
+		}
+		saved = append(saved, api.Object("id", attachment.Get("id"), "filename", attachment.Get("filename"),
+			"file_size", attachment.Get("file_size"), "path", destinations[i]))
+	}
+	return ctx.Output(api.Of(saved), func() error {
+		for _, file := range saved {
+			ctx.Sayf("Saved %s (%s) to %s.", file.Get("filename").S(), Bytes(file.Get("file_size")), file.Get("path").S())
+		}
+		return nil
+	})
+}
+
+func saveAttachment(server api.API, url, destination string, force bool) error {
+	if force {
+		_, err := server.Download(url, destination)
+		return err
+	}
+	file, err := os.OpenFile(destination, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o666)
+	if err != nil {
+		if errors.Is(err, os.ErrExist) {
+			return api.Failf("%s already exists. Use --force to overwrite it.", destination)
+		}
+		return api.PathError(destination, err)
+	}
+	_, _, err = server.DownloadTo(url, file)
+	if closeErr := file.Close(); err == nil {
+		err = closeErr
+	}
+	if err != nil {
+		os.Remove(destination)
+		return err
+	}
+	return nil
+}
+
+func attachmentFilename(name string) string {
+	name = strings.TrimSpace(name[strings.LastIndexAny(name, "/\\")+1:])
+	if strings.ReplaceAll(name, ".", "") == "" {
+		return "attachment"
+	}
+	return name
+}
+
+func unusedPath(directory, name string, taken []string) string {
+	stem, extension := name, ""
+	if dot := strings.LastIndex(name, "."); dot > 0 {
+		stem, extension = name[:dot], name[dot:]
+	}
+	if !strings.HasSuffix(directory, "/") {
+		directory += "/"
+	}
+	for number := 1; ; number++ {
+		candidate := name
+		if number > 1 {
+			candidate = fmt.Sprintf("%s (%d)%s", stem, number, extension)
+		}
+		if path := directory + candidate; !slices.Contains(taken, path) {
+			return path
+		}
+	}
+}
+
+func positionArg(value string) (int64, error) {
+	n, err := strconv.ParseInt(strings.TrimSpace(value), 10, 64)
+	if err != nil || n <= 0 {
+		return 0, api.Usagef("POSITION expects a positive number (1 = first), got %s.", Quoted(value))
+	}
+	return n, nil
 }
 
 // position turns "3" (1 = top) into a tool's position, which counts the same way.

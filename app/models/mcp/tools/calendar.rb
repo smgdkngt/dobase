@@ -108,6 +108,27 @@ module Mcp
         delete Calendar.path(self), occurrence: arg(:occurrence)
       end
 
+      tool "appointment_respond", "Respond to a calendar invitation",
+        "Accepts or declines a calendar invitation received by mail. Accepting adds the event to a calendar (the default calendar unless calendar is given).",
+        params: {
+          tool_id: tool_id("calendar"),
+          invite_id: id("The invitation's id (from mail_show)", required: true),
+          response: choice(%w[accept decline], "Whether to accept or decline the invitation", required: true),
+          calendar: text("The calendar's id or name when accepting (default: the default calendar)")
+        } do
+        case arg(:response)
+        when "accept"
+          body = { invite_id: arg(:invite_id) }
+          if arg(:calendar)
+            calendars = get("/tools/#{arg(:tool_id)}/calendar")["calendars"]
+            body[:calendar_id] = named(calendars, arg(:calendar), "name", "calendar")["id"]
+          end
+          post "/tools/#{arg(:tool_id)}/calendar/invites", body
+        when "decline"
+          delete "/tools/#{arg(:tool_id)}/calendar/invites/#{arg(:invite_id)}"
+        end
+      end
+
       tool "calendar_sync_status", "Calendar sync status", "Whether a calendar tool is syncing, and when it last did.",
         params: { tool_id: tool_id("calendar") }, read_only: true do
         get "/tools/#{arg(:tool_id)}/calendar/sync"

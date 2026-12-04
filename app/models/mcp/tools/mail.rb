@@ -10,6 +10,8 @@ module Mcp
 
       FOLDERS = "inbox (default), drafts, starred, sent, archive, junk, trash, or one of the account's custom_folders"
       VIEWS = %w[drafts starred archive junk trash].freeze
+      BULK_ACTIONS = %w[archive unarchive trash restore junk not_junk read unread star unstar move].freeze
+      BULK_ACTION_TYPES = { "read" => "mark_read", "unread" => "mark_unread", "move" => "move_to_folder" }.freeze
 
       def self.message
         { tool_id: tool_id("mail"), mail_id: id("The message's id (a conversation's id in mail_list)", required: true) }
@@ -187,6 +189,40 @@ module Mcp
 
       tool "mail_not_junk", "Not junk", "Moves mail out of junk, back to the inbox.", params: message do
         delete Mail.path(self, "/junk")
+      end
+
+      tool "mail_folder_create", "Create a mail folder", "Creates a folder on the mail server.",
+        params: { tool_id: tool_id("mail"), name: text("The folder's name", required: true) } do
+        post "/tools/#{arg(:tool_id)}/folder", folder_name: arg(:name)
+      end
+
+      tool "mail_bulk", "Act on several messages at once",
+        "Runs one action on up to 200 messages in a mailbox: archive, unarchive, trash, restore, junk, not_junk, read, unread, star, unstar, or move (to target_folder). " \
+        "Each message's conversation in folder (default inbox) goes along where applicable. Permanently deleting mail stays in the browser.",
+        params: {
+          tool_id: tool_id("mail"),
+          action: choice(BULK_ACTIONS, "What to do", required: true),
+          mail_ids: list({ type: "integer" }, "The messages' ids (up to 200)", required: true),
+          folder: text("The folder you are looking at (default inbox; use all for messages from several folders)"),
+          target_folder: text("Where to move them, when action is move: INBOX, Sent or a custom folder")
+        } do
+        action = arg(:action)
+        body = {
+          action_type: Mail::BULK_ACTION_TYPES.fetch(action, action),
+          message_ids: Array(arg(:mail_ids)),
+          folder: arg(:folder)
+        }.compact
+        if action == "move"
+          target = arg(:target_folder)
+          raise Tool::Error, "target_folder is required when action is move" if target.blank?
+
+          target = "INBOX" if target.casecmp?("inbox")
+          target = "Sent" if target == "sent"
+          raise Tool::Error, "#{target} is a view, not a folder: use archive, junk, trash or star" if Mail::VIEWS.include?(target)
+
+          body[:target_folder] = target
+        end
+        post "/tools/#{arg(:tool_id)}/bulk", body
       end
 
       tool "mail_draft", "Write a draft",

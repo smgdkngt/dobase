@@ -23,6 +23,9 @@ it:
     "%{count} emails archived.":
       one: "%{count} email archiviata."
       other: "%{count} email archiviate."
+    "%{count} emails unarchived.":
+      one: "%{count} email rimossa dall'archivio."
+      other: "%{count} email rimosse dall'archivio."
     "%{count} emails marked as read.":
       one: "%{count} email segnata come letta."
       other: "%{count} email segnate come lette."
@@ -1118,6 +1121,7 @@ it:
     "This draft was already sent or deleted elsewhere, so it wasn't sent again. Send it once more to send it as new mail.": "Questa bozza è già stata inviata o eliminata altrove, quindi non è stata inviata di nuovo. Inviala ancora una volta per spedirla come nuova email."
     "This draft was sent or deleted elsewhere, so it can't be sent from here again.": "Questa bozza è stata inviata o eliminata altrove, quindi non può essere inviata di nuovo da qui."
     "This event has been cancelled.": "Questo evento è stato annullato."
+    "Only meeting requests can be added to a calendar.": "Solo gli inviti a riunioni possono essere aggiunti a un calendario."
     "This folder is empty": "Questa cartella è vuota"
     "This invitation expires in 7 days. If you don't have an account yet, you'll be able to": "Questo invito scade tra 7 giorni. Se non hai ancora un account, potrai"
     "This invitation expires in 7 days. If you don't have an account yet, you'll be able to create one when you accept.": "Questo invito scade tra 7 giorni. Se non hai ancora un account, potrai crearne uno quando accetti."

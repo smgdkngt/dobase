@@ -122,6 +122,11 @@ module Mcp
         files(:files).map { upload Todos.item_path(self, "/attachments"), file: it }
       end
 
+      tool "todo_detach", "Remove an attachment from a todo", "Deletes an attachment from a todo for good.",
+        params: item.merge(attachment_id: id("The attachment's id", required: true)), destructive: true do
+        delete Todos.item_path(self, "/attachments/#{arg(:attachment_id)}")
+      end
+
       tool "todolist_create", "Add a list", "Adds a list to the end of a todo tool.",
         params: { tool_id: tool_id("todos"), title: text("Its title", required: true) } do
         post "/tools/#{arg(:tool_id)}/todo/lists", title: arg(:title)
@@ -130,6 +135,19 @@ module Mcp
       tool "todolist_rename", "Rename a list", "Renames a todo list.",
         params: { tool_id: tool_id("todos"), list_id: id("The list's id", required: true), title: text("Its new title", required: true) } do
         patch "/tools/#{arg(:tool_id)}/todo/lists/#{arg(:list_id)}", title: arg(:title)
+      end
+
+      tool "todolist_move", "Move a list", "Moves a todo list to a new position.",
+        params: { tool_id: tool_id("todos"), list_id: id("The list's id", required: true), position: number("Its place in the tool, 1 = first", required: true) } do
+        lists = Todos.lists(self)
+        list_id = arg(:list_id)
+        raise Tool::Error, "No list #{list_id} in this todo tool" unless lists.any? { it["id"] == list_id }
+
+        ids = lists.pluck("id")
+        ids.delete(list_id)
+        ids.insert((arg(:position) - 1).clamp(0, ids.length), list_id)
+        result = patch("/tools/#{arg(:tool_id)}/todo/positions", list_ids: ids)
+        result["lists"].find { it["id"] == list_id }
       end
 
       tool "todolist_delete", "Delete a list", "Deletes a todo list and every todo in it, for good.",

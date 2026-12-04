@@ -2,7 +2,6 @@ package commands
 
 import (
 	"fmt"
-	"os"
 	"slices"
 	"strconv"
 	"strings"
@@ -49,21 +48,22 @@ func mail() []*Definition {
 			}, searchMail),
 		New("mail show", "Show a conversation: every message in it, oldest first", []string{"TOOL/MESSAGE"},
 			[]Flag{Switch("html", "Print the HTML of each message instead of its text")}, showMail),
-		New("mail read", "Mark a message as read, here and on the mail server", []string{"TOOL/MESSAGE"}, nil, readMail),
-		New("mail unread", "Mark a message as unread, here and on the mail server", []string{"TOOL/MESSAGE"}, nil, unreadMail),
-		New("mail star", "Star a message (flagged on the mail server)", []string{"TOOL/MESSAGE"}, nil, starMail),
-		New("mail unstar", "Remove the star from a message", []string{"TOOL/MESSAGE"}, nil, unstarMail),
-		New("mail archive", "Archive a message (moved to the account's archive folder on the server, if it has one)",
-			[]string{"TOOL/MESSAGE"}, nil, archiveMail),
-		New("mail unarchive", "Move an archived message back to the inbox", []string{"TOOL/MESSAGE"}, nil, unarchiveMail),
-		New("mail move", "Move a message to another folder on the mail server: INBOX, Sent or a custom folder",
-			[]string{"TOOL/MESSAGE", "FOLDER"}, nil, moveMail),
-		New("mail trash", "Move a message, with its conversation in the inbox, to the trash on the mail server (nothing is deleted)",
-			[]string{"TOOL/MESSAGE"}, []Flag{F("folder", "FOLDER", "The folder the conversation is in, when it isn't the inbox")}, trashMail),
-		New("mail junk", "Move a message, with its conversation, to the junk folder on the mail server",
-			[]string{"TOOL/MESSAGE"}, []Flag{F("folder", "FOLDER", "The folder the conversation is in, when it isn't the inbox")}, junkMail),
-		New("mail not-junk", "Move a message in junk, with its conversation there, back to the inbox", []string{"TOOL/MESSAGE"}, nil, notJunkMail),
-		New("mail restore", "Bring a message back from the trash: to the inbox, or to Drafts when it is a draft", []string{"TOOL/MESSAGE"}, nil, restoreMail),
+		New("mail read", "Mark messages as read, here and on the mail server", []string{"TOOL/MESSAGE..."}, nil, readMail),
+		New("mail unread", "Mark messages as unread, here and on the mail server", []string{"TOOL/MESSAGE..."}, nil, unreadMail),
+		New("mail star", "Star messages (flagged on the mail server)", []string{"TOOL/MESSAGE..."}, nil, starMail),
+		New("mail unstar", "Remove the star from messages", []string{"TOOL/MESSAGE..."}, nil, unstarMail),
+		New("mail archive", "Archive messages (moved to the account's archive folder on the server, if it has one)",
+			[]string{"TOOL/MESSAGE..."}, []Flag{F("folder", "FOLDER", "The folder the conversations are in, when it isn't the inbox")}, archiveMail),
+		New("mail unarchive", "Move archived messages back to the inbox", []string{"TOOL/MESSAGE..."}, nil, unarchiveMail),
+		New("mail move", "Move messages to another folder on the mail server: INBOX, Sent or a custom folder",
+			[]string{"TOOL/MESSAGE...", "FOLDER"}, []Flag{F("folder", "FOLDER", "The folder the conversations are in, when it isn't the inbox")}, moveMail),
+		New("mail trash", "Move messages, with their conversations in the inbox, to the trash on the mail server (nothing is deleted)",
+			[]string{"TOOL/MESSAGE..."}, []Flag{F("folder", "FOLDER", "The folder the conversations are in, when it isn't the inbox")}, trashMail),
+		New("mail junk", "Move messages, with their conversations, to the junk folder on the mail server",
+			[]string{"TOOL/MESSAGE..."}, []Flag{F("folder", "FOLDER", "The folder the conversations are in, when it isn't the inbox")}, junkMail),
+		New("mail not-junk", "Move messages in junk, with their conversations there, back to the inbox", []string{"TOOL/MESSAGE..."}, nil, notJunkMail),
+		New("mail restore", "Bring messages back from the trash: to the inbox, or to Drafts when it is a draft", []string{"TOOL/MESSAGE..."}, nil, restoreMail),
+		New("mail folder create", "Create a folder on the mail server", []string{"TOOL", "NAME"}, nil, createMailFolder),
 		New("mail discard", "Discard a saved draft: it moves to the trash, and `mail restore` brings it back", []string{"TOOL/DRAFT"}, nil, discardMailDraft),
 		New("mail draft", "Save a new draft (nothing is sent; it is copied to the server's Drafts folder)", []string{"TOOL"},
 			[]Flag{
@@ -118,11 +118,7 @@ func mail() []*Definition {
 				Switch("open", mailOpen),
 			}, forwardMail),
 		New("mail attachments", "List a message's attachments, or download them with --save or --name", []string{"TOOL/MESSAGE"},
-			[]Flag{
-				F("save", "DIR", "Download every attachment into DIR"),
-				F("name", "FILENAME", "Only this attachment (into the current directory unless --save)"),
-				Switch("force", "Overwrite existing files"),
-			}, mailAttachments),
+			attachmentFlags(), mailAttachments),
 		New("mail send", "Send real email now through the mail server; --draft ID sends a saved draft as it is", []string{"TOOL"},
 			[]Flag{
 				F("to", "ADDRS", mailTo),
@@ -370,8 +366,12 @@ func showMail(ctx *Ctx, args *Args) error {
 			for _, invite := range message.Get("calendar_invites").Items() {
 				ctx.Blank()
 				location := invite.Get("location").S()
-				ctx.Sayf("  Invitation: %s, %s to %s%s (%s)", invite.Get("summary").S(), Moment(invite.Get("starts_at")),
-					Moment(invite.Get("ends_at")), If(location != "", ", "+location), invite.Get("status").S())
+				inviteID := ""
+				if !invite.Get("id").IsNull() {
+					inviteID = " [invite " + invite.Get("id").S() + "]"
+				}
+				ctx.Sayf("  Invitation: %s, %s to %s%s (%s)%s", invite.Get("summary").S(), Moment(invite.Get("starts_at")),
+					Moment(invite.Get("ends_at")), If(location != "", ", "+location), invite.Get("status").S(), inviteID)
 			}
 		}
 		return nil
@@ -379,32 +379,56 @@ func showMail(ctx *Ctx, args *Args) error {
 }
 
 func readMail(ctx *Ctx, args *Args) error {
-	return changeMail(ctx, args, true, "read", func(message string) string { return "Marked " + message + " as read." })
+	return changeMail(ctx, args, true, "read",
+		func(message string) string { return "Marked " + message + " as read." },
+		func(count int64, tool, _ api.Value) string {
+			return fmt.Sprintf("Marked %s as read in %s (%s).", Count(count, "message"), tool.Get("name").S(), tool.Get("id").S())
+		})
 }
 
 func unreadMail(ctx *Ctx, args *Args) error {
-	return changeMail(ctx, args, false, "read", func(message string) string { return "Marked " + message + " as unread." })
+	return changeMail(ctx, args, false, "read",
+		func(message string) string { return "Marked " + message + " as unread." },
+		func(count int64, tool, _ api.Value) string {
+			return fmt.Sprintf("Marked %s as unread in %s (%s).", Count(count, "message"), tool.Get("name").S(), tool.Get("id").S())
+		})
 }
 
 func starMail(ctx *Ctx, args *Args) error {
-	return changeMail(ctx, args, true, "star", func(message string) string { return "Starred " + message + "." })
+	return changeMail(ctx, args, true, "star",
+		func(message string) string { return "Starred " + message + "." },
+		func(count int64, tool, _ api.Value) string {
+			return fmt.Sprintf("Starred %s in %s (%s).", Count(count, "message"), tool.Get("name").S(), tool.Get("id").S())
+		})
 }
 
 func unstarMail(ctx *Ctx, args *Args) error {
-	return changeMail(ctx, args, false, "star", func(message string) string { return "Unstarred " + message + "." })
+	return changeMail(ctx, args, false, "star",
+		func(message string) string { return "Unstarred " + message + "." },
+		func(count int64, tool, _ api.Value) string {
+			return fmt.Sprintf("Unstarred %s in %s (%s).", Count(count, "message"), tool.Get("name").S(), tool.Get("id").S())
+		})
 }
 
 func archiveMail(ctx *Ctx, args *Args) error {
-	return changeMail(ctx, args, true, "archive", func(message string) string { return "Archived " + message + "." })
+	return changeMail(ctx, args, true, "archive",
+		func(message string) string { return "Archived " + message + "." },
+		func(count int64, tool, _ api.Value) string {
+			return fmt.Sprintf("Archived %s in %s (%s).", Count(count, "message"), tool.Get("name").S(), tool.Get("id").S())
+		})
 }
 
 func unarchiveMail(ctx *Ctx, args *Args) error {
-	return changeMail(ctx, args, false, "archive", func(message string) string { return "Unarchived " + message + "." })
+	return changeMail(ctx, args, false, "archive",
+		func(message string) string { return "Unarchived " + message + "." },
+		func(count int64, tool, _ api.Value) string {
+			return fmt.Sprintf("Unarchived %s in %s (%s).", Count(count, "message"), tool.Get("name").S(), tool.Get("id").S())
+		})
 }
 
 func moveMail(ctx *Ctx, args *Args) error {
 	// `mail list` shows views in lowercase; moving needs the folder names the server uses.
-	folder := args.At(1)
+	folder := args.At(len(args.Positional) - 1)
 	if equalFoldASCII(folder, "inbox") {
 		folder = "INBOX"
 	}
@@ -428,61 +452,114 @@ func moveMail(ctx *Ctx, args *Args) error {
 		return api.Usagef("%s is a view, not a folder%s. Move to INBOX, Sent or a custom folder (see `dobase mail list`).", folder, hint)
 	}
 
-	tool, id, err := ctx.ToolAndID(args.At(0), "mail", "message")
-	if err != nil {
-		return err
+	refs := args.Positional[:len(args.Positional)-1]
+	if len(refs) == 1 {
+		tool, id, err := ctx.ToolAndID(refs[0], "mail", "message")
+		if err != nil {
+			return err
+		}
+		message, err := ctx.Call("mail_move", toolArgs("tool_id", tool.Get("id"), "mail_id", id, "folder", folder, "current_folder", optionalMailFlag(args, "folder")))
+		if api.StatusOf(err) == 422 {
+			// The server's trash ("Deleted Messages", "Bin", ...) is no folder to move to: it is the trash here
+			return api.Failf("%s has no folder %s to move mail to. Move to INBOX, Sent or a custom folder (see `dobase mail list`), or trash it with `dobase mail trash`.",
+				tool.Get("name").S(), Quoted(folder))
+		}
+		if err != nil {
+			return err
+		}
+		return ctx.Output(message, func() error {
+			ctx.Sayf("Moved %s to %s.", mailDescribe(tool, message), message.Get("folder").S())
+			return nil
+		})
 	}
-	message, err := ctx.Call("mail_move", toolArgs("tool_id", tool.Get("id"), "mail_id", id, "folder", folder))
-	if api.StatusOf(err) == 422 {
-		// The server's trash ("Deleted Messages", "Bin", ...) is no folder to move to: it is the trash here
-		return api.Failf("%s has no folder %s to move mail to. Move to INBOX, Sent or a custom folder (see `dobase mail list`), or trash it with `dobase mail trash`.",
-			tool.Get("name").S(), Quoted(folder))
-	}
-	if err != nil {
-		return err
-	}
-	return ctx.Output(message, func() error {
-		ctx.Sayf("Moved %s to %s.", mailDescribe(tool, message), message.Get("folder").S())
-		return nil
-	})
+
+	return bulkMail(ctx, refs, "move", optionalMailFlag(args, "folder"), folder,
+		func(count int64, tool, result api.Value) string {
+			return fmt.Sprintf("Moved %s to %s in %s (%s).", Count(count, "message"), result.Get("folder").Or(folder), tool.Get("name").S(), tool.Get("id").S())
+		},
+		func(tool api.Value, err error) error {
+			if api.StatusOf(err) == 422 {
+				return api.Failf("%s has no folder %s to move mail to. Move to INBOX, Sent or a custom folder (see `dobase mail list`), or trash it with `dobase mail trash`.",
+					tool.Get("name").S(), Quoted(folder))
+			}
+			return err
+		})
 }
 
 func trashMail(ctx *Ctx, args *Args) error {
-	tool, id, err := ctx.ToolAndID(args.At(0), "mail", "message")
-	if err != nil {
-		return err
+	if len(args.Positional) == 1 {
+		tool, id, err := ctx.ToolAndID(args.At(0), "mail", "message")
+		if err != nil {
+			return err
+		}
+		message, err := ctx.Call("mail_trash", toolArgs("tool_id", tool.Get("id"), "mail_id", id, "folder", optionalMailFlag(args, "folder")))
+		if err != nil {
+			return err
+		}
+		return ctx.Output(message, func() error {
+			ctx.Sayf("Moved %s to the trash. Bring it back with: dobase mail restore %s/%s", mailDescribe(tool, message), tool.Get("id").S(), message.Get("id").S())
+			return nil
+		})
 	}
-	message, err := ctx.Call("mail_trash", toolArgs("tool_id", tool.Get("id"), "mail_id", id, "folder", optionalMailFlag(args, "folder")))
-	if err != nil {
-		return err
-	}
-	return ctx.Output(message, func() error {
-		ctx.Sayf("Moved %s to the trash. Bring it back with: dobase mail restore %s/%s", mailDescribe(tool, message), tool.Get("id").S(), message.Get("id").S())
-		return nil
-	})
+
+	return bulkMail(ctx, args.Positional, "trash", optionalMailFlag(args, "folder"), "",
+		func(count int64, tool, _ api.Value) string {
+			return fmt.Sprintf("Moved %s to the trash in %s (%s).", Count(count, "message"), tool.Get("name").S(), tool.Get("id").S())
+		}, nil)
 }
 
 func junkMail(ctx *Ctx, args *Args) error {
-	tool, id, err := ctx.ToolAndID(args.At(0), "mail", "message")
-	if err != nil {
-		return err
+	if len(args.Positional) == 1 {
+		tool, id, err := ctx.ToolAndID(args.At(0), "mail", "message")
+		if err != nil {
+			return err
+		}
+		message, err := ctx.Call("mail_junk", toolArgs("tool_id", tool.Get("id"), "mail_id", id, "folder", optionalMailFlag(args, "folder")))
+		if err != nil {
+			return err
+		}
+		return ctx.Output(message, func() error {
+			ctx.Sayf("Moved %s to junk. Bring it back with: dobase mail not-junk %s/%s", mailDescribe(tool, message), tool.Get("id").S(), message.Get("id").S())
+			return nil
+		})
 	}
-	message, err := ctx.Call("mail_junk", toolArgs("tool_id", tool.Get("id"), "mail_id", id, "folder", optionalMailFlag(args, "folder")))
-	if err != nil {
-		return err
-	}
-	return ctx.Output(message, func() error {
-		ctx.Sayf("Moved %s to junk. Bring it back with: dobase mail not-junk %s/%s", mailDescribe(tool, message), tool.Get("id").S(), message.Get("id").S())
-		return nil
-	})
+
+	return bulkMail(ctx, args.Positional, "junk", optionalMailFlag(args, "folder"), "",
+		func(count int64, tool, _ api.Value) string {
+			return fmt.Sprintf("Moved %s to junk in %s (%s).", Count(count, "message"), tool.Get("name").S(), tool.Get("id").S())
+		}, nil)
 }
 
 func notJunkMail(ctx *Ctx, args *Args) error {
-	return changeMail(ctx, args, false, "junk", func(message string) string { return "Moved " + message + " to the inbox." })
+	return changeMail(ctx, args, false, "junk",
+		func(message string) string { return "Moved " + message + " to the inbox." },
+		func(count int64, tool, _ api.Value) string {
+			return fmt.Sprintf("Moved %s to the inbox in %s (%s).", Count(count, "message"), tool.Get("name").S(), tool.Get("id").S())
+		})
 }
 
 func restoreMail(ctx *Ctx, args *Args) error {
-	return changeMail(ctx, args, false, "trash", func(message string) string { return "Restored " + message + " from the trash." })
+	return changeMail(ctx, args, false, "trash",
+		func(message string) string { return "Restored " + message + " from the trash." },
+		func(count int64, tool, _ api.Value) string {
+			return fmt.Sprintf("Restored %s from the trash in %s (%s).", Count(count, "message"), tool.Get("name").S(), tool.Get("id").S())
+		})
+}
+
+func createMailFolder(ctx *Ctx, args *Args) error {
+	tool, err := ctx.Tool(args.At(0), "mail")
+	if err != nil {
+		return err
+	}
+	created, err := ctx.Call("mail_folder_create", toolArgs("tool_id", tool.Get("id"), "name", args.At(1)))
+	if err != nil {
+		return err
+	}
+	name := created.Get("name").Or(created.Get("folder").Or(args.At(1)))
+	return ctx.Output(created, func() error {
+		ctx.Sayf("Created folder %s in %s (%s).", Quoted(name), tool.Get("name").S(), tool.Get("id").S())
+		return nil
+	})
 }
 
 func discardMailDraft(ctx *Ctx, args *Args) error {
@@ -778,93 +855,7 @@ func mailAttachments(ctx *Ctx, args *Args) error {
 	if err != nil {
 		return err
 	}
-	chosen := message.Get("attachments").Items()
-
-	if name, ok := args.Flag("name"); ok {
-		var exact, loose []api.Value
-		for _, attachment := range chosen {
-			if attachment.Get("filename").S() == name {
-				exact = append(exact, attachment)
-			}
-			if equalFoldASCII(attachment.Get("filename").S(), name) {
-				loose = append(loose, attachment)
-			}
-		}
-		chosen = exact
-		if len(exact) == 0 {
-			chosen = loose
-		}
-		if len(chosen) == 0 {
-			var names []string
-			for _, attachment := range message.Get("attachments").Items() {
-				names = append(names, Quoted(attachment.Get("filename").S()))
-			}
-			list := "none"
-			if len(names) > 0 {
-				list = strings.Join(names, ", ")
-			}
-			return api.Failf("%s/%d has no attachment called %s. It has: %s.", tool.Get("id").S(), id, Quoted(name), list)
-		}
-	}
-
-	if !args.Any("save", "name") {
-		return ctx.Output(api.Of(chosen), func() error {
-			if len(chosen) == 0 {
-				ctx.Sayf("%s has no attachments.", mailDescribe(tool, message))
-			}
-			var rows [][]string
-			for _, attachment := range chosen {
-				rows = append(rows, []string{attachment.Get("filename").S(), Bytes(attachment.Get("file_size"))})
-			}
-			ctx.Table(rows, 0)
-			return nil
-		})
-	}
-
-	if len(chosen) == 0 {
-		return api.Failf("%s has no attachments.", mailDescribe(tool, message))
-	}
-	for _, attachment := range chosen {
-		if attachment.Get("download_url").IsNull() {
-			return api.Failf("%s isn't stored in Dobase (too big when it was synced).", Quoted(attachment.Get("filename").S()))
-		}
-	}
-	directory, ok := args.Flag("save")
-	if !ok {
-		directory = "."
-	}
-	if info, err := os.Stat(directory); err != nil || !info.IsDir() {
-		return api.Failf("%s is not a directory.", directory)
-	}
-
-	// Decide every path before downloading anything, so nothing is half done
-	var destinations []string
-	for _, attachment := range chosen {
-		destination := unusedPath(directory, attachmentFilename(attachment.Get("filename").S()), destinations)
-		if _, err := os.Stat(destination); err == nil && !args.On("force") {
-			return api.Failf("%s already exists. Use --force to overwrite it.", destination)
-		}
-		destinations = append(destinations, destination)
-	}
-
-	server, err := ctx.API()
-	if err != nil {
-		return err
-	}
-	var saved []api.Value
-	for i, attachment := range chosen {
-		if _, err := server.Download(attachment.Get("download_url").S(), destinations[i]); err != nil {
-			return err
-		}
-		saved = append(saved, api.Object("id", attachment.Get("id"), "filename", attachment.Get("filename"),
-			"file_size", attachment.Get("file_size"), "path", destinations[i]))
-	}
-	return ctx.Output(api.Of(saved), func() error {
-		for _, file := range saved {
-			ctx.Sayf("Saved %s (%s) to %s.", file.Get("filename").S(), Bytes(file.Get("file_size")), file.Get("path").S())
-		}
-		return nil
-	})
+	return handleAttachments(ctx, args, message.Get("attachments").Items(), fmt.Sprintf("%s/%d", tool.Get("id").S(), id), mailDescribe(tool, message))
 }
 
 func sendMail(ctx *Ctx, args *Args) error {
@@ -977,18 +968,98 @@ func mailContacts(ctx *Ctx, args *Args) error {
 	})
 }
 
-func changeMail(ctx *Ctx, args *Args, add bool, action string, done func(string) string) error {
+type mailBatch struct {
+	tool api.Value
+	ids  []int64
+}
+
+func resolveMailRefs(ctx *Ctx, refs []string) ([]mailBatch, error) {
+	var batches []mailBatch
+	for _, ref := range refs {
+		tool, id, err := ctx.ToolAndID(ref, "mail", "message")
+		if err != nil {
+			return nil, err
+		}
+		index := slices.IndexFunc(batches, func(b mailBatch) bool { return b.tool.Get("id").Int() == tool.Get("id").Int() })
+		if index < 0 {
+			batches = append(batches, mailBatch{tool: tool, ids: []int64{id}})
+		} else {
+			batches[index].ids = append(batches[index].ids, id)
+		}
+	}
+	return batches, nil
+}
+
+func bulkMail(ctx *Ctx, refs []string, action string, folder any, targetFolder string, describe func(int64, api.Value, api.Value) string, onErr func(api.Value, error) error) error {
+	batches, err := resolveMailRefs(ctx, refs)
+	if err != nil {
+		return err
+	}
+	var results []api.Value
+	var lines []string
+	for _, batch := range batches {
+		callArgs := toolArgs("tool_id", batch.tool.Get("id"), "action", action, "mail_ids", batch.ids, "folder", folder)
+		if targetFolder != "" {
+			callArgs["target_folder"] = targetFolder
+		}
+		result, err := ctx.Call("mail_bulk", callArgs)
+		if err != nil {
+			if !ctx.JSON {
+				for _, line := range lines {
+					ctx.Say(line)
+				}
+			}
+			if onErr != nil {
+				return onErr(batch.tool, err)
+			}
+			return err
+		}
+		count := result.Get("count").Int()
+		if result.Get("count").IsNull() {
+			count = int64(len(batch.ids))
+		}
+		results = append(results, result)
+		lines = append(lines, describe(count, batch.tool, result))
+	}
+	payload := api.Of(results)
+	if len(results) == 1 {
+		payload = results[0]
+	}
+	return ctx.Output(payload, func() error {
+		for _, line := range lines {
+			ctx.Say(line)
+		}
+		return nil
+	})
+}
+
+func changeMail(ctx *Ctx, args *Args, add bool, action string, done func(string) string, bulkDone func(int64, api.Value, api.Value) string) error {
+	// The tool for adding a flag or undoing it: mail_read and mail_unread, mail_trash and mail_restore
+	undo := map[string]string{"read": "mail_unread", "star": "mail_unstar", "archive": "mail_unarchive", "junk": "mail_not_junk", "trash": "mail_restore"}
+	bulkUndo := map[string]string{"read": "unread", "star": "unstar", "archive": "unarchive", "junk": "not_junk", "trash": "restore"}
+	if len(args.Positional) > 1 {
+		bulkAction := action
+		if !add {
+			bulkAction = bulkUndo[action]
+		}
+		return bulkMail(ctx, args.Positional, bulkAction, optionalMailFlag(args, "folder"), "", bulkDone, nil)
+	}
+
 	tool, id, err := ctx.ToolAndID(args.At(0), "mail", "message")
 	if err != nil {
 		return err
 	}
-	// The tool for adding a flag or undoing it: mail_read and mail_unread, mail_trash and mail_restore
-	undo := map[string]string{"read": "mail_unread", "star": "mail_unstar", "archive": "mail_unarchive", "junk": "mail_not_junk", "trash": "mail_restore"}
 	name := "mail_" + action
 	if !add {
 		name = undo[action]
 	}
-	message, err := ctx.Call(name, toolArgs("tool_id", tool.Get("id"), "mail_id", id))
+	callArgs := toolArgs("tool_id", tool.Get("id"), "mail_id", id)
+	if action == "archive" && add {
+		if folder := optionalMailFlag(args, "folder"); folder != api.Null {
+			callArgs["folder"] = folder
+		}
+	}
+	message, err := ctx.Call(name, callArgs)
 	if err != nil {
 		return err
 	}
@@ -1074,36 +1145,6 @@ func openMailDraft(ctx *Ctx, args *Args, draft api.Value) error {
 		return api.Failf("The draft is saved, but it didn't open (%v). It is at %s", err, url)
 	}
 	return nil
-}
-
-// attachmentFilename is only the last path segment of a name from the mail, never an empty or dot-only one.
-func attachmentFilename(name string) string {
-	name = strings.TrimSpace(name[strings.LastIndexAny(name, "/\\")+1:])
-	if strings.ReplaceAll(name, ".", "") == "" {
-		return "attachment"
-	}
-	return name
-}
-
-// unusedPath is name in directory, numbered like "scan (2).pdf" when another attachment already took it.
-func unusedPath(directory, name string, taken []string) string {
-	stem, extension := name, ""
-	if dot := strings.LastIndex(name, "."); dot > 0 {
-		stem, extension = name[:dot], name[dot:]
-	}
-	// Joined without cleaning, so "." stays in the path as given
-	if !strings.HasSuffix(directory, "/") {
-		directory += "/"
-	}
-	for number := 1; ; number++ {
-		candidate := name
-		if number > 1 {
-			candidate = fmt.Sprintf("%s (%d)%s", stem, number, extension)
-		}
-		if path := directory + candidate; !slices.Contains(taken, path) {
-			return path
-		}
-	}
 }
 
 func requireMailFlags(args *Args, names ...string) error {

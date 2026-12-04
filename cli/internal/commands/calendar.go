@@ -69,6 +69,8 @@ func calendar() []*Definition {
 			eventFlags(true), updateEvent),
 		New("event delete", "Delete an event; for a repeating event, use --occurrence to skip one occurrence", []string{"TOOL/EVENT"},
 			[]Flag{F("occurrence", "TIME", "Skip only this occurrence of a repeating event (recurrence_id or original start time)")}, deleteEvent),
+		New("event respond", "Accept or decline a calendar invitation received by mail", []string{"TOOL", "INVITE", "RESPONSE"},
+			[]Flag{F("calendar", "CALENDAR", "Calendar id or name when accepting (default: the default calendar)")}, respondEvent),
 		New("calendar list", "List the calendars of a calendar tool and its sync status", []string{"TOOL"}, nil, listCalendars),
 		New("calendar sync", "Sync a calendar tool with its CalDAV server and wait up to a minute for it", []string{"TOOL"}, nil, syncCalendar),
 	}
@@ -311,6 +313,58 @@ func deleteEvent(ctx *Ctx, args *Args) error {
 	}
 	return ctx.Output(api.Null, func() error {
 		ctx.Sayf("Deleted event %s/%d.", tool.Get("id").S(), id)
+		return nil
+	})
+}
+
+func respondEvent(ctx *Ctx, args *Args) error {
+	inviteArg := args.At(1)
+	if !IsDigits(inviteArg) {
+		return api.Usagef("Expected an invite id like 42, got %s. `mail show` prints them as [invite ID].", Quoted(inviteArg))
+	}
+	inviteID, _ := strconv.ParseInt(inviteArg, 10, 64)
+	response := strings.ToLower(strings.TrimSpace(args.At(2)))
+	if response != "accept" && response != "decline" {
+		return api.Usagef("RESPONSE must be accept or decline, got %s.", Quoted(args.At(2)))
+	}
+	if args.On("calendar") && response != "accept" {
+		return api.Usagef("--calendar is only for accepting an invitation.")
+	}
+
+	tool, err := ctx.Tool(args.At(0), "calendar")
+	if err != nil {
+		return err
+	}
+	callArgs := toolArgs("tool_id", tool.Get("id"), "invite_id", inviteID, "response", response)
+	if calendar, ok := args.Flag("calendar"); ok {
+		calendars, err := calendarOverview(ctx, tool)
+		if err != nil {
+			return err
+		}
+		found, err := findNamed(calendars.Get("calendars").Items(), calendar, "name", "calendar", "Calendars", tool.Get("name").S())
+		if err != nil {
+			return err
+		}
+		callArgs["calendar"] = found.Get("id").S()
+	}
+
+	invite, err := ctx.Call("appointment_respond", callArgs)
+	if err != nil {
+		return err
+	}
+	return ctx.Output(invite, func() error {
+		summary := invite.Get("summary").S()
+		title := If(summary != "", " "+Quoted(summary))
+		if response == "accept" {
+			cal := invite.Get("calendar", "name").S()
+			if cal != "" {
+				ctx.Sayf("Accepted invitation %d%s into %s.", inviteID, title, cal)
+			} else {
+				ctx.Sayf("Accepted invitation %d%s.", inviteID, title)
+			}
+		} else {
+			ctx.Sayf("Declined invitation %d%s.", inviteID, title)
+		}
 		return nil
 	})
 }

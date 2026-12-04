@@ -652,3 +652,159 @@ func TestJunkIsItsOwnCommand(t *testing.T) {
 		t.Errorf("out %q", out.String())
 	}
 }
+
+func TestMailFolderCreateAndBulkActions(t *testing.T) {
+	var sent []api.Value
+	var opened []string
+	var out bytes.Buffer
+	fake := newFakeAPI(mailWithAttachments, &sent)
+	ctx := mailCtx(&out, false, fake, &opened)
+
+	if err := invoke(ctx, "mail folder create", "8", "Clients"); err != nil {
+		t.Fatal(err)
+	}
+	if err := invoke(ctx, "mail archive", "8/310", "8/311"); err != nil {
+		t.Fatal(err)
+	}
+	if err := invoke(ctx, "mail unarchive", "8/310", "8/311"); err != nil {
+		t.Fatal(err)
+	}
+	if err := invoke(ctx, "mail read", "8/310", "8/311"); err != nil {
+		t.Fatal(err)
+	}
+	if err := invoke(ctx, "mail star", "8/310", "8/311"); err != nil {
+		t.Fatal(err)
+	}
+	if err := invoke(ctx, "mail trash", "8/310", "8/311", "--folder", "Receipts"); err != nil {
+		t.Fatal(err)
+	}
+	if err := invoke(ctx, "mail move", "8/310", "8/311", "Receipts"); err != nil {
+		t.Fatal(err)
+	}
+
+	wantTools := []string{"mail_folder_create", "mail_bulk", "mail_bulk", "mail_bulk", "mail_bulk", "mail_bulk", "mail_bulk"}
+	if !slices.Equal(fake.requests, wantTools) {
+		t.Errorf("requests %v", fake.requests)
+	}
+	wantJSON := []string{
+		`{"name":"Clients","tool_id":8}`,
+		`{"action":"archive","mail_ids":[310,311],"tool_id":8}`,
+		`{"action":"unarchive","mail_ids":[310,311],"tool_id":8}`,
+		`{"action":"read","mail_ids":[310,311],"tool_id":8}`,
+		`{"action":"star","mail_ids":[310,311],"tool_id":8}`,
+		`{"action":"trash","folder":"Receipts","mail_ids":[310,311],"tool_id":8}`,
+		`{"action":"move","mail_ids":[310,311],"target_folder":"Receipts","tool_id":8}`,
+	}
+	for i, want := range wantJSON {
+		if got := sent[i].JSON(); got != want {
+			t.Errorf("sent[%d] = %s, want %s", i, got, want)
+		}
+	}
+	if !strings.Contains(out.String(), `Created folder "Clients" in Inbox (8).`) {
+		t.Errorf("out %q", out.String())
+	}
+}
+
+func TestMailShowPrintsInviteID(t *testing.T) {
+	var sent []api.Value
+	var opened []string
+	var out bytes.Buffer
+	fake := newFakeAPI(`{
+		"/tools": [{ "id": 8, "name": "Inbox", "type": "mail" }],
+		"/tools/8/mails/310": { "subject": "Sync", "messages": [
+			{ "id": 310, "subject": "Sync", "from_address": "ann@example.com", "to": ["me@example.com"], "cc": [],
+			  "body": "See invite", "attachments": [],
+			  "calendar_invites": [{ "id": 42, "summary": "Planning", "starts_at": "2030-01-10T10:00:00Z", "ends_at": "2030-01-10T11:00:00Z", "status": "pending" }] }
+		] }
+	}`, &sent)
+	ctx := mailCtx(&out, false, fake, &opened)
+
+	if err := invoke(ctx, "mail show", "8/310"); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(out.String(), "[invite 42]") {
+		t.Errorf("out %q", out.String())
+	}
+}
+
+type failingSecondBulkAPI struct {
+	*fakeAPI
+}
+
+func (f *failingSecondBulkAPI) Call(tool string, args map[string]any) (api.Value, error) {
+	if tool == "mail_bulk" && api.Of(args).Get("tool_id").Int() == 9 {
+		return api.Null, &api.Error{Kind: api.Failed, Status: 404, Message: "Message not found: 410 (HTTP 404)"}
+	}
+	if tool == "mail_bulk" {
+		result, err := f.fakeAPI.Call(tool, args)
+		if err != nil {
+			return result, err
+		}
+		return api.Object("action", args["action"], "count", len(api.Of(args).Get("mail_ids").Items())), nil
+	}
+	return f.fakeAPI.Call(tool, args)
+}
+
+func TestBulkMailPrintsCompletedToolsBeforeError(t *testing.T) {
+	var sent []api.Value
+	var opened []string
+	var out bytes.Buffer
+	base := newFakeAPI(`{
+		"/tools": [
+			{ "id": 8, "name": "Work", "type": "mail" },
+			{ "id": 9, "name": "Personal", "type": "mail" }
+		]
+	}`, &sent)
+	ctx := mailCtx(&out, false, &failingSecondBulkAPI{fakeAPI: base}, &opened)
+
+	err := invoke(ctx, "mail archive", "8/310", "8/311", "9/410")
+	if err == nil || !strings.Contains(err.Error(), "Message not found: 410") {
+		t.Fatalf("got err %v, want 404 for 410", err)
+	}
+	if !strings.Contains(out.String(), "Archived 2 messages in Work (8).") {
+		t.Errorf("expected completed tool line before error, got %q", out.String())
+	}
+
+	out.Reset()
+	jsonCtx := mailCtx(&out, true, &failingSecondBulkAPI{fakeAPI: base}, &opened)
+	err = invoke(jsonCtx, "mail archive", "8/310", "9/410")
+	if err == nil || !strings.Contains(err.Error(), "Message not found: 410") {
+		t.Fatalf("json mode: got err %v", err)
+	}
+	if out.String() != "" {
+		t.Errorf("json mode should not print plain lines on error, got %q", out.String())
+	}
+}
+
+func TestAttachmentsRefuseDanglingSymlinkUnlessForced(t *testing.T) {
+	dir := t.TempDir()
+	target := filepath.Join(dir, "nowhere.txt")
+	link := filepath.Join(dir, "plan.pdf")
+	if err := os.Symlink(target, link); err != nil {
+		t.Fatal(err)
+	}
+
+	var sent []api.Value
+	var opened []string
+	var out bytes.Buffer
+	fake := newFakeAPI(mailWithAttachments, &sent)
+	ctx := mailCtx(&out, false, fake, &opened)
+
+	err := invoke(ctx, "mail attachments", "8/310", "--save", dir, "--name", "plan.pdf")
+	if err == nil || !strings.Contains(err.Error(), "already exists") {
+		t.Fatalf("expected already exists error on dangling symlink, got %v", err)
+	}
+	if len(fake.paths) != 0 {
+		t.Errorf("should not have downloaded anything, got %v", fake.paths)
+	}
+	if _, err := os.Lstat(target); !os.IsNotExist(err) {
+		t.Errorf("dangling symlink target should not have been created: %v", err)
+	}
+
+	if err := invoke(ctx, "mail attachments", "8/310", "--save", dir, "--name", "plan.pdf", "--force"); err != nil {
+		t.Fatalf("with --force: %v", err)
+	}
+	if data, err := os.ReadFile(link); err != nil || string(data) != "data from https://dobase.test/blobs/51/plan.pdf" {
+		t.Errorf("with --force: got %q, err %v", data, err)
+	}
+}

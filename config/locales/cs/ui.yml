@@ -33,6 +33,11 @@ cs:
       few: "Archivovány %{count} e-maily."
       many: "Archivováno %{count} e-mailu."
       other: "Archivováno %{count} e-mailů."
+    "%{count} emails unarchived.":
+      one: "%{count} e-mail přesunut z archivu."
+      few: "%{count} e-maily přesunuty z archivu."
+      many: "%{count} e-mailu přesunuto z archivu."
+      other: "%{count} e-mailů přesunuto z archivu."
     "%{count} emails marked as read.":
       one: "%{count} e-mail označen jako přečtený."
       few: "%{count} e-maily označeny jako přečtené."
@@ -1174,6 +1179,7 @@ cs:
     "This draft was already sent or deleted elsewhere, so it wasn't sent again. Send it once more to send it as new mail.": "Tento koncept už byl odeslán nebo smazán jinde, proto nebyl znovu odeslán. Odešlete ho ještě jednou, pokud ho chcete poslat jako nový e-mail."
     "This draft was sent or deleted elsewhere, so it can't be sent from here again.": "Tento koncept byl odeslán nebo smazán jinde, takže ho odsud nelze znovu odeslat."
     "This event has been cancelled.": "Tato událost byla zrušena."
+    "Only meeting requests can be added to a calendar.": "Do kalendáře lze přidat pouze pozvánky na schůzku."
     "This folder is empty": "Tato složka je prázdná"
     "This invitation expires in 7 days. If you don't have an account yet, you'll be able to": "Platnost této pozvánky vyprší za 7 dní. Pokud ještě nemáte účet, budete si ho moci"
     "This invitation expires in 7 days. If you don't have an account yet, you'll be able to create one when you accept.": "Platnost této pozvánky vyprší za 7 dní. Pokud ještě nemáte účet, budete si ho moci vytvořit při jejím přijetí."

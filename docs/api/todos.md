@@ -149,4 +149,5 @@ that lasts five minutes). `DELETE .../attachments/:id` returns `204`.
 
 - `POST /tools/:tool_id/todo/lists` with `{"title": "Retro"}` adds a list at the end and returns `201`: `{"id": 4, "title": "Retro", "position": 2}`.
 - `PATCH /tools/:tool_id/todo/lists/:id` with `{"title": "Launch retrospective"}` renames it.
+- `PATCH /tools/:tool_id/todo/positions` with `{"list_ids": [2, 1]}` sets the lists' order and returns `{"success": true, "lists": [...]}`.
 - `DELETE /tools/:tool_id/todo/lists/:id` deletes it and its items, and returns `204`.

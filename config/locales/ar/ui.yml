@@ -43,6 +43,13 @@ ar:
       few: "تمت أرشفة %{count} رسائل بريد إلكتروني."
       many: "تمت أرشفة %{count} رسالة بريد إلكتروني."
       other: "تمت أرشفة %{count} رسالة بريد إلكتروني."
+    "%{count} emails unarchived.":
+      zero: "تمت إزالة %{count} رسائل بريد إلكتروني من الأرشيف."
+      one: "تمت إزالة %{count} رسالة بريد إلكتروني من الأرشيف."
+      two: "تمت إزالة %{count} رسالة بريد إلكتروني من الأرشيف."
+      few: "تمت إزالة %{count} رسائل بريد إلكتروني من الأرشيف."
+      many: "تمت إزالة %{count} رسالة بريد إلكتروني من الأرشيف."
+      other: "تمت إزالة %{count} رسالة بريد إلكتروني من الأرشيف."
     "%{count} emails marked as read.":
       zero: "تم تحديد %{count} رسائل بريد إلكتروني كمقروءة."
       one: "تم تحديد %{count} رسالة بريد إلكتروني كمقروءة."
@@ -1230,6 +1237,7 @@ ar:
     "This draft was already sent or deleted elsewhere, so it wasn't sent again. Send it once more to send it as new mail.": "تم إرسال هذه المسودة أو حذفها من مكان آخر بالفعل، لذا لم يُعَد إرسالها. أرسلها مرة أخرى لإرسالها كبريد جديد."
     "This draft was sent or deleted elsewhere, so it can't be sent from here again.": "تم إرسال هذه المسودة أو حذفها من مكان آخر، لذا لا يمكن إرسالها من هنا مجدداً."
     "This event has been cancelled.": "تم إلغاء هذا الحدث."
+    "Only meeting requests can be added to a calendar.": "يمكن إضافة دعوات الاجتماعات فقط إلى التقويم."
     "This folder is empty": "هذا المجلد فارغ"
     "This invitation expires in 7 days. If you don't have an account yet, you'll be able to": "تنتهي صلاحية هذه الدعوة خلال 7 أيام. إذا لم يكن لديك حساب بعد، يمكنك"
     "This invitation expires in 7 days. If you don't have an account yet, you'll be able to create one when you accept.": "تنتهي صلاحية هذه الدعوة خلال 7 أيام. إذا لم يكن لديك حساب بعد، يمكنك إنشاء حساب عند القبول."

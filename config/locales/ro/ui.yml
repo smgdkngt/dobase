@@ -28,6 +28,10 @@ ro:
       one: "%{count} e-mail arhivat."
       few: "%{count} e-mailuri arhivate."
       other: "%{count} de e-mailuri arhivate."
+    "%{count} emails unarchived.":
+      one: "%{count} e-mail scos din arhivă."
+      few: "%{count} e-mailuri scoase din arhivă."
+      other: "%{count} de e-mailuri scoase din arhivă."
     "%{count} emails marked as read.":
       one: "%{count} e-mail marcat ca citit."
       few: "%{count} e-mailuri marcate ca citite."
@@ -1146,6 +1150,7 @@ ro:
     "This draft was already sent or deleted elsewhere, so it wasn't sent again. Send it once more to send it as new mail.": "Această ciornă a fost deja trimisă sau ștearsă în altă parte, așa că nu a fost trimisă din nou. Trimite-o încă o dată pentru a o expedia ca mail nou."
     "This draft was sent or deleted elsewhere, so it can't be sent from here again.": "Această ciornă a fost trimisă sau ștearsă în altă parte, așa că nu mai poate fi trimisă de aici."
     "This event has been cancelled.": "Acest eveniment a fost anulat."
+    "Only meeting requests can be added to a calendar.": "Doar invitațiile la întâlniri pot fi adăugate într-un calendar."
     "This folder is empty": "Acest folder este gol"
     "This invitation expires in 7 days. If you don't have an account yet, you'll be able to": "Această invitație expiră în 7 zile. Dacă nu ai încă un cont, vei putea"
     "This invitation expires in 7 days. If you don't have an account yet, you'll be able to create one when you accept.": "Această invitație expiră în 7 zile. Dacă nu ai încă un cont, vei putea crea unul când accepți."

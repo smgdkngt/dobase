@@ -52,14 +52,39 @@ class OauthDeviceFlowTest < ActionDispatch::IntegrationTest
     assert_equal "invalid_grant", response.parsed_body["error"], "a device code connects once"
   end
 
-  test "the page's form sends the code back with a POST" do
+  test "the page's form sends the code back with a POST and defaults to posting as the person" do
     record, = Oauth::DeviceCode.issue(@client)
     sign_in_as @user
     get "/oauth/device", params: { user_code: record.user_code }
     assert_select "form[action='/oauth/device'][method=post]" do
       assert_select "input[name=user_code][value=?]", record.user_code
+      assert_select "select[name=agent] option[value=false][selected=selected]"
+      assert_select "select[name=agent] option[value=true]"
       assert_select "button[name=decision][value=allow]"
     end
+  end
+
+  test "asking for agent preselects agent on the confirmation page, while the person can still change it" do
+    post "/oauth/device_authorization", params: { client_id: @client.uid, agent: "true" }
+    assert_response :success
+    device = response.parsed_body
+
+    sign_in_as @user
+    get "/oauth/device", params: { user_code: device["user_code"] }
+    assert_response :success
+    assert_select "form[action='/oauth/device'][method=post]" do
+      assert_select "select[name=agent] option[value=true][selected=selected]"
+      assert_select "select[name=agent] option[value=false]"
+    end
+
+    # The person can still override the preselected choice back to posting as themselves
+    post "/oauth/device", params: { user_code: device["user_code"], decision: "allow", permission: "write", agent: "false" }
+    assert_response :success
+
+    poll(device)
+    assert_response :success
+    connection = @user.access_tokens.connections.sole
+    assert_not connection.agent
   end
 
   test "no means no, and a code runs out" do

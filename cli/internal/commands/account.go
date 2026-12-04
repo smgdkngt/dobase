@@ -21,10 +21,18 @@ import (
 // doesn't depend on the app.
 var RunApp func(ctx *Ctx) error
 
+var (
+	stdinIsTerminal = func() bool { return term.IsTerminal(int(os.Stdin.Fd())) }
+	loginSleep      = time.Sleep
+)
+
 func account() []*Definition {
 	return []*Definition{
 		New("login", "Sign this machine in: confirm a code in any browser (or paste a token with --token)", []string{"[URL]"},
-			[]Flag{Switch("token", "Paste a personal access token from Profile → API instead")}, login),
+			[]Flag{
+				Switch("token", "Paste a personal access token from Profile → API instead"),
+				Switch("agent", "Preselect posting as an agent on the confirmation page (automatic when CLAUDECODE is set)"),
+			}, login),
 		New("logout", "Sign this machine out (a pasted token keeps working until you revoke it under Profile → API)", nil, nil, logout),
 		New("whoami", "Show who the token belongs to and what it may do", nil, nil, whoami),
 		New("ui", "Open the interactive app (what dobase does without arguments in a terminal)", nil, nil, ui),
@@ -48,11 +56,14 @@ func login(ctx *Ctx, args *Args) error {
 		url = "https://" + url
 	}
 
+	if args.On("token") && args.On("agent") {
+		return api.Usagef("--agent only applies to browser login, not --token.")
+	}
 	// A token on stdin (a script) or --token is pasted; someone at a terminal confirms a code
-	if args.On("token") || !term.IsTerminal(int(os.Stdin.Fd())) {
+	if args.On("token") || (!args.On("agent") && !stdinIsTerminal()) {
 		return loginWithToken(ctx, url)
 	}
-	return loginWithCode(ctx, url)
+	return loginWithCode(ctx, url, args.On("agent") || os.Getenv("CLAUDECODE") != "")
 }
 
 func loginWithToken(ctx *Ctx, url string) error {
@@ -85,7 +96,7 @@ func loginWithToken(ctx *Ctx, url string) error {
 // loginWithCode is OAuth's device flow: the server gives a code, the person
 // confirms it in a browser where they are signed in (any device), and the
 // tokens arrive here. Nothing to copy, and no browser needed on this machine.
-func loginWithCode(ctx *Ctx, url string) error {
+func loginWithCode(ctx *Ctx, url string, agent bool) error {
 	host, _ := os.Hostname()
 	client, status, err := config.PostJSON(url+"/oauth/register", map[string]any{
 		"client_name": strings.TrimSpace("dobase CLI " + host), "redirect_uris": []string{"http://127.0.0.1/"},
@@ -99,7 +110,11 @@ func loginWithCode(ctx *Ctx, url string) error {
 	}
 	clientID := client.Get("client_id").S()
 
-	device, _, err := config.PostForm(url+"/oauth/device_authorization", neturl.Values{"client_id": {clientID}})
+	form := neturl.Values{"client_id": {clientID}}
+	if agent {
+		form.Set("agent", "true")
+	}
+	device, _, err := config.PostForm(url+"/oauth/device_authorization", form)
 	if err != nil {
 		return err
 	}
@@ -109,7 +124,7 @@ func loginWithCode(ctx *Ctx, url string) error {
 	interval := time.Duration(max(device.Get("interval").Int(), 1)) * time.Second
 	deadline := time.Now().Add(time.Duration(device.Get("expires_in").Int()) * time.Second)
 	for time.Now().Before(deadline) {
-		time.Sleep(interval)
+		loginSleep(interval)
 		tokens, _, err := config.PostForm(url+"/oauth/token", neturl.Values{
 			"grant_type": {"urn:ietf:params:oauth:grant-type:device_code"}, "device_code": {device.Get("device_code").S()}, "client_id": {clientID},
 		})

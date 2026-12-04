@@ -18,6 +18,21 @@ module Tools
         assert @msg2.reload.archived
       end
 
+      test "bulk unarchive uses the count in its HTML notice" do
+        @msg1.update!(archived: true)
+        @msg2.update!(archived: true)
+
+        post tool_bulk_path(@tool), params: { message_ids: [ @msg1.id ], action_type: "unarchive" }
+        assert_not @msg1.reload.archived
+        assert_equal "1 email unarchived.", flash[:notice]
+
+        @msg1.update!(archived: true)
+        post tool_bulk_path(@tool), params: { message_ids: [ @msg1.id, @msg2.id ], action_type: "unarchive" }
+        assert_not @msg1.reload.archived
+        assert_not @msg2.reload.archived
+        assert_equal "2 emails unarchived.", flash[:notice]
+      end
+
       test "bulk trash" do
         post tool_bulk_path(@tool), params: { message_ids: [ @msg1.id, @msg2.id ], action_type: "trash" }
         assert @msg1.reload.trashed

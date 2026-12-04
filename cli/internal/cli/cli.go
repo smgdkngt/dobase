@@ -29,7 +29,7 @@ TOOL is a tool id or (part of) its name. Things inside a tool are TOOL/ID,
 e.g. 12/104; list commands print these references. A TEXT value of "-" is
 read from stdin. --json prints the raw API response instead of text. After
 "--" everything is an argument, for a TEXT such as "--force".
-` + "`dobase help NOUN`" + ` shows the options of every command for that noun.`
+` + "`dobase help NOUN`" + ` or ` + "`dobase help COMMAND`" + ` shows its options.`
 
 func init() {
 	commands.RunApp = func(ctx *command.Ctx) error { return tui.Run(ctx.Config, ctx.UserAgent) }
@@ -55,11 +55,14 @@ func Run(argv []string, out, errOut io.Writer) int {
 		}
 		return 0
 	case len(argv) == 0 || first == "help" || first == "--help" || first == "-h":
-		noun := ""
+		var topic []string
 		if len(argv) > 1 {
-			noun = argv[1]
+			topic = argv[1:]
 		}
-		help(definitions, noun, out)
+		if !help(definitions, topic, out) {
+			reportUnknown(definitions, topic, errOut)
+			return 2
+		}
 		return 0
 	case first == "--version" || first == "version":
 		fmt.Fprintf(out, "dobase %s\n", Version)
@@ -68,8 +71,7 @@ func Run(argv []string, out, errOut io.Writer) int {
 
 	definition, rest := find(definitions, argv)
 	if definition == nil {
-		fmt.Fprintf(errOut, "Unknown command: dobase %s\n\n", strings.Join(argv, " "))
-		help(definitions, first, out)
+		reportUnknown(definitions, argv, errOut)
 		return 2
 	}
 
@@ -108,17 +110,12 @@ func withoutJSON(argv []string) ([]string, bool) {
 }
 
 func find(definitions []*command.Definition, argv []string) (*command.Definition, []string) {
-	if len(argv) >= 2 {
-		name := argv[0] + " " + argv[1]
+	for n := min(3, len(argv)); n >= 1; n-- {
+		name := strings.Join(argv[:n], " ")
 		for _, definition := range definitions {
 			if definition.Name == name {
-				return definition, argv[2:]
+				return definition, argv[n:]
 			}
-		}
-	}
-	for _, definition := range definitions {
-		if definition.Name == argv[0] {
-			return definition, argv[1:]
 		}
 	}
 	return nil, nil
@@ -159,7 +156,7 @@ func groups(definitions []*command.Definition) []group {
 	return groups
 }
 
-func help(definitions []*command.Definition, noun string, out io.Writer) {
+func help(definitions []*command.Definition, topic []string, out io.Writer) bool {
 	summary := func(noun string) string {
 		for _, n := range commands.Nouns() {
 			if n.Name == noun {
@@ -170,22 +167,33 @@ func help(definitions []*command.Definition, noun string, out io.Writer) {
 	}
 	groups := groups(definitions)
 
-	if noun != "" {
-		for _, g := range groups {
-			if g.noun != noun {
-				continue
-			}
-			fmt.Fprintf(out, "%s: %s\n\n", noun, summary(noun))
-			for _, definition := range g.members {
-				fmt.Fprintf(out, "  %s\n", definition.Usage())
-				fmt.Fprintf(out, "      %s\n", definition.Summary)
-				for _, flag := range definition.Flags {
-					fmt.Fprintf(out, "      %s %s\n", command.Ljust(flag.Label(), 26), flag.Description)
-				}
-				fmt.Fprintln(out)
-			}
-			return
+	if len(topic) > 0 {
+		if definition, rest := find(definitions, topic); definition != nil && len(rest) == 0 {
+			fmt.Fprint(out, definition.Help())
+			return true
 		}
+		if len(topic) == 1 {
+			for _, g := range groups {
+				if g.noun != topic[0] {
+					continue
+				}
+				fmt.Fprintf(out, "%s: %s\n\n", g.noun, summary(g.noun))
+				printMembers(g.members, out)
+				return true
+			}
+		}
+		prefix := strings.Join(topic, " ") + " "
+		var matched []*command.Definition
+		for _, definition := range definitions {
+			if strings.HasPrefix(definition.Name, prefix) {
+				matched = append(matched, definition)
+			}
+		}
+		if len(matched) > 0 {
+			printMembers(matched, out)
+			return true
+		}
+		return false
 	}
 
 	fmt.Fprintln(out, intro)
@@ -204,4 +212,167 @@ func help(definitions []*command.Definition, noun string, out io.Writer) {
 			fmt.Fprintf(out, "  %s  %s\n", command.Ljust(definition.Usage(), width), definition.Summary)
 		}
 	}
+	return true
+}
+
+func printMembers(members []*command.Definition, out io.Writer) {
+	for _, definition := range members {
+		fmt.Fprintf(out, "  %s\n", definition.Usage())
+		fmt.Fprintf(out, "      %s\n", definition.Summary)
+		for _, flag := range definition.Flags {
+			fmt.Fprintf(out, "      %s %s\n", command.Ljust(flag.Label(), 26), flag.Description)
+		}
+		fmt.Fprintln(out)
+	}
+}
+
+func reportUnknown(definitions []*command.Definition, argv []string, errOut io.Writer) {
+	fmt.Fprintf(errOut, "Unknown command: dobase %s\n", strings.Join(argv, " "))
+	knownNoun := false
+	if len(argv) > 0 {
+		for _, g := range groups(definitions) {
+			if g.noun != "" && g.noun == argv[0] {
+				knownNoun = true
+				break
+			}
+		}
+	}
+	if suggestions := didYouMean(definitions, argv, knownNoun); len(suggestions) == 1 {
+		fmt.Fprintf(errOut, "Did you mean `dobase %s`?\n", suggestions[0])
+	} else if len(suggestions) > 1 {
+		quoted := make([]string, len(suggestions))
+		for i, s := range suggestions {
+			quoted[i] = "`dobase " + s + "`"
+		}
+		fmt.Fprintf(errOut, "Did you mean: %s?\n", strings.Join(quoted, ", "))
+	}
+	if knownNoun {
+		fmt.Fprintf(errOut, "Run `dobase help %s` to see all %s commands.\n", argv[0], argv[0])
+	} else {
+		fmt.Fprintln(errOut, "Run `dobase help` to see all commands.")
+	}
+}
+
+type suggestion struct {
+	name     string
+	distance int
+}
+
+func didYouMean(definitions []*command.Definition, argv []string, knownNoun bool) []string {
+	if len(argv) == 0 {
+		return nil
+	}
+	var pool []string
+
+	if knownNoun {
+		if len(argv) == 1 {
+			return nil
+		}
+		query := strings.Join(argv[:min(3, len(argv))], " ")
+		two := argv[0] + " " + argv[1]
+		for _, definition := range definitions {
+			if definition.Noun() == argv[0] {
+				pool = append(pool, definition.Name)
+			}
+		}
+		var best []suggestion
+		for _, name := range pool {
+			d := editDistance(two, name)
+			if len(argv) >= 3 {
+				d = min(d, editDistance(query, name))
+			}
+			if d <= 2 {
+				best = append(best, suggestion{name: name, distance: d})
+			}
+		}
+		return topCandidates(best)
+	}
+
+	var queries []string
+	queries = append(queries, argv[0])
+	if len(argv) >= 2 {
+		queries = append(queries, argv[0]+" "+argv[1])
+	}
+	if len(argv) >= 3 {
+		queries = append(queries, argv[0]+" "+argv[1]+" "+argv[2])
+	}
+
+	seen := map[string]bool{}
+	add := func(name string) {
+		if !seen[name] {
+			seen[name] = true
+			pool = append(pool, name)
+		}
+	}
+	for _, definition := range definitions {
+		if len(argv) == 1 {
+			if definition.Noun() == "" {
+				add(definition.Name)
+			} else {
+				add(definition.Noun())
+			}
+		} else {
+			add(definition.Name)
+		}
+	}
+
+	var best []suggestion
+	for _, name := range pool {
+		d := 1 << 30
+		for _, q := range queries {
+			if len(q) <= 1 {
+				continue
+			}
+			dist := editDistance(q, name)
+			if dist < len(q) && dist < d {
+				d = dist
+			}
+		}
+		if d <= 2 {
+			best = append(best, suggestion{name: name, distance: d})
+		}
+	}
+	return topCandidates(best)
+}
+
+func topCandidates(best []suggestion) []string {
+	if len(best) == 0 {
+		return nil
+	}
+	sort.Slice(best, func(i, j int) bool {
+		if best[i].distance != best[j].distance {
+			return best[i].distance < best[j].distance
+		}
+		return best[i].name < best[j].name
+	})
+	maxDist := best[0].distance
+	var names []string
+	for _, item := range best {
+		if item.distance > maxDist || len(names) >= 3 {
+			break
+		}
+		names = append(names, item.name)
+	}
+	return names
+}
+
+func editDistance(a, b string) int {
+	ra, rb := []rune(strings.ToLower(a)), []rune(strings.ToLower(b))
+	prev := make([]int, len(rb)+1)
+	curr := make([]int, len(rb)+1)
+	for j := range prev {
+		prev[j] = j
+	}
+	for i := 1; i <= len(ra); i++ {
+		curr[0] = i
+		for j := 1; j <= len(rb); j++ {
+			cost := 1
+			if ra[i-1] == rb[j-1] {
+				cost = 0
+			}
+			curr[j] = min(prev[j]+1, curr[j-1]+1, prev[j-1]+cost)
+		}
+		prev, curr = curr, prev
+	}
+	return prev[len(rb)]
 }

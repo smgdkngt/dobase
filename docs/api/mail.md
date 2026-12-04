@@ -7,10 +7,9 @@ are copied to the server in the background, and sending sends real email.
 If the tool's mail account isn't connected yet, mail endpoints answer `404`
 with `{"error": "Mail account not configured"}`. Connect it in the browser.
 
-Tokens can't permanently delete mail, empty the trash, run bulk actions, or
-connect or change the mail account. Those actions answer `403`. Tokens can move
-mail to the trash when the mail server has a trash folder, see
-[Trash](#trash).
+Tokens can't permanently delete mail, empty the trash, or connect or change the
+mail account. Those actions answer `403`. Tokens can move mail to the trash when
+the mail server has a trash folder, see [Trash](#trash).
 
 ## Conversations
 
@@ -158,7 +157,7 @@ a conversation this way doesn't mark it read.
   redirect to a storage link that lasts five minutes);
   `preview_url` gives what can be read out of the file (see [Files](files.md#what-is-in-a-file)).
 - Calendar invitations found in a message are listed under `calendar_invites`
-  as `{"id", "summary", "starts_at", "ends_at", "all_day", "location", "organizer_name", "organizer_email", "status"}`.
+  as `{"id", "method", "summary", "starts_at", "ends_at", "all_day", "location", "organizer_name", "organizer_email", "status"}`.
 - Drafts have `"draft": true`, and their `url` opens them in the compose form.
 - Mail sent from the compose page is in Sent with `"sending": true` until the
   mail server has taken it. Mail it refuses becomes a draft again.
@@ -207,6 +206,31 @@ is `R &- D`. A folder the account doesn't have returns `422` with
 Some mail servers keep every folder inside the inbox, so "Receipts" is
 `INBOX.Receipts` there. The list gives that whole name; moving to it and
 listing it (`folder`) take the short name too, `Receipts`.
+
+`POST /tools/:tool_id/folder` with `{"folder_name": "Receipts"}` creates a new
+folder on the mail server (under the account's folder prefix when it has one)
+and returns `201`:
+
+```json
+{ "folder": "Receipts", "name": "Receipts" }
+```
+
+### Bulk actions
+
+`POST /tools/:tool_id/bulk` runs one action on up to 200 messages at once:
+
+```json
+{ "message_ids": [4, 7], "action_type": "archive", "folder": "inbox" }
+```
+
+`action_type` can be `archive`, `unarchive`, `trash`, `restore`, `junk`,
+`not_junk`, `mark_read`, `mark_unread`, `star`, `unstar`, or `move_to_folder`
+(with `target_folder`). `folder` defaults to `inbox` (pass `all` for messages
+across folders). Returns `{"action": "archive", "count": 2}` (plus `folder` for
+`move_to_folder`). If any id isn't in this account, it returns `404` naming the
+missing ids without changing any message. Permanent deletion (`delete`) stays
+browser-only (`403` for tokens). Trashing requires a server trash folder (`422`
+otherwise), and `junk` requires a junk folder.
 
 ## Trash
 

@@ -89,7 +89,7 @@ module Tools
           END:VCALENDAR
         ICS
         users(:one).update!(timezone: "Eastern Time (US & Canada)")
-        invite = mails_messages(:inbox_unread).calendar_invites.create!(uid: "weekly-sync@example.com", summary: "Weekly sync", status: "pending",
+        invite = mails_messages(:inbox_unread).calendar_invites.create!(uid: "weekly-sync@example.com", method: "REQUEST", summary: "Weekly sync", status: "pending",
           starts_at: Time.utc(2030, 10, 7, 8), ends_at: Time.utc(2030, 10, 7, 8, 30), raw_icalendar: ics)
         calendar = calendars_calendars(:personal)
 
@@ -128,7 +128,7 @@ module Tools
         post tool_calendar_invites_path(@calendar_tool), params: { invite_id: @own_invite.id, calendar_id: calendar.id }
         event = calendar.events.find_by!(uid: @own_invite.uid)
         event.update!(etag: "pushed", remote_href: "#{calendar.remote_url}#{event.uid}.ics")
-        moved = mails_messages(:inbox_read).calendar_invites.create!(uid: @own_invite.uid, summary: "Planning session (moved)", status: "pending",
+        moved = mails_messages(:inbox_read).calendar_invites.create!(uid: @own_invite.uid, method: "REQUEST", summary: "Planning session (moved)", status: "pending",
           starts_at: Time.utc(2031, 3, 4, 13), ends_at: Time.utc(2031, 3, 4, 14))
 
         assert_no_difference -> { ::Calendars::Event.count } do
@@ -227,15 +227,35 @@ module Tools
         assert_equal "declined", @own_invite.reload.status
       end
 
+      test "refuses non-REQUEST or cancelled invites without creating events or pushing to CalDAV" do
+        calendar = calendars_calendars(:personal)
+        reply = invite_for(mails_messages(:inbox_unread), summary: "Reply", method: "REPLY")
+        cancel = invite_for(mails_messages(:inbox_unread), summary: "Cancelled", method: "CANCEL", status: "cancelled")
+        publish = invite_for(mails_messages(:inbox_unread), summary: "Published", method: "PUBLISH")
+        cancelled_request = invite_for(mails_messages(:inbox_unread), summary: "Was cancelled", method: "REQUEST", status: "cancelled")
+
+        [ reply, cancel, publish, cancelled_request ].each do |invite|
+          assert_no_difference -> { ::Calendars::Event.count } do
+            assert_no_enqueued_jobs only: PushEventJob do
+              post tool_calendar_invites_path(@calendar_tool), params: { invite_id: invite.id, calendar_id: calendar.id }
+            end
+          end
+          assert_redirected_to tool_mail_url(tools(:my_mail), mails_messages(:inbox_unread))
+          assert flash[:alert].present?
+          assert_nil invite.reload.created_event_id
+        end
+      end
+
       private
 
-      def invite_for(message, summary:)
+      def invite_for(message, summary:, method: "REQUEST", status: "pending")
         message.calendar_invites.create!(
           uid: "#{SecureRandom.uuid}@example.com",
+          method: method,
           summary: summary,
           starts_at: 2.days.from_now,
           ends_at: 2.days.from_now + 1.hour,
-          status: "pending"
+          status: status
         )
       end
     end

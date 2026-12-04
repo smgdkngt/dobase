@@ -141,4 +141,5 @@ read out of the file (see [Files](files.md#what-is-in-a-file)). `DELETE .../atta
 
 - `POST /tools/:tool_id/board/columns` with `{"name": "Review"}` adds a column at the end and returns `201`.
 - `PATCH /tools/:tool_id/board/columns/:id` with `{"name": "QA"}` renames it.
+- `PATCH /tools/:tool_id/board/positions` with `{"column_ids": [6, 5, 7]}` sets the columns' order and returns `{"success": true, "columns": [...]}`.
 - `DELETE /tools/:tool_id/board/columns/:id` deletes it and its cards, and returns `204`.

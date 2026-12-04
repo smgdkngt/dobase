@@ -28,6 +28,10 @@ he:
       one: "אימייל %{count} הועבר לארכיון."
       two: "%{count} הודעות אימייל הועברו לארכיון."
       other: "%{count} הודעות אימייל הועברו לארכיון."
+    "%{count} emails unarchived.":
+      one: "אימייל %{count} הוצא מהארכיון."
+      two: "%{count} הודעות אימייל הוצאו מהארכיון."
+      other: "%{count} הודעות אימייל הוצאו מהארכיון."
     "%{count} emails marked as read.":
       one: "אימייל %{count} סומן כנקרא."
       two: "%{count} הודעות אימייל סומנו כנקראו."
@@ -1146,6 +1150,7 @@ he:
     "This draft was already sent or deleted elsewhere, so it wasn't sent again. Send it once more to send it as new mail.": "טיוטה זו כבר נשלחה או נמחקה במקום אחר, ולכן לא נשלחה שוב. יש לשלוח אותה פעם נוספת כדי לשלוח כמייל חדש."
     "This draft was sent or deleted elsewhere, so it can't be sent from here again.": "טיוטה זו נשלחה או נמחקה במקום אחר, ולכן לא ניתן לשלוח אותה מכאן שוב."
     "This event has been cancelled.": "אירוע זה בוטל."
+    "Only meeting requests can be added to a calendar.": "ניתן להוסיף ליומן רק הזמנות לפגישה."
     "This folder is empty": "תיקייה זו ריקה"
     "This invitation expires in 7 days. If you don't have an account yet, you'll be able to": "תוקף הזמנה זו יפוג בעוד 7 ימים. אם עדיין אין לך חשבון, תוכל"
     "This invitation expires in 7 days. If you don't have an account yet, you'll be able to create one when you accept.": "תוקף הזמנה זו יפוג בעוד 7 ימים. אם עדיין אין לך חשבון, תוכל ליצור אחד בעת האישור."

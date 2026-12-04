@@ -5,6 +5,7 @@ package tui
 import (
 	"encoding/json"
 	"fmt"
+	"io"
 	"net/url"
 	"os"
 	"reflect"
@@ -210,6 +211,12 @@ func (f *fakeServer) Upload(string, []api.FilePart, []api.Param) (api.Value, err
 func (f *fakeServer) Download(path, destination string) (string, error) {
 	*f.calls = append(*f.calls, call{method: api.Get, path: path})
 	return "", os.WriteFile(destination, []byte("ten bytes!"), 0o644)
+}
+
+func (f *fakeServer) DownloadTo(path string, dst io.Writer) (string, int64, error) {
+	*f.calls = append(*f.calls, call{method: api.Get, path: path})
+	n, err := dst.Write([]byte("ten bytes!"))
+	return "", int64(n), err
 }
 
 func card(id int, title string) string {

@@ -23,6 +23,9 @@ nl:
     "%{count} emails archived.":
       one: "%{count} e-mail gearchiveerd."
       other: "%{count} e-mails gearchiveerd."
+    "%{count} emails unarchived.":
+      one: "%{count} e-mail uit archief gehaald."
+      other: "%{count} e-mails uit archief gehaald."
     "%{count} emails marked as read.":
       one: "%{count} e-mail als gelezen gemarkeerd."
       other: "%{count} e-mails als gelezen gemarkeerd."
@@ -1118,6 +1121,7 @@ nl:
     "This draft was already sent or deleted elsewhere, so it wasn't sent again. Send it once more to send it as new mail.": "Dit concept is ergens anders al verzonden of verwijderd en is daarom niet opnieuw verzonden. Verzend nogmaals om het als nieuwe mail te versturen."
     "This draft was sent or deleted elsewhere, so it can't be sent from here again.": "Dit concept is ergens anders verzonden of verwijderd en kan daarom hier niet opnieuw worden verzonden."
     "This event has been cancelled.": "Deze afspraak is geannuleerd."
+    "Only meeting requests can be added to a calendar.": "Alleen uitnodigingen kunnen aan een agenda worden toegevoegd."
     "This folder is empty": "Deze map is leeg"
     "This invitation expires in 7 days. If you don't have an account yet, you'll be able to": "Deze uitnodiging verloopt over 7 dagen. Als je nog geen account hebt, kun je"
     "This invitation expires in 7 days. If you don't have an account yet, you'll be able to create one when you accept.": "Deze uitnodiging verloopt over 7 dagen. Als je nog geen account hebt, kun je er een aanmaken wanneer je accepteert."

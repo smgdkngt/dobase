@@ -18,6 +18,8 @@ ko:
       other: "%{count}일 전 %{time}"
     "%{count} emails archived.":
       other: "이메일 %{count}개를 보관했습니다."
+    "%{count} emails unarchived.":
+      other: "이메일 %{count}개의 보관을 해제했습니다."
     "%{count} emails marked as read.":
       other: "이메일 %{count}개를 읽음으로 표시했습니다."
     "%{count} emails marked as unread.":
@@ -1090,6 +1092,7 @@ ko:
     "This draft was already sent or deleted elsewhere, so it wasn't sent again. Send it once more to send it as new mail.": "이 초안은 다른 곳에서 이미 전송되었거나 삭제되어 다시 전송되지 않았습니다. 새 메일로 보내려면 한 번 더 보내기를 누르세요."
     "This draft was sent or deleted elsewhere, so it can't be sent from here again.": "이 초안은 다른 곳에서 이미 전송되었거나 삭제되어 여기서 다시 보낼 수 없습니다."
     "This event has been cancelled.": "이 일정은 취소되었습니다."
+    "Only meeting requests can be added to a calendar.": "캘린더에는 일정 초대만 추가할 수 있습니다."
     "This folder is empty": "이 폴더는 비어 있습니다"
     "This invitation expires in 7 days. If you don't have an account yet, you'll be able to": "이 초대는 7일 후 만료됩니다. 아직 계정이 없다면"
     "This invitation expires in 7 days. If you don't have an account yet, you'll be able to create one when you accept.": "이 초대는 7일 후 만료됩니다. 아직 계정이 없다면 초대를 수락할 때 새로 만들 수 있습니다."

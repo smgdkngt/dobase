@@ -431,7 +431,7 @@ module Tools
       assert_equal 0, @item.attachments.count
     end
 
-    test "lists can be created, renamed and deleted" do
+    test "lists can be created, renamed, reordered and deleted" do
       post tool_todo_lists_path(@tool), params: { title: "Later" }, headers: @headers, as: :json
       assert_response :created
       list = response.parsed_body
@@ -441,6 +441,12 @@ module Tools
       patch tool_todo_list_path(@tool, list["id"]), params: { title: "Someday" }, headers: @headers, as: :json
       assert_response :success
       assert_equal "Someday", response.parsed_body["title"]
+
+      ordered = [ list["id"], todo_lists(:main).id, todo_lists(:backlog).id ]
+      patch tool_todo_positions_path(@tool), params: { list_ids: ordered }, headers: @headers, as: :json
+      assert_response :success
+      assert_equal ordered, response.parsed_body["lists"].pluck("id")
+      assert_equal ordered, @tool.todo_lists.order(:position).pluck(:id)
 
       delete tool_todo_list_path(@tool, list["id"]), headers: @headers, as: :json
       assert_response :no_content

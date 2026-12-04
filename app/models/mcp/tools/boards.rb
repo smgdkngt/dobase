@@ -120,6 +120,11 @@ module Mcp
         files(:files).map { upload Boards.card_path(self, "/attachments"), file: it }
       end
 
+      tool "card_detach", "Remove an attachment from a card", "Deletes an attachment from a card for good.",
+        params: card.merge(attachment_id: id("The attachment's id", required: true)), destructive: true do
+        delete Boards.card_path(self, "/attachments/#{arg(:attachment_id)}")
+      end
+
       tool "column_create", "Add a column", "Adds a column to the end of a board.",
         params: { tool_id: tool_id("boards"), name: text("Its name", required: true) } do
         post "/tools/#{arg(:tool_id)}/board/columns", name: arg(:name)
@@ -128,6 +133,19 @@ module Mcp
       tool "column_rename", "Rename a column", "Renames a column.",
         params: { tool_id: tool_id("boards"), column_id: id("The column's id", required: true), name: text("Its new name", required: true) } do
         patch "/tools/#{arg(:tool_id)}/board/columns/#{arg(:column_id)}", name: arg(:name)
+      end
+
+      tool "column_move", "Move a column", "Moves a column to a new position on a board.",
+        params: { tool_id: tool_id("boards"), column_id: id("The column's id", required: true), position: number("Its place on the board, 1 = first", required: true) } do
+        columns = get("/tools/#{arg(:tool_id)}/board")["columns"]
+        column_id = arg(:column_id)
+        raise Tool::Error, "No column #{column_id} on this board" unless columns.any? { it["id"] == column_id }
+
+        ids = columns.pluck("id")
+        ids.delete(column_id)
+        ids.insert((arg(:position) - 1).clamp(0, ids.length), column_id)
+        result = patch("/tools/#{arg(:tool_id)}/board/positions", column_ids: ids)
+        result["columns"].find { it["id"] == column_id }
       end
 
       tool "column_delete", "Delete a column", "Deletes a column and every card in it, for good.",

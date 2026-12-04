@@ -33,6 +33,11 @@ pl:
       few: "Zarchiwizowano %{count} e-maile."
       many: "Zarchiwizowano %{count} e-maili."
       other: "Zarchiwizowano %{count} e-maila."
+    "%{count} emails unarchived.":
+      one: "Przywrócono %{count} e-mail z archiwum."
+      few: "Przywrócono %{count} e-maile z archiwum."
+      many: "Przywrócono %{count} e-maili z archiwum."
+      other: "Przywrócono %{count} e-maila z archiwum."
     "%{count} emails marked as read.":
       one: "Oznaczono %{count} e-mail jako przeczytany."
       few: "Oznaczono %{count} e-maile jako przeczytane."
@@ -1174,6 +1179,7 @@ pl:
     "This draft was already sent or deleted elsewhere, so it wasn't sent again. Send it once more to send it as new mail.": "Ta wersja robocza została już wysłana lub usunięta w innym miejscu, więc nie wysłano jej ponownie. Wyślij ją jeszcze raz, aby wysłać ją jako nową wiadomość."
     "This draft was sent or deleted elsewhere, so it can't be sent from here again.": "Ta wersja robocza została wysłana lub usunięta w innym miejscu i nie można jej stąd wysłać ponownie."
     "This event has been cancelled.": "To wydarzenie zostało odwołane."
+    "Only meeting requests can be added to a calendar.": "Do kalendarza można dodać tylko zaproszenia na spotkania."
     "This folder is empty": "Ten folder jest pusty"
     "This invitation expires in 7 days. If you don't have an account yet, you'll be able to": "To zaproszenie wygasa za 7 dni. Jeśli nie masz jeszcze konta, będziesz móc"
     "This invitation expires in 7 days. If you don't have an account yet, you'll be able to create one when you accept.": "To zaproszenie wygasa za 7 dni. Jeśli nie masz jeszcze konta, będziesz móc utworzyć je podczas akceptacji."

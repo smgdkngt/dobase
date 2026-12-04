@@ -23,6 +23,9 @@ fr:
     "%{count} emails archived.":
       one: "%{count} e-mail archivé."
       other: "%{count} e-mails archivés."
+    "%{count} emails unarchived.":
+      one: "%{count} e-mail désarchivé."
+      other: "%{count} e-mails désarchivés."
     "%{count} emails marked as read.":
       one: "%{count} e-mail marqué comme lu."
       other: "%{count} e-mails marqués comme lus."
@@ -1118,6 +1121,7 @@ fr:
     "This draft was already sent or deleted elsewhere, so it wasn't sent again. Send it once more to send it as new mail.": "Ce brouillon a déjà été envoyé ou supprimé ailleurs, il n'a donc pas été renvoyé. Envoyez-le de nouveau pour l'expédier comme nouvel e-mail."
     "This draft was sent or deleted elsewhere, so it can't be sent from here again.": "Ce brouillon a été envoyé ou supprimé ailleurs, il ne peut donc plus être envoyé d'ici."
     "This event has been cancelled.": "Cet événement a été annulé."
+    "Only meeting requests can be added to a calendar.": "Seules les invitations à une réunion peuvent être ajoutées à un calendrier."
     "This folder is empty": "Ce dossier est vide"
     "This invitation expires in 7 days. If you don't have an account yet, you'll be able to": "Cette invitation expire dans 7 jours. Si vous n'avez pas encore de compte, vous pourrez"
     "This invitation expires in 7 days. If you don't have an account yet, you'll be able to create one when you accept.": "Cette invitation expire dans 7 jours. Si vous n'avez pas encore de compte, vous pourrez en créer un lors de l'acceptation."

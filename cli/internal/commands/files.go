@@ -11,25 +11,25 @@ import (
 )
 
 func fileDownloadFlags() []Flag {
-	return []Flag{F("output", "PATH", "Save to PATH, or into PATH when it is a directory"), Switch("force", "Overwrite an existing file")}
+	return []Flag{F("output", "PATH", "Save to PATH, into PATH when it is a directory, or - for stdout"), Switch("force", "Overwrite an existing file")}
 }
 
 func files() []*Definition {
 	return []*Definition{
-		New("file list", "List the folders and files at the top level, or in FOLDER (a folder id)", []string{"TOOL", "[FOLDER]"}, nil, listFiles),
+		New("file list", "List the folders and files at the top level, or in FOLDER (a folder id, name or path)", []string{"TOOL", "[FOLDER]"}, nil, listFiles),
 		New("file show", "Show a file's details and its public link, if it has one", []string{"TOOL/FILE"}, nil, showFile),
 		New("file upload", "Upload files (200 MB max each), to the top level unless --folder", []string{"TOOL", "PATH..."},
-			[]Flag{F("folder", "FOLDER", "Folder id to upload into")}, uploadFiles),
+			[]Flag{F("folder", "FOLDER", "Folder id, name or path to upload into")}, uploadFiles),
 		New("file download", "Download a file, to its own name in the current directory unless --output", []string{"TOOL/FILE"},
 			fileDownloadFlags(), downloadFile),
 		New("file rename", "Rename a file", []string{"TOOL/FILE", "NAME"}, nil, renameFile),
-		New("file move", "Move a file into FOLDER (a folder id), or to the top level with root", []string{"TOOL/FILE", "FOLDER"}, nil, moveFile),
+		New("file move", "Move a file into FOLDER (a folder id, name or path), or to the top level with root", []string{"TOOL/FILE", "FOLDER"}, nil, moveFile),
 		New("file delete", "Delete a file permanently", []string{"TOOL/FILE"}, nil, deleteFile),
 		New("folder show", "Show a folder: where it is, how much is in it, and its public link, if it has one", []string{"TOOL/FOLDER"}, nil, showFolder),
 		New("folder create", "Create a folder, at the top level unless --parent", []string{"TOOL", "NAME"},
-			[]Flag{F("parent", "FOLDER", "Folder id to create it in")}, createFolder),
+			[]Flag{F("parent", "FOLDER", "Folder id, name or path to create it in")}, createFolder),
 		New("folder rename", "Rename a folder", []string{"TOOL/FOLDER", "NAME"}, nil, renameFolder),
-		New("folder move", "Move a folder into PARENT (a folder id), or to the top level with root", []string{"TOOL/FOLDER", "PARENT"}, nil, moveFolder),
+		New("folder move", "Move a folder into PARENT (a folder id, name or path), or to the top level with root", []string{"TOOL/FOLDER", "PARENT"}, nil, moveFolder),
 		New("folder delete", "Delete a folder and everything in it, permanently", []string{"TOOL/FOLDER"}, nil, deleteFolder),
 		New("folder download", "Download a folder and everything in it as a zip, to FOLDER-NAME.zip unless --output", []string{"TOOL/FOLDER"},
 			fileDownloadFlags(), downloadFolder),
@@ -43,7 +43,7 @@ func listFiles(ctx *Ctx, args *Args) error {
 	}
 	folder := api.Null
 	if len(args.Positional) > 1 {
-		if folder, err = fileFolderID(args.At(1)); err != nil {
+		if folder, err = resolveFolder(ctx, tool, args.At(1)); err != nil {
 			return err
 		}
 	}
@@ -132,7 +132,7 @@ func uploadFiles(ctx *Ctx, args *Args) error {
 	}
 	var fields []api.Param
 	if value, ok := args.Flag("folder"); ok {
-		folder, err := fileFolderID(value)
+		folder, err := resolveFolder(ctx, tool, value)
 		if err != nil {
 			return err
 		}
@@ -176,6 +176,9 @@ func downloadFile(ctx *Ctx, args *Args) error {
 	if err != nil {
 		return err
 	}
+	if path == "-" {
+		return nil
+	}
 	file = file.With("path", path)
 	return ctx.Output(file, func() error {
 		ctx.Sayf("Downloaded %s (%s) to %s.", file.Get("name").S(), Bytes(file.Get("file_size")), path)
@@ -203,7 +206,7 @@ func moveFile(ctx *Ctx, args *Args) error {
 	if err != nil {
 		return err
 	}
-	folder, err := fileFolderID(args.At(1))
+	folder, err := resolveFolder(ctx, tool, args.At(1))
 	if err != nil {
 		return err
 	}
@@ -238,7 +241,7 @@ func createFolder(ctx *Ctx, args *Args) error {
 	}
 	parent := api.Null
 	if value, ok := args.Flag("parent"); ok {
-		if parent, err = fileFolderID(value); err != nil {
+		if parent, err = resolveFolder(ctx, tool, value); err != nil {
 			return err
 		}
 	}
@@ -309,7 +312,7 @@ func moveFolder(ctx *Ctx, args *Args) error {
 	if err != nil {
 		return err
 	}
-	parent, err := fileFolderID(args.At(1))
+	parent, err := resolveFolder(ctx, tool, args.At(1))
 	if err != nil {
 		return err
 	}
@@ -354,6 +357,9 @@ func downloadFolder(ctx *Ctx, args *Args) error {
 	if err != nil {
 		return err
 	}
+	if path == "-" {
+		return nil
+	}
 	folder = folder.With("path", path)
 	return ctx.Output(folder, func() error {
 		ctx.Sayf("Downloaded folder %s/%d %s to %s.", tool.Get("id").S(), id, Quoted(folder.Get("name").S()), path)
@@ -361,17 +367,106 @@ func downloadFolder(ctx *Ctx, args *Args) error {
 	})
 }
 
-// fileFolderID is a folder id (TOOL/ID works too), or null for root: the top level.
-func fileFolderID(value string) (api.Value, error) {
-	if value == "root" {
+func resolveFolder(ctx *Ctx, tool api.Value, value string) (api.Value, error) {
+	trimmed := strings.TrimSpace(value)
+	if trimmed == "root" || trimmed == "/" {
 		return api.Null, nil
 	}
-	id := value[strings.LastIndex(value, "/")+1:]
-	if !IsDigits(id) {
-		return api.Null, api.Usagef("Expected a folder id like 12, or root; got %s.", Quoted(value))
+	if IsDigits(trimmed) {
+		number, err := strconv.ParseInt(trimmed, 10, 64)
+		if err == nil {
+			if _, err := ctx.Call("file_list", toolArgs("tool_id", tool.Get("id"), "folder_id", number)); err == nil {
+				return api.Of(number), nil
+			} else if api.StatusOf(err) != 404 {
+				return api.Null, err
+			}
+		}
 	}
-	number, _ := strconv.ParseInt(id, 10, 64)
-	return api.Of(number), nil
+	if index := strings.LastIndex(trimmed, "/"); index > 0 && IsDigits(trimmed[index+1:]) {
+		prefix := trimmed[:index]
+		if !strings.Contains(prefix, "/") && (prefix == tool.Get("id").S() || equalFoldASCII(prefix, tool.Get("name").S())) {
+			number, _ := strconv.ParseInt(trimmed[index+1:], 10, 64)
+			return api.Of(number), nil
+		}
+	}
+
+	var segments []string
+	for _, part := range strings.Split(trimmed, "/") {
+		if part != "" {
+			segments = append(segments, part)
+		}
+	}
+	if len(segments) == 0 {
+		return api.Null, nil
+	}
+
+	current := api.Null
+	for _, segment := range segments {
+		listing, err := ctx.Call("file_list", toolArgs("tool_id", tool.Get("id"), "folder_id", current))
+		if err != nil {
+			return api.Null, err
+		}
+		folders := listing.Get("folders").Items()
+		found, err := matchFolder(folders, segment)
+		if err != nil {
+			return api.Null, err
+		}
+		current = found.Get("id")
+	}
+	return current, nil
+}
+
+func matchFolder(folders []api.Value, segment string) (api.Value, error) {
+	if IsDigits(segment) {
+		for _, folder := range folders {
+			if folder.Get("id").S() == segment {
+				return folder, nil
+			}
+		}
+	}
+	lower := strings.ToLower(segment)
+	var exact []api.Value
+	for _, folder := range folders {
+		if strings.ToLower(folder.Get("name").S()) == lower {
+			exact = append(exact, folder)
+		}
+	}
+	if len(exact) == 1 {
+		return exact[0], nil
+	}
+	if len(exact) > 1 {
+		return api.Null, ambiguousFolderError(segment, exact)
+	}
+
+	var prefixed []api.Value
+	for _, folder := range folders {
+		if strings.HasPrefix(strings.ToLower(folder.Get("name").S()), lower) {
+			prefixed = append(prefixed, folder)
+		}
+	}
+	if len(prefixed) == 1 {
+		return prefixed[0], nil
+	}
+	if len(prefixed) > 1 {
+		return api.Null, ambiguousFolderError(segment, prefixed)
+	}
+
+	if len(folders) == 0 {
+		return api.Null, api.Failf("No folder matches %s.", Quoted(segment))
+	}
+	names := make([]string, len(folders))
+	for i, folder := range folders {
+		names[i] = folder.Get("name").S()
+	}
+	return api.Null, api.Failf("No folder matches %s. Folders: %s", Quoted(segment), strings.Join(names, ", "))
+}
+
+func ambiguousFolderError(segment string, matches []api.Value) error {
+	names := make([]string, len(matches))
+	for i, folder := range matches {
+		names[i] = fmt.Sprintf("%s (%s)", folder.Get("name").S(), folder.Get("id").S())
+	}
+	return api.Failf("%s matches several folders: %s", Quoted(segment), strings.Join(names, ", "))
 }
 
 func folderPlace(tool, folderID api.Value) string {
@@ -388,6 +483,19 @@ func saveDownload(ctx *Ctx, path, name string, size api.Value, args *Args) (stri
 	name = lastSegment(name)
 	if strings.NewReplacer(".", "", "/", "").Replace(name) == "" {
 		name = "download"
+	}
+	if output, ok := args.Flag("output"); ok && output == "-" {
+		if ctx.JSON {
+			return "", api.Usagef("--json cannot be used with --output -.")
+		}
+		server, err := ctx.API()
+		if err != nil {
+			return "", err
+		}
+		if _, err := api.DownloadToWhole(server, path, ctx.Out, name, size); err != nil {
+			return "", err
+		}
+		return "-", nil
 	}
 	destination := name
 	if output, ok := args.Flag("output"); ok {

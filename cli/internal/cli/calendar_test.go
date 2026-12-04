@@ -273,3 +273,135 @@ func TestEventDeleteOccurrenceSendsOccurrence(t *testing.T) {
 		t.Errorf("sent %s, want %s", got, want)
 	}
 }
+
+func TestEventRespondAcceptsAndDeclinesInvitations(t *testing.T) {
+	var sent []api.Value
+	ctx, out := calendarCtx(&sent)
+
+	if err := invoke(ctx, "event respond", "family", "42", "accept", "--calendar", "work"); err != nil {
+		t.Fatal(err)
+	}
+	if err := invoke(ctx, "event respond", "family", "43", "decline"); err != nil {
+		t.Fatal(err)
+	}
+	if got := sent[0].JSON(); got != `{"calendar":"3","invite_id":42,"response":"accept","tool_id":22}` {
+		t.Errorf("accept sent %s", got)
+	}
+	if got := sent[1].JSON(); got != `{"invite_id":43,"response":"decline","tool_id":22}` {
+		t.Errorf("decline sent %s", got)
+	}
+	if !strings.Contains(out.String(), "Accepted invitation 42") || !strings.Contains(out.String(), "Declined invitation 43") {
+		t.Errorf("out %q", out.String())
+	}
+
+	if err := invoke(ctx, "event respond", "family", "nope", "accept"); api.KindOf(err) != api.Usage {
+		t.Errorf("bad invite: %v", err)
+	}
+	if err := invoke(ctx, "event respond", "family", "42", "maybe"); api.KindOf(err) != api.Usage {
+		t.Errorf("bad response: %v", err)
+	}
+	if err := invoke(ctx, "event respond", "family", "42", "decline", "--calendar", "work"); api.KindOf(err) != api.Usage {
+		t.Errorf("calendar with decline: %v", err)
+	}
+}
+
+func TestFileDownloadOutputDashWritesToStdout(t *testing.T) {
+	t.Chdir(t.TempDir())
+	var sent []api.Value
+	ctx, out := calendarCtx(&sent)
+
+	if err := invoke(ctx, "file download", "19/7", "--output", "-"); err != nil {
+		t.Fatal(err)
+	}
+	if got := out.String(); got != "data from /tools/19/files/items/7/download" {
+		t.Errorf("stdout %q", got)
+	}
+	if _, err := os.Stat("-"); !os.IsNotExist(err) {
+		t.Errorf("created a file named -: %v", err)
+	}
+
+	out.Reset()
+	if err := invoke(ctx, "folder download", "19/5", "--output", "-"); err != nil {
+		t.Fatal(err)
+	}
+	if got := out.String(); got != "data from /tools/19/files/folders/5/download" {
+		t.Errorf("folder stdout %q", got)
+	}
+	if _, err := os.Stat("-"); !os.IsNotExist(err) {
+		t.Errorf("folder download created a file named -: %v", err)
+	}
+
+	ctx.JSON = true
+	if err := invoke(ctx, "file download", "19/7", "--output", "-"); api.KindOf(err) != api.Usage {
+		t.Errorf("--json with --output -: %v", err)
+	}
+
+	ctx.JSON = false
+	out.Reset()
+	if err := invoke(ctx, "file download", "19/8", "--output", "-"); err == nil || !strings.Contains(err.Error(), "came in at 42 of 2048 bytes") {
+		t.Errorf("short stdout download: %v", err)
+	}
+}
+
+func TestFileCommandsResolveFolderNamesAndPaths(t *testing.T) {
+	responses := `{
+  "/tools": [{"id": 19, "name": "Stuff", "type": "files"}],
+  "/tools/19/files": {
+    "url": "https://dobase.test/tools/19/files",
+    "folders": [
+      {"id": 5, "name": "Photos"},
+      {"id": 6, "name": "Documents"},
+      {"id": 7, "name": "Project A"},
+      {"id": 8, "name": "Project B"}
+    ],
+    "files": []
+  },
+  "/tools/19/files?folder_id=6": {
+    "url": "https://dobase.test/tools/19/files?folder_id=6",
+    "folder": {"id": 6, "name": "Documents"},
+    "breadcrumbs": [],
+    "folders": [{"id": 9, "name": "Receipts"}],
+    "files": []
+  }
+}`
+	var sent []api.Value
+	var out bytes.Buffer
+	fake := newFakeAPI(responses, &sent)
+	ctx := command.NewCtx(&config.Config{}, &out, false, "test")
+	ctx.SetAPI(fake)
+
+	if err := invoke(ctx, "file move", "19/7", "Photos"); err != nil {
+		t.Fatal(err)
+	}
+	if err := invoke(ctx, "file move", "19/7", "Documents/Receipts"); err != nil {
+		t.Fatal(err)
+	}
+	if err := invoke(ctx, "folder create", "stuff", "2026", "--parent", "doc"); err != nil {
+		t.Fatal(err)
+	}
+	if err := invoke(ctx, "folder move", "19/5", "Documents"); err != nil {
+		t.Fatal(err)
+	}
+	if err := invoke(ctx, "file list", "stuff", "Documents/Receipts"); err != nil {
+		t.Fatal(err)
+	}
+
+	want := []string{
+		`{"file_id":7,"to_folder_id":5,"tool_id":19}`,
+		`{"file_id":7,"to_folder_id":9,"tool_id":19}`,
+		`{"name":"2026","parent_id":6,"tool_id":19}`,
+		`{"folder_id":5,"to_folder_id":6,"tool_id":19}`,
+	}
+	for i, w := range want {
+		if got := sent[i].JSON(); got != w {
+			t.Errorf("sent[%d] = %s, want %s", i, got, w)
+		}
+	}
+
+	if err := invoke(ctx, "file move", "19/7", "Project"); err == nil || !strings.Contains(err.Error(), "matches several folders") {
+		t.Errorf("ambiguous folder: %v", err)
+	}
+	if err := invoke(ctx, "file move", "19/7", "Nope"); err == nil || !strings.Contains(err.Error(), `No folder matches "Nope"`) {
+		t.Errorf("missing folder: %v", err)
+	}
+}

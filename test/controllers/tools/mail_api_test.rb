@@ -20,6 +20,11 @@ module Tools
       def delete_draft(uid)
         @calls << [ :delete_draft, uid ]
       end
+
+      def create_folder(name)
+        @calls << [ :create_folder, name ]
+        name
+      end
     end
 
     class FakeSmtp
@@ -257,7 +262,7 @@ module Tools
         has_attachments: true, sent_at: 5.minutes.ago)
       attachment = message.attachments.create!(filename: "agenda.txt", content_type: "text/plain", file_size: 5)
       attachment.file.attach(io: StringIO.new("hello"), filename: "agenda.txt", content_type: "text/plain")
-      message.calendar_invites.create!(uid: "launch-sync", summary: "Launch sync", location: "Room 1", organizer_email: "boss@example.com",
+      message.calendar_invites.create!(uid: "launch-sync", method: "REQUEST", summary: "Launch sync", location: "Room 1", organizer_email: "boss@example.com",
         starts_at: 1.day.from_now, ends_at: 1.day.from_now + 1.hour, status: "pending")
 
       get tool_mail_path(@tool, message), headers: @headers
@@ -266,8 +271,8 @@ module Tools
       assert_equal "Hello team,\n\nSee you there.", shown["body"]
       assert_equal [ attachment.id, "agenda.txt", "text/plain", 5 ], shown["attachments"].sole.values_at("id", "filename", "content_type", "file_size")
       assert shown["attachments"].sole["download_url"].present?
-      assert_equal [ "Launch sync", "Room 1", "boss@example.com", "pending", false ],
-        shown["calendar_invites"].sole.values_at("summary", "location", "organizer_email", "status", "all_day")
+      assert_equal [ "REQUEST", "Launch sync", "Room 1", "boss@example.com", "pending", false ],
+        shown["calendar_invites"].sole.values_at("method", "summary", "location", "organizer_email", "status", "all_day")
     end
 
     test "show returns drafts as JSON" do
@@ -782,7 +787,7 @@ module Tools
       assert_empty @smtp.sent
     end
 
-    test "tokens can't delete mail for good, empty the trash, bulk edit, compose in the browser or touch the account" do
+    test "tokens can't delete mail for good, empty the trash, bulk delete, compose in the browser or touch the account" do
       trashed = mails_messages(:trashed_message)
 
       delete tool_mail_path(@tool, trashed), headers: @headers, as: :json
@@ -846,9 +851,100 @@ module Tools
       assert_empty @imap.calls
     end
 
+    test "folders can be created via token" do
+      post tool_folder_path(@tool), params: { folder_name: "Clients" }, headers: @headers, as: :json
+      assert_response :created
+      assert_equal({ "folder" => "Clients", "name" => "Clients" }, response.parsed_body)
+      assert_includes @imap.calls, [ :create_folder, "Clients" ]
+
+      post tool_folder_path(@tool), params: { folder_name: "Bad;Name" }, headers: @headers, as: :json
+      assert_response :unprocessable_entity
+      assert_equal [ "Invalid folder name" ], response.parsed_body["errors"]
+    end
+
+    test "bulk actions work via token for reversible actions and refuse permanent delete" do
+      @account.update!(synced_folders: %w[INBOX Sent Receipts Junk Trash].to_json)
+      msg1 = mails_messages(:inbox_unread)
+      msg2 = mails_messages(:inbox_read)
+
+      post tool_bulk_path(@tool), params: { message_ids: [ msg1.id, msg2.id ], action_type: "archive" }, headers: @headers, as: :json
+      assert_response :success
+      assert_equal({ "action" => "archive", "count" => 2 }, response.parsed_body)
+      assert msg1.reload.archived
+      assert msg2.reload.archived
+
+      post tool_bulk_path(@tool), params: { message_ids: [ msg1.id, msg2.id ], action_type: "unarchive" }, headers: @headers, as: :json
+      assert_response :success
+      assert_equal 2, response.parsed_body["count"]
+      assert_not msg1.reload.archived
+      assert_not msg2.reload.archived
+
+      post tool_bulk_path(@tool), params: { message_ids: [ msg1.id ], action_type: "star" }, headers: @headers, as: :json
+      assert_response :success
+      assert msg1.reload.starred
+
+      post tool_bulk_path(@tool), params: { message_ids: [ msg1.id ], action_type: "unstar" }, headers: @headers, as: :json
+      assert_response :success
+      assert_not msg1.reload.starred
+
+      post tool_bulk_path(@tool), params: { message_ids: [ msg1.id, msg2.id ], action_type: "move_to_folder", target_folder: "Receipts" }, headers: @headers, as: :json
+      assert_response :success
+      assert_equal({ "action" => "move_to_folder", "count" => 2, "folder" => "Receipts" }, response.parsed_body)
+      assert_equal %w[Receipts Receipts], [ msg1.reload.folder, msg2.reload.folder ]
+
+      post tool_bulk_path(@tool), params: { message_ids: [ msg1.id ], action_type: "move_to_folder", target_folder: "Nowhere" }, headers: @headers, as: :json
+      assert_response :unprocessable_entity
+
+      post tool_bulk_path(@tool), params: { message_ids: [ msg1.id ], action_type: "bogus" }, headers: @headers, as: :json
+      assert_response :unprocessable_entity
+
+      post tool_bulk_path(@tool), params: { message_ids: [ msg1.id ], action_type: "delete" }, headers: @headers, as: :json
+      assert_response :forbidden
+    end
+
+    test "bulk actions return 404 naming missing ids before doing anything" do
+      msg1 = mails_messages(:inbox_unread)
+      foreign = mails_messages(:other_inbox)
+      missing_id = ::Mails::Message.maximum(:id) + 500
+
+      assert_no_enqueued_jobs do
+        post tool_bulk_path(@tool), params: { message_ids: [ msg1.id, foreign.id ], action_type: "archive" }, headers: @headers, as: :json
+      end
+      assert_response :not_found
+      assert_includes response.parsed_body["error"], foreign.id.to_s
+      assert_not msg1.reload.archived
+      assert_not foreign.reload.archived
+
+      assert_no_enqueued_jobs do
+        post tool_bulk_path(@tool), params: { message_ids: [ msg1.id, foreign.id, missing_id ], action_type: "archive" }, headers: @headers, as: :json
+      end
+      assert_response :not_found
+      assert_includes response.parsed_body["error"], foreign.id.to_s
+      assert_includes response.parsed_body["error"], missing_id.to_s
+      assert_not msg1.reload.archived
+    end
+
+    test "bulk trash via token requires a server trash folder" do
+      @account.update!(synced_folders: %w[INBOX Sent].to_json)
+      msg = mails_messages(:inbox_unread)
+
+      post tool_bulk_path(@tool), params: { message_ids: [ msg.id ], action_type: "trash" }, headers: @headers, as: :json
+      assert_response :unprocessable_entity
+      assert_match "no trash folder", response.parsed_body["error"]
+      assert_not msg.reload.trashed
+    end
+
     test "tools without a mail account answer 404" do
       unconnected = Tool.create!(name: "Not connected", tool_type: tool_types(:mail), owner: users(:one))
       message = mails_messages(:inbox_unread)
+
+      post tool_folder_path(unconnected), params: { folder_name: "Clients" }, headers: @headers, as: :json
+      assert_response :not_found
+      assert_equal "Mail account not configured", response.parsed_body["error"]
+
+      post tool_bulk_path(unconnected), params: { message_ids: [ message.id ], action_type: "archive" }, headers: @headers, as: :json
+      assert_response :not_found
+      assert_equal "Mail account not configured", response.parsed_body["error"]
 
       post tool_mail_read_path(unconnected, message), headers: @headers, as: :json
       assert_response :not_found

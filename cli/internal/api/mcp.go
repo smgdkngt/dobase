@@ -66,6 +66,10 @@ func (m *MCP) Download(path, destination string) (string, error) {
 	return m.client.Download(path, destination)
 }
 
+func (m *MCP) DownloadTo(path string, dst io.Writer) (string, int64, error) {
+	return m.client.DownloadTo(path, dst)
+}
+
 // Call runs a tool and gives back the API's JSON: an object, a list, or null for nothing.
 func (m *MCP) Call(tool string, args map[string]any) (Value, error) {
 	if args == nil {

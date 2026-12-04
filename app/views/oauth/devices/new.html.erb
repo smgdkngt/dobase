@@ -35,8 +35,8 @@
                     label: _("What it writes shows as"),
                     name: "agent",
                     type: :select,
-                    value: "true",
-                    options: [ [ _("%{client} for %{name}", client: @device.client.name, name: current_user.first_name), "true" ], [ _("%{name}, via %{client}", name: current_user.name, client: @device.client.name), "false" ] ] %>
+                    value: @device.agent? ? "true" : "false",
+                    options: [ [ _("%{name}, via %{client}", name: current_user.name, client: @device.client.name), "false" ], [ _("%{client} for %{name}", client: @device.client.name, name: current_user.first_name), "true" ] ] %>
             </div>
             <div class="flex flex-col gap-2">
               <%= render "components/button", text: _("Allow"), name: "decision", value: "allow", full_width: true %>

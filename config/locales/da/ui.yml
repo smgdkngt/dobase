@@ -23,6 +23,9 @@ da:
     "%{count} emails archived.":
       one: "%{count} e-mail arkiveret."
       other: "%{count} e-mails arkiveret."
+    "%{count} emails unarchived.":
+      one: "%{count} e-mail fjernet fra arkiv."
+      other: "%{count} e-mails fjernet fra arkiv."
     "%{count} emails marked as read.":
       one: "%{count} e-mail markeret som læst."
       other: "%{count} e-mails markeret som læst."
@@ -1118,6 +1121,7 @@ da:
     "This draft was already sent or deleted elsewhere, so it wasn't sent again. Send it once more to send it as new mail.": "Denne kladde blev allerede sendt eller slettet et andet sted og blev derfor ikke sendt igen. Send den én gang til for at sende den som en ny mail."
     "This draft was sent or deleted elsewhere, so it can't be sent from here again.": "Denne kladde blev sendt eller slettet et andet sted og kan derfor ikke sendes herfra igen."
     "This event has been cancelled.": "Denne begivenhed er blevet aflyst."
+    "Only meeting requests can be added to a calendar.": "Kun mødeinvitationer kan tilføjes til en kalender."
     "This folder is empty": "Denne mappe er tom"
     "This invitation expires in 7 days. If you don't have an account yet, you'll be able to": "Denne invitation udløber om 7 dage. Hvis du ikke har en konto endnu, kan du"
     "This invitation expires in 7 days. If you don't have an account yet, you'll be able to create one when you accept.": "Denne invitation udløber om 7 dage. Hvis du ikke har en konto endnu, kan du oprette en, når du accepterer."
