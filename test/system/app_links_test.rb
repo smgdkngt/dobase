@@ -10,6 +10,13 @@ class AppLinksTest < ApplicationSystemTestCase
     sign_in_as(users(:one))
   end
 
+  # A tab that handed a link on can stay held after the test, and the next test in
+  # that browser never gets its sign-in through (CI, 2026-12-04, twice): it gets a
+  # browser of its own
+  teardown do
+    page.driver.quit
+  end
+
   test "in a browser the tab stays behind, with a way to go on here" do
     board = tool_board_path(tools(:project_board))
     visit "/app#{board}"
