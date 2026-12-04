@@ -145,6 +145,18 @@ func position(text string) int64 {
 	return max(n, 1)
 }
 
+func richTextArgs(ctx *Ctx, value string, html, markdown bool) (string, string, error) {
+	if html && markdown {
+		return "", "", api.Usagef("Use either --html or --markdown, not both.")
+	}
+	if markdown {
+		text, err := ctx.Text(value)
+		return text, "markdown", err
+	}
+	text, err := ctx.RichText(value, html)
+	return text, "html", err
+}
+
 // asToolArgs turns a card's or todo's attributes, as the API names them, into
 // what card_create, card_update, todo_create and todo_update take: the text is
 // HTML already, and what clears a field is "none".
@@ -162,10 +174,15 @@ func asToolArgs(attributes map[string]any) map[string]any {
 		}
 		return value
 	}
+	formatKey := "html"
+	if f, ok := attributes["description_format"].(string); ok && f != "" {
+		formatKey = f
+	}
 	for name, value := range attributes {
 		switch name {
 		case "description":
-			args["description"], args["html"] = value, true
+			args["description"], args[formatKey] = value, true
+		case "description_format":
 		case "due_date":
 			args["due"] = none(value)
 		case "assigned_user_id":

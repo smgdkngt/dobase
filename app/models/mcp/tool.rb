@@ -87,7 +87,22 @@ module Mcp
       # A text argument as rich text: HTML as it is with html: true, else plain text in paragraphs
       def rich(name)
         value = @arguments[name.to_s].to_s
-        arg(:html) ? value : Text.paragraphs(value)
+        return value if arg(:html) || arg(:markdown)
+
+        Text.paragraphs(value)
+      end
+
+      def rich_format
+        raise Error, "Give either html or markdown, not both" if arg(:html) && arg(:markdown)
+
+        arg(:markdown) ? "markdown" : "html"
+      end
+
+      def rich_params(name, field, format_field = :"#{field}_format")
+        format = rich_format
+        result = { field => rich(name) }
+        result[format_field] = format if format == "markdown"
+        result
       end
 
       # A date argument as the API takes it: YYYY-MM-DD, today, tomorrow, or none to clear it

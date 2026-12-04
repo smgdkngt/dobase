@@ -93,12 +93,14 @@ without one their `initials` and the colours and shape the app gives them (`look
 { "item": { "title": "Book the launch party venue", "description": "<p>Rooftop or the office?</p>", "due_date": "2026-09-15", "assigned_user_id": 2, "recurrence_rule": "weekly" } }
 ```
 
-Only `title` is required. The item goes to the bottom of the list. Returns `201`
+Only `title` is required. Pass `"description_format": "markdown"` to send Markdown
+instead of HTML. The item goes to the bottom of the list. Returns `201`
 and the item, and notifies the assignee.
 
 ### Update
 
 `PATCH /tools/:tool_id/todo/items/:id` with any of `title`, `description`,
+`description_format` (`"html"` or `"markdown"`),
 `due_date` (or `null`), `assigned_user_id` (or `null`) and `recurrence_rule`
 (`daily`, `weekly`, `monthly` or `null`) under `item`. Assigning someone new
 notifies them.
@@ -128,6 +130,7 @@ ones, with 0 at the top. Returns the item.
 ## Comments
 
 `POST /tools/:tool_id/todo/items/:item_id/comments` with `{"body": "<p>On it</p>"}`
+(or `{"body": "**On it**", "body_format": "markdown"}`)
 returns `201` and the comment, and notifies the people on the tool.
 `GET /tools/:tool_id/todo/items/:item_id/comments/:id` returns one comment.
 `PATCH /tools/:tool_id/todo/items/:item_id/comments/:id` with

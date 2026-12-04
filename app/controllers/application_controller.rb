@@ -5,6 +5,7 @@ class ApplicationController < ActionController::Base
   around_action :switch_locale
   include DemoRestricted
   include AnnouncesChanges
+  include RichTextFormatting
   include Translation::Methods
 
   # Requires Popover API, CSS Anchor Positioning, and Invoker Commands (commandfor)

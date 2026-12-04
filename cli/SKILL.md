@@ -36,9 +36,10 @@ token. Tell them; don't look for a way around it.
   TEXT that looks like an option needs `--` before it (`-- "--force"`).
 - Text is plain by default: paragraphs on blank lines, line breaks kept, and
   http(s) URLs become links, so a bare URL needs no `--html`. Pass
-  `--html` to send HTML (`<p>`, `<strong>`, `<em>`, `<a>`, `<ul>/<ol>/<li>`,
-  `<h1>`–`<h3>`, `<blockquote>`, `<pre>`, `<code>`). `@Name` in plain text is
-  just text, not a mention.
+  `--markdown` to send Markdown (headings, bold, italic, lists, quotes, code,
+  links — converted on the server), or `--html` to send HTML (`<p>`, `<strong>`,
+  `<em>`, `<a>`, `<ul>/<ol>/<li>`, `<h1>`–`<h3>`, `<blockquote>`, `<pre>`,
+  `<code>`). `@Name` in plain text is just text, not a mention.
 - `--json` prints the raw API response. Use it when you need exact fields.
 - Times are in the user's Dobase time zone.
 - Reading through the CLI never marks anything as read. `chat read`, `mail read`
@@ -113,17 +114,28 @@ dobase todolist create chores "Groceries"
 
 ```bash
 dobase doc list notes                    # --search Q, --page N (30 per page)
-dobase doc show 4/9                      # plain text; --html for the stored HTML
-dobase doc create notes "Meeting notes 14 Sep" --html --content - <<'HTML'
-<h2>Decisions</h2><ul><li>Ship the API</li></ul>
-HTML
-dobase doc update 4/9 --title "..."
+dobase doc show 4/9 --markdown           # plain text by default; --markdown or --html for formatting
+dobase doc create notes "Meeting notes 14 Sep" --markdown --content - <<'MD'
+## Decisions
+
+- Ship the **API**
+MD
+dobase doc append 4/9 "- Follow up with Marcus" --markdown
+dobase doc edit 4/9 --replace "Follow up with Marcus" --with "Follow up with **Marcus**" --markdown
+dobase doc update 4/9 --title "..." --if-updated-at 2026-09-14T15:47:13.519Z
 ```
 
-To edit a document without losing its formatting, take `doc show 4/9 --html`,
-change that HTML, and write it back with `doc update 4/9 --html --content -`.
-A `409` means someone has the document open in the editor. Tell the user and
-don't retry in a loop.
+Prefer `--markdown` when writing or reading formatted documents (`doc show --markdown`,
+`doc create --markdown`, `doc append --markdown`). Use `doc append` to add to
+the end and `doc edit --replace OLD --with NEW` (where `OLD` is plain text that
+appears once within a single unformatted run; add `--markdown` to format `NEW`
+as inline Markdown — no `--html`) to change part of a document without losing
+attachments, mentions or tables. If `OLD` spans formatting boundaries, `doc edit`
+refuses with `422` — match a shorter unformatted passage or use `doc update`.
+Pass `--if-updated-at` (from `doc show --json`'s `updated_at`) to refuse the
+write with `409` if someone else edited the document in the meantime.
+A `409` also means someone has the document open in the editor — tell the user
+and don't retry in a loop.
 
 ## Chat
 

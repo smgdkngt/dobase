@@ -179,6 +179,8 @@ Rails.application.routes.draw do
               resources :mentions, only: :create
               resource :restoration, only: :create
               resource :purge, only: :destroy
+              resource :append, only: :create
+              resource :replacement, only: :create
             end
           end
           resource :trash, only: %i[show destroy]

@@ -91,12 +91,14 @@ the total number of activity entries.
 { "card": { "title": "Ship the API", "description": "<p>With a CLI</p>", "color": "green", "due_date": "2026-10-01", "assigned_user_id": 2 } }
 ```
 
-Only `title` is required. The card goes to the bottom of the column. Returns
+Only `title` is required. Pass `"description_format": "markdown"` to send Markdown
+instead of HTML. The card goes to the bottom of the column. Returns
 `201` and the card, and notifies the assignee.
 
 ### Update
 
 `PATCH /tools/:tool_id/board/cards/:id` with any of `title`, `description`,
+`description_format` (`"html"` or `"markdown"`),
 `color` (`red`, `orange`, `yellow`, `green`, `blue`, `purple` or `""`),
 `due_date` (or `null`) and `assigned_user_id` (or `null`) under `card`.
 
@@ -120,6 +122,7 @@ ones. Returns the card. Moving to another column notifies the assignee.
 ## Comments
 
 `POST /tools/:tool_id/board/cards/:card_id/comments` with `{"body": "<p>On it</p>"}`
+(or `{"body": "**On it**", "body_format": "markdown"}`)
 returns `201` and the comment. `GET /tools/:tool_id/board/cards/:card_id/comments/:id`
 returns one comment. `PATCH /tools/:tool_id/board/cards/:card_id/comments/:id` with
 `{"body": "<p>Fixed</p>"}` edits one of your own comments and sets `edited_at`.

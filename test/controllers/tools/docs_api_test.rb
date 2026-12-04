@@ -344,5 +344,240 @@ module Tools
       assert_response :forbidden
       assert_equal "Meeting Notes", @document.reload.title
     end
+
+    test "document show includes content_markdown" do
+      @document.update!(content: "<h1>Notes</h1><p>Hello <strong>team</strong></p><ul><li>Ship</li></ul>")
+
+      get tool_docs_document_path(@tool, @document), headers: @headers
+
+      assert_response :success
+      assert_equal "# Notes\n\nHello **team**\n\n- Ship", response.parsed_body["content_markdown"]
+    end
+
+    test "create and update convert markdown to editor HTML" do
+      post tool_docs_documents_path(@tool), headers: @headers, as: :json, params: {
+        docs_document: { title: "Spec", content: "# Spec\n\n- Item **one**", content_format: "markdown" }
+      }
+
+      assert_response :created
+      body = response.parsed_body
+      assert_includes body["content_html"], "<h1>Spec</h1>"
+      assert_includes body["content_html"], "<strong>one</strong>"
+      assert_equal "# Spec\n\n- Item **one**", body["content_markdown"]
+
+      document = ::Docs::Document.find(body["id"])
+      patch tool_docs_document_path(@tool, document), headers: @headers, as: :json, params: {
+        docs_document: { content: "## Updated\n\nDone *now*", content_format: "markdown" }
+      }
+
+      assert_response :success
+      assert_includes response.parsed_body["content_html"], "<h2>Updated</h2>"
+      assert_includes response.parsed_body["content_html"], "<em>now</em>"
+    end
+
+    test "create rejects an unknown content_format" do
+      post tool_docs_documents_path(@tool), headers: @headers, as: :json, params: {
+        docs_document: { title: "Bad", content: "Hi", content_format: "rst" }
+      }
+
+      assert_response :unprocessable_entity
+      assert_includes response.parsed_body["error"], "Invalid format"
+    end
+
+    test "update enforces if_updated_at when given" do
+      @document.update!(content: "<p>v1</p>")
+      original_timestamp = @document.updated_at.as_json
+
+      patch tool_docs_document_path(@tool, @document), headers: @headers, as: :json, params: {
+        docs_document: { content: "<p>v2</p>" },
+        if_updated_at: original_timestamp
+      }
+      assert_response :success
+      assert_equal "v2", @document.reload.content.to_plain_text
+
+      patch tool_docs_document_path(@tool, @document), headers: @headers, as: :json, params: {
+        docs_document: { content: "<p>v3</p>" },
+        if_updated_at: (Time.iso8601(original_timestamp) - 5.seconds).iso8601(3)
+      }
+      assert_response :conflict
+      assert_equal "Document was updated since then", response.parsed_body["error"]
+      assert_equal @document.reload.updated_at.as_json, response.parsed_body["updated_at"]
+      assert_equal "v2", @document.content.to_plain_text
+
+      patch tool_docs_document_path(@tool, @document), headers: @headers, as: :json, params: {
+        docs_document: { content: "<p>v4</p>" },
+        if_updated_at: "not-a-timestamp"
+      }
+      assert_response :unprocessable_entity
+    end
+
+    test "append adds markdown or html content, broadcasts and resets shared copy" do
+      @document.update!(content: "<h1>Minutes</h1>")
+      @document.updates.create!(data: "\x01")
+      ts = @document.updated_at.as_json
+
+      assert_broadcasts DocumentChannel.broadcasting_for(@document), 1 do
+        assert_broadcast_on(DocumentSyncChannel.broadcasting_for(@document), type: "replaced", generation: 1) do
+          post tool_docs_document_append_path(@tool, @document), headers: @headers, as: :json, params: {
+            content: "- Action **item**",
+            content_format: "markdown",
+            if_updated_at: ts
+          }
+        end
+      end
+
+      assert_response :success
+      assert_includes response.parsed_body["content_html"], "<h1>Minutes</h1>"
+      assert_includes response.parsed_body["content_html"], "<strong>item</strong>"
+      assert_equal "# Minutes\n\n- Action **item**", response.parsed_body["content_markdown"]
+      assert_empty @document.updates.reload
+    end
+
+    test "append rejects blank content, stale if_updated_at, locked documents and read-only tokens" do
+      @document.update!(content: "<p>Initial</p>")
+
+      post tool_docs_document_append_path(@tool, @document), headers: @headers, as: :json, params: { content: "  " }
+      assert_response :unprocessable_entity
+
+      post tool_docs_document_append_path(@tool, @document), headers: @headers, as: :json, params: {
+        content: "<p>More</p>",
+        if_updated_at: (@document.updated_at - 10.seconds).as_json
+      }
+      assert_response :conflict
+
+      @document.update_columns(locked_by_id: @other_user.id, locked_at: 1.minute.ago)
+      post tool_docs_document_append_path(@tool, @document), headers: @headers, as: :json, params: { content: "<p>More</p>" }
+      assert_response :conflict
+      assert_equal "User Two is editing this document", response.parsed_body["error"]
+
+      post tool_docs_document_append_path(@tool, @document), headers: api_headers(@user, permission: "read"), as: :json, params: { content: "<p>More</p>" }
+      assert_response :forbidden
+    end
+
+    test "replacement defaults to text, supports inline markdown, rejects html, and preserves attachments and tables" do
+      blob = ActiveStorage::Blob.create_and_upload!(io: StringIO.new("hello"), filename: "spec.pdf", content_type: "application/pdf")
+      attachment_html = ActionText::Attachment.from_attachable(blob).to_html
+      @document.update!(content: "<h1>Notes</h1><p>Status: draft</p><table><thead><tr><th>Item</th></tr></thead><tbody><tr><td>pending</td></tr></tbody></table><p>#{attachment_html}</p>")
+      @document.updates.create!(data: "\x01")
+      ts = @document.reload.updated_at.as_json
+
+      assert_broadcasts DocumentChannel.broadcasting_for(@document), 1 do
+        assert_broadcast_on(DocumentSyncChannel.broadcasting_for(@document), type: "replaced", generation: 1) do
+          post tool_docs_document_replacement_path(@tool, @document), headers: @headers, as: :json, params: {
+            replace: "draft",
+            with: "**final**",
+            content_format: "markdown",
+            if_updated_at: ts
+          }
+        end
+      end
+
+      assert_response :success
+      assert_includes response.parsed_body["content_html"], "<p>Status: <strong>final</strong></p>"
+      assert_empty @document.updates.reload
+      stored_html = @document.reload.content.body.to_html
+      assert_includes stored_html, attachment_html
+      assert_includes stored_html, "<table><thead><tr><th>Item</th></tr></thead><tbody><tr><td>pending</td></tr></tbody></table>"
+
+      # Default content_format is text (no format param)
+      post tool_docs_document_replacement_path(@tool, @document), headers: @headers, as: :json, params: {
+        replace: "final",
+        with: "shipped"
+      }
+      assert_response :success
+      assert_includes response.parsed_body["content_html"], "<strong>shipped</strong>"
+
+      # Empty replacement removes matched text
+      post tool_docs_document_replacement_path(@tool, @document), headers: @headers, as: :json, params: {
+        replace: "shipped",
+        with: ""
+      }
+      assert_response :success
+      assert_not_includes response.parsed_body["content_html"], "shipped"
+
+      # HTML mode is rejected
+      post tool_docs_document_replacement_path(@tool, @document), headers: @headers, as: :json, params: {
+        replace: "Notes",
+        with: "Updated",
+        content_format: "html"
+      }
+      assert_response :unprocessable_entity
+      assert_includes response.parsed_body["error"], "Invalid format"
+    ensure
+      blob&.purge
+    end
+
+    test "replacement rejects passages spanning formatting boundaries, missing, ambiguous, locked, stale and read-only requests" do
+      @document.update!(content: "<p>Status: <strong>draft</strong></p><p>repeat and repeat</p>")
+
+      post tool_docs_document_replacement_path(@tool, @document), headers: @headers, as: :json, params: {
+        replace: "Status: draft", with: "Status: final"
+      }
+      assert_response :unprocessable_entity
+      assert_includes response.parsed_body["error"], "formatting boundaries"
+
+      post tool_docs_document_replacement_path(@tool, @document), headers: @headers, as: :json, params: {
+        replace: "missing", with: "x", content_format: "text"
+      }
+      assert_response :unprocessable_entity
+      assert_includes response.parsed_body["error"], "not found"
+
+      post tool_docs_document_replacement_path(@tool, @document), headers: @headers, as: :json, params: {
+        replace: "repeat", with: "once", content_format: "text"
+      }
+      assert_response :unprocessable_entity
+      assert_includes response.parsed_body["error"], "2 times"
+
+      post tool_docs_document_replacement_path(@tool, @document), headers: @headers, as: :json, params: {
+        replace: "and"
+      }
+      assert_response :unprocessable_entity
+
+      post tool_docs_document_replacement_path(@tool, @document), headers: @headers, as: :json, params: {
+        replace: "and", with: "or", content_format: "text", if_updated_at: (@document.updated_at - 10.seconds).as_json
+      }
+      assert_response :conflict
+
+      @document.update_columns(locked_by_id: @other_user.id, locked_at: 1.minute.ago)
+      post tool_docs_document_replacement_path(@tool, @document), headers: @headers, as: :json, params: {
+        replace: "and", with: "or", content_format: "text"
+      }
+      assert_response :conflict
+
+      post tool_docs_document_replacement_path(@tool, @document), headers: api_headers(@user, permission: "read"), as: :json, params: {
+        replace: "and", with: "or", content_format: "text"
+      }
+      assert_response :forbidden
+    end
+
+    test "session requests to append and replacement check the lock and reset shared copy" do
+      @document.update!(content: "<p>Initial text</p>")
+      sign_in_as @user
+
+      @document.update_columns(locked_by_id: @other_user.id, locked_at: 1.minute.ago)
+      post tool_docs_document_append_path(@tool, @document), params: { content: "<p>Blocked</p>" }, as: :json
+      assert_response :conflict
+      assert_equal "User Two is editing this document", response.parsed_body["error"]
+
+      post tool_docs_document_replacement_path(@tool, @document), params: { replace: "Initial", with: "Blocked" }, as: :json
+      assert_response :conflict
+      assert_equal "User Two is editing this document", response.parsed_body["error"]
+
+      @document.update_columns(locked_by_id: nil, locked_at: nil)
+      @document.updates.create!(data: "\x01")
+      assert_broadcast_on(DocumentSyncChannel.broadcasting_for(@document), type: "replaced", generation: 1) do
+        post tool_docs_document_append_path(@tool, @document), params: { content: "<p>Added</p>" }, as: :json
+      end
+      assert_response :success
+      assert_empty @document.updates.reload
+
+      @document.updates.create!(data: "\x02")
+      assert_broadcast_on(DocumentSyncChannel.broadcasting_for(@document), type: "replaced", generation: 2) do
+        post tool_docs_document_replacement_path(@tool, @document), params: { replace: "Initial", with: "Updated" }, as: :json
+      end
+      assert_response :success
+      assert_empty @document.updates.reload
+      assert_includes @document.reload.content.to_plain_text, "Updated text"
+    end
   end
 end

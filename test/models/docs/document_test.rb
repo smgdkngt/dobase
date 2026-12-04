@@ -301,5 +301,145 @@ module Docs
       assert_equal [ doc ], tool.documents.search("legacy body").to_a
       assert_equal [ doc ], tool.documents.search("Legacy Note").to_a
     end
+
+    test "stale_since? compares updated_at at millisecond precision" do
+      document = docs_documents(:meeting_notes)
+
+      assert_not document.stale_since?(Time.iso8601(document.updated_at.as_json))
+      assert document.stale_since?(document.updated_at - 1.second)
+    end
+
+    test "append_html appends to existing content and replaces empty content" do
+      empty = docs_documents(:empty_document)
+      assert_equal "<p>First</p>", empty.append_html("<p>First</p>")
+
+      empty.content = "<p></p>"
+      assert_equal "<p>First</p>", empty.append_html("<p>First</p>")
+
+      notes = docs_documents(:meeting_notes)
+      notes.content = "<h1>Notes</h1>"
+      assert_equal "<h1>Notes</h1>\n<p>Added</p>", notes.append_html("<p>Added</p>")
+    end
+
+    test "replace_content replaces exact text once in text and markdown modes and rejects html mode" do
+      document = docs_documents(:meeting_notes)
+      document.content = "<h1>Notes</h1>\n<p>Status: draft &amp; pending</p>"
+
+      default_result = document.replace_content(replace: "draft", with: "final")
+      assert_includes default_result, "<p>Status: final &amp; pending</p>"
+
+      markdown_result = document.replace_content(replace: "draft", with: "**done** and *shipped*", format: "markdown")
+      assert_includes markdown_result, "<h1>Notes</h1>"
+      assert_includes markdown_result, "<p>Status: <strong>done</strong> and <em>shipped</em> &amp; pending</p>"
+
+      multiline_text = document.replace_content(replace: "draft", with: "line 1\nline 2", format: "text")
+      assert_includes multiline_text, "<p>Status: line 1<br>line 2 &amp; pending</p>"
+
+      backref_safe = document.replace_content(replace: "draft", with: '\1 \& done', format: "text")
+      assert_includes backref_safe, '\1 \&amp; done'
+
+      assert_raises(ArgumentError) do
+        document.replace_content(replace: "draft", with: "final", format: "html")
+      end
+    end
+
+    test "replace_content preserves attachments, tables, mentions, underline and highlight" do
+      blob = ActiveStorage::Blob.create_and_upload!(io: StringIO.new("pdf bytes"), filename: "spec.pdf", content_type: "application/pdf")
+      attachment_html = ActionText::Attachment.from_attachable(blob).to_html
+
+      document = docs_documents(:meeting_notes)
+      document.content = <<~HTML.strip
+        <h1>Notes</h1>
+        <p>Status: draft</p>
+        <p>Hi <span class="mention" data-id="42">@Alice</span>, <u>underlined</u> and <mark>highlighted</mark></p>
+        <table><thead><tr><th>Item</th><th>State</th></tr></thead><tbody><tr><td>API</td><td>pending</td></tr></tbody></table>
+        <p>#{attachment_html}</p>
+      HTML
+
+      edited_markdown = document.replace_content(replace: "draft", with: "**final**", format: "markdown")
+      assert_includes edited_markdown, "<p>Status: <strong>final</strong></p>"
+      assert_includes edited_markdown, attachment_html
+      assert_includes edited_markdown, %(<table><thead><tr><th>Item</th><th>State</th></tr></thead><tbody><tr><td>API</td><td>pending</td></tr></tbody></table>)
+      assert_includes edited_markdown, %(<span class="mention" data-id="42">@Alice</span>)
+      assert_includes edited_markdown, "<u>underlined</u>"
+      assert_includes edited_markdown, "<mark>highlighted</mark>"
+
+      document.content = edited_markdown
+      edited_table_cell = document.replace_content(replace: "pending", with: "shipped", format: "text")
+      assert_includes edited_table_cell, "<td>shipped</td>"
+      assert_includes edited_table_cell, attachment_html
+      assert_includes edited_table_cell, "<table>"
+    ensure
+      blob&.purge
+    end
+
+    test "replace_content refuses passages spanning formatting boundaries and block markdown" do
+      document = docs_documents(:meeting_notes)
+      document.content = "<h1>Notes</h1>\n<p>Status: <strong>draft</strong> &amp; pending</p>"
+
+      plain_boundary = assert_raises(Docs::Document::ReplacementError) do
+        document.replace_content(replace: "Status: draft", with: "Status: final", format: "text")
+      end
+      assert_includes plain_boundary.message, "formatting boundaries"
+
+      md_boundary = assert_raises(Docs::Document::ReplacementError) do
+        document.replace_content(replace: "Status: **draft**", with: "Status: **final**", format: "markdown")
+      end
+      assert_includes md_boundary.message, "formatting boundaries"
+
+      block_md = assert_raises(Docs::Document::ReplacementError) do
+        document.replace_content(replace: "draft", with: "# Heading\n\n- Item", format: "markdown")
+      end
+      assert_includes block_md.message, "inline formatting"
+    end
+
+    test "replace_content matches rendered sanitized text, not raw sgids, tags, or hidden script text" do
+      blob = ActiveStorage::Blob.create_and_upload!(io: StringIO.new("pdf bytes"), filename: "spec.pdf", content_type: "application/pdf")
+      attachment_html = ActionText::Attachment.from_attachable(blob).to_html
+      sgid = blob.attachable_sgid
+
+      document = docs_documents(:meeting_notes)
+      document.content = <<~HTML.strip
+        <p>Status: <strong>draft</strong></p>
+        <p>Status: draft</p>
+        <p>#{attachment_html}</p>
+        <p>Visible<script>hidden_secret</script></p>
+      HTML
+
+      # Cannot match attachment sgid or raw HTML markup
+      assert_raises(Docs::Document::ReplacementError) do
+        document.replace_content(replace: sgid, with: "x")
+      end
+      assert_raises(Docs::Document::ReplacementError) do
+        document.replace_content(replace: "<strong>draft</strong>", with: "final")
+      end
+      assert_raises(Docs::Document::ReplacementError) do
+        document.replace_content(replace: "hidden_secret", with: "x")
+      end
+
+      # Rendered text shows "Status: draft" twice (once formatted, once plain), so it is ambiguous
+      ambiguous = assert_raises(Docs::Document::ReplacementError) do
+        document.replace_content(replace: "Status: draft", with: "Status: final")
+      end
+      assert_includes ambiguous.message, "2 times"
+    ensure
+      blob&.purge
+    end
+
+    test "replace_content raises on blank, missing, or multiple matches" do
+      document = docs_documents(:meeting_notes)
+      document.content = "<p>foo bar foo</p>"
+
+      assert_raises(Docs::Document::ReplacementError) do
+        document.replace_content(replace: "", with: "x", format: "text")
+      end
+      assert_raises(Docs::Document::ReplacementError) do
+        document.replace_content(replace: "missing", with: "x", format: "text")
+      end
+      error = assert_raises(Docs::Document::ReplacementError) do
+        document.replace_content(replace: "foo", with: "baz", format: "text")
+      end
+      assert_includes error.message, "2 times"
+    end
   end
 end

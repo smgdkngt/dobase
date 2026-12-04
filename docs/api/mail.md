@@ -262,7 +262,8 @@ unread mail. Images in it stay hidden, also from a trusted sender.
 { "to": "rachel@northstarvc.com", "subject": "Re: Seed Round Follow-up", "body": "<p>Thursday at 2pm works. See you then!</p>", "in_reply_to": "<004@moonshot-snacks.com>" }
 ```
 
-`to`, `cc` and `bcc` are comma-separated addresses, and `body` is HTML. An address
+`to`, `cc` and `bcc` are comma-separated addresses, and `body` is HTML (or Markdown
+with `"body_format": "markdown"`). An address
 may come with a name (`Ann Lee <ann@example.com>`): a draft and the copy in Sent
 keep the addresses, and the mail goes out to each person under the name the
 account knows them by, the one given here when it had none. `in_reply_to`
@@ -315,7 +316,8 @@ for good in the browser.
 { "to": "rachel@northstarvc.com", "cc": "", "bcc": "", "subject": "Re: Seed Round Follow-up", "body": "<p>Thursday at 2pm works. See you then!</p>", "in_reply_to": "<004@moonshot-snacks.com>" }
 ```
 
-`to`, `cc` and `bcc` are comma-separated addresses, and `body` is HTML. An
+`to`, `cc` and `bcc` are comma-separated addresses, and `body` is HTML (or Markdown
+with `"body_format": "markdown"`). An
 address can have a name in front of it, as in `Rachel Kim <rachel@northstarvc.com>`.
 A reply sends `in_reply_to`, the `message_id` of the message it answers: the
 email gets `In-Reply-To` and `References` headers, so mail programs keep it in

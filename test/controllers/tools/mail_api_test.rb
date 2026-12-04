@@ -603,6 +603,28 @@ module Tools
       assert_nil email[:in_reply_to]
     end
 
+    test "draft create, update and send convert markdown bodies to HTML" do
+      post tool_mail_drafts_path(@tool), headers: @headers, as: :json, params: {
+        to: "friend@example.com", subject: "Notes", body: "# Hello\n\n- **One**", body_format: "markdown"
+      }
+      assert_response :created
+      draft = response.parsed_body
+      assert_includes draft["body_html"], "<h1>Hello</h1>"
+      assert_includes draft["body_html"], "<strong>One</strong>"
+
+      patch tool_mail_draft_path(@tool, draft["id"]), headers: @headers, as: :json, params: {
+        body: "Updated *body*", body_format: "markdown"
+      }
+      assert_response :success
+      assert_includes response.parsed_body["body_html"], "<em>body</em>"
+
+      post tool_mails_path(@tool), headers: @headers, as: :json, params: {
+        to: "friend@example.com", subject: "MD Mail", body: "Hello **world**", body_format: "markdown"
+      }
+      assert_response :created
+      assert_includes @smtp.sent.last[:body_html], "<strong>world</strong>"
+    end
+
     test "send to nobody is refused" do
       post tool_mails_path(@tool), headers: @headers, as: :json, params: { to: "", subject: "Hello", body: "<p>Hi</p>" }
 

@@ -67,6 +67,33 @@ class DocumentViewerTest < ApplicationSystemTestCase
     assert_edit_open(document)
   end
 
+  test "markdown created, appended, and edited through the API renders formatted in the viewer" do
+    user = users(:one)
+    document = docs_documents(:meeting_notes)
+    document.update!(content: Markdown.to_html("# Minutes\n\n- Ship the **API**"))
+
+    sign_in_as user
+    visit tool_docs_document_path(document.tool, document)
+    wait_for_stimulus "document-viewer"
+
+    within "[data-document-viewer-target='content']" do
+      assert_selector "h1", text: "Minutes"
+      assert_selector "ul li strong", text: "API"
+    end
+
+    document.update!(content: document.append_html(Markdown.to_html("- Add *Markdown* support")))
+    assert_eventually do
+      document.broadcast_content_update
+      page.has_selector?("[data-document-viewer-target='content'] li em", text: "Markdown", wait: 0.5)
+    end
+
+    document.update!(content: document.replace_content(replace: "support", with: "**support**", format: "markdown"))
+    assert_eventually do
+      document.broadcast_content_update
+      page.has_selector?("[data-document-viewer-target='content'] li strong", text: "support", wait: 0.5)
+    end
+  end
+
   private
 
   def edit_link(document)

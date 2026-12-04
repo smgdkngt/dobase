@@ -96,7 +96,8 @@ shape as the ones in the list above.
 { "message": { "body": "<p>Standup moved to <strong>3pm</strong></p>", "reply_to_id": 15 } }
 ```
 
-`reply_to_id` is optional and must be a message in the same chat. Returns `201`
+`reply_to_id` is optional and must be a message in the same chat. Pass
+`"body_format": "markdown"` to send Markdown instead of HTML. Returns `201`
 and the message, and notifies the other people in the chat.
 
 To attach files, send `multipart/form-data` instead, with `message[body]` and
@@ -107,6 +108,7 @@ office documents, plain text, CSV, Markdown, zip archives, audio and video.
 ## Edit a message
 
 `PATCH /tools/:tool_id/chat/messages/:id` with `{"message": {"body": "<p>Standup moved to 4pm</p>"}}`
+(or `"body_format": "markdown"`)
 returns the message. Leaving `body` out leaves the text as it was, and a
 request with no `message` at all answers `400`. You can only edit your own
 messages; other messages answer `403`.

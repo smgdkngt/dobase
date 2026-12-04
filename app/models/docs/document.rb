@@ -2,6 +2,8 @@
 
 module Docs
   class Document < ApplicationRecord
+    class ReplacementError < StandardError; end
+
     include Trackable
     self.table_name = "documents"
 
@@ -168,6 +170,35 @@ module Docs
       end
     end
 
+    def stale_since?(timestamp)
+      updated_at.utc.iso8601(3) != timestamp.utc.iso8601(3)
+    end
+
+    def append_html(html)
+      existing = content.body&.to_html.to_s
+      return html.to_s if existing.blank? || (content.to_plain_text.blank? && content.body.attachments.blank?)
+
+      "#{existing}\n#{html}"
+    end
+
+    NON_EDITABLE_ELEMENTS = %w[script style title head noscript template action-text-attachment].freeze
+
+    def sanitized_content_html
+      return "" unless content.body
+
+      ApplicationController.helpers.sanitize_action_text_content(content.body).to_str
+    end
+
+    def replace_content(replace:, with:, format: "text")
+      format = format.to_s
+      raise ArgumentError, "Unknown format: #{format}" unless %w[text markdown].include?(format)
+
+      old_text = replace.to_s
+      raise ReplacementError, "Text to replace can't be blank" if old_text.empty?
+
+      replace_in_text_nodes(old_text, with.to_s, format:)
+    end
+
     def broadcast_content_update
       DocumentChannel.broadcast_to(self, {
         type: "content_updated",
@@ -209,6 +240,105 @@ module Docs
         link.attribute_nodes.each(&:remove)
       end
       Nokogiri::HTML5.fragment(fragment.to_html[0, 1500]).to_html.html_safe
+    end
+
+    private
+
+    def replace_in_text_nodes(old_text, new_text, format:)
+      existing_html = content.body&.to_html.to_s
+      plain_text = content.to_plain_text
+      plain_count = plain_text.scan(old_text).size
+
+      if plain_count > 1
+        raise ReplacementError, "Text to replace appears #{plain_count} times; include more surrounding text so it matches once"
+      end
+
+      fragment = Loofah.html5_fragment(existing_html)
+      matches = []
+      fragment.traverse do |node|
+        next unless editable_text_node?(node)
+
+        hits = node.content.scan(old_text).size
+        matches << [ node, hits ] if hits.positive?
+      end
+
+      node_count = matches.sum(&:last)
+      if plain_count.zero?
+        if format == "markdown"
+          markdown_count = Markdown.from_html(sanitized_content_html).scan(old_text).size
+          raise ReplacementError, "Text to replace appears #{markdown_count} times; include more surrounding text so it matches once" if markdown_count > 1
+          raise ReplacementError, "Text to replace spans formatting boundaries and can't be replaced in place; match plain text within a single formatted run or update the document instead" if markdown_count == 1
+        end
+        raise ReplacementError, "Text to replace was not found in the document"
+      end
+
+      if node_count.zero?
+        raise ReplacementError, "Text to replace spans formatting boundaries and can't be replaced in place; match a shorter unformatted passage or update the document instead"
+      end
+      if node_count > 1
+        raise ReplacementError, "Text to replace appears #{node_count} times; include more surrounding text so it matches once"
+      end
+
+      target_node = matches.first.first
+      index = target_node.content.index(old_text)
+      before = target_node.content[0, index]
+      after = target_node.content[(index + old_text.length)..]
+
+      if format == "markdown"
+        replace_text_node_with_markdown(fragment, target_node, before, new_text, after)
+      else
+        replace_text_node_with_plain_text(fragment, target_node, before, new_text, after)
+      end
+
+      fragment.to_html
+    rescue ArgumentError
+      raise ReplacementError, "Document structure is too deeply nested to edit in place"
+    end
+
+    def editable_text_node?(node)
+      return false unless node.text?
+
+      node.ancestors.none? do |ancestor|
+        NON_EDITABLE_ELEMENTS.include?(ancestor.name) || (ancestor.name == "span" && ancestor["data-id"].present?)
+      end
+    end
+
+    def replace_text_node_with_plain_text(fragment, target_node, before, new_text, after)
+      if new_text.include?("\n")
+        lines = new_text.split("\n", -1)
+        nodes = [ fragment.document.create_text_node("#{before}#{lines.first}") ]
+        lines.drop(1).each do |line|
+          nodes << fragment.document.create_element("br")
+          nodes << fragment.document.create_text_node(line)
+        end
+        nodes.last.content = "#{nodes.last.content}#{after}"
+        nodes.each { |node| target_node.add_previous_sibling(node) }
+        target_node.remove
+      else
+        target_node.content = "#{before}#{new_text}#{after}"
+      end
+    end
+
+    def replace_text_node_with_markdown(fragment, target_node, before, new_text, after)
+      if new_text.empty? || target_node.ancestors.any? { |ancestor| %w[code pre].include?(ancestor.name) }
+        replace_text_node_with_plain_text(fragment, target_node, before, new_text, after)
+        return
+      end
+
+      inline_html = Markdown.to_inline_html(new_text)
+      if inline_html.nil?
+        raise ReplacementError, "Replacement text in markdown mode only supports inline formatting; use append or update for block elements"
+      end
+
+      inline_fragment = Nokogiri::HTML5::DocumentFragment.new(fragment.document, inline_html)
+      if target_node.ancestors.any? { |ancestor| ancestor.name == "a" } && inline_fragment.css("a").any?
+        raise ReplacementError, "Replacement text can't nest a link inside an existing link"
+      end
+
+      target_node.add_previous_sibling(fragment.document.create_text_node(before)) unless before.empty?
+      inline_fragment.children.to_a.each { |child| target_node.add_previous_sibling(child) }
+      target_node.add_previous_sibling(fragment.document.create_text_node(after)) unless after.empty?
+      target_node.remove
     end
   end
 end

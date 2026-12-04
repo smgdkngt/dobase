@@ -158,6 +158,8 @@ class ChangesAnnouncedTest < ActionDispatch::IntegrationTest
     tried = [
       announced(tool) { post tool_docs_documents_path(tool), params: { docs_document: { title: "New" } }, as: :json },
       announced(tool) { patch tool_docs_document_path(tool, document), params: { docs_document: { title: "Minutes" } }, as: :json },
+      announced(tool) { post tool_docs_document_append_path(tool, document), params: { content: "<p>Appended</p>" }, as: :json },
+      announced(tool) { post tool_docs_document_replacement_path(tool, document), params: { replace: "Appended", with: "Edited", content_format: "text" }, as: :json },
       announced(tool) { delete tool_docs_document_path(tool, document), as: :json },
       announced(tool) { post tool_docs_document_restoration_path(tool, document), as: :json },
       announced(tool) { delete tool_docs_document_path(tool, document), as: :json },

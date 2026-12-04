@@ -102,8 +102,9 @@ module Tools
         attributes[:bcc_addresses] = address_list(params[:bcc]).presence&.to_json if params.key?(:bcc)
         attributes[:subject] = params[:subject] if params.key?(:subject)
         if params.key?(:body)
-          attributes[:body_html] = params[:body]
-          attributes[:body_plain] = ::Mails::PlainText.from_html(params[:body])
+          html = resolve_rich_text(params[:body], params[:body_format])
+          attributes[:body_html] = html
+          attributes[:body_plain] = ::Mails::PlainText.from_html(html)
         end
         attributes[:in_reply_to] = params[:in_reply_to] if params.key?(:in_reply_to)
         # The mail it answers or forwards, quoted below its text; only this account's own mail.

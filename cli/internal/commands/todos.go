@@ -13,8 +13,9 @@ var todoRepeats = []string{"daily", "weekly", "monthly"}
 
 func todoFlags() []Flag {
 	return []Flag{
-		F("description", "TEXT", "Description (plain text, or HTML with --html)"),
+		F("description", "TEXT", "Description (plain text, HTML with --html, or Markdown with --markdown)"),
 		Switch("html", "The description is HTML"),
+		Switch("markdown", "The description is Markdown"),
 		F("due", "DATE", "Due date: YYYY-MM-DD, today, tomorrow or none"),
 		F("assignee", "USER", "me, none, a user id, email or name"),
 		F("repeat", "RULE", strings.Join(todoRepeats, ", ")+" or none"),
@@ -35,7 +36,8 @@ func todos() []*Definition {
 		New("todo move", "Move a todo to another list, or to a position within its list", []string{"TOOL/ITEM", "[LIST]"},
 			[]Flag{F("position", "N", "Position in the list, 1 = top (default: bottom)")}, moveTodo),
 		New("todo delete", "Delete a todo permanently, with its comments and attachments", []string{"TOOL/ITEM"}, nil, deleteTodo),
-		New("todo comment", "Comment on a todo", []string{"TOOL/ITEM", "TEXT"}, []Flag{Switch("html", "TEXT is HTML")}, commentTodo),
+		New("todo comment", "Comment on a todo", []string{"TOOL/ITEM", "TEXT"},
+			[]Flag{Switch("html", "TEXT is HTML"), Switch("markdown", "TEXT is Markdown")}, commentTodo),
 		New("todo edit-comment", "Edit one of your own comments on a todo", []string{"TOOL/ITEM", "COMMENT", "TEXT"}, []Flag{Switch("html", "TEXT is HTML")}, editTodoComment),
 		New("todo uncomment", "Delete a comment from a todo: one of your own, or anyone's on a tool you own", []string{"TOOL/ITEM", "COMMENT"}, nil, uncommentTodo),
 		New("todo attach", "Attach files to a todo (25 MB max each)", []string{"TOOL/ITEM", "PATH..."}, nil, attachTodo),
@@ -250,11 +252,11 @@ func commentTodo(ctx *Ctx, args *Args) error {
 	if err != nil {
 		return err
 	}
-	body, err := ctx.RichText(args.At(1), args.On("html"))
+	body, formatKey, err := richTextArgs(ctx, args.At(1), args.On("html"), args.On("markdown"))
 	if err != nil {
 		return err
 	}
-	comment, err := ctx.Call("todo_comment", toolArgs("tool_id", tool.Get("id"), "todo_id", id, "text", body, "html", true))
+	comment, err := ctx.Call("todo_comment", toolArgs("tool_id", tool.Get("id"), "todo_id", id, "text", body, formatKey, true))
 	if err != nil {
 		return err
 	}
@@ -358,13 +360,17 @@ func findTodoList(ctx *Ctx, tool api.Value, reference string) (api.Value, error)
 }
 
 func todoAttributes(ctx *Ctx, tool api.Value, args *Args) (map[string]any, error) {
+	if args.On("html") && args.On("markdown") {
+		return nil, api.Usagef("Use either --html or --markdown, not both.")
+	}
 	attributes := map[string]any{}
 	if description, ok := args.Flag("description"); ok {
-		text, err := ctx.RichText(description, args.On("html"))
+		text, formatKey, err := richTextArgs(ctx, description, args.On("html"), args.On("markdown"))
 		if err != nil {
 			return nil, err
 		}
 		attributes["description"] = text
+		attributes["description_format"] = formatKey
 	}
 	if due, ok := args.Flag("due"); ok {
 		date, err := dueDateParam(due)

@@ -22,11 +22,12 @@ func chat() []*Definition {
 		New("chat post", "Send a message to a chat: text, files, or both", []string{"TOOL", "[TEXT]"},
 			[]Flag{
 				Switch("html", "TEXT is HTML"),
+				Switch("markdown", "TEXT is Markdown"),
 				F("reply-to", "ID", "Reply to this message"),
 				Each("attach", "PATH", "Attach this file; repeat for more (10 files, 50 MB each)"),
 			}, postChat),
 		New("chat edit", "Change the text of one of your messages", []string{"TOOL/MESSAGE", "TEXT"},
-			[]Flag{Switch("html", "TEXT is HTML")}, editChat),
+			[]Flag{Switch("html", "TEXT is HTML"), Switch("markdown", "TEXT is Markdown")}, editChat),
 		New("chat delete", "Delete a message (your own, or anyone's if you own the chat)", []string{"TOOL/MESSAGE"}, nil, deleteChat),
 		New("chat react", fmt.Sprintf("Put an emoji on a message, or take yours off (%s)", strings.Join(reactions, " ")),
 			[]string{"TOOL/MESSAGE", "EMOJI"}, []Flag{Switch("remove", "Take your emoji off instead")}, reactChat),
@@ -113,7 +114,7 @@ func postChat(ctx *Ctx, args *Args) error {
 	if len(args.Positional) < 2 && len(files) == 0 {
 		return api.Usagef("Give the TEXT of the message, a file with --attach, or both.")
 	}
-	body, err := ctx.RichText(args.Get(1), args.On("html"))
+	body, formatKey, err := richTextArgs(ctx, args.Get(1), args.On("html"), args.On("markdown"))
 	if err != nil {
 		return err
 	}
@@ -121,10 +122,10 @@ func postChat(ctx *Ctx, args *Args) error {
 	path := fmt.Sprintf("/tools/%s/chat/messages", tool.Get("id").S())
 	var message api.Value
 	if len(files) > 0 {
-		message, err = postChatFiles(ctx, path, body, replyTo, files)
+		message, err = postChatFiles(ctx, path, body, formatKey, replyTo, files)
 	} else {
 		reply, _ := replyTo.(string)
-		message, err = ctx.Call("chat_post", toolArgs("tool_id", tool.Get("id"), "text", body, "html", true, "reply_to_id", idArg(reply)))
+		message, err = ctx.Call("chat_post", toolArgs("tool_id", tool.Get("id"), "text", body, formatKey, true, "reply_to_id", idArg(reply)))
 	}
 	if err != nil {
 		return err
@@ -139,7 +140,7 @@ func postChat(ctx *Ctx, args *Args) error {
 
 // postChatFiles sends a message with files on it, which takes a form instead
 // of JSON: the text, what it replies to and the files go in one request.
-func postChatFiles(ctx *Ctx, path, body string, replyTo any, files []api.FilePart) (api.Value, error) {
+func postChatFiles(ctx *Ctx, path, body, formatKey string, replyTo any, files []api.FilePart) (api.Value, error) {
 	server, err := ctx.API()
 	if err != nil {
 		return api.Null, err
@@ -147,6 +148,9 @@ func postChatFiles(ctx *Ctx, path, body string, replyTo any, files []api.FilePar
 	var fields []api.Param
 	if !isBlank(body) {
 		fields = append(fields, api.Param{Name: "message[body]", Value: body})
+		if formatKey == "markdown" {
+			fields = append(fields, api.Param{Name: "message[body_format]", Value: "markdown"})
+		}
 	}
 	if id, ok := replyTo.(string); ok {
 		fields = append(fields, api.Param{Name: "message[reply_to_id]", Value: id})
@@ -159,11 +163,11 @@ func editChat(ctx *Ctx, args *Args) error {
 	if err != nil {
 		return err
 	}
-	body, err := ctx.RichText(args.At(1), args.On("html"))
+	body, formatKey, err := richTextArgs(ctx, args.At(1), args.On("html"), args.On("markdown"))
 	if err != nil {
 		return err
 	}
-	message, err := ctx.Call("chat_edit", toolArgs("tool_id", tool.Get("id"), "message_id", id, "text", body, "html", true))
+	message, err := ctx.Call("chat_edit", toolArgs("tool_id", tool.Get("id"), "message_id", id, "text", body, formatKey, true))
 	if err != nil {
 		return err
 	}

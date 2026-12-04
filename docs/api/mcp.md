@@ -92,7 +92,7 @@ it is called with `confirm: true`.
 | `event_list` | What happened, by number | [Events](events.md) |
 | `card_list`, `card_show`, `card_create`, `card_update`, `card_move`, `card_archive`, `card_unarchive`, `card_delete`\*, `card_comment`, `card_edit_comment`, `card_uncomment`\*, `card_attach`, `column_create`, `column_rename`, `column_delete`\* | Boards | [Boards](boards.md) |
 | `todo_list`, `todo_show`, `todo_create`, `todo_update`, `todo_finish`, `todo_reopen`, `todo_move`, `todo_delete`\*, `todo_comment`, `todo_edit_comment`, `todo_uncomment`\*, `todo_attach`, `todolist_create`, `todolist_rename`, `todolist_delete`\* | Todos | [Todos](todos.md) |
-| `doc_list`, `doc_show`, `doc_trash`, `doc_create`, `doc_update`, `doc_delete`\*, `doc_restore` | Documents | [Docs](docs.md) |
+| `doc_list`, `doc_show`, `doc_trash`, `doc_create`, `doc_update`, `doc_append`, `doc_edit`, `doc_delete`\*, `doc_restore` | Documents | [Docs](docs.md) |
 | `chat_list`, `chat_post`, `chat_edit`, `chat_delete`\*, `chat_react`, `chat_read` | Chat | [Chat](chat.md) |
 | `mail_list`, `mail_search`, `mail_show`, `mail_contacts`, `mail_sync`, `mail_sync_status` | Conversations in a folder, or found in every folder (`mail_search`; `mail_show` leaves out the HTML unless `include_html`), people to mail, fetching new mail | [Mail](mail.md) |
 | `mail_read`, `mail_unread`, `mail_star`, `mail_unstar`, `mail_archive`, `mail_unarchive`, `mail_move`, `mail_trash`, `mail_restore`, `mail_junk`, `mail_not_junk` | Flags and folders; trashing is a move, undone by `mail_restore` | [Mail](mail.md#flags-archive-and-folders) |
@@ -103,7 +103,10 @@ it is called with `confirm: true`.
 \* destructive: does nothing without `confirm: true`.
 
 Text (a description, a comment, a message, a mail, a document) is plain text,
-written as paragraphs the way the CLI does, or HTML with `html: true`. Files go
+written as paragraphs the way the CLI does, HTML with `html: true`, or Markdown
+with `markdown: true`. `doc_edit` is the exception: it always matches plain
+text in place (no `html: true`) and accepts `markdown: true` only for inline
+Markdown in `with`. Files go
 along as `{"name", "content_base64"}`, a few megabytes in all. A person is
 `me`, `none`, an id, an address or part of a name of someone the tool is shared
 with; a column, list or calendar is its id or its name; a due date is

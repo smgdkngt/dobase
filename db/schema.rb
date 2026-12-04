@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_04_141001) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_04_143000) do
   create_table "access_tokens", force: :cascade do |t|
     t.datetime "created_at", null: false
     t.datetime "last_used_at"
@@ -222,6 +222,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_04_141001) do
     t.index ["column_id", "position"], name: "index_cards_on_column_id_and_position"
     t.index ["column_id"], name: "index_cards_on_column_id"
     t.index ["created_by_id"], name: "index_cards_on_created_by_id"
+    t.index ["due_date"], name: "index_cards_on_due_date"
     t.index ["updated_by_id"], name: "index_cards_on_updated_by_id"
   end
 
@@ -345,6 +346,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_04_141001) do
     t.integer "word_count", default: 0, null: false
     t.integer "shared_copy_generation", default: 0, null: false
     t.datetime "trashed_at"
+    t.text "preview"
+    t.text "preview_html"
+    t.string "search_title"
+    t.text "search_text"
     t.index ["created_by_id"], name: "index_documents_on_created_by_id"
     t.index ["locked_by_id"], name: "index_documents_on_locked_by_id"
     t.index ["tool_id", "updated_at"], name: "index_documents_on_tool_id_and_updated_at"
@@ -725,6 +730,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_04_141001) do
     t.index ["assigned_user_id"], name: "index_todo_items_on_assigned_user_id"
     t.index ["completed_at"], name: "index_todo_items_on_completed_at"
     t.index ["created_by_id"], name: "index_todo_items_on_created_by_id"
+    t.index ["due_date"], name: "index_todo_items_on_due_date"
     t.index ["spawned_from_id"], name: "index_todo_items_on_spawned_from_id"
     t.index ["todo_list_id", "position"], name: "index_todo_items_on_todo_list_id_and_position"
     t.index ["todo_list_id"], name: "index_todo_items_on_todo_list_id"

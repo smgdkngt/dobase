@@ -9,8 +9,9 @@ module Mcp
 
       def self.card_params
         {
-          description: text("The description, plain text (or HTML with html: true)"),
+          description: text("The description, plain text (or HTML with html: true, or Markdown with markdown: true)"),
           html: html_flag,
+          markdown: markdown_flag,
           due: due,
           assignee: assignee,
           color: choice(COLORS, "Its colour, or none")
@@ -21,7 +22,7 @@ module Mcp
       def self.card_attributes(call)
         call.instance_exec do
           attributes = {}
-          attributes[:description] = rich(:description) if given?(:description)
+          attributes.merge!(rich_params(:description, :description)) if given?(:description)
           attributes[:due_date] = day(:due) if given?(:due)
           attributes[:assigned_user_id] = person(arg(:tool_id), arg(:assignee)) if given?(:assignee)
           attributes[:color] = arg(:color) == "none" ? "" : arg(:color) if given?(:color)
@@ -93,8 +94,11 @@ module Mcp
       end
 
       tool "card_comment", "Comment on a card", "Adds a comment to a card.",
-        params: card.merge(text: text("The comment, plain text (or HTML with html: true)", required: true), html: html_flag) do
-        post Boards.card_path(self, "/comments"), body: rich(:text)
+        params: card.merge(
+          text: text("The comment, plain text (or HTML with html: true, or Markdown with markdown: true)", required: true),
+          html: html_flag, markdown: markdown_flag
+        ) do
+        post Boards.card_path(self, "/comments"), rich_params(:text, :body)
       end
 
       tool "card_edit_comment", "Edit a comment on a card", "Changes the text of one of your own comments on a card.",

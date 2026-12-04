@@ -134,7 +134,10 @@ module Tools
       end
 
       def message_params
-        params.require(:message).permit(:body, :reply_to_id, files: [])
+        permitted = params.require(:message).permit(:body, :body_format, :reply_to_id, files: [])
+        format_value = permitted.delete(:body_format).presence || params[:body_format]
+        permitted[:body] = resolve_rich_text(permitted[:body], format_value) if permitted.key?(:body)
+        permitted
       end
 
       # Only the body can be edited, and only when it's actually in the request:
@@ -142,7 +145,10 @@ module Tools
       # message whose update didn't mention it (a files-only message survives a
       # blank body, so nothing caught it).
       def edit_params
-        params.require(:message).permit(:body)
+        permitted = params.require(:message).permit(:body, :body_format)
+        format_value = permitted.delete(:body_format).presence || params[:body_format]
+        permitted[:body] = resolve_rich_text(permitted[:body], format_value) if permitted.key?(:body)
+        permitted
       end
 
       # Updates the error slot's contents with the message's current errors —

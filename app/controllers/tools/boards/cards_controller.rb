@@ -64,7 +64,10 @@ module Tools
       end
 
       def card_params
-        params.require(:card).permit(:title, :description, :color, :due_date, :assigned_user_id)
+        permitted = params.require(:card).permit(:title, :description, :description_format, :color, :due_date, :assigned_user_id)
+        format_value = permitted.delete(:description_format).presence || params[:description_format]
+        permitted[:description] = resolve_rich_text(permitted[:description], format_value) if permitted.key?(:description)
+        permitted
       end
     end
   end

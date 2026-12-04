@@ -9,7 +9,15 @@ import (
 )
 
 func contentFlags() []Flag {
-	return []Flag{F("content", "TEXT", "Content (plain text, or HTML with --html)"), Switch("html", "The content is HTML")}
+	return []Flag{
+		F("content", "TEXT", "Content (plain text, HTML with --html, or Markdown with --markdown)"),
+		Switch("html", "The content is HTML"),
+		Switch("markdown", "The content is Markdown"),
+	}
+}
+
+func ifUpdatedAtFlag() Flag {
+	return F("if-updated-at", "TIME", "Only write if the document's updated_at still matches this ISO 8601 timestamp")
 }
 
 func docs() []*Definition {
@@ -20,10 +28,26 @@ func docs() []*Definition {
 				F("page", "N", "Page (30 documents per page)"),
 			}, listDocs),
 		New("doc show", "Show a document with its content", []string{"TOOL/DOC"},
-			[]Flag{Switch("html", "Print the content as HTML instead of plain text")}, showDoc),
+			[]Flag{
+				Switch("html", "Print the content as HTML instead of plain text"),
+				Switch("markdown", "Print the content as Markdown instead of plain text"),
+			}, showDoc),
 		New("doc create", "Create a document", []string{"TOOL", "TITLE"}, contentFlags(), createDoc),
 		New("doc update", "Rename a document or replace its content (refused while someone else is editing it)", []string{"TOOL/DOC"},
-			append([]Flag{F("title", "TEXT", "New title")}, contentFlags()...), updateDoc),
+			append(append([]Flag{F("title", "TEXT", "New title")}, contentFlags()...), ifUpdatedAtFlag()), updateDoc),
+		New("doc append", "Append text to the end of a document (refused while someone else is editing it)", []string{"TOOL/DOC", "TEXT"},
+			[]Flag{
+				Switch("html", "TEXT is HTML"),
+				Switch("markdown", "TEXT is Markdown"),
+				ifUpdatedAtFlag(),
+			}, appendDoc),
+		New("doc edit", "Replace a passage that appears once in a document (refused while someone else is editing it)", []string{"TOOL/DOC"},
+			[]Flag{
+				F("replace", "OLD", "Exact plain text to replace (must appear once; - reads stdin)"),
+				F("with", "NEW", "Replacement text (- reads stdin; empty removes the match)"),
+				Switch("markdown", "Format the replacement text as inline Markdown"),
+				ifUpdatedAtFlag(),
+			}, editDoc),
 		New("doc delete", "Delete a document permanently", []string{"TOOL/DOC"}, nil, deleteDoc),
 	}
 }
@@ -74,6 +98,9 @@ func listDocs(ctx *Ctx, args *Args) error {
 }
 
 func showDoc(ctx *Ctx, args *Args) error {
+	if args.On("html") && args.On("markdown") {
+		return api.Usagef("Use either --html or --markdown, not both.")
+	}
 	tool, id, err := ctx.ToolAndID(args.At(0), "docs", "doc")
 	if err != nil {
 		return err
@@ -95,6 +122,8 @@ func showDoc(ctx *Ctx, args *Args) error {
 		content := document.Get("content").S()
 		if args.On("html") {
 			content = document.Get("content_html").S()
+		} else if args.On("markdown") {
+			content = document.Get("content_markdown").S()
 		}
 		if isBlank(content) {
 			content = "(empty)"
@@ -105,18 +134,22 @@ func showDoc(ctx *Ctx, args *Args) error {
 }
 
 func createDoc(ctx *Ctx, args *Args) error {
+	if args.On("html") && args.On("markdown") {
+		return api.Usagef("Use either --html or --markdown, not both.")
+	}
 	tool, err := ctx.Tool(args.At(0), "docs")
 	if err != nil {
 		return err
 	}
 	attributes := map[string]any{"title": args.At(1)}
+	formatKey := "html"
 	if content, ok := args.Flag("content"); ok {
-		if attributes["content"], err = ctx.RichText(content, args.On("html")); err != nil {
+		if attributes["content"], formatKey, err = richTextArgs(ctx, content, args.On("html"), args.On("markdown")); err != nil {
 			return err
 		}
 	}
 
-	attributes["tool_id"], attributes["html"] = tool.Get("id"), true
+	attributes["tool_id"], attributes[formatKey] = tool.Get("id"), true
 	document, err := ctx.Call("doc_create", attributes)
 	if err != nil {
 		return err
@@ -128,6 +161,9 @@ func createDoc(ctx *Ctx, args *Args) error {
 }
 
 func updateDoc(ctx *Ctx, args *Args) error {
+	if args.On("html") && args.On("markdown") {
+		return api.Usagef("Use either --html or --markdown, not both.")
+	}
 	tool, id, err := ctx.ToolAndID(args.At(0), "docs", "doc")
 	if err != nil {
 		return err
@@ -136,22 +172,87 @@ func updateDoc(ctx *Ctx, args *Args) error {
 	if title, ok := args.Flag("title"); ok {
 		attributes["title"] = title
 	}
+	formatKey := "html"
 	if content, ok := args.Flag("content"); ok {
-		if attributes["content"], err = ctx.RichText(content, args.On("html")); err != nil {
+		if attributes["content"], formatKey, err = richTextArgs(ctx, content, args.On("html"), args.On("markdown")); err != nil {
 			return err
 		}
 	}
 	if len(attributes) == 0 {
 		return api.Usagef("Nothing to update. See `dobase help doc`.")
 	}
+	if ifUpdatedAt, ok := args.Flag("if-updated-at"); ok {
+		attributes["if_updated_at"] = ifUpdatedAt
+	}
 
-	attributes["tool_id"], attributes["document_id"], attributes["html"] = tool.Get("id"), id, true
+	attributes["tool_id"], attributes["document_id"], attributes[formatKey] = tool.Get("id"), id, true
 	document, err := ctx.Call("doc_update", attributes)
 	if err != nil {
 		return err
 	}
 	return ctx.Output(document, func() error {
 		ctx.Sayf("Updated doc %s/%s %s.", tool.Get("id").S(), document.Get("id").S(), Quoted(document.Get("title").S()))
+		return nil
+	})
+}
+
+func appendDoc(ctx *Ctx, args *Args) error {
+	tool, id, err := ctx.ToolAndID(args.At(0), "docs", "doc")
+	if err != nil {
+		return err
+	}
+	content, formatKey, err := richTextArgs(ctx, args.At(1), args.On("html"), args.On("markdown"))
+	if err != nil {
+		return err
+	}
+	attributes := map[string]any{"tool_id": tool.Get("id"), "document_id": id, "content": content, formatKey: true}
+	if ifUpdatedAt, ok := args.Flag("if-updated-at"); ok {
+		attributes["if_updated_at"] = ifUpdatedAt
+	}
+	document, err := ctx.Call("doc_append", attributes)
+	if err != nil {
+		return err
+	}
+	return ctx.Output(document, func() error {
+		ctx.Sayf("Appended to doc %s/%s %s.", tool.Get("id").S(), document.Get("id").S(), Quoted(document.Get("title").S()))
+		return nil
+	})
+}
+
+func editDoc(ctx *Ctx, args *Args) error {
+	replaceRaw, hasReplace := args.Flag("replace")
+	withRaw, hasWith := args.Flag("with")
+	if !hasReplace || !hasWith {
+		return api.Usagef("Give both --replace and --with. See `dobase help doc`.")
+	}
+	if replaceRaw == "-" && withRaw == "-" {
+		return api.Usagef("Only one of --replace or --with can read from stdin (-).")
+	}
+	tool, id, err := ctx.ToolAndID(args.At(0), "docs", "doc")
+	if err != nil {
+		return err
+	}
+	replaceText, err := ctx.Text(replaceRaw)
+	if err != nil {
+		return err
+	}
+	withText, err := ctx.Text(withRaw)
+	if err != nil {
+		return err
+	}
+	attributes := map[string]any{"tool_id": tool.Get("id"), "document_id": id, "replace": replaceText, "with": withText}
+	if args.On("markdown") {
+		attributes["markdown"] = true
+	}
+	if ifUpdatedAt, ok := args.Flag("if-updated-at"); ok {
+		attributes["if_updated_at"] = ifUpdatedAt
+	}
+	document, err := ctx.Call("doc_edit", attributes)
+	if err != nil {
+		return err
+	}
+	return ctx.Output(document, func() error {
+		ctx.Sayf("Edited doc %s/%s %s.", tool.Get("id").S(), document.Get("id").S(), Quoted(document.Get("title").S()))
 		return nil
 	})
 }

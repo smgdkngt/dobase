@@ -587,7 +587,14 @@ func TestCommandsCallTheirTools(t *testing.T) {
 		want string
 	}{
 		{[]string{"doc create", "notes", "Plan", "--content", "Step"}, "doc_create", `{"content":"<p>Step</p>","html":true,"title":"Plan","tool_id":15}`},
+		{[]string{"doc create", "notes", "Spec", "--markdown", "--content", "# Spec\n\n**Bold**"}, "doc_create", `{"content":"# Spec\n\n**Bold**","markdown":true,"title":"Spec","tool_id":15}`},
 		{[]string{"doc update", "15/3", "--title", "Plans"}, "doc_update", `{"document_id":3,"html":true,"title":"Plans","tool_id":15}`},
+		{[]string{"doc update", "15/3", "--markdown", "--content", "## New", "--if-updated-at", "2026-10-01T12:00:00.000Z"}, "doc_update", `{"content":"## New","document_id":3,"if_updated_at":"2026-10-01T12:00:00.000Z","markdown":true,"tool_id":15}`},
+		{[]string{"doc append", "15/3", "- Item", "--markdown", "--if-updated-at", "2026-10-01T12:00:00.000Z"}, "doc_append", `{"content":"- Item","document_id":3,"if_updated_at":"2026-10-01T12:00:00.000Z","markdown":true,"tool_id":15}`},
+		{[]string{"doc append", "15/3", "Plain line"}, "doc_append", `{"content":"<p>Plain line</p>","document_id":3,"html":true,"tool_id":15}`},
+		{[]string{"doc edit", "15/3", "--replace", "old", "--with", "new"}, "doc_edit", `{"document_id":3,"replace":"old","tool_id":15,"with":"new"}`},
+		{[]string{"doc edit", "15/3", "--markdown", "--replace", "old", "--with", "**new**", "--if-updated-at", "2026-10-01T12:00:00.000Z"}, "doc_edit", `{"document_id":3,"if_updated_at":"2026-10-01T12:00:00.000Z","markdown":true,"replace":"old","tool_id":15,"with":"**new**"}`},
+		{[]string{"doc edit", "15/3", "--replace", "old", "--with", ""}, "doc_edit", `{"document_id":3,"replace":"old","tool_id":15,"with":""}`},
 		{[]string{"doc delete", "15/3"}, "doc_delete", `{"confirm":true,"document_id":3,"tool_id":15}`},
 		{[]string{"file rename", "19/7", "b.txt"}, "file_rename", `{"file_id":7,"name":"b.txt","tool_id":19}`},
 		{[]string{"file move", "19/7", "5"}, "file_move", `{"file_id":7,"to_folder_id":5,"tool_id":19}`},
@@ -755,5 +762,86 @@ func TestDocListPassesSearchAndPage(t *testing.T) {
 	}
 	if !strings.Contains(out.String(), `72 documents matching "standup", page 2 of 3`) {
 		t.Errorf("out %q", out.String())
+	}
+}
+
+func TestMarkdownFlagsAndDocShowMarkdown(t *testing.T) {
+	responses := `{
+  "/tools": [
+    {"id": 12, "name": "Team", "type": "chat"},
+    {"id": 13, "name": "Roadmap", "type": "boards"},
+    {"id": 14, "name": "Chores", "type": "todos"},
+    {"id": 15, "name": "Notes", "type": "docs"},
+    {"id": 16, "name": "Inbox", "type": "mail"}
+  ],
+  "/tools/13/board": {"columns": [{"id": 31, "name": "To Do"}]},
+  "/tools/14/todo": {"lists": [{"id": 41, "name": "Main"}]},
+  "/tools/15/docs/documents/3": {
+    "id": 3, "title": "Minutes", "content": "Decisions\n\nShip",
+    "content_html": "<h2>Decisions</h2><p>Ship</p>",
+    "content_markdown": "## Decisions\n\nShip",
+    "url": "https://dobase.test/tools/15/docs/documents/3"
+  }
+}`
+	var sent []api.Value
+	var out bytes.Buffer
+	fake := newFakeAPI(responses, &sent)
+	ctx := command.NewCtx(&config.Config{}, &out, false, "test")
+	ctx.SetAPI(fake)
+
+	if err := invoke(ctx, "doc show", "15/3", "--markdown"); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(out.String(), "## Decisions\n\nShip") {
+		t.Errorf("doc show --markdown out: %q", out.String())
+	}
+
+	for _, c := range []struct {
+		argv []string
+		tool string
+		want string
+	}{
+		{[]string{"card create", "roadmap", "Spec", "--markdown", "--description", "- **One**"}, "card_create", `{"column":"31","description":"- **One**","markdown":true,"title":"Spec","tool_id":13}`},
+		{[]string{"card comment", "13/10", "Looks **good**", "--markdown"}, "card_comment", `{"card_id":10,"markdown":true,"text":"Looks **good**","tool_id":13}`},
+		{[]string{"todo comment", "14/20", "Done *now*", "--markdown"}, "todo_comment", `{"markdown":true,"text":"Done *now*","todo_id":20,"tool_id":14}`},
+		{[]string{"chat post", "team", "Ship `v2`", "--markdown"}, "chat_post", `{"markdown":true,"text":"Ship ` + "`v2`" + `","tool_id":12}`},
+		{[]string{"chat edit", "12/9", "Ship **v2**", "--markdown"}, "chat_edit", `{"markdown":true,"message_id":9,"text":"Ship **v2**","tool_id":12}`},
+		{[]string{"mail draft", "inbox", "--to", "a@b.com", "--subject", "Hi", "--body", "**Bold**", "--markdown"}, "mail_draft", `{"body":"**Bold**","markdown":true,"subject":"Hi","to":"a@b.com","tool_id":16}`},
+	} {
+		sent = nil
+		fake.requests = nil
+		if err := invoke(ctx, c.argv[0], c.argv[1:]...); err != nil {
+			t.Errorf("%v: %v", c.argv, err)
+			continue
+		}
+		if len(fake.requests) != 1 || fake.requests[0] != c.tool || sent[0].JSON() != c.want {
+			t.Errorf("%v: got %v %v, want %s %s", c.argv, fake.requests, sent, c.tool, c.want)
+		}
+	}
+
+	directory := t.TempDir()
+	photo := filepath.Join(directory, "photo.jpg")
+	if err := os.WriteFile(photo, []byte("jpg"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	fake.fields = nil
+	if err := invoke(ctx, "chat post", "team", "**Look**", "--markdown", "--attach", photo); err != nil {
+		t.Fatal(err)
+	}
+	if !slices.Equal(fake.fields, []string{"message[body]=**Look**", "message[body_format]=markdown"}) {
+		t.Errorf("upload fields %v", fake.fields)
+	}
+
+	for _, argv := range [][]string{
+		{"doc show", "15/3", "--html", "--markdown"},
+		{"doc create", "notes", "X", "--content", "Y", "--html", "--markdown"},
+		{"doc edit", "15/3", "--replace", "a"},
+		{"doc edit", "15/3", "--replace", "-", "--with", "-"},
+		{"doc edit", "15/3", "--html", "--replace", "old", "--with", "new"},
+		{"chat post", "team", "Hi", "--html", "--markdown"},
+	} {
+		if err := invoke(ctx, argv[0], argv[1:]...); api.KindOf(err) != api.Usage {
+			t.Errorf("%v: expected usage error, got %v", argv, err)
+		}
 	}
 }

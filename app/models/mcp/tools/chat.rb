@@ -27,19 +27,25 @@ module Mcp
       end
 
       tool "chat_post", "Post in a chat", "Posts a message in a chat, optionally as a reply and with files.",
-        params: { tool_id: tool_id("chat"), text: text("The message, plain text (or HTML with html: true)"), html: html_flag,
+        params: { tool_id: tool_id("chat"),
+                  text: text("The message, plain text (or HTML with html: true, or Markdown with markdown: true)"),
+                  html: html_flag, markdown: markdown_flag,
                   reply_to_id: id("The message this answers"), files: file_list("Files to send with it, 10 at most") } do
         attachments = files(:files)
         raise Tool::Error, "Give a text, files, or both" if attachments.empty? && arg(:text).blank?
 
-        message = { body: arg(:text) ? rich(:text) : "", reply_to_id: arg(:reply_to_id) }.compact
+        message = { reply_to_id: arg(:reply_to_id) }.compact
+        message.merge!(arg(:text) ? rich_params(:text, :body) : { body: "" })
         path = "/tools/#{arg(:tool_id)}/chat/messages"
         attachments.any? ? upload(path, message: message.merge(files: attachments)) : post(path, message:)
       end
 
       tool "chat_edit", "Edit a message", "Changes the text of one of your own messages.",
-        params: message.merge(text: text("The new text, plain text (or HTML with html: true)", required: true), html: html_flag) do
-        patch Chat.path(self), message: { body: rich(:text) }
+        params: message.merge(
+          text: text("The new text, plain text (or HTML with html: true, or Markdown with markdown: true)", required: true),
+          html: html_flag, markdown: markdown_flag
+        ) do
+        patch Chat.path(self), message: rich_params(:text, :body)
       end
 
       tool "chat_delete", "Delete a message", "Deletes a message: your own, or anyone's in a chat you own.",

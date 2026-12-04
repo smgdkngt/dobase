@@ -13,8 +13,9 @@ var cardColors = []string{"red", "orange", "yellow", "green", "blue", "purple"}
 
 func cardFlags() []Flag {
 	return []Flag{
-		F("description", "TEXT", "Description (plain text, or HTML with --html)"),
+		F("description", "TEXT", "Description (plain text, HTML with --html, or Markdown with --markdown)"),
 		Switch("html", "The description is HTML"),
+		Switch("markdown", "The description is Markdown"),
 		F("due", "DATE", "Due date: YYYY-MM-DD, today, tomorrow or none"),
 		F("assignee", "USER", "me, none, a user id, email or name"),
 		F("color", "COLOR", strings.Join(cardColors, ", ")+" or none"),
@@ -35,7 +36,8 @@ func boards() []*Definition {
 		New("card archive", "Archive a card (reversible with card unarchive)", []string{"TOOL/CARD"}, nil, archiveCard),
 		New("card unarchive", "Bring an archived card back", []string{"TOOL/CARD"}, nil, unarchiveCard),
 		New("card delete", "Delete a card permanently, with its comments and attachments", []string{"TOOL/CARD"}, nil, deleteCard),
-		New("card comment", "Comment on a card", []string{"TOOL/CARD", "TEXT"}, []Flag{Switch("html", "TEXT is HTML")}, commentCard),
+		New("card comment", "Comment on a card", []string{"TOOL/CARD", "TEXT"},
+			[]Flag{Switch("html", "TEXT is HTML"), Switch("markdown", "TEXT is Markdown")}, commentCard),
 		New("card edit-comment", "Edit one of your own comments on a card", []string{"TOOL/CARD", "COMMENT", "TEXT"}, []Flag{Switch("html", "TEXT is HTML")}, editCardComment),
 		New("card uncomment", "Delete a comment from a card: one of your own, or anyone's on a board you own", []string{"TOOL/CARD", "COMMENT"}, nil, uncommentCard),
 		New("card attach", "Attach files to a card (25 MB max each)", []string{"TOOL/CARD", "PATH..."}, nil, attachCard),
@@ -237,11 +239,11 @@ func commentCard(ctx *Ctx, args *Args) error {
 	if err != nil {
 		return err
 	}
-	body, err := ctx.RichText(args.At(1), args.On("html"))
+	body, formatKey, err := richTextArgs(ctx, args.At(1), args.On("html"), args.On("markdown"))
 	if err != nil {
 		return err
 	}
-	comment, err := ctx.Call("card_comment", toolArgs("tool_id", tool.Get("id"), "card_id", id, "text", body, "html", true))
+	comment, err := ctx.Call("card_comment", toolArgs("tool_id", tool.Get("id"), "card_id", id, "text", body, formatKey, true))
 	if err != nil {
 		return err
 	}
@@ -345,13 +347,17 @@ func findColumn(ctx *Ctx, tool api.Value, reference string) (api.Value, error) {
 }
 
 func cardAttributes(ctx *Ctx, tool api.Value, args *Args) (map[string]any, error) {
+	if args.On("html") && args.On("markdown") {
+		return nil, api.Usagef("Use either --html or --markdown, not both.")
+	}
 	attributes := map[string]any{}
 	if description, ok := args.Flag("description"); ok {
-		text, err := ctx.RichText(description, args.On("html"))
+		text, formatKey, err := richTextArgs(ctx, description, args.On("html"), args.On("markdown"))
 		if err != nil {
 			return nil, err
 		}
 		attributes["description"] = text
+		attributes["description_format"] = formatKey
 	}
 	if due, ok := args.Flag("due"); ok {
 		date, err := dueDateParam(due)

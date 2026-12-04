@@ -40,7 +40,10 @@ module TodoLists
     end
 
     def item_params
-      params.require(:item).permit(:title, :description, :due_date, :assigned_user_id, :recurrence_rule)
+      permitted = params.require(:item).permit(:title, :description, :description_format, :due_date, :assigned_user_id, :recurrence_rule)
+      format_value = permitted.delete(:description_format).presence || params[:description_format]
+      permitted[:description] = resolve_rich_text(permitted[:description], format_value) if permitted.key?(:description)
+      permitted
     end
   end
 end

@@ -352,6 +352,30 @@ module Tools
       assert_response :unprocessable_entity
     end
 
+    test "todos and comments accept markdown format without returning *_markdown" do
+      post todo_list_items_path(@list), headers: @headers, as: :json, params: {
+        item: { title: "Markdown todo", description: "Check **this**", description_format: "markdown" }
+      }
+      assert_response :created
+      item = response.parsed_body
+      assert_includes item["description_html"], "<strong>this</strong>"
+      assert_not item.key?("description_markdown")
+
+      patch tool_todo_item_path(@tool, item["id"]), headers: @headers, as: :json, params: {
+        item: { description: "Now *updated*", description_format: "markdown" }
+      }
+      assert_response :success
+      assert_includes response.parsed_body["description_html"], "<em>updated</em>"
+      assert_not response.parsed_body.key?("description_markdown")
+
+      post tool_todo_item_comments_path(@tool, item["id"]), headers: @headers, as: :json, params: {
+        body: "With `code`", body_format: "markdown"
+      }
+      assert_response :created
+      assert_includes response.parsed_body["body_html"], "<code>code</code>"
+      assert_not response.parsed_body.key?("body_markdown")
+    end
+
     test "a blank comment returns errors" do
       post tool_todo_item_comments_path(@tool, @item), params: { body: "" }, headers: @headers, as: :json
 

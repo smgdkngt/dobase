@@ -79,9 +79,12 @@ of documents, an open document, the calendar and a mailbox.
 - IDs are integers. Everything inside a tool lives under `/tools/:tool_id/...`.
 - Dates are `YYYY-MM-DD`. Times are ISO 8601, in your profile's time zone.
 - **Rich text** (card and todo descriptions, comments, chat messages, document
-  content) is HTML. Responses carry each such field twice: `description` as
-  plain text and `description_html` as the stored HTML. Send HTML back when you
-  edit, so the formatting survives.
+  content) is HTML by default, or Markdown when its `*_format` parameter
+  (`content_format`, `description_format`, `body_format`) is `"markdown"`.
+  Responses carry each such field twice: plain text (`description`) and
+  sanitized HTML (`description_html`), with documents' `show` also including
+  Markdown (`content_markdown`). Send Markdown or HTML back when you edit, so
+  the formatting survives.
 - Most objects have a `url` pointing at the page in the browser.
 
 ## Responses

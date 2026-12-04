@@ -135,10 +135,53 @@ class McpWriteToolsTest < ActionDispatch::IntegrationTest
 
     call!("doc_update", tool_id: docs.id, document_id: record.id, content: "<h1>Plan</h1>", html: true)
     assert_includes record.reload.content.to_s, "<h1>Plan</h1>"
+
+    md_doc = call!("doc_create", tool_id: docs.id, title: "Notes", content: "# Notes\n\n- **First**", markdown: true)
+    md_record = Docs::Document.find(md_doc["id"])
+    assert_includes md_doc["content_html"], "<h1>Notes</h1>"
+    assert_includes md_doc["content_html"], "<strong>First</strong>"
+    assert_equal "# Notes\n\n- **First**", md_doc["content_markdown"]
+
+    appended = call!("doc_append", tool_id: docs.id, document_id: md_record.id, content: "- Second item", markdown: true, if_updated_at: md_doc["updated_at"])
+    assert_includes appended["content_html"], "<li>Second item</li>"
+
+    edited = call!("doc_edit", tool_id: docs.id, document_id: md_record.id, replace: "Second item", with: "**Second** item", markdown: true, if_updated_at: appended["updated_at"])
+    assert_includes edited["content_html"], "<strong>Second</strong> item"
+
+    stale = call("doc_update", tool_id: docs.id, document_id: md_record.id, title: "Stale", if_updated_at: md_doc["updated_at"])
+    assert_includes stale, "updated since then"
+
+    conflict_flags = call("doc_create", tool_id: docs.id, title: "Bad", content: "x", html: true, markdown: true)
+    assert_includes conflict_flags, "not both"
+
     call!("doc_delete", tool_id: docs.id, document_id: record.id, confirm: true)
     assert record.reload.trashed?
     call!("doc_restore", tool_id: docs.id, document_id: record.id)
     assert_not record.reload.trashed?
+  end
+
+  test "markdown works in card comments, todo comments, chat and mail drafts through MCP" do
+    board = tools(:project_board)
+    card = cards(:first_task)
+    card_comment = call!("card_comment", tool_id: board.id, card_id: card.id, text: "Looks **great**", markdown: true)
+    assert_includes card_comment["body_html"], "<strong>great</strong>"
+    assert_not card_comment.key?("body_markdown")
+
+    todo = tools(:my_todos)
+    item = todo_items(:pending_one)
+    todo_comment = call!("todo_comment", tool_id: todo.id, todo_id: item.id, text: "Done *soon*", markdown: true)
+    assert_includes todo_comment["body_html"], "<em>soon</em>"
+
+    chat_type = ToolType.find_or_create_by!(slug: "chat") { it.name = "Chat"; it.icon = "message-circle"; it.enabled = true }
+    chat = Tool.create!(name: "MD Chat", tool_type: chat_type, owner: @user)
+    msg = call!("chat_post", tool_id: chat.id, text: "Deploy `v2` **now**", markdown: true)
+    assert_includes msg["body_html"], "<code>v2</code>"
+    assert_includes msg["body_html"], "<strong>now</strong>"
+
+    mail = tools(:my_mail)
+    draft = call!("mail_draft", tool_id: mail.id, to: "ann@example.com", subject: "Update", body: "# Hi\n\n- Point **one**", markdown: true)
+    assert_includes Mails::Message.find(draft["id"]).body_html, "<h1>Hi</h1>"
+    assert_includes Mails::Message.find(draft["id"]).body_html, "<strong>one</strong>"
   end
 
   test "chat" do

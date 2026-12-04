@@ -4,11 +4,13 @@ module Tools
   module Docs
     class DocumentsController < ApplicationController
       include ToolScoped
+      include DocumentEditing
 
       # Opening the editor takes the document's lock, which only the browser editor keeps alive.
       allow_access_tokens only: %i[show create update destroy]
       before_action :set_document, only: %i[show edit update destroy]
       before_action :refuse_while_someone_else_is_editing, only: %i[update destroy]
+      before_action :check_if_updated_at, only: :update
 
       def show
         # Someone else with the editor open; your own editor in another tab is nobody else
@@ -34,7 +36,7 @@ module Tools
           last_edited_at: Time.current
         )
         # The browser starts from an untitled, empty document; API clients can send a title and content.
-        @document.assign_attributes(params.fetch(:docs_document, {}).permit(:title, :content))
+        @document.assign_attributes(create_document_params)
 
         respond_to do |format|
           if @document.save
@@ -64,8 +66,7 @@ module Tools
             # keystroke in an open editor would put the old text straight back.
             # An editor that is open (the token's own, which doesn't stop the
             # write) is told, and opens the document again with this text.
-            @document.reset_shared_copy! if access_token_request?
-            @document.broadcast_content_update
+            finish_document_write
             format.html { redirect_to edit_tool_docs_document_path(@tool, @document) }
             format.json { render :show }
           else
@@ -101,22 +102,26 @@ module Tools
         @document = @tool.documents.active.find(params[:id])
       end
 
-      def document_params
-        params.require(:docs_document).permit(:title, :content)
+      # Browser sessions save the collaborative Yjs editor itself, so only token
+      # requests count as external writes on DocumentsController.
+      def enforce_external_edit_guards?
+        access_token_request?
       end
 
-      # People writing in the editor share one copy of the text, which merges
-      # what they type; they never get in each other's way. A write from outside
-      # it replaces the lot, so that one waits until the editors have left.
-      def refuse_while_someone_else_is_editing
-        return unless access_token_request?
-        return unless @document.locked? && @document.locked_by_id != current_user.id
+      def create_document_params
+        permitted = params.fetch(:docs_document, {}).permit(:title, :content, :content_format)
+        resolve_document_content(permitted)
+      end
 
-        message = "#{@document.locked_by&.name || 'Someone'} is editing this document"
-        respond_to do |format|
-          format.html { redirect_to tool_docs_document_path(@tool, @document), alert: message }
-          format.json { render json: { error: message }, status: :conflict }
-        end
+      def document_params
+        permitted = params.require(:docs_document).permit(:title, :content, :content_format)
+        resolve_document_content(permitted)
+      end
+
+      def resolve_document_content(permitted)
+        format_value = permitted.delete(:content_format).presence || params[:content_format]
+        permitted[:content] = resolve_rich_text(permitted[:content], format_value) if permitted.key?(:content)
+        permitted
       end
 
       def notify_document_created

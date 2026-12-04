@@ -289,6 +289,24 @@ module Tools
       assert_equal "Fixed", message.reload.body.to_plain_text
     end
 
+    test "create and update accept markdown format without returning body_markdown" do
+      post tool_chat_messages_path(@tool), headers: @headers, as: :json, params: {
+        message: { body: "Deploy **v2** `now`", body_format: "markdown" }
+      }
+      assert_response :created
+      msg = response.parsed_body
+      assert_includes msg["body_html"], "<strong>v2</strong>"
+      assert_includes msg["body_html"], "<code>now</code>"
+      assert_not msg.key?("body_markdown")
+
+      patch tool_chat_message_path(@tool, msg["id"]), headers: @headers, as: :json, params: {
+        message: { body: "Deployed *v2*", body_format: "markdown" }
+      }
+      assert_response :success
+      assert_includes response.parsed_body["body_html"], "<em>v2</em>"
+      assert_not response.parsed_body.key?("body_markdown")
+    end
+
     test "update leaves the body alone when the request doesn't mention it" do
       message = @chat.messages.create!(user: @user, body: "<p>Keep me</p>")
       message.files.attach(io: StringIO.new("hi"), filename: "notes.txt", content_type: "text/plain")

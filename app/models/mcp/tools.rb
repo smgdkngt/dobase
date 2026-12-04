@@ -61,6 +61,10 @@ module Mcp
         flag("The text is HTML instead of plain text")
       end
 
+      def markdown_flag
+        flag("The text is Markdown instead of plain text")
+      end
+
       def due
         text("Due date: YYYY-MM-DD, today, tomorrow, or none to clear it")
       end

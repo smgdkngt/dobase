@@ -25,7 +25,8 @@ module Tools
         end
 
         def create
-          @comment = @item.comments.new(user: current_user, body: params[:body])
+          body = resolve_rich_text(params[:body], params[:body_format])
+          @comment = @item.comments.new(user: current_user, body: body)
 
           respond_to do |format|
             if @comment.save

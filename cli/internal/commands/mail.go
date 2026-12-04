@@ -21,7 +21,7 @@ const (
 	mailTo   = "Recipients, comma-separated"
 	mailCc   = "Cc recipients, comma-separated"
 	mailBcc  = "Bcc recipients, comma-separated"
-	mailBody = "Message (plain text, or HTML with --html)"
+	mailBody = "Message (plain text, HTML with --html, or Markdown with --markdown)"
 	mailOpen = "Open the saved draft in the Dobase app or your browser, ready to edit and send"
 	// The server takes this much per draft
 	mailAttach  = "Attach this file; repeat for more (25 MB together)"
@@ -73,6 +73,7 @@ func mail() []*Definition {
 				F("subject", "TEXT", "Subject"),
 				F("body", "TEXT", mailBody),
 				Switch("html", "The body is HTML"),
+				Switch("markdown", "The body is Markdown"),
 				Each("attach", "PATH", mailAttach),
 				Switch("open", mailOpen),
 			}, draftMail),
@@ -84,6 +85,7 @@ func mail() []*Definition {
 				F("subject", "TEXT", "Subject"),
 				F("body", "TEXT", mailBody),
 				Switch("html", "The body is HTML"),
+				Switch("markdown", "The body is Markdown"),
 				F("quote", "HTML", mailQuote),
 				Switch("no-quote", mailNoQuote),
 				Each("attach", "PATH", mailAttach),
@@ -91,9 +93,10 @@ func mail() []*Definition {
 			}, updateMailDraft),
 		New("mail reply", "Reply to a message, quoting it below your text: saves a draft, or sends real email right away with --send", []string{"TOOL/MESSAGE"},
 			[]Flag{
-				F("body", "TEXT", "Your reply (plain text, or HTML with --html)"),
+				F("body", "TEXT", "Your reply (plain text, HTML with --html, or Markdown with --markdown)"),
 				Switch("all", "Reply to all: cc everyone else on the message"),
 				Switch("html", "The body is HTML"),
+				Switch("markdown", "The body is Markdown"),
 				F("quote", "HTML", mailQuote),
 				Switch("no-quote", "Leave the original out of the reply"),
 				Each("attach", "PATH", mailAttach),
@@ -105,8 +108,9 @@ func mail() []*Definition {
 			[]Flag{
 				F("to", "ADDRS", mailTo),
 				F("cc", "ADDRS", mailCc),
-				F("body", "TEXT", "A note above the forwarded message (plain text, or HTML with --html)"),
+				F("body", "TEXT", "A note above the forwarded message (plain text, HTML with --html, or Markdown with --markdown)"),
 				Switch("html", "The body is HTML"),
+				Switch("markdown", "The body is Markdown"),
 				F("quote", "HTML", mailQuote),
 				Switch("no-quote", "Leave the original's text out: only your note and the attachments go"),
 				Each("attach", "PATH", "Attach this file too, next to the original's; repeat for more (25 MB together)"),
@@ -127,6 +131,7 @@ func mail() []*Definition {
 				F("subject", "TEXT", "Subject"),
 				F("body", "TEXT", mailBody),
 				Switch("html", "The body is HTML"),
+				Switch("markdown", "The body is Markdown"),
 				F("draft", "ID", "Send this saved draft instead (it leaves Drafts)"),
 			}, sendMail),
 		New("mail sync", "Fetch new mail from the mail server now (runs in the background)", []string{"TOOL"}, nil, syncMail),
@@ -523,12 +528,12 @@ func draftMail(ctx *Ctx, args *Args) error {
 	if err != nil {
 		return err
 	}
-	body, err := ctx.RichText(args.Value("body"), args.On("html"))
+	body, formatKey, err := richTextArgs(ctx, args.Value("body"), args.On("html"), args.On("markdown"))
 	if err != nil {
 		return err
 	}
 	draft, err := ctx.Call("mail_draft", toolArgs("tool_id", tool.Get("id"), "to", args.Value("to"), "cc", optionalMailFlag(args, "cc"),
-		"bcc", optionalMailFlag(args, "bcc"), "subject", subject, "body", body, "html", true))
+		"bcc", optionalMailFlag(args, "bcc"), "subject", subject, "body", body, formatKey, true))
 	if err != nil {
 		return err
 	}
@@ -564,11 +569,15 @@ func updateMailDraft(ctx *Ctx, args *Args) error {
 			return err
 		}
 	}
+	if args.On("html") && args.On("markdown") {
+		return api.Usagef("Use either --html or --markdown, not both.")
+	}
 	if body, ok := args.Flag("body"); ok {
-		if fields["body"], err = ctx.RichText(body, args.On("html")); err != nil {
+		var formatKey string
+		if fields["body"], formatKey, err = richTextArgs(ctx, body, args.On("html"), args.On("markdown")); err != nil {
 			return err
 		}
-		fields["html"] = true
+		fields[formatKey] = true
 	}
 	quote, err := mailQuoteArgs(ctx, args)
 	if err != nil {
@@ -639,12 +648,12 @@ func replyMail(ctx *Ctx, args *Args) error {
 		return api.Failf("%s/%d has no address to reply to.", tool.Get("id").S(), id)
 	}
 
-	body, err := ctx.RichText(args.Value("body"), args.On("html"))
+	body, formatKey, err := richTextArgs(ctx, args.Value("body"), args.On("html"), args.On("markdown"))
 	if err != nil {
 		return err
 	}
 	// mail_reply saves the reply in the conversation with the message quoted below it
-	reply := toolArgs("tool_id", tool.Get("id"), "mail_id", id, "body", body, "html", true, "all", args.On("all"))
+	reply := toolArgs("tool_id", tool.Get("id"), "mail_id", id, "body", body, formatKey, true, "all", args.On("all"))
 	quote, err := mailQuoteArgs(ctx, args)
 	if err != nil {
 		return err
@@ -703,9 +712,13 @@ func forwardMail(ctx *Ctx, args *Args) error {
 		return api.Failf("%s/%d is a draft; only sent or received mail can be forwarded.", tool.Get("id").S(), id)
 	}
 
+	if args.On("html") && args.On("markdown") {
+		return api.Usagef("Use either --html or --markdown, not both.")
+	}
 	note := ""
+	formatKey := "html"
 	if body, ok := args.Flag("body"); ok {
-		if note, err = ctx.RichText(body, args.On("html")); err != nil {
+		if note, formatKey, err = richTextArgs(ctx, body, args.On("html"), args.On("markdown")); err != nil {
 			return err
 		}
 	}
@@ -719,7 +732,7 @@ func forwardMail(ctx *Ctx, args *Args) error {
 
 	// mail_forward saves the forward with the message below the note, as it was written
 	email := toolArgs("tool_id", tool.Get("id"), "mail_id", id, "to", args.Value("to"), "cc", optionalMailFlag(args, "cc"),
-		"body", note, "html", true)
+		"body", note, formatKey, true)
 	quote, err := mailQuoteArgs(ctx, args)
 	if err != nil {
 		return err
@@ -861,8 +874,8 @@ func sendMail(ctx *Ctx, args *Args) error {
 	}
 
 	if draft, ok := args.Flag("draft"); ok {
-		if args.Any("to", "cc", "bcc", "subject", "body", "html") {
-			return api.Usagef("--draft sends the draft as it is saved; leave out --to, --cc, --bcc, --subject, --body and --html.")
+		if args.Any("to", "cc", "bcc", "subject", "body", "html", "markdown") {
+			return api.Usagef("--draft sends the draft as it is saved; leave out --to, --cc, --bcc, --subject, --body, --html and --markdown.")
 		}
 		// An id, or TOOL/ID as other commands print it
 		id := draft[strings.LastIndex(draft, "/")+1:]
@@ -899,13 +912,13 @@ func sendMail(ctx *Ctx, args *Args) error {
 		if err != nil {
 			return err
 		}
-		body, err := ctx.RichText(args.Value("body"), args.On("html"))
+		body, formatKey, err := richTextArgs(ctx, args.Value("body"), args.On("html"), args.On("markdown"))
 		if err != nil {
 			return err
 		}
 		// Mail goes out as a draft that is sent at once, which is what mail_send sends
 		draft, err := ctx.Call("mail_draft", toolArgs("tool_id", tool.Get("id"), "to", args.Value("to"), "cc", optionalMailFlag(args, "cc"),
-			"bcc", optionalMailFlag(args, "bcc"), "subject", subject, "body", body, "html", true))
+			"bcc", optionalMailFlag(args, "bcc"), "subject", subject, "body", body, formatKey, true))
 		if err != nil {
 			return err
 		}

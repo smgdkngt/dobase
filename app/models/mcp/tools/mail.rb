@@ -58,8 +58,9 @@ module Mcp
           cc: text("Cc addresses, comma-separated"),
           bcc: text("Bcc addresses, comma-separated"),
           subject: text("The subject"),
-          body: text("The text, plain (or HTML with html: true)"),
+          body: text("The text, plain (or HTML with html: true, or Markdown with markdown: true)"),
           html: html_flag,
+          markdown: markdown_flag,
           files: file_list("Files to attach")
         }
       end
@@ -192,7 +193,7 @@ module Mcp
         "Saves a new mail as a draft, with files when given. Nothing is sent: mail_send sends it once the user agrees.",
         params: { tool_id: tool_id("mail") }.merge(draft_fields) do
         fields = given_args(:to, :cc, :bcc, :subject)
-        fields[:body] = rich(:body) if given?(:body)
+        fields.merge!(rich_params(:body, :body)) if given?(:body)
         Mail.save_draft(self, fields)
       end
 
@@ -200,7 +201,7 @@ module Mcp
         "Changes a draft's addresses, subject or text (each replaces what was there), and adds files to it.",
         params: { tool_id: tool_id("mail"), draft_id: id("The draft's id", required: true) }.merge(draft_fields).merge(quote_fields) do
         fields = given_args(:to, :cc, :bcc, :subject).merge(Mail.quote(self))
-        fields[:body] = rich(:body) if given?(:body)
+        fields.merge!(rich_params(:body, :body)) if given?(:body)
         draft = fields.any? ? patch("/tools/#{arg(:tool_id)}/mails/drafts/#{arg(:draft_id)}", fields) : nil
         attachments = files(:files)
         raise Tool::Error, "Nothing to change" if draft.nil? && attachments.empty?
@@ -211,9 +212,10 @@ module Mcp
       tool "mail_reply", "Write a reply",
         "Saves a reply to a message as a draft, in its conversation, with the message quoted below. Nothing is sent: " \
         "mail_send sends it once the user agrees.",
-        params: message.merge(body: text("The reply, plain text (or HTML with html: true)", required: true), html: html_flag,
-                               all: flag("Reply to everyone it went to as well"),
-                               files: file_list("Files to attach")).merge(quote_fields) do
+        params: message.merge(body: text("The reply, plain text (or HTML with html: true, or Markdown with markdown: true)", required: true),
+                              html: html_flag, markdown: markdown_flag,
+                              all: flag("Reply to everyone it went to as well"),
+                              files: file_list("Files to attach")).merge(quote_fields) do
         conversation, original = Mail.find(self, arg(:mail_id))
         raise Tool::Error, "That is a draft: send it with mail_send" if original["draft"]
 
@@ -221,21 +223,23 @@ module Mcp
         raise Tool::Error, "That message has no address to reply to" if to.empty?
 
         Mail.save_draft(self, to: to.join(", "), cc: cc.join(", "), subject: "Re: #{Mail.subject(original["subject"])}",
-          body: rich(:body), in_reply_to: original["message_id"], quoted_message_id: original["id"], **Mail.quote(self))
+          in_reply_to: original["message_id"], quoted_message_id: original["id"], **rich_params(:body, :body), **Mail.quote(self))
       end
 
       tool "mail_forward", "Write a forward",
         "Saves a forward of a message as a draft, with its attachments and the message below a note. Nothing is sent: " \
         "mail_send sends it once the user agrees.",
         params: message.merge(to: text("Addresses, comma-separated", required: true), cc: text("Cc addresses, comma-separated"),
-                               body: text("A note above it, plain text (or HTML with html: true)"), html: html_flag,
-                               files: file_list("More files to attach")).merge(quote_fields) do
+                              body: text("A note above it, plain text (or HTML with html: true, or Markdown with markdown: true)"),
+                              html: html_flag, markdown: markdown_flag,
+                              files: file_list("More files to attach")).merge(quote_fields) do
         _, original = Mail.find(self, arg(:mail_id))
         raise Tool::Error, "That is a draft; only sent or received mail can be forwarded" if original["draft"]
 
+        body_fields = given?(:body) ? rich_params(:body, :body) : { body: "" }
         Mail.save_draft(self, to: arg(:to), cc: arg(:cc), subject: "Fwd: #{Mail.subject(original["subject"])}",
-          body: given?(:body) ? rich(:body) : "", quoted_message_id: original["id"],
-          forward_attachment_ids: original["attachments"].to_a.filter_map { it["id"] if it["download_url"] }, **Mail.quote(self))
+          quoted_message_id: original["id"],
+          forward_attachment_ids: original["attachments"].to_a.filter_map { it["id"] if it["download_url"] }, **body_fields, **Mail.quote(self))
       end
 
       tool "mail_discard", "Discard a draft", "Moves a draft to the trash; mail_restore brings it back.",

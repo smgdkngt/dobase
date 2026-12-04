@@ -327,5 +327,29 @@ module Tools
       assert_response :forbidden
       assert_equal "First task", @card.reload.title
     end
+
+    test "cards and comments accept markdown format without returning *_markdown" do
+      post column_cards_path(columns(:todo)), headers: @headers, as: :json, params: {
+        card: { title: "Markdown card", description: "- Point **one**", description_format: "markdown" }
+      }
+      assert_response :created
+      card = response.parsed_body
+      assert_includes card["description_html"], "<strong>one</strong>"
+      assert_not card.key?("description_markdown")
+
+      patch tool_board_card_path(@tool, card["id"]), headers: @headers, as: :json, params: {
+        card: { description: "Updated *note*", description_format: "markdown" }
+      }
+      assert_response :success
+      assert_includes response.parsed_body["description_html"], "<em>note</em>"
+      assert_not response.parsed_body.key?("description_markdown")
+
+      post tool_board_card_comments_path(@tool, card["id"]), headers: @headers, as: :json, params: {
+        body: "Ship **now**", body_format: "markdown"
+      }
+      assert_response :created
+      assert_includes response.parsed_body["body_html"], "<strong>now</strong>"
+      assert_not response.parsed_body.key?("body_markdown")
+    end
   end
 end
