@@ -77,8 +77,10 @@
   html_options = {
     class: classes,
     title: local_assigns[:title],
+    style: local_assigns[:style],
     "aria-label": accessible_name,
     "aria-pressed": (local_assigns[:pressed].to_s unless local_assigns[:pressed].nil?),
+    aria: local_assigns[:aria],
     data: data_attrs.presence
   }.compact
 
@@ -104,7 +106,8 @@
       name: local_assigns[:name],
       value: local_assigns[:value],
       commandfor: local_assigns[:commandfor],
-      command: local_assigns[:command]
+      command: local_assigns[:command],
+      popovertarget: local_assigns[:popovertarget]
     ).compact!
   %>
   <%= tag.button(**html_options) { content } %>

@@ -43,6 +43,7 @@ six days after `start_date`. The range can be 92 days at most. A longer range, a
       "calendar": { "id": 1, "name": "Moonshot Calendar", "color": "#ff6b35" },
       "recurring": true,
       "occurrence": true,
+      "recurrence_id": "2026-09-16T10:00:00+02:00",
       "recurrence": "Weekly, 3 times",
       "rrule": "FREQ=WEEKLY;COUNT=3",
       "organizer": null,
@@ -68,9 +69,9 @@ six days after `start_date`. The range can be 92 days at most. A longer range, a
   last day, in your time zone.
 - A repeating event is listed once for every occurrence that starts in the
   range. Each occurrence has `occurrence: true`, its own `starts_at` and
-  `ends_at`, and the `id` of the series, which is what you show, update or
-  delete. `recurrence` describes the rule in words and `rrule` is the iCalendar
-  rule.
+  `ends_at`, its `recurrence_id` (the occurrence's original start time), and the
+  `id` of the series, which is what you show, update or delete. `recurrence`
+  describes the rule in words and `rrule` is the iCalendar rule.
 - `status` is `confirmed`, `tentative` or `cancelled`, or `null` when a synced
   event has none.
 - `url` opens the week of the event in the browser.
@@ -81,9 +82,11 @@ six days after `start_date`. The range can be 92 days at most. A longer range, a
 
 `GET /tools/:tool_id/calendar/events/:id` returns one event with the fields
 above. For a repeating event you get the series: `starts_at` and `ends_at` are
-its first occurrence and `occurrence` is false. Invites synced from a CalDAV
-server carry an `organizer` and `attendees`, whose `status` is their reply
-(`accepted`, `declined`, `tentative` or `needs-action`):
+its first occurrence and `occurrence` is false. Pass `?occurrence=<recurrence_id>`
+to get a single occurrence (with `occurrence: true`, `recurrence_id`, and any
+per-occurrence changes). Invites synced from a CalDAV server carry an
+`organizer` and `attendees`, whose `status` is their reply (`accepted`,
+`declined`, `tentative` or `needs-action`):
 
 ```json
 {
@@ -185,8 +188,13 @@ on the day (`-540` minutes). At most 10, and none more than 4 weeks before.
 `calendar_id` moves the event to another calendar, with the same rules as
 creating one.
 
-A repeating event is one series, so an update always changes all of its
-occurrences. You can't change or delete a single occurrence.
+For a repeating event, passing `occurrence` (its `recurrence_id` or original
+start time) in the query string or request body changes only that occurrence:
+the server writes a `RECURRENCE-ID` exception and returns that occurrence. Only
+`summary`, `description`, `location`, `start_time`, `end_time` and `all_day`
+can be changed for a single occurrence; passing `calendar_id`, `reminders`,
+`status` or recurrence fields with `occurrence` answers `422`. Without
+`occurrence`, an update changes all occurrences of the series:
 
 - A new `start_time` moves the series: the new start is its first occurrence,
   and the rule is rebuilt from it, as when you save the event in the browser.
@@ -205,7 +213,9 @@ occurrences. You can't change or delete a single occurrence.
 ### Delete
 
 `DELETE /tools/:tool_id/calendar/events/:id` returns `204` and deletes the event
-from the server too. For a repeating event that is every occurrence.
+from the server too. For a repeating event, passing `?occurrence=<recurrence_id>`
+skips only that occurrence (writing an `EXDATE` on the server); without
+`occurrence`, the whole series is deleted.
 
 ## Sync
 

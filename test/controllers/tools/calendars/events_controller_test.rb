@@ -165,8 +165,136 @@ module Tools
         assert_select "input[name='calendars_event[start_time]'][value=?]", meeting_start.strftime("%Y-%m-%dT%H:%M:%S")
 
         get edit_tool_calendar_event_path(@tool, holiday)
-        assert_select "input[name='calendars_event[start_time]'][value='2030-01-08T00:00:00']"
-        assert_select "input[name='calendars_event[end_time]'][value='2030-01-09T23:59:00']"
+        assert_select "input[type='date'][name='calendars_event[start_time]'][value='2030-01-08']"
+        assert_select "input[type='date'][name='calendars_event[end_time]'][value='2030-01-09']"
+      end
+
+      test "creating an all-day event with bare date strings saves the inclusive dates" do
+        post tool_calendar_events_path(@tool), params: {
+          calendars_event: { summary: "Offsite", all_day: "1", start_time: "2030-01-08", end_time: "2030-01-10" }
+        }
+
+        assert_redirected_to tool_calendar_path(@tool, week_start: "2030-01-07")
+        offsite = @tool.calendar_account.events.find_by!(summary: "Offsite")
+        assert offsite.all_day?
+        assert_equal [ Date.new(2030, 1, 8), Date.new(2030, 1, 10) ], [ offsite.first_day, offsite.last_day ]
+
+        post tool_calendar_events_path(@tool), params: {
+          calendars_event: { summary: "Backwards", all_day: "1", start_time: "2030-01-10", end_time: "2030-01-09" }
+        }
+        assert_response :unprocessable_entity
+      end
+
+      test "event show displays organizer and attendees with status badges" do
+        @meeting.update!(
+          organizer_name: "Rachel Kim",
+          organizer_email: "rachel@example.com",
+          attendees: [
+            { "name" => "Rachel Kim", "email" => "rachel@example.com", "status" => "accepted" },
+            { "name" => "Sam Lee", "email" => "sam@example.com", "status" => "tentative" },
+            { "email" => "pat@example.com", "status" => "declined" },
+            { "name" => "Alex", "email" => "alex@example.com", "status" => "needs-action" }
+          ]
+        )
+
+        get tool_calendar_event_path(@tool, @meeting)
+
+        assert_response :success
+        assert_select ".event-details", text: /Organizer/
+        assert_select ".event-details", text: /Rachel Kim.*rachel@example\.com/
+        assert_select ".event-details", text: /Attendees \(4\)/
+        assert_select ".event-details", text: /Accepted/
+        assert_select ".event-details", text: /Tentative/
+        assert_select ".event-details", text: /Declined/
+        assert_select ".event-details", text: /Pending/
+      end
+
+      test "show uses the series delete confirmation for recurring events and event title for single events" do
+        get tool_calendar_event_path(@tool, @meeting)
+        assert_select "a[data-turbo-confirm=?]", "Delete “#{@meeting.summary}”?"
+
+        standup = calendars_calendars(:personal).events.create!(
+          uid: "standup-confirm@dobase",
+          summary: "Standup",
+          starts_at: Time.utc(2030, 1, 7, 9, 30),
+          ends_at: Time.utc(2030, 1, 7, 9, 45),
+          recurrence_frequency: "weekly",
+          recurrence_end_type: "never"
+        )
+
+        get tool_calendar_event_path(@tool, standup)
+        assert_select "a[data-turbo-confirm=?]", "Delete every time “Standup” repeats?"
+      end
+
+      test "show and edit for a single occurrence offer this event or all events and persist only that occurrence" do
+        standup = calendars_calendars(:personal).events.create!(
+          uid: "standup-occ@dobase",
+          summary: "Standup",
+          starts_at: Time.utc(2030, 1, 7, 9, 30),
+          ends_at: Time.utc(2030, 1, 7, 9, 45),
+          recurrence_frequency: "weekly",
+          recurrence_days_of_week: [ "MO" ],
+          recurrence_end_type: "never"
+        )
+        occurrence = "2030-01-14T09:30:00Z"
+
+        get tool_calendar_event_path(@tool, standup, occurrence: occurrence)
+        assert_response :success
+        assert_select "[role=menu] a", text: "This event"
+        assert_select "[role=menu] a", text: "All events"
+
+        get edit_tool_calendar_event_path(@tool, standup, occurrence: occurrence)
+        assert_response :success
+        assert_select "input[type=hidden][name=occurrence][value=?]:not([id])", occurrence
+        assert_select "select[name='calendars_event[recurrence_frequency]']", count: 0
+        assert_select "a", text: "Edit all events"
+
+        patch tool_calendar_event_path(@tool, standup), params: {
+          occurrence: occurrence,
+          calendars_event: { summary: "Standup (moved)", start_time: "2030-01-15T11:00", end_time: "2030-01-15T11:30", location: "Room B" }
+        }
+        assert_redirected_to tool_calendar_path(@tool, week_start: "2030-01-14")
+        assert_enqueued_with job: PushEventJob, args: [ standup.id, :update ]
+        assert_equal "Standup", standup.reload.summary
+        assert_equal 1, standup.active_recurrence_overrides.size
+        assert_equal "Standup (moved)", standup.active_recurrence_overrides.first["summary"]
+      end
+
+      test "deleting a single occurrence skips only that occurrence and pushes an update" do
+        standup = calendars_calendars(:personal).events.create!(
+          uid: "standup-del@dobase",
+          summary: "Standup",
+          starts_at: Time.utc(2030, 1, 7, 9, 30),
+          ends_at: Time.utc(2030, 1, 7, 9, 45),
+          recurrence_frequency: "weekly",
+          recurrence_days_of_week: [ "MO" ],
+          recurrence_end_type: "never"
+        )
+        occurrence = "2030-01-14T09:30:00Z"
+
+        assert_no_difference -> { ::Calendars::Event.count } do
+          delete tool_calendar_event_path(@tool, standup, occurrence: occurrence),
+            headers: { "Referer" => tool_calendar_url(@tool, week_start: "2030-01-14") }
+        end
+
+        assert_redirected_to tool_calendar_path(@tool, week_start: "2030-01-14")
+        assert_enqueued_with job: PushEventJob, args: [ standup.id, :update ]
+        assert_no_enqueued_jobs only: DeleteCalendarEventJob
+        assert_equal [ occurrence ], standup.reload.excluded_recurrence_ids
+      end
+
+      test "a change from a rolling phone view keeps the start parameter" do
+        viewed = { "Referer" => tool_calendar_url(@tool, start: "2030-01-13") }
+        trip = calendars_calendars(:personal).events.create!(uid: "rolling-trip@dobase", summary: "Trip",
+          starts_at: Time.utc(2030, 1, 14, 9), ends_at: Time.utc(2030, 1, 14, 17))
+
+        patch tool_calendar_event_path(@tool, trip), params: { calendars_event: { summary: "Renamed" } }, headers: viewed
+        assert_redirected_to tool_calendar_path(@tool, start: "2030-01-13")
+
+        patch tool_calendar_event_path(@tool, trip), params: {
+          calendars_event: { start_time: "2030-02-01T09:00", end_time: "2030-02-01T17:00" }
+        }, headers: viewed
+        assert_redirected_to tool_calendar_path(@tool, start: "2030-02-01")
       end
 
       private

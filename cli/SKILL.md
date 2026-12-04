@@ -199,7 +199,7 @@ event:
   `ref` of the mail it answers: `dobase mail archive` on it files that
   conversation once the answer is out.
 - `calendar.event_updated` names in `data.changed` what changed (`title`,
-  `starts_at`, `ends_at`, `all_day`, `location`, `calendar`); times are UTC.
+  `starts_at`, `ends_at`, `all_day`, `location`, `calendar`, `occurrences`); times are UTC.
 - A listener remembers the last event it printed under its `--name` (`default`
   without one), so after a restart or a network that went away it goes on where
   it was: nothing is missed. (Killed between printing a line and noting it, it
@@ -293,17 +293,22 @@ asks, and move it out only when it is mail someone was waiting for.
 
 ```bash
 dobase event list agenda --days 7        # or --from 2026-09-15 --to 2026-09-21
-dobase event show 9/77
+dobase event show 9/77                   # add --occurrence <recurrence_id> for one occurrence of a series
 dobase event create agenda "Dentist" --start "2026-09-18 14:30" --duration 45m --location "Main St 1"
 dobase event create agenda "Offsite" --start 2026-10-02 --all-day
 dobase event update 9/77 --start "2026-09-18 15:00"  # keeps the length; --end or --duration to change it
+dobase event update 9/77 --occurrence "2026-09-28T09:00:00+02:00" --start "2026-09-28 10:00"  # only that occurrence
 dobase event update 9/77 --reminder 1d@17:00 --reminder 75m  # alerts (replace the ones it had); the calendar app on the phone gives them
 dobase event create agenda "Standup" --start "2026-09-21 09:00" --duration 15m --repeat weekly --repeat-count 10
+dobase event delete 9/77 --occurrence "2026-09-28T09:00:00+02:00"  # skip only that occurrence
 dobase calendar list agenda              # which calendars exist and which are writable
 ```
 
-Updating or deleting a repeating event changes the whole series. There is no
-per-occurrence edit.
+Without `--occurrence`, `event show`, `event update` and `event delete` act on
+the whole series of a repeating event. Pass `--occurrence <recurrence_id>` (from
+`event list --json` or the occurrence's original start time) to show, change or
+skip a single occurrence; calendar, reminders and repeat fields can't be changed
+for one occurrence.
 
 ## Files
 

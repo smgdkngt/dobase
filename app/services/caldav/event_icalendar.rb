@@ -28,10 +28,12 @@ module Caldav
       vevent.description = event.description if event.description.present?
       vevent.location = event.location if event.location.present?
 
+      zone = event.all_day? ? nil : series_zone(event)
+
       if event.all_day?
         vevent.dtstart = Icalendar::Values::Date.new(event.first_day)
         vevent.dtend = Icalendar::Values::Date.new(event.last_day + 1)
-      elsif (zone = series_zone(event))
+      elsif zone
         # A series in UTC would move an hour for everyone when the clocks change
         vevent.dtstart = local_value(event.starts_at, zone)
         vevent.dtend = local_value(event.ends_at, zone)
@@ -47,21 +49,13 @@ module Caldav
         vevent.rrule = [ Icalendar::Values::Recur.new(event.rrule) ]
       end
 
-      if event.organizer_email.present?
-        vevent.organizer = Icalendar::Values::CalAddress.new("mailto:#{event.organizer_email}",
-          { "cn" => event.organizer_name.presence }.compact)
-      end
-
-      event.attendees.each do |attendee|
-        vevent.append_attendee Icalendar::Values::CalAddress.new("mailto:#{attendee["email"]}",
-          { "cn" => attendee["name"].presence, "partstat" => attendee["status"].presence&.upcase || "NEEDS-ACTION" }.compact)
-      end
+      add_organizer_and_attendees(vevent, event)
 
       add_alarms(vevent, event)
       vevent.dtstamp = utc_value(Time.current)
 
       cal.add_event(vevent)
-      keep_exceptions(cal, vevent, event) if event.is_recurring? && event.rrule.present?
+      add_exceptions(cal, vevent, event, zone) if event.is_recurring? && event.rrule.present?
       cal.to_ical
     end
 
@@ -111,21 +105,134 @@ module Caldav
       nil
     end
 
-    def keep_exceptions(cal, vevent, event)
+    def add_exceptions(cal, vevent, event, zone)
+      original_exdates, original_overrides = original_exceptions(cal, vevent, event)
+
+      emitted_exdates = Set.new
+      original_exdates.each do |exdate|
+        key = ical_occurrence_key(exdate, event)
+        next if key && emitted_exdates.include?(key)
+
+        vevent.append_exdate(exdate)
+        emitted_exdates.add(key) if key
+      end
+
+      excluded_keys = Set.new
+      event.excluded_recurrence_ids.each do |recurrence_id|
+        time = event.parse_occurrence_time(recurrence_id)
+        next unless time
+
+        key = event.occurrence_key(time)
+        excluded_keys.add(key)
+        next if emitted_exdates.include?(key)
+
+        vevent.append_exdate(ical_recurrence_value(time, event, zone))
+        emitted_exdates.add(key)
+      end
+
+      original_by_key = original_overrides.each_with_object({}) do |occurrence, by_key|
+        key = ical_occurrence_key(occurrence.recurrence_id, event)
+        by_key[key] = occurrence if key
+      end
+
+      emitted_overrides = Set.new
+      event.active_recurrence_overrides.each do |override|
+        rec_time = event.parse_occurrence_time(override["recurrence_id"])
+        next unless rec_time
+
+        key = event.occurrence_key(rec_time)
+        emitted_overrides.add(key)
+        cal.add_event(build_override_vevent(override, rec_time, event, zone, original_by_key[key]))
+      end
+
+      original_overrides.each do |occurrence|
+        key = ical_occurrence_key(occurrence.recurrence_id, event)
+        next if key && (emitted_overrides.include?(key) || excluded_keys.include?(key))
+
+        cal.add_event(occurrence)
+      end
+    end
+
+    def original_exceptions(cal, vevent, event)
+      return [ [], [] ] if event.raw_icalendar.blank?
+
       original = Icalendar::Calendar.parse(event.raw_icalendar.to_s).first
-      return unless original
+      return [ [], [] ] unless original
 
       same_event = original.events.select { |component| component.uid.to_s == event.uid }
       series = same_event.find { |component| component.recurrence_id.nil? }
-      return unless series && same_start?(series, event)
+      return [ [], [] ] unless series && same_start?(series, event)
 
-      vevent.exdate = series.exdate
       vevent.rdate = series.rdate
-      same_event.select(&:recurrence_id).each { |occurrence| cal.add_event(occurrence) }
       described = cal.timezones.map { |timezone| timezone.tzid.to_s }
       original.timezones.each { |timezone| cal.add_timezone(timezone) unless timezone.tzid.to_s.in?(described) }
+      [ Array(series.exdate).flatten, same_event.select(&:recurrence_id) ]
     rescue Icalendar::Parser::ParseError, ArgumentError => e
       Rails.logger.warn("Couldn't keep the exceptions of event #{event.uid}: #{e.message}")
+      [ [], [] ]
+    end
+
+    def add_organizer_and_attendees(vevent, event)
+      if event.organizer_email.present?
+        vevent.organizer = Icalendar::Values::CalAddress.new("mailto:#{event.organizer_email}",
+          { "cn" => event.organizer_name.presence }.compact)
+      end
+
+      event.attendees.each do |attendee|
+        vevent.append_attendee Icalendar::Values::CalAddress.new("mailto:#{attendee["email"]}",
+          { "cn" => attendee["name"].presence, "partstat" => attendee["status"].presence&.upcase || "NEEDS-ACTION" }.compact)
+      end
+    end
+
+    def build_override_vevent(override, rec_time, event, zone, base)
+      vevent = base || Icalendar::Event.new
+      vevent.uid = event.uid
+      vevent.recurrence_id ||= ical_recurrence_value(rec_time, event, zone)
+      vevent.summary = override["summary"].presence || event.summary
+      vevent.description = override["description"].presence
+      vevent.location = override["location"].presence
+      vevent.status = event.status.upcase if vevent.status.blank? && event.status.present?
+      add_organizer_and_attendees(vevent, event) unless base
+
+      starts_at = Time.iso8601(override["starts_at"])
+      ends_at = Time.iso8601(override["ends_at"])
+      if override["all_day"]
+        first = starts_at.utc.to_date
+        last = ends_at.utc.to_date
+        vevent.dtstart = Icalendar::Values::Date.new(first)
+        vevent.dtend = Icalendar::Values::Date.new(last > first ? last : first + 1)
+      elsif zone
+        vevent.dtstart = local_value(starts_at, zone)
+        vevent.dtend = local_value(ends_at, zone)
+      else
+        vevent.dtstart = utc_value(starts_at)
+        vevent.dtend = utc_value(ends_at)
+      end
+
+      vevent.dtstamp = utc_value(Time.current)
+      vevent
+    end
+
+    def ical_recurrence_value(time, event, zone)
+      if event.all_day?
+        Icalendar::Values::Date.new(time.utc.to_date)
+      elsif zone
+        local_value(time, zone)
+      else
+        utc_value(time)
+      end
+    end
+
+    def ical_occurrence_key(value, event)
+      return nil unless value
+
+      if event.all_day?
+        value.respond_to?(:to_date) ? value.to_date.iso8601 : value.to_time.utc.to_date.iso8601
+      else
+        value.to_time.to_i
+      end
+    rescue ArgumentError, NoMethodError
+      nil
     end
 
     def same_start?(series, event)

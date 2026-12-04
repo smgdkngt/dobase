@@ -1,21 +1,32 @@
 import { Controller } from "@hotwired/stimulus"
 import { pageAddress, visitPage, tileOf, drawnScale, onWholePixel } from "services/tile"
 import { minutesIntoDay, nowLineTop } from "services/now_line"
+import { nextHourRange, todayInTimeZone } from "services/event_form"
 
 export default class extends Controller {
-  static targets = ["grid", "hours", "today", "now", "eventModal", "eventDetailDialog", "newEventDialog", "newEventModal", "weekInput", "startTimeInput", "endTimeInput"]
+  static targets = ["grid", "hours", "today", "now", "eventModal", "eventDetailDialog", "newEventDialog", "newEventModal", "newEventForm", "weekInput", "startTimeInput", "endTimeInput"]
   static values = {
     toolId: Number,
-    weekStart: String
+    weekStart: String,
+    rolling: Boolean
   }
 
   connect() {
+    const address = pageAddress(this.element)
+    if (!this.rollingValue && this.isPhoneViewport() && !address.searchParams.has("week_start") && !address.searchParams.has("start")) {
+      const today = todayInTimeZone(new Date(), this.timeZone())
+      if (this.weekStartValue !== today) {
+        this.navigateToDate(this.parseDate(today), true, { action: "replace" })
+        return
+      }
+    }
+
     this.setupScrollPreservation()
     this.restoreScrollPosition()
 
     // An event opens by itself with ?event=ID in the address
-    const eventId = pageAddress(this.element).searchParams.get("event")
-    if (eventId) this._openEvent(eventId)
+    const eventId = address.searchParams.get("event")
+    if (eventId) this._openEvent(eventId, address.searchParams.get("occurrence"))
   }
 
   disconnect() {
@@ -35,9 +46,12 @@ export default class extends Controller {
   }
 
   moveNowLine() {
-    const timeZone = document.querySelector('meta[name="time-zone"]')?.getAttribute("content") || undefined
-    const top = nowLineTop(minutesIntoDay(new Date(), timeZone))
+    const top = nowLineTop(minutesIntoDay(new Date(), this.timeZone()))
     this.nowTargets.forEach(line => { line.style.top = top })
+  }
+
+  timeZone() {
+    return document.querySelector('meta[name="time-zone"]')?.getAttribute("content") || undefined
   }
 
   stopNowLine() {
@@ -115,7 +129,9 @@ export default class extends Controller {
       event.preventDefault()
     }
 
-    if (this.hasNewEventDialogTarget) this.newEventDialogTarget.showModal()
+    const { start, end } = nextHourRange(new Date(), this.timeZone())
+    this._setNewEventRange(start, end)
+    this._openNewEventDialog()
   }
 
   createAtSlot(event) {
@@ -142,15 +158,26 @@ export default class extends Controller {
     const endTime = new Date(startTime)
     endTime.setHours(startTime.getHours() + 1, minute, 0, 0)
 
-    if (this.hasStartTimeInputTarget && this.hasEndTimeInputTarget) {
-      this.startTimeInputTarget.value = this.formatDateTimeLocal(startTime)
-      this.endTimeInputTarget.value = this.formatDateTimeLocal(endTime)
-      // So the repeat options follow the new start
+    this._setNewEventRange(this.formatDateTimeLocal(startTime), this.formatDateTimeLocal(endTime))
+    this._openNewEventDialog()
+  }
+
+  _setNewEventRange(startValue, endValue) {
+    const formController = this.hasNewEventFormTarget &&
+      this.application.getControllerForElementAndIdentifier(this.newEventFormTarget, "event-form")
+    if (formController) {
+      formController.setRange(startValue, endValue)
+    } else if (this.hasStartTimeInputTarget && this.hasEndTimeInputTarget) {
+      this.startTimeInputTarget.type = "datetime-local"
+      this.endTimeInputTarget.type = "datetime-local"
+      this.startTimeInputTarget.value = startValue
+      this.endTimeInputTarget.value = endValue
       this.startTimeInputTarget.dispatchEvent(new Event("change", { bubbles: true }))
     }
+  }
 
-    // Open the new event modal
-    this.newEvent()
+  _openNewEventDialog() {
+    if (this.hasNewEventDialogTarget) this.newEventDialogTarget.showModal()
   }
 
   showEvent(event) {
@@ -158,12 +185,14 @@ export default class extends Controller {
     event.stopPropagation()
 
     const eventId = event.currentTarget.dataset.eventId
-    if (eventId) this._openEvent(eventId)
+    const occurrence = event.currentTarget.dataset.occurrence
+    if (eventId) this._openEvent(eventId, occurrence)
   }
 
-  _openEvent(eventId) {
+  _openEvent(eventId, occurrence = null) {
     // Fetch event details and show in modal
-    const url = `/tools/${this.toolIdValue}/calendar/events/${eventId}`
+    const query = occurrence ? `?occurrence=${encodeURIComponent(occurrence)}` : ""
+    const url = `/tools/${this.toolIdValue}/calendar/events/${eventId}${query}`
 
     // Open immediately with a skeleton so the dialog's entrance isn't spent
     // staring at a blank sheet — content swaps in once the fetch resolves.
@@ -208,10 +237,21 @@ export default class extends Controller {
     modals.forEach(modal => modal.close())
   }
 
+  isPhoneViewport() {
+    return window.matchMedia("(max-width: 639px)").matches
+  }
+
+  useRolling() {
+    return this.rollingValue || this.isPhoneViewport()
+  }
+
   goToToday() {
-    const today = new Date()
-    const monday = this.getMonday(today)
-    this.navigateToWeek(monday)
+    const today = this.parseDate(todayInTimeZone(new Date(), this.timeZone()))
+    if (this.useRolling()) {
+      this.navigateToDate(today, true)
+    } else {
+      this.navigateToDate(this.getMonday(today), false)
+    }
   }
 
   // A date input, not a week input: Safari and Firefox have no week picker
@@ -229,7 +269,12 @@ export default class extends Controller {
   jumpToWeek(event) {
     if (!event.target.value) return
 
-    this.navigateToWeek(this.getMonday(this.parseDate(event.target.value)))
+    const picked = this.parseDate(event.target.value)
+    if (this.useRolling()) {
+      this.navigateToDate(picked, true)
+    } else {
+      this.navigateToDate(this.getMonday(picked), false)
+    }
   }
 
   // The arrow keys go from event to event (arrow_keys_controller.js); past the first
@@ -245,13 +290,13 @@ export default class extends Controller {
   previousWeek() {
     const currentWeekStart = this.parseDate(this.weekStartValue)
     currentWeekStart.setDate(currentWeekStart.getDate() - 7)
-    this.navigateToWeek(currentWeekStart)
+    this.navigateToDate(currentWeekStart, this.rollingValue)
   }
 
   nextWeek() {
     const currentWeekStart = this.parseDate(this.weekStartValue)
     currentWeekStart.setDate(currentWeekStart.getDate() + 7)
-    this.navigateToWeek(currentWeekStart)
+    this.navigateToDate(currentWeekStart, this.rollingValue)
   }
 
   // new Date("2026-09-14") is midnight UTC, which is the day before west of UTC
@@ -262,10 +307,10 @@ export default class extends Controller {
 
   // A Turbo visit, not a page load: loading the page anew would end a call that is
   // going on in the corner (the browser asks "Leave site?" first)
-  navigateToWeek(date) {
-    const weekStart = this.formatDate(date)
-    const week = `/tools/${this.toolIdValue}/calendar?week_start=${weekStart}`
-    tileOf(this.element) ? visitPage(this.element, week) : Turbo.visit(week)
+  navigateToDate(date, rolling, options = {}) {
+    const param = rolling ? "start" : "week_start"
+    const path = `/tools/${this.toolIdValue}/calendar?${param}=${this.formatDate(date)}`
+    tileOf(this.element) ? visitPage(this.element, path) : Turbo.visit(path, options)
   }
 
   getMonday(date) {

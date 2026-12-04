@@ -494,6 +494,217 @@ module Calendars
       assert_includes event.errors[:reminders], "are more than 10"
     end
 
+    test "all-day events treat date-only end strings as midnight, ending on the day before" do
+      [ "UTC", "Eastern Time (US & Canada)", "Amsterdam" ].each do |zone|
+        event = Time.use_zone(zone) do
+          build_event(all_day: true, start_time: "2026-10-05", end_time: "2026-10-06").tap(&:save!)
+        end
+
+        assert_equal [ Time.utc(2026, 10, 5), Time.utc(2026, 10, 6) ], [ event.starts_at, event.ends_at ], zone
+        assert_equal [ Date.new(2026, 10, 5), Date.new(2026, 10, 5) ], [ event.first_day, event.last_day ], zone
+
+        backwards = Time.use_zone(zone) { build_event(all_day: true, start_time: "2026-10-06", end_time: "2026-10-05") }
+        assert_not backwards.valid?, zone
+        assert_includes backwards.errors[:ends_at], "must be after the start"
+      end
+    end
+
+    test "update_occurrence stores an override and excludes the original slot" do
+      standup = Time.use_zone("Amsterdam") do
+        build_event(
+          summary: "Standup",
+          starts_at: Time.zone.local(2030, 1, 7, 9, 30),
+          ends_at: Time.zone.local(2030, 1, 7, 9, 45),
+          recurrence_frequency: "weekly",
+          recurrence_days_of_week: [ "MO" ],
+          recurrence_end_type: "never"
+        ).tap(&:save!)
+      end
+
+      Time.use_zone("Amsterdam") do
+        occ_time = standup.parse_occurrence_time("2030-01-14T09:30:00+01:00")
+        assert standup.update_occurrence(occ_time, {
+          summary: "Standup (moved)",
+          start_time: "2030-01-15T11:00",
+          end_time: "2030-01-15T11:30",
+          location: "Room B"
+        })
+
+        schedule = IceCube::Schedule.from_yaml(standup.reload.recurrence_schedule)
+        assert_equal [ Time.zone.local(2030, 1, 14, 9, 30) ], schedule.exception_times
+        assert_equal 1, standup.active_recurrence_overrides.size
+
+        occurrence = standup.occurrence_at(occ_time)
+        assert occurrence.occurrence?
+        assert occurrence.persisted?
+        assert_equal "Standup (moved)", occurrence.summary
+        assert_equal "Room B", occurrence.location
+        assert_equal Time.zone.local(2030, 1, 15, 11, 0), occurrence.starts_at
+
+        assert standup.update_occurrence(occ_time, { summary: "Standup (twice)" })
+        assert_equal 1, standup.reload.active_recurrence_overrides.size
+        assert_equal "Standup (twice)", standup.occurrence_at(occ_time).summary
+      end
+    end
+
+    test "update_occurrence validates attributes without modifying the series" do
+      standup = build_event(
+        summary: "Standup",
+        starts_at: Time.utc(2030, 1, 7, 9, 30),
+        ends_at: Time.utc(2030, 1, 7, 9, 45),
+        recurrence_frequency: "weekly",
+        recurrence_end_type: "never"
+      ).tap(&:save!)
+
+      occ_time = standup.parse_occurrence_time("2030-01-14T09:30:00Z")
+      assert_not standup.update_occurrence(occ_time, { summary: "", start_time: "2030-01-14T11:00", end_time: "2030-01-14T10:00" })
+      assert_includes standup.errors[:summary], "can't be blank"
+      assert_includes standup.errors[:ends_at], "must be after the start"
+      assert_empty standup.reload.recurrence_overrides
+    end
+
+    test "exclude_occurrence skips one occurrence and replaces any previous override" do
+      standup = Time.use_zone("Amsterdam") do
+        build_event(
+          summary: "Standup",
+          starts_at: Time.zone.local(2030, 1, 7, 9, 30),
+          ends_at: Time.zone.local(2030, 1, 7, 9, 45),
+          recurrence_frequency: "weekly",
+          recurrence_end_type: "never"
+        ).tap(&:save!)
+      end
+
+      Time.use_zone("Amsterdam") do
+        occ_time = standup.parse_occurrence_time("2030-01-14T09:30:00+01:00")
+        assert standup.update_occurrence(occ_time, { summary: "Moved" })
+        assert standup.exclude_occurrence(occ_time)
+
+        standup.reload
+        assert_empty standup.active_recurrence_overrides
+        assert_equal [ "2030-01-14T09:30:00+01:00" ], standup.excluded_recurrence_ids
+        assert_nil standup.occurrence_at(occ_time)
+      end
+    end
+
+    test "editing series metadata preserves exceptions while moving start clears stale overrides" do
+      standup = Time.use_zone("Amsterdam") do
+        build_event(
+          summary: "Standup",
+          starts_at: Time.zone.local(2030, 1, 7, 9, 30),
+          ends_at: Time.zone.local(2030, 1, 7, 9, 45),
+          recurrence_frequency: "weekly",
+          recurrence_days_of_week: [ "MO" ],
+          recurrence_end_type: "never"
+        ).tap(&:save!)
+      end
+
+      Time.use_zone("Amsterdam") do
+        occ_time = standup.parse_occurrence_time("2030-01-14T09:30:00+01:00")
+        assert standup.exclude_occurrence(occ_time)
+
+        standup.load_recurrence_for_form
+        assert standup.update(summary: "Daily standup", recurrence_frequency: "weekly", recurrence_days_of_week: [ "MO" ], recurrence_end_type: "never")
+        assert_equal [ "2030-01-14T09:30:00+01:00" ], standup.reload.excluded_recurrence_ids
+        assert_equal 1, IceCube::Schedule.from_yaml(standup.recurrence_schedule).exception_times.size
+
+        assert standup.update(starts_at: Time.zone.local(2030, 1, 7, 10, 30), ends_at: Time.zone.local(2030, 1, 7, 10, 45),
+          recurrence_frequency: "weekly", recurrence_days_of_week: [ "MO" ], recurrence_end_type: "never")
+        assert_empty standup.reload.recurrence_overrides
+        assert_empty IceCube::Schedule.from_yaml(standup.recurrence_schedule).exception_times
+      end
+    end
+
+    test "occurrence_at, update_occurrence, and exclude_occurrence reject times outside the series or excluded on the server" do
+      ics = <<~ICS
+        BEGIN:VCALENDAR
+        VERSION:2.0
+        BEGIN:VEVENT
+        UID:strict-occ@icloud
+        DTSTART;TZID=Europe/Amsterdam:20300107T093000
+        DTEND;TZID=Europe/Amsterdam:20300107T094500
+        RRULE:FREQ=WEEKLY;BYDAY=MO;COUNT=3
+        EXDATE;TZID=Europe/Amsterdam:20300114T093000
+        SUMMARY:Standup
+        END:VEVENT
+        END:VCALENDAR
+      ICS
+      parsed = IcsParserService.new(ics, time_zone: "Amsterdam").parse
+      standup = calendars_calendars(:personal).events.create!(parsed.except(:method).merge(is_recurring: true))
+
+      Time.use_zone("Amsterdam") do
+        valid_slot = standup.parse_occurrence_time("2030-01-21T09:30:00+01:00")
+        wrong_day = standup.parse_occurrence_time("2030-01-08T09:30:00+01:00")
+        after_count = standup.parse_occurrence_time("2030-01-28T09:30:00+01:00")
+        server_excluded = standup.parse_occurrence_time("2030-01-14T09:30:00+01:00")
+
+        assert_not_nil standup.occurrence_at(valid_slot)
+        [ wrong_day, after_count, server_excluded ].each do |invalid_time|
+          assert_nil standup.occurrence_at(invalid_time), "expected nil for #{invalid_time}"
+          assert_not standup.update_occurrence(invalid_time, { summary: "Nope" })
+          assert_includes standup.errors[:base], "Occurrence not found"
+          standup.errors.clear
+          assert_not standup.exclude_occurrence(invalid_time)
+          assert_includes standup.errors[:base], "Occurrence not found"
+          standup.errors.clear
+        end
+      end
+    end
+
+    test "saving all events keeps exceptions and overrides when a server-spelled rrule has the same meaning" do
+      ics = <<~ICS
+        BEGIN:VCALENDAR
+        VERSION:2.0
+        BEGIN:VEVENT
+        UID:server-spelled@icloud
+        DTSTART;TZID=Europe/Amsterdam:20300107T093000
+        DTEND;TZID=Europe/Amsterdam:20300107T094500
+        RRULE:BYDAY=FR,MO;WKST=MO;INTERVAL=1;FREQ=WEEKLY;UNTIL=20300630
+        EXDATE;TZID=Europe/Amsterdam:20300111T093000
+        SUMMARY:Standup
+        END:VEVENT
+        BEGIN:VEVENT
+        UID:server-spelled@icloud
+        RECURRENCE-ID;TZID=Europe/Amsterdam:20300114T093000
+        DTSTART;TZID=Europe/Amsterdam:20300114T110000
+        DTEND;TZID=Europe/Amsterdam:20300114T111500
+        SUMMARY:Standup (moved)
+        END:VEVENT
+        END:VCALENDAR
+      ICS
+      parsed = IcsParserService.new(ics, time_zone: "Amsterdam").parse
+      standup = calendars_calendars(:personal).events.create!(parsed.except(:method).merge(is_recurring: true))
+      original_rrule = standup.rrule
+
+      Time.use_zone("Amsterdam") do
+        standup.load_recurrence_for_form
+        assert standup.update(
+          summary: "Team standup",
+          recurrence_frequency: standup.recurrence_frequency,
+          recurrence_interval: standup.recurrence_interval,
+          recurrence_days_of_week: [ "MO", "FR" ],
+          recurrence_end_type: standup.recurrence_end_type,
+          recurrence_until: standup.recurrence_until
+        )
+
+        standup.reload
+        assert_equal "Team standup", standup.summary
+        assert_equal original_rrule, standup.rrule
+        assert_equal 1, standup.active_recurrence_overrides.size
+        assert_equal 2, IceCube::Schedule.from_yaml(standup.recurrence_schedule).exception_times.size
+
+        # Actually changing the rule clears exceptions and overrides
+        assert standup.update(
+          recurrence_frequency: "weekly",
+          recurrence_interval: 1,
+          recurrence_days_of_week: [ "MO", "WE" ],
+          recurrence_end_type: "until",
+          recurrence_until: "2030-06-30"
+        )
+        assert_empty standup.reload.recurrence_overrides
+        assert_empty IceCube::Schedule.from_yaml(standup.recurrence_schedule).exception_times
+      end
+    end
+
     private
 
     def build_event(overrides = {})

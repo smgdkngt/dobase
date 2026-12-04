@@ -22,12 +22,15 @@ module Calendars
                   :recurrence_monthly_by,   # "day_of_month" or "day_of_week"
                   :recurrence_end_type,     # "never", "count", "until"
                   :recurrence_count,        # integer
-                  :recurrence_until         # date string
+                  :recurrence_until,        # date string
+                  :syncing                  # true during CalDAV sync saves
 
     # What a listener outside the browser hears changed (Event), by the name it hears it under:
     # when, what and where. The rest (attendees, what the server keeps) changes too often to say.
     TOLD_CHANGES = { "summary" => "title", "starts_at" => "starts_at", "ends_at" => "ends_at", "all_day" => "all_day",
-                     "location" => "location", "calendar_id" => "calendar" }.freeze
+                     "location" => "location", "calendar_id" => "calendar", "recurrence_overrides_json" => "occurrences" }.freeze
+
+    ISO_DATE = /\A\d{4}-\d{2}-\d{2}\z/
 
     # Alerts, as minutes before the start (Calendars::Reminder): written to the calendar's server
     # as VALARMs, given by the calendar app on someone's phone or computer
@@ -36,12 +39,18 @@ module Calendars
     before_validation :pin_all_day_to_dates, if: :all_day_times_to_pin?
     before_validation :resolve_reminders
     before_validation :build_recurrence_from_form, if: :recurrence_frequency_provided?
+    before_validation :clear_stale_recurrence_overrides, unless: :syncing
 
     # Made, changed or removed here, through the API or by a sync: each is an event, unless
     # nothing that is told changed. A calendar's first sync is quiet (CaldavSyncService).
     after_create { record_event(:created) }
     after_update do
-      changed = TOLD_CHANGES.filter_map { |attribute, told| told if saved_change_to_attribute?(attribute) }
+      changed = TOLD_CHANGES.filter_map do |attribute, told|
+        next unless saved_change_to_attribute?(attribute)
+        next if attribute == "recurrence_overrides_json" && !recurrence_overrides_meaningfully_changed?
+
+        told
+      end
       record_event(:updated, changed: changed) if changed.any?
     end
     after_destroy { record_event(:deleted) }
@@ -106,7 +115,7 @@ module Calendars
       self.recurrence_frequency = parts[:freq]&.downcase || "none"
       self.recurrence_interval = parts[:interval] || 1
       self.recurrence_days_of_week = extract_days_from_rrule(parts)
-      self.recurrence_monthly_by = parts[:bymonthday].present? ? "day_of_month" : "day_of_week"
+      self.recurrence_monthly_by = parts[:byday].present? ? "day_of_week" : "day_of_month"
       self.recurrence_end_type = if parts[:count]
         "count"
       elsif parts[:until]
@@ -193,6 +202,166 @@ module Calendars
       self.recurrence_overrides_json = list.presence&.to_json
     end
 
+    def active_recurrence_overrides
+      recurrence_overrides.reject { |override| override["excluded"] }
+    end
+
+    def excluded_recurrence_ids
+      recurrence_overrides.select { |override| override["excluded"] }.filter_map { |override| override["recurrence_id"] }
+    end
+
+    def schedule_time_zone
+      return nil if recurrence_schedule.blank?
+
+      start = IceCube::Schedule.from_yaml(recurrence_schedule).start_time
+      start.time_zone if start.respond_to?(:time_zone)
+    rescue StandardError
+      nil
+    end
+
+    def parse_occurrence_time(value)
+      return nil if value.blank?
+
+      if all_day?
+        date = bare_date(value)
+        return date.to_time(:utc) if date
+
+        time = value.is_a?(Time) ? value : Time.zone.parse(value.to_s)
+        return nil unless time
+
+        (time.utc == time.utc.midnight ? time.utc.to_date : time.to_date).to_time(:utc)
+      else
+        time = value.is_a?(Time) ? value : Time.zone.parse(value.to_s)
+        return nil unless time
+
+        zone = schedule_time_zone
+        zone ? time.in_time_zone(zone) : time
+      end
+    rescue ArgumentError, TypeError
+      nil
+    end
+
+    def occurrence_key(time)
+      all_day? ? time.utc.to_date.iso8601 : time.to_i
+    end
+
+    def canonical_recurrence_id(time)
+      all_day? ? time.utc.to_date.to_time(:utc).iso8601 : time.iso8601
+    end
+
+    def build_occurrence(starts_at:, ends_at:, recurrence_id:, **changes)
+      event_id = id
+      occurrence = self.class.instantiate(attributes)
+      occurrence.association(:calendar).target = calendar if association(:calendar).loaded?
+      occurrence.assign_attributes(starts_at: starts_at, ends_at: ends_at, recurrence_id: canonical_recurrence_id(recurrence_id), **changes)
+      occurrence.readonly!
+      occurrence.define_singleton_method(:occurrence?) { true }
+      occurrence.define_singleton_method(:master_event_id) { event_id }
+      occurrence
+    end
+
+    def occurrence_at(occurrence_time)
+      return nil unless is_recurring? && occurrence_time
+
+      key = occurrence_key(occurrence_time)
+      override = recurrence_overrides.find do |entry|
+        parsed = parse_occurrence_time(entry["recurrence_id"])
+        parsed && occurrence_key(parsed) == key
+      end
+
+      return nil if override&.dig("excluded")
+
+      if override
+        override_all_day = override.fetch("all_day", all_day?)
+        starts = override_all_day ? Time.iso8601(override["starts_at"]).utc : Time.zone.parse(override["starts_at"])
+        ends = override_all_day ? Time.iso8601(override["ends_at"]).utc : Time.zone.parse(override["ends_at"])
+        build_occurrence(
+          starts_at: starts,
+          ends_at: ends,
+          recurrence_id: occurrence_time,
+          all_day: override_all_day,
+          summary: override["summary"].presence || summary,
+          description: override.key?("description") ? override["description"] : description,
+          location: override.key?("location") ? override["location"] : location
+        )
+      elsif schedule_occurs_at?(occurrence_time)
+        duration = ends_at - starts_at
+        build_occurrence(starts_at: occurrence_time, ends_at: occurrence_time + duration, recurrence_id: occurrence_time)
+      end
+    end
+
+    def update_occurrence(occurrence_time, attributes, updated_by: nil)
+      unless is_recurring? && occurrence_time
+        errors.add(:base, _("Invalid occurrence"))
+        return false
+      end
+
+      current = occurrence_at(occurrence_time)
+      unless current
+        errors.add(:base, _("Occurrence not found"))
+        return false
+      end
+
+      attrs = attributes.to_h.with_indifferent_access
+      candidate = self.class.new(
+        calendar: calendar,
+        uid: uid,
+        summary: attrs.key?(:summary) ? attrs[:summary] : current.summary,
+        description: attrs.key?(:description) ? attrs[:description] : current.description,
+        location: attrs.key?(:location) ? attrs[:location] : current.location,
+        all_day: attrs.key?(:all_day) ? attrs[:all_day] : current.all_day?,
+        start_time: attrs.key?(:start_time) ? attrs[:start_time] : (attrs.key?(:starts_at) ? attrs[:starts_at] : current.starts_at),
+        end_time: attrs.key?(:end_time) ? attrs[:end_time] : (attrs.key?(:ends_at) ? attrs[:ends_at] : current.ends_at)
+      )
+
+      unless candidate.valid?
+        candidate.errors.each { |error| errors.add(error.attribute, error.message) }
+        return false
+      end
+
+      add_exception_to_schedule(occurrence_time)
+      key = occurrence_key(occurrence_time)
+      updated = recurrence_overrides.reject do |entry|
+        parsed = parse_occurrence_time(entry["recurrence_id"])
+        parsed && occurrence_key(parsed) == key
+      end
+      updated << {
+        "recurrence_id" => canonical_recurrence_id(occurrence_time),
+        "starts_at" => candidate.starts_at.iso8601,
+        "ends_at" => candidate.ends_at.iso8601,
+        "all_day" => candidate.all_day?,
+        "summary" => candidate.summary,
+        "description" => candidate.description.presence,
+        "location" => candidate.location.presence
+      }
+      self.recurrence_overrides = updated
+      self.updated_by = updated_by if updated_by
+      save
+    end
+
+    def exclude_occurrence(occurrence_time, updated_by: nil)
+      unless is_recurring? && occurrence_time
+        errors.add(:base, _("Invalid occurrence"))
+        return false
+      end
+
+      unless occurrence_at(occurrence_time)
+        errors.add(:base, _("Occurrence not found"))
+        return false
+      end
+
+      add_exception_to_schedule(occurrence_time)
+      key = occurrence_key(occurrence_time)
+      updated = recurrence_overrides.reject do |entry|
+        parsed = parse_occurrence_time(entry["recurrence_id"])
+        parsed && occurrence_key(parsed) == key
+      end
+      updated << { "recurrence_id" => canonical_recurrence_id(occurrence_time), "excluded" => true }
+      self.recurrence_overrides = updated
+      self.updated_by = updated_by if updated_by
+      save
+    end
+
     def duration_minutes
       ((ends_at - starts_at) / 60).to_i
     end
@@ -255,6 +424,12 @@ module Calendars
       self.ends_at = (ends.to_date + 1).to_time(:utc)
     end
 
+    def bare_date(value)
+      Date.iso8601(value) if value.is_a?(String) && value.match?(ISO_DATE)
+    rescue Date::Error
+      nil
+    end
+
     def recurrence_frequency_provided?
       recurrence_frequency.present?
     end
@@ -266,6 +441,16 @@ module Calendars
 
     def build_recurrence_from_form
       return clear_recurrence if recurrence_frequency == "none"
+
+      new_rrule = build_rrule_string
+      keep_exceptions = persisted? && !will_save_change_to_starts_at? && !will_save_change_to_all_day? && same_rrule?(new_rrule, rrule_in_database)
+      if keep_exceptions && recurrence_schedule.present?
+        self.is_recurring = true
+        self.rrule = rrule_in_database
+        return
+      end
+
+      previous_exceptions = keep_exceptions ? existing_exception_times : []
 
       schedule = IceCube::Schedule.new(recurrence_start)
 
@@ -279,16 +464,131 @@ module Calendars
 
       rule = apply_end_condition(rule)
       schedule.add_recurrence_rule(rule)
+      previous_exceptions.each { |time| schedule.add_exception_time(time) }
 
       self.is_recurring = true
-      self.rrule = build_rrule_string
+      self.rrule = keep_exceptions ? rrule_in_database : new_rrule
       self.recurrence_schedule = schedule.to_yaml
+      self.recurrence_overrides_json = nil unless keep_exceptions || will_save_change_to_recurrence_overrides_json?
     end
 
     def clear_recurrence
       self.is_recurring = false
       self.rrule = nil
       self.recurrence_schedule = nil
+      self.recurrence_overrides_json = nil
+    end
+
+    def clear_stale_recurrence_overrides
+      return unless persisted? && is_recurring? && !will_save_change_to_recurrence_overrides_json?
+      return unless will_save_change_to_starts_at? || will_save_change_to_all_day? ||
+        (will_save_change_to_rrule? && !same_rrule?(rrule, rrule_in_database))
+
+      self.recurrence_overrides_json = nil
+    end
+
+    def schedule_occurs_at?(time)
+      return false if recurrence_schedule.blank?
+
+      IceCube::Schedule.from_yaml(recurrence_schedule).occurs_at?(time)
+    rescue StandardError
+      false
+    end
+
+    def existing_exception_times
+      exception_times_from_yaml(recurrence_schedule)
+    end
+
+    def exception_times_from_yaml(schedule_yaml)
+      return [] if schedule_yaml.blank?
+
+      IceCube::Schedule.from_yaml(schedule_yaml).exception_times
+    rescue StandardError
+      []
+    end
+
+    def recurrence_overrides_meaningfully_changed?
+      before_overrides, after_overrides = saved_change_to_recurrence_overrides_json
+      before_schedule, after_schedule = saved_change_to_recurrence_schedule || [ recurrence_schedule, recurrence_schedule ]
+      before_all_day = saved_change_to_all_day? ? saved_change_to_all_day.first : all_day?
+
+      normalized_occurrence_state(before_overrides, before_schedule, series_all_day: before_all_day) !=
+        normalized_occurrence_state(after_overrides, after_schedule, series_all_day: all_day?)
+    end
+
+    def normalized_occurrence_state(overrides_json, schedule_yaml, series_all_day:)
+      entries = parse_overrides_json(overrides_json)
+      active = []
+      excluded = Set.new
+
+      entries.each do |entry|
+        next unless entry.is_a?(Hash)
+
+        rec_id = normalize_override_time(entry["recurrence_id"], as_date: series_all_day)
+        if entry["excluded"]
+          excluded.add(rec_id) if rec_id
+        else
+          entry_all_day = entry.key?("all_day") ? !!entry["all_day"] : series_all_day
+          active << {
+            "recurrence_id" => rec_id,
+            "starts_at" => normalize_override_time(entry["starts_at"], as_date: entry_all_day),
+            "ends_at" => normalize_override_time(entry["ends_at"], as_date: entry_all_day),
+            "all_day" => entry_all_day,
+            "summary" => entry["summary"].presence,
+            "description" => entry["description"].presence,
+            "location" => entry["location"].presence
+          }
+        end
+      end
+
+      active_ids = active.filter_map { |entry| entry["recurrence_id"] }.to_set
+      exception_times_from_yaml(schedule_yaml).each do |time|
+        rec_id = normalize_override_time(time, as_date: series_all_day)
+        excluded.add(rec_id) if rec_id && !active_ids.include?(rec_id)
+      end
+
+      [
+        active.sort_by { |entry| [ entry["recurrence_id"].to_s, entry["starts_at"].to_s, entry["summary"].to_s ] },
+        excluded.to_a.sort
+      ]
+    end
+
+    def parse_overrides_json(json)
+      return [] if json.blank?
+
+      parsed = JSON.parse(json)
+      parsed.is_a?(Array) ? parsed : []
+    rescue JSON::ParserError
+      []
+    end
+
+    def normalize_override_time(value, as_date:)
+      return nil if value.blank?
+
+      time = if value.is_a?(Time)
+        value
+      elsif (date = bare_date(value))
+        date.to_time(:utc)
+      else
+        Time.iso8601(value.to_s)
+      end
+      as_date ? time.utc.to_date.iso8601 : time.utc.iso8601
+    rescue ArgumentError, TypeError
+      time = Time.zone.parse(value.to_s)
+      return value.to_s unless time
+
+      as_date ? time.utc.to_date.iso8601 : time.utc.iso8601
+    end
+
+    def add_exception_to_schedule(occurrence_time)
+      return if recurrence_schedule.blank?
+
+      schedule = IceCube::Schedule.from_yaml(recurrence_schedule)
+      key = occurrence_key(occurrence_time)
+      unless schedule.exception_times.any? { |time| occurrence_key(time) == key }
+        schedule.add_exception_time(occurrence_time)
+      end
+      self.recurrence_schedule = schedule.to_yaml
     end
 
     def interval_value
@@ -362,12 +662,50 @@ module Calendars
       parts.join(";")
     end
 
-    def parse_rrule_parts
-      return {} if rrule.blank?
-      rrule.split(";").each_with_object({}) do |part, hash|
+    def parse_rrule_parts(rule_string = rrule)
+      return {} if rule_string.blank?
+      rule_string.split(";").each_with_object({}) do |part, hash|
         key, value = part.split("=", 2)
-        hash[key.downcase.to_sym] = value
+        next if key.blank?
+
+        hash[key.strip.downcase.to_sym] = value&.strip
       end
+    end
+
+    def rrule_meaning(rule_string)
+      return nil if rule_string.blank?
+
+      parts = parse_rrule_parts(rule_string)
+      freq = parts[:freq]&.upcase
+      return nil if freq.blank?
+
+      byday = parts[:byday].to_s.split(",").filter_map { |d| d.strip.upcase.sub(/\A\+/, "").presence }.sort
+      bymonthday = parts[:bymonthday].to_s.split(",").filter_map { |d| d.strip.presence&.to_i }.sort
+
+      if freq == "WEEKLY" && byday.empty? && starts_at.present?
+        byday = [ WDAY_TO_ABBR[recurrence_start.wday] ]
+      elsif freq == "MONTHLY" && byday.empty? && bymonthday.empty? && starts_at.present?
+        bymonthday = [ recurrence_start.day ]
+      end
+
+      extra = parts.except(:freq, :interval, :byday, :bymonthday, :count, :until, :wkst)
+        .transform_values { |v| v.to_s.split(",").map { |item| item.strip.upcase }.sort }
+
+      {
+        freq: freq,
+        interval: (parts[:interval].presence || 1).to_i,
+        byday: byday,
+        bymonthday: bymonthday,
+        count: parts[:count]&.to_i,
+        until: parse_until_date(parts[:until]),
+        extra: extra
+      }
+    end
+
+    def same_rrule?(first, second)
+      first_meaning = rrule_meaning(first)
+      second_meaning = rrule_meaning(second)
+      first_meaning.present? && first_meaning == second_meaning
     end
 
     def extract_days_from_rrule(parts)

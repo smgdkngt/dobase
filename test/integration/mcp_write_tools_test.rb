@@ -223,6 +223,10 @@ class McpWriteToolsTest < ActionDispatch::IntegrationTest
     assert_equal "Flavor lab", record.summary
     assert appointment["recurring"]
 
+    occurrence_ref = record.starts_at.iso8601
+    refused = call("appointment_update", tool_id: calendar.id, appointment_id: record.id, occurrence: occurrence_ref, reminders: [ "15m" ])
+    assert_includes refused, "reminders"
+
     call!("appointment_update", tool_id: calendar.id, appointment_id: record.id, title: "Flavor lab 2", repeat: "none")
     assert_equal "Flavor lab 2", record.reload.summary
     updated = call!("appointment_update", tool_id: calendar.id, appointment_id: record.id, reminders: [ "1h", "15m" ])

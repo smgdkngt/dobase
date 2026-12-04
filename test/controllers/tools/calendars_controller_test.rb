@@ -178,5 +178,49 @@ module Tools
 
       assert_enqueued_jobs 2, only: SyncCalendarsJob
     end
+
+    test "on a phone the calendar starts at today even on a Sunday" do
+      travel_to Time.utc(2030, 1, 13, 12) do
+        sign_in_as users(:one)
+        get tool_calendar_path(@tool), headers: { "User-Agent" => "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)" }
+      end
+
+      assert_response :success
+      dates = css_select(".week-column").map { |col| col["data-date"] }
+      assert_equal %w[2030-01-13 2030-01-14 2030-01-15 2030-01-16 2030-01-17 2030-01-18 2030-01-19], dates
+      assert_select ".calendar-layout[data-calendar-rolling-value='true']"
+    end
+
+    test "start param opens a rolling seven-day view starting on that date" do
+      get tool_calendar_path(@tool, start: "2030-01-13")
+
+      assert_response :success
+      dates = css_select(".week-column").map { |col| col["data-date"] }
+      assert_equal %w[2030-01-13 2030-01-14 2030-01-15 2030-01-16 2030-01-17 2030-01-18 2030-01-19], dates
+      assert_select ".calendar-layout[data-calendar-rolling-value='true']"
+    end
+
+    test "recurring event blocks carry data-occurrence and offer this or all in their menu" do
+      standup = @personal.events.create!(
+        uid: "standup-grid@dobase",
+        summary: "Standup",
+        starts_at: Time.utc(2030, 1, 7, 9, 30),
+        ends_at: Time.utc(2030, 1, 7, 9, 45),
+        recurrence_frequency: "weekly",
+        recurrence_days_of_week: [ "MO", "WE" ],
+        recurrence_end_type: "never"
+      )
+
+      get tool_calendar_path(@tool, week_start: "2030-01-07")
+
+      assert_response :success
+      blocks = css_select(".week-column [data-event-id='#{standup.id}']")
+      assert_equal 2, blocks.size
+      assert_equal %w[2030-01-07T09:30:00Z 2030-01-09T09:30:00Z], blocks.map { |b| b["data-occurrence"] }
+      assert_includes blocks.first.inner_html, "Edit this event"
+      assert_includes blocks.first.inner_html, "Edit all events"
+      assert_includes blocks.first.inner_html, "Delete this event"
+      assert_includes blocks.first.inner_html, "Delete all events"
+    end
   end
 end

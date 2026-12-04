@@ -625,6 +625,195 @@ class CaldavSyncServiceTest < ActiveSupport::TestCase
     assert_empty others
   end
 
+  test "EventIcalendar writes EXDATE and RECURRENCE-ID overrides for local recurring events" do
+    event = Time.use_zone("Amsterdam") do
+      calendars_calendars(:personal).events.create!(
+        uid: "local-standup@dobase",
+        summary: "Standup",
+        starts_at: Time.zone.local(2030, 1, 7, 9, 30),
+        ends_at: Time.zone.local(2030, 1, 7, 9, 45),
+        recurrence_frequency: "weekly",
+        recurrence_days_of_week: [ "MO" ],
+        recurrence_end_type: "count",
+        recurrence_count: 4
+      )
+    end
+
+    Time.use_zone("Amsterdam") do
+      event.exclude_occurrence(event.parse_occurrence_time("2030-01-14T09:30:00+01:00"))
+      event.update_occurrence(event.parse_occurrence_time("2030-01-21T09:30:00+01:00"), {
+        summary: "Standup (late)",
+        start_time: "2030-01-21T11:00",
+        end_time: "2030-01-21T11:30",
+        location: "Cafe"
+      })
+    end
+
+    ics = Caldav::EventIcalendar.new(event.reload).to_ical
+    calendar = Icalendar::Calendar.parse(ics).sole
+    series, moved = calendar.events
+    assert_equal [ Time.utc(2030, 1, 14, 8, 30) ], series.exdate.flatten.map { |time| time.to_time.utc }
+    assert_equal [ "Standup (late)", "Cafe", Time.utc(2030, 1, 21, 8, 30) ],
+      [ moved.summary, moved.location, moved.recurrence_id.to_time.utc ]
+
+    parsed = IcsParserService.new(ics, time_zone: "Amsterdam").parse
+    schedule = IceCube::Schedule.from_yaml(parsed[:recurrence_schedule])
+    assert_equal [ Time.utc(2030, 1, 7, 8, 30), Time.utc(2030, 1, 28, 8, 30) ], schedule.all_occurrences.map(&:utc)
+    assert_equal [ "Standup (late)" ], parsed[:recurrence_overrides].map { |o| o["summary"] }
+  end
+
+  test "EventIcalendar writes DATE EXDATE and RECURRENCE-ID for all-day recurring events" do
+    event = calendars_calendars(:personal).events.create!(
+      uid: "rent@dobase",
+      summary: "Rent",
+      all_day: true,
+      start_time: "2030-01-10",
+      end_time: "2030-01-10",
+      recurrence_frequency: "monthly",
+      recurrence_end_type: "count",
+      recurrence_count: 4
+    )
+    event.exclude_occurrence(event.parse_occurrence_time("2030-02-10"))
+    event.update_occurrence(event.parse_occurrence_time("2030-03-10"), {
+      summary: "Rent (Monday)",
+      all_day: true,
+      start_time: "2030-03-11",
+      end_time: "2030-03-11"
+    })
+
+    ics = Caldav::EventIcalendar.new(event.reload).to_ical
+    assert_includes ics, "EXDATE;VALUE=DATE:20300210"
+    assert_includes ics, "RECURRENCE-ID;VALUE=DATE:20300310"
+    parsed = IcsParserService.new(ics).parse
+    schedule = IceCube::Schedule.from_yaml(parsed[:recurrence_schedule])
+    assert_equal [ Time.utc(2030, 1, 10), Time.utc(2030, 4, 10) ], schedule.all_occurrences
+  end
+
+  test "excluding a previously moved occurrence drops its RECURRENCE-ID VEVENT and writes EXDATE" do
+    event = synced_standup
+    occ_time = event.parse_occurrence_time("2030-01-10T09:30:00+01:00")
+    assert event.exclude_occurrence(occ_time)
+
+    ics = capture_put(event.remote_href) { @service.update_event(event.reload) }
+    series, *others = Icalendar::Calendar.parse(ics).sole.events
+    assert_empty others
+    assert_equal [ Time.utc(2030, 1, 9, 8, 30), Time.utc(2030, 1, 10, 8, 30) ],
+      series.exdate.flatten.map { |time| time.to_time.utc }.sort
+  end
+
+  test "EventIcalendar copies organizer and attendees from the series to new override VEVENTs" do
+    event = Time.use_zone("Amsterdam") do
+      calendars_calendars(:personal).events.create!(
+        uid: "invited-standup@dobase",
+        summary: "Standup",
+        starts_at: Time.zone.local(2030, 1, 7, 9, 30),
+        ends_at: Time.zone.local(2030, 1, 7, 9, 45),
+        recurrence_frequency: "weekly",
+        recurrence_days_of_week: [ "MO" ],
+        recurrence_end_type: "count",
+        recurrence_count: 4,
+        organizer_email: "rachel@example.com",
+        organizer_name: "Rachel Kim",
+        attendees: [
+          { "email" => "rachel@example.com", "name" => "Rachel Kim", "status" => "accepted" },
+          { "email" => "sam@example.com", "name" => "Sam Lee", "status" => "tentative" }
+        ]
+      )
+    end
+
+    Time.use_zone("Amsterdam") do
+      event.update_occurrence(event.parse_occurrence_time("2030-01-14T09:30:00+01:00"), {
+        summary: "Standup (moved)",
+        start_time: "2030-01-15T11:00",
+        end_time: "2030-01-15T11:30"
+      })
+    end
+
+    ics = Caldav::EventIcalendar.new(event.reload).to_ical
+    _series, override = Icalendar::Calendar.parse(ics).sole.events
+    assert_equal "mailto:rachel@example.com", override.organizer.to_s
+    assert_equal [ "Rachel Kim" ], override.organizer.ical_params["cn"]
+    assert_equal [
+      [ "mailto:rachel@example.com", [ "Rachel Kim" ], [ "ACCEPTED" ] ],
+      [ "mailto:sam@example.com", [ "Sam Lee" ], [ "TENTATIVE" ] ]
+    ], override.attendee.map { |a| [ a.to_s, a.ical_params["cn"], a.ical_params["partstat"] ] }
+  end
+
+  test "save_event keeps overrides sent by the server even when starts_at or rrule changes" do
+    calendar = calendars_calendars(:personal)
+    initial_ics = <<~ICS
+      BEGIN:VCALENDAR
+      VERSION:2.0
+      BEGIN:VEVENT
+      UID:sync-keep-overrides@icloud
+      DTSTART;TZID=Europe/Amsterdam:20300107T093000
+      DTEND;TZID=Europe/Amsterdam:20300107T094500
+      RRULE:FREQ=WEEKLY;BYDAY=MO;COUNT=5
+      SUMMARY:Standup
+      END:VEVENT
+      BEGIN:VEVENT
+      UID:sync-keep-overrides@icloud
+      RECURRENCE-ID;TZID=Europe/Amsterdam:20300114T093000
+      DTSTART;TZID=Europe/Amsterdam:20300114T110000
+      DTEND;TZID=Europe/Amsterdam:20300114T111500
+      SUMMARY:Standup (moved)
+      END:VEVENT
+      END:VCALENDAR
+    ICS
+    @service.send(:save_event, calendar, @service.send(:parse_event, initial_ics).merge(etag: "1", remote_url: "#{calendar.remote_url}sync-keep.ics"))
+
+    updated_ics = initial_ics.sub("RRULE:FREQ=WEEKLY;BYDAY=MO;COUNT=5", "RRULE:FREQ=WEEKLY;BYDAY=MO;COUNT=8")
+    @service.send(:save_event, calendar, @service.send(:parse_event, updated_ics).merge(etag: "2", remote_url: "#{calendar.remote_url}sync-keep.ics"))
+
+    event = calendar.events.find_by!(uid: "sync-keep-overrides@icloud")
+    assert_equal "FREQ=WEEKLY;COUNT=8;BYDAY=MO", event.rrule
+    assert_equal [ "Standup (moved)" ], event.active_recurrence_overrides.map { |o| o["summary"] }
+  end
+
+  test "saving all events on a synced series with a server-spelled rule keeps exceptions on PUT" do
+    calendar = calendars_calendars(:personal)
+    ics_from_server = <<~ICS
+      BEGIN:VCALENDAR
+      VERSION:2.0
+      BEGIN:VEVENT
+      UID:server-rule-put@icloud
+      DTSTART;TZID=Europe/Amsterdam:20300107T093000
+      DTEND;TZID=Europe/Amsterdam:20300107T094500
+      RRULE:BYDAY=MO;WKST=MO;INTERVAL=1;FREQ=WEEKLY;UNTIL=20300630
+      EXDATE;TZID=Europe/Amsterdam:20300114T093000
+      SUMMARY:Standup
+      END:VEVENT
+      BEGIN:VEVENT
+      UID:server-rule-put@icloud
+      RECURRENCE-ID;TZID=Europe/Amsterdam:20300121T093000
+      DTSTART;TZID=Europe/Amsterdam:20300121T110000
+      DTEND;TZID=Europe/Amsterdam:20300121T111500
+      SUMMARY:Standup (moved)
+      END:VEVENT
+      END:VCALENDAR
+    ICS
+    @service.send(:save_event, calendar, @service.send(:parse_event, ics_from_server).merge(etag: "1", remote_url: "#{calendar.remote_url}server-rule-put.ics"))
+    event = calendar.events.find_by!(uid: "server-rule-put@icloud")
+
+    Time.use_zone("Amsterdam") do
+      event.load_recurrence_for_form
+      event.update!(
+        summary: "Team standup",
+        recurrence_frequency: event.recurrence_frequency,
+        recurrence_interval: event.recurrence_interval,
+        recurrence_days_of_week: event.recurrence_days_of_week,
+        recurrence_end_type: event.recurrence_end_type,
+        recurrence_until: event.recurrence_until
+      )
+    end
+
+    put_ics = capture_put(event.remote_href) { @service.update_event(event.reload) }
+    series, moved = Icalendar::Calendar.parse(put_ics).sole.events
+    assert_equal "Team standup", series.summary
+    assert_equal [ Time.utc(2030, 1, 14, 8, 30) ], series.exdate.flatten.map { |t| t.to_time.utc }
+    assert_equal [ "Standup (moved)", Time.utc(2030, 1, 21, 8, 30) ], [ moved.summary, moved.recurrence_id.to_time.utc ]
+  end
+
   test "move_event creates the event in its new calendar and deletes it from the old one" do
     event = calendars_events(:meeting)
     old_href, old_etag = event.remote_href, event.etag

@@ -188,6 +188,96 @@ class CalendarsTest < ApplicationSystemTestCase
     assert_equal 1, evaluate_script("window.visits")
   end
 
+  test "all day switches inputs to date, end follows start, and n resets to the next hour" do
+    visit tool_calendar_path(@tool, week_start: "2030-01-07")
+    wait_for_turbo
+    wait_for_stimulus "calendar"
+
+    click_hour_slot("2030-01-11", 10)
+    within("dialog#new-event-modal[open]") do
+      start_input = find_field("calendars_event[start_time]")
+      end_input = find_field("calendars_event[end_time]")
+      assert_match(/\A2030-01-11T10:[03]0/, start_input.value)
+
+      start_input.execute_script("this.value = '2030-01-11T14:00'; this.dispatchEvent(new Event('change', { bubbles: true }))")
+      assert_equal "2030-01-11T15:00", end_input.value
+
+      check "All day event"
+      assert_equal "date", find_field("calendars_event[start_time]")[:type]
+      assert_equal "date", find_field("calendars_event[end_time]")[:type]
+      assert_equal "2030-01-11", find_field("calendars_event[start_time]").value
+      assert_equal "2030-01-11", find_field("calendars_event[end_time]").value
+
+      uncheck "All day event"
+      assert_equal "datetime-local", find_field("calendars_event[start_time]")[:type]
+      click_on "Cancel"
+    end
+
+    assert_no_selector "dialog#new-event-modal[open]"
+    find("button[title^='New event']").click
+    within("dialog#new-event-modal[open]") do
+      assert_equal "datetime-local", find_field("calendars_event[start_time]")[:type]
+      assert_not_equal "2030-01-11T14:00", find_field("calendars_event[start_time]").value
+    end
+  end
+
+  test "a single occurrence of a recurring event can be edited or skipped from its dialog" do
+    standup = calendars_calendars(:personal).events.create!(
+      uid: "standup-sys@dobase",
+      summary: "Standup",
+      starts_at: Time.utc(2030, 1, 7, 9, 30),
+      ends_at: Time.utc(2030, 1, 7, 9, 45),
+      recurrence_frequency: "weekly",
+      recurrence_days_of_week: [ "MO", "WE" ],
+      recurrence_end_type: "never"
+    )
+
+    visit tool_calendar_path(@tool, week_start: "2030-01-07")
+    wait_for_turbo
+    wait_for_stimulus "calendar"
+
+    find("[data-event-id='#{standup.id}'][data-occurrence='2030-01-09T09:30:00Z']").click
+    within("dialog#event-details-modal[open]") do
+      click_on "Edit"
+      click_on "This event"
+      assert_text "Editing this occurrence only."
+      fill_in "calendars_event[summary]", with: "Standup (Wed)"
+      click_on "Save Changes"
+    end
+
+    assert_selector "[data-event-id='#{standup.id}']", text: "Standup (Wed)"
+    assert_selector "[data-event-id='#{standup.id}'][data-occurrence='2030-01-07T09:30:00Z']", text: "Standup"
+
+    find("[data-event-id='#{standup.id}'][data-occurrence='2030-01-09T09:30:00Z']").click
+    within("dialog#event-details-modal[open]") do
+      click_on "Delete"
+      click_on "This event"
+    end
+    if has_selector?("dialog#turbo-confirm-dialog[open]", wait: 2)
+      find("dialog#turbo-confirm-dialog[open] button[value='confirm']").click
+    end
+
+    assert_no_selector "[data-event-id='#{standup.id}'][data-occurrence='2030-01-09T09:30:00Z']"
+    assert_selector "[data-event-id='#{standup.id}'][data-occurrence='2030-01-07T09:30:00Z']", text: "Standup"
+  end
+
+  test "on a phone the calendar starts at today with tomorrow beside it" do
+    page.driver.browser.manage.window.resize_to(390, 844)
+    visit tool_calendar_path(@tool)
+    wait_for_stimulus "calendar"
+
+    assert_eventually_true("today is the first day column and tomorrow is beside it") do
+      evaluate_script(<<~JS)
+        (() => {
+          const columns = Array.from(document.querySelectorAll(".week-column"))
+          return columns.length === 7 && columns[0].classList.contains("today")
+        })()
+      JS
+    end
+  ensure
+    page.driver.browser.manage.window.resize_to(1400, 1400)
+  end
+
   private
 
   # The grid scrolls itself to the current hour when it connects, in a frame of

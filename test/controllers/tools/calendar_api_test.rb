@@ -129,6 +129,18 @@ module Tools
       assert_equal [ [ "Offsite", "2030-01-10T00:00:00.000+01:00" ] ], response.parsed_body["events"].map { |event| event.values_at("summary", "starts_at") }
     end
 
+    test "all-day event with a date-only end_time ends on the day before as documented" do
+      post tool_calendar_events_path(@tool), headers: @headers, as: :json, params: {
+        calendars_event: { summary: "Holiday", all_day: true, start_time: "2026-10-05", end_time: "2026-10-06" }
+      }
+
+      assert_response :created
+      assert_equal [ "2026-10-05T00:00:00.000+02:00", "2026-10-05T23:59:59.999+02:00" ],
+        response.parsed_body.values_at("starts_at", "ends_at")
+      event = ::Calendars::Event.find(response.parsed_body["id"])
+      assert_equal [ Date.new(2026, 10, 5), Date.new(2026, 10, 5) ], [ event.first_day, event.last_day ]
+    end
+
     test "a repeating all-day event is listed on its dates after a change to summer time" do
       create_event(@personal, "Rent", "2030-01-10 00:00", "2030-01-10 23:59:59", all_day: true,
         recurrence_frequency: "monthly", recurrence_end_type: "never")
@@ -521,6 +533,115 @@ module Tools
       assert_response :success
       assert_equal [], response.parsed_body["reminders"]
       assert_enqueued_with job: PushEventJob, args: [ event.id, :update ]
+    end
+
+    test "single occurrence of a recurring event can be shown, updated, and skipped through the API" do
+      standup = create_event(@personal, "Standup", "2030-01-07 09:30", "2030-01-07 09:45",
+        recurrence_frequency: "weekly", recurrence_days_of_week: %w[MO WE FR], recurrence_end_type: "never")
+
+      get tool_calendar_path(@tool, start_date: "2030-01-07", end_date: "2030-01-13"), headers: @headers
+      occurrences = response.parsed_body["events"]
+      wed = occurrences.second
+      assert_equal "2030-01-09T09:30:00+01:00", wed["recurrence_id"]
+
+      get tool_calendar_event_path(@tool, standup, occurrence: wed["recurrence_id"]), headers: @headers
+      assert_response :success
+      assert_equal [ true, "2030-01-09T09:30:00+01:00" ], response.parsed_body.values_at("occurrence", "recurrence_id")
+
+      patch tool_calendar_event_path(@tool, standup), headers: @headers, as: :json, params: {
+        occurrence: wed["recurrence_id"],
+        calendars_event: { summary: "Standup (Wed)", start_time: "2030-01-09 11:00", end_time: "2030-01-09 11:30", location: "Cafe" }
+      }
+      assert_response :success
+      assert_equal [ "Standup (Wed)", "Cafe", "2030-01-09T11:00:00.000+01:00", true ],
+        response.parsed_body.values_at("summary", "location", "starts_at", "occurrence")
+      assert_enqueued_with job: PushEventJob, args: [ standup.id, :update ]
+
+      get tool_calendar_path(@tool, start_date: "2030-01-07", end_date: "2030-01-13"), headers: @headers
+      assert_equal [
+        [ "Standup", "2030-01-07T09:30:00.000+01:00" ],
+        [ "Standup (Wed)", "2030-01-09T11:00:00.000+01:00" ],
+        [ "Standup", "2030-01-11T09:30:00.000+01:00" ]
+      ], response.parsed_body["events"].map { |e| e.values_at("summary", "starts_at") }
+
+      delete tool_calendar_event_path(@tool, standup, occurrence: wed["recurrence_id"]), headers: @headers, as: :json
+      assert_response :no_content
+      assert ::Calendars::Event.exists?(standup.id)
+
+      get tool_calendar_event_path(@tool, standup, occurrence: wed["recurrence_id"]), headers: @headers
+      assert_response :not_found
+
+      get tool_calendar_path(@tool, start_date: "2030-01-07", end_date: "2030-01-13"), headers: @headers
+      assert_equal %w[2030-01-07T09:30:00.000+01:00 2030-01-11T09:30:00.000+01:00],
+        response.parsed_body["events"].map { |e| e["starts_at"] }
+    end
+
+    test "passing occurrence for a non-recurring event returns 422" do
+      event = create_event(@personal, "One-off", "2030-01-08 14:00", "2030-01-08 15:00")
+
+      patch tool_calendar_event_path(@tool, event), headers: @headers, as: :json,
+        params: { occurrence: "2030-01-08T14:00:00+01:00", calendars_event: { summary: "Nope" } }
+      assert_response :unprocessable_entity
+      assert_equal [ "Event does not repeat" ], response.parsed_body["errors"]
+
+      delete tool_calendar_event_path(@tool, event, occurrence: "2030-01-08T14:00:00+01:00"), headers: @headers, as: :json
+      assert_response :unprocessable_entity
+      assert ::Calendars::Event.exists?(event.id)
+    end
+
+    test "occurrence outside the series or already excluded on the server returns 404 on show and 422 on update or delete" do
+      sync_event <<~ICS
+        BEGIN:VEVENT
+        UID:series-check@icloud
+        DTSTART;TZID=Europe/Amsterdam:20300107T093000
+        DTEND;TZID=Europe/Amsterdam:20300107T094500
+        RRULE:FREQ=WEEKLY;BYDAY=MO;COUNT=3
+        EXDATE;TZID=Europe/Amsterdam:20300114T093000
+        SUMMARY:Standup
+        END:VEVENT
+      ICS
+      standup = @personal.events.find_by!(uid: "series-check@icloud")
+
+      [ "2030-01-08T09:30:00+01:00", "2030-01-14T09:30:00+01:00" ].each do |bad_occurrence|
+        get tool_calendar_event_path(@tool, standup, occurrence: bad_occurrence), headers: @headers
+        assert_response :not_found
+
+        assert_no_enqueued_jobs only: PushEventJob do
+          patch tool_calendar_event_path(@tool, standup), headers: @headers, as: :json,
+            params: { occurrence: bad_occurrence, calendars_event: { summary: "Nope" } }
+          assert_response :unprocessable_entity
+          assert_equal [ "Occurrence not found" ], response.parsed_body["errors"]
+
+          delete tool_calendar_event_path(@tool, standup, occurrence: bad_occurrence), headers: @headers, as: :json
+          assert_response :unprocessable_entity
+          assert_equal [ "Occurrence not found" ], response.parsed_body["errors"]
+        end
+      end
+    end
+
+    test "updating a single occurrence rejects calendar, reminders, and recurrence fields with 422" do
+      standup = create_event(@personal, "Standup", "2030-01-07 09:30", "2030-01-07 09:45",
+        recurrence_frequency: "weekly", recurrence_days_of_week: %w[MO WE FR], recurrence_end_type: "never")
+      occurrence = "2030-01-09T09:30:00+01:00"
+
+      assert_no_enqueued_jobs only: PushEventJob do
+        patch tool_calendar_event_path(@tool, standup), headers: @headers, as: :json, params: {
+          occurrence: occurrence,
+          calendars_event: {
+            summary: "Standup (Wed)",
+            calendar_id: @work.id,
+            reminders: [ "15m" ],
+            recurrence_frequency: "daily"
+          }
+        }
+      end
+
+      assert_response :unprocessable_entity
+      error = response.parsed_body["errors"].sole
+      assert_includes error, "calendar_id"
+      assert_includes error, "reminders"
+      assert_includes error, "recurrence_frequency"
+      assert_empty standup.reload.recurrence_overrides
     end
   end
 end

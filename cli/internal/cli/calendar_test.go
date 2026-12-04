@@ -86,6 +86,7 @@ func TestEventUpdatesKeepWhatIsNotGiven(t *testing.T) {
 		// Alerts are sent as they were written, for the server to read against the start; none takes them away.
 		{[]string{"22/5", "--reminder", "1d@17:00", "--reminder", "75m"}, `{"appointment_id":5,"reminders":["1d@17:00","75m"],"tool_id":22}`},
 		{[]string{"22/5", "--no-reminders"}, `{"appointment_id":5,"reminders":[],"tool_id":22}`},
+		{[]string{"22/6", "--occurrence", "2026-10-10", "--title", "Only this"}, `{"appointment_id":6,"occurrence":"2026-10-10","title":"Only this","tool_id":22}`},
 	} {
 		var sent []api.Value
 		ctx, _ := calendarCtx(&sent)
@@ -258,5 +259,17 @@ Shared:     https://dobase.test/s/abc (expires 2026-10-01, password protected, d
 	fake.errors = map[string]error{"/tools/19/files/folders/5/share": api.Failf("Could not reach the server")}
 	if err := invoke(ctx, "folder show", "19/5"); err == nil || err.Error() != "Could not reach the server" {
 		t.Errorf("got %v", err)
+	}
+}
+
+func TestEventDeleteOccurrenceSendsOccurrence(t *testing.T) {
+	var sent []api.Value
+	ctx, _ := calendarCtx(&sent)
+	if err := invoke(ctx, "event delete", "22/6", "--occurrence", "2026-10-10"); err != nil {
+		t.Fatal(err)
+	}
+	want := `{"appointment_id":6,"confirm":true,"occurrence":"2026-10-10","tool_id":22}`
+	if got := sent[0].JSON(); got != want {
+		t.Errorf("sent %s, want %s", got, want)
 	}
 }

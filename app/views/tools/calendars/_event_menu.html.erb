@@ -1,10 +1,23 @@
 <%# What a right click on an appointment offers. Locals: event %>
 <% tool = @tool || event.calendar.account.tool %>
+<% occurrence = event.recurrence_id if event.is_recurring? && event.occurrence? && event.recurrence_id.present? %>
 <%= render "components/context_menu", label: _("Appointment: %{summary}", summary: event.summary) do %>
-  <%= render "components/menu_item", text: _("Open"), icon: "eye", href: tool_calendar_event_path(tool, event), data: { turbo_frame: "_top" } %>
-  <%= render "components/menu_item", text: _("Edit"), icon: "edit", href: edit_tool_calendar_event_path(tool, event), data: { turbo_frame: "_top" } %>
+  <%= render "components/menu_item", text: _("Open"), icon: "eye", href: tool_calendar_event_path(tool, event, occurrence: occurrence), data: { turbo_frame: "_top" } %>
+  <% if occurrence %>
+    <%= render "components/menu_item", text: _("Edit this event"), icon: "edit", href: edit_tool_calendar_event_path(tool, event, occurrence: occurrence), data: { turbo_frame: "_top" } %>
+    <%= render "components/menu_item", text: _("Edit all events"), icon: "repeat", href: edit_tool_calendar_event_path(tool, event), data: { turbo_frame: "_top" } %>
+  <% else %>
+    <%= render "components/menu_item", text: _("Edit"), icon: "edit", href: edit_tool_calendar_event_path(tool, event), data: { turbo_frame: "_top" } %>
+  <% end %>
   <%= render "components/menu_divider" %>
-  <%= render "components/menu_item", text: _("Copy link"), icon: "link", data: { copy: tool_calendar_event_url(tool, event) } %>
-  <%= render "components/menu_item", text: _("Delete"), icon: "trash-2", variant: :danger, href: tool_calendar_event_path(tool, event), method: :delete,
-        turbo_confirm: event.is_recurring? ? _("Delete every time “%{summary}” repeats?", summary: event.summary) : _("Delete “%{summary}”?", summary: event.summary), data: { turbo_confirm_button: _("Delete"), turbo_frame: "_top", sound: "trash" } %>
+  <%= render "components/menu_item", text: _("Copy link"), icon: "link", data: { copy: tool_calendar_event_url(tool, event, occurrence: occurrence) } %>
+  <% if occurrence %>
+    <%= render "components/menu_item", text: _("Delete this event"), icon: "trash-2", variant: :danger, href: tool_calendar_event_path(tool, event, occurrence: occurrence), method: :delete,
+          turbo_confirm: _("Delete this occurrence of “%{summary}”?", summary: event.summary), data: { turbo_confirm_button: _("Delete"), turbo_frame: "_top", sound: "trash" } %>
+    <%= render "components/menu_item", text: _("Delete all events"), icon: "trash-2", variant: :danger, href: tool_calendar_event_path(tool, event), method: :delete,
+          turbo_confirm: _("Delete every time “%{summary}” repeats?", summary: event.summary), data: { turbo_confirm_button: _("Delete"), turbo_frame: "_top", sound: "trash" } %>
+  <% else %>
+    <%= render "components/menu_item", text: _("Delete"), icon: "trash-2", variant: :danger, href: tool_calendar_event_path(tool, event), method: :delete,
+          turbo_confirm: event.is_recurring? ? _("Delete every time “%{summary}” repeats?", summary: event.summary) : _("Delete “%{summary}”?", summary: event.summary), data: { turbo_confirm_button: _("Delete"), turbo_frame: "_top", sound: "trash" } %>
+  <% end %>
 <% end %>

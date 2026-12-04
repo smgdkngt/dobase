@@ -48,7 +48,8 @@ func eventFlags(updating bool) []Flag {
 	if updating {
 		flags = append(flags,
 			Switch("no-reminders", "Take every alert away (--reminder replaces them all)"),
-			F("title", "TEXT", "New title"))
+			F("title", "TEXT", "New title"),
+			F("occurrence", "TIME", "Only this occurrence of a repeating event (recurrence_id or original start time)"))
 	}
 	return flags
 }
@@ -61,11 +62,13 @@ func calendar() []*Definition {
 				F("to", "DATE", "Last day, included"),
 				F("days", "N", "Number of days, instead of --to"),
 			}, listEvents),
-		New("event show", "Show an event; a repeating event shows as its whole series", []string{"TOOL/EVENT"}, nil, showEvent),
+		New("event show", "Show an event; a repeating event shows as its whole series unless --occurrence is given", []string{"TOOL/EVENT"},
+			[]Flag{F("occurrence", "TIME", "Show one occurrence of a repeating event (recurrence_id or original start time)")}, showEvent),
 		New("event create", "Add an event to a calendar tool", []string{"TOOL", "TITLE"}, eventFlags(false), createEvent),
-		New("event update", "Change an event; for a repeating event this changes the whole series", []string{"TOOL/EVENT"},
+		New("event update", "Change an event; for a repeating event, use --occurrence for one occurrence", []string{"TOOL/EVENT"},
 			eventFlags(true), updateEvent),
-		New("event delete", "Delete an event; for a repeating event, every occurrence", []string{"TOOL/EVENT"}, nil, deleteEvent),
+		New("event delete", "Delete an event; for a repeating event, use --occurrence to skip one occurrence", []string{"TOOL/EVENT"},
+			[]Flag{F("occurrence", "TIME", "Skip only this occurrence of a repeating event (recurrence_id or original start time)")}, deleteEvent),
 		New("calendar list", "List the calendars of a calendar tool and its sync status", []string{"TOOL"}, nil, listCalendars),
 		New("calendar sync", "Sync a calendar tool with its CalDAV server and wait up to a minute for it", []string{"TOOL"}, nil, syncCalendar),
 	}
@@ -169,7 +172,11 @@ func showEvent(ctx *Ctx, args *Args) error {
 	if err != nil {
 		return err
 	}
-	event, err := ctx.Call("appointment_show", toolArgs("tool_id", tool.Get("id"), "appointment_id", id))
+	showArgs := toolArgs("tool_id", tool.Get("id"), "appointment_id", id)
+	if occ, ok := args.Flag("occurrence"); ok {
+		showArgs["occurrence"] = occ
+	}
+	event, err := ctx.Call("appointment_show", showArgs)
 	if err != nil {
 		return err
 	}
@@ -244,9 +251,14 @@ func updateEvent(ctx *Ctx, args *Args) error {
 	changesTiming := args.Any("start", "end", "duration", "all-day")
 	_, repeats := args.Flag("repeat")
 	changesRepeatEnd := args.Any("repeat-until", "repeat-count") && !repeats
+	occ, hasOcc := args.Flag("occurrence")
 	var current *api.Value
 	if changesTiming || changesRepeatEnd {
-		event, err := ctx.Call("appointment_show", toolArgs("tool_id", tool.Get("id"), "appointment_id", id))
+		showArgs := toolArgs("tool_id", tool.Get("id"), "appointment_id", id)
+		if hasOcc {
+			showArgs["occurrence"] = occ
+		}
+		event, err := ctx.Call("appointment_show", showArgs)
 		if err != nil {
 			return err
 		}
@@ -269,6 +281,9 @@ func updateEvent(ctx *Ctx, args *Args) error {
 
 	changes := appointmentArgs(attributes)
 	changes["tool_id"], changes["appointment_id"] = tool.Get("id"), id
+	if hasOcc {
+		changes["occurrence"] = occ
+	}
 	event, err := ctx.Call("appointment_update", changes)
 	if err != nil {
 		return err
@@ -287,7 +302,11 @@ func deleteEvent(ctx *Ctx, args *Args) error {
 	if err != nil {
 		return err
 	}
-	if _, err := ctx.Call("appointment_delete", toolArgs("tool_id", tool.Get("id"), "appointment_id", id, "confirm", true)); err != nil {
+	delArgs := toolArgs("tool_id", tool.Get("id"), "appointment_id", id, "confirm", true)
+	if occ, ok := args.Flag("occurrence"); ok {
+		delArgs["occurrence"] = occ
+	}
+	if _, err := ctx.Call("appointment_delete", delArgs); err != nil {
 		return err
 	}
 	return ctx.Output(api.Null, func() error {

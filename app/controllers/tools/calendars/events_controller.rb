@@ -11,11 +11,25 @@ module Tools
         recurrence_end_type recurrence_count recurrence_until
       ].freeze
 
+      DISALLOWED_OCCURRENCE_FIELDS = (%w[calendar_id reminders status recurrence_frequency] + RECURRENCE_FIELDS).freeze
+
       allow_access_tokens only: %i[show create update destroy]
       before_action :set_calendar_account
       before_action :set_event, only: %i[show edit update destroy]
 
       def show
+        if params[:occurrence].present? && @event.is_recurring?
+          occurrence_time = @event.parse_occurrence_time(params[:occurrence])
+          resolved = occurrence_time && @event.occurrence_at(occurrence_time)
+          if resolved
+            @occurrence = resolved.recurrence_id
+            @event = resolved
+          elsif request.format.json?
+            render json: { error: "Occurrence not found" }, status: :not_found
+            return
+          end
+        end
+
         respond_to do |format|
           format.html do
             render layout: false if request.headers["X-Requested-With"] == "XMLHttpRequest"
@@ -61,11 +75,19 @@ module Tools
 
       def edit
         @calendars = writable_calendars
-        @event.load_recurrence_for_form
+        if params[:occurrence].present? && @event.is_recurring?
+          occurrence_time = @event.parse_occurrence_time(params[:occurrence])
+          @occurrence_event = occurrence_time && @event.occurrence_at(occurrence_time)
+          @occurrence = @occurrence_event&.recurrence_id
+        end
+        @event.load_recurrence_for_form unless @occurrence
         render layout: false if turbo_frame_request?
       end
 
       def update
+        occurrence_param = params[:occurrence].presence || params.dig(:calendars_event, :occurrence).presence
+        return update_single_occurrence(occurrence_param) if occurrence_param.present?
+
         @calendars = writable_calendars
         @event.load_recurrence_for_form if partial_recurrence_update?
         @event.assign_attributes(event_params.except(:calendar_id).merge(updated_by: current_user))
@@ -87,6 +109,9 @@ module Tools
       end
 
       def destroy
+        occurrence_param = params[:occurrence].presence
+        return destroy_single_occurrence(occurrence_param) if occurrence_param.present?
+
         # Store data needed for CalDAV delete before destroying locally
         event_data = {
           remote_href: @event.remote_href,
@@ -132,24 +157,142 @@ module Tools
       # A tile in the workspace's page always names its week: without one the calendar
       # answers with a stream that refreshes the window, which is the workspace, and the
       # tile would stay as it was (CalendarsController#show).
-      def calendar_path_after_change
-        asked, viewed = viewed_week
-        stay = @event.destroyed? || (@event.is_recurring? && !@event.previously_new_record?) ||
-          (@event.first_day..@event.last_day).overlap?(viewed..viewed + 6)
-        stay_on = asked || (viewed.iso8601 if in_a_tile_of_the_workspace?)
+      def update_single_occurrence(occurrence_param)
+        @calendars = writable_calendars
+        occurrence_time = valid_occurrence_time(occurrence_param)
+        return unless occurrence_time
 
-        tool_calendar_path(@tool, week_start: stay ? stay_on : @event.first_day.beginning_of_week(:monday))
+        disallowed = disallowed_occurrence_fields
+        if disallowed.any?
+          render_occurrence_error(_("Can't change %{fields} for a single occurrence", fields: disallowed.join(", ")))
+          return
+        end
+
+        permitted = occurrence_params(occurrence_time)
+        if @event.update_occurrence(occurrence_time, permitted, updated_by: current_user)
+          PushEventJob.perform_later(@event.id, :update)
+          @saved_occurrence = @event.occurrence_at(occurrence_time)
+
+          respond_to do |format|
+            format.html { redirect_to calendar_path_after_change, notice: _("Event updated successfully."), status: :see_other }
+            format.json do
+              @event = @saved_occurrence
+              render :show
+            end
+          end
+        else
+          @occurrence = occurrence_param
+          @occurrence_event = build_failed_occurrence(occurrence_time, permitted)
+
+          respond_to do |format|
+            format.html { render :edit, status: :unprocessable_entity }
+            format.json { render json: { errors: @event.errors.full_messages }, status: :unprocessable_entity }
+          end
+        end
       end
 
-      # The week of the calendar page the request came from: as its address names it
-      # (not at all for this week), and its Monday. A tile in the workspace's page sends
-      # its forms from the workspace, and says in X-Tile-Address where it is.
-      def viewed_week
+      def destroy_single_occurrence(occurrence_param)
+        occurrence_time = valid_occurrence_time(occurrence_param)
+        return unless occurrence_time
+
+        if @event.exclude_occurrence(occurrence_time, updated_by: current_user)
+          PushEventJob.perform_later(@event.id, :update)
+          @occurrence_deleted = true
+
+          respond_to do |format|
+            format.html { redirect_to calendar_path_after_change, notice: _("Event deleted successfully."), status: :see_other }
+            format.json { head :no_content }
+          end
+        else
+          respond_to do |format|
+            format.html { redirect_to calendar_path_after_change, alert: @event.errors.full_messages.to_sentence, status: :see_other }
+            format.json { render json: { errors: @event.errors.full_messages }, status: :unprocessable_entity }
+          end
+        end
+      end
+
+      def valid_occurrence_time(occurrence_param)
+        unless @event.is_recurring?
+          render_occurrence_error(_("Event does not repeat"))
+          return nil
+        end
+
+        time = @event.parse_occurrence_time(occurrence_param)
+        unless time
+          render_occurrence_error(_("Invalid occurrence"))
+          return nil
+        end
+
+        time
+      end
+
+      def render_occurrence_error(message)
+        respond_to do |format|
+          format.html { redirect_to tool_calendar_path(@tool), alert: message, status: :see_other }
+          format.json { render json: { errors: [ message ] }, status: :unprocessable_entity }
+        end
+      end
+
+      def disallowed_occurrence_fields
+        raw = params[:calendars_event]
+        return [] unless raw.respond_to?(:key?)
+
+        DISALLOWED_OCCURRENCE_FIELDS.select { |field| raw.key?(field) }
+      end
+
+      def build_failed_occurrence(occurrence_time, permitted)
+        base = @event.occurrence_at(occurrence_time) || @event
+        failed = @event.class.instantiate(@event.attributes)
+        failed.assign_attributes(
+          summary: permitted.key?(:summary) ? permitted[:summary] : base.summary,
+          description: permitted.key?(:description) ? permitted[:description] : base.description,
+          location: permitted.key?(:location) ? permitted[:location] : base.location,
+          all_day: permitted.key?(:all_day) ? permitted[:all_day] : base.all_day?,
+          start_time: permitted.key?(:start_time) ? permitted[:start_time] : base.starts_at,
+          end_time: permitted.key?(:end_time) ? permitted[:end_time] : base.ends_at
+        )
+        failed.send(:pin_all_day_to_dates) if failed.all_day? && failed.starts_at.present? && failed.ends_at.present?
+        @event.errors.each { |error| failed.errors.add(error.attribute, error.message) }
+        failed
+      end
+
+      def occurrence_params(occurrence_time)
+        permitted = params.require(:calendars_event).permit(:summary, :description, :location, :start_time, :end_time, :all_day)
+        current_all_day = @event.occurrence_at(occurrence_time)&.all_day? || @event.all_day?
+        normalize_form_all_day_dates(permitted, current_all_day: current_all_day)
+      end
+
+      def calendar_path_after_change
+        param_name, asked, viewed = viewed_range
+        target = @saved_occurrence || @event
+        stay = @event.destroyed? || @occurrence_deleted ||
+          (@event.is_recurring? && !@event.previously_new_record? && @saved_occurrence.nil?) ||
+          (target.first_day..target.last_day).overlap?(viewed..viewed + 6)
+        stay_on = asked || (viewed.iso8601 if in_a_tile_of_the_workspace?)
+
+        if stay
+          param_name == :start ? tool_calendar_path(@tool, start: stay_on) : tool_calendar_path(@tool, week_start: stay_on)
+        elsif param_name == :start
+          tool_calendar_path(@tool, start: target.first_day.iso8601)
+        else
+          tool_calendar_path(@tool, week_start: target.first_day.beginning_of_week(:monday))
+        end
+      end
+
+      def viewed_range
         address = in_a_tile_of_the_workspace? ? tile_address : request.referer
-        asked = Rack::Utils.parse_query(URI.parse(address.to_s).query)["week_start"].presence
-        [ asked, (asked ? Date.parse(asked) : Date.current).beginning_of_week(:monday) ]
+        query = Rack::Utils.parse_query(URI.parse(address.to_s).query)
+        if (asked = query["start"].presence)
+          [ :start, asked, Date.parse(asked) ]
+        elsif (asked = query["week_start"].presence)
+          [ :week_start, asked, Date.parse(asked).beginning_of_week(:monday) ]
+        elsif phone?
+          [ :start, nil, Date.current ]
+        else
+          [ :week_start, nil, Date.current.beginning_of_week(:monday) ]
+        end
       rescue URI::InvalidURIError, Date::Error
-        [ nil, Date.current.beginning_of_week(:monday) ]
+        [ :week_start, nil, Date.current.beginning_of_week(:monday) ]
       end
 
       def in_a_tile_of_the_workspace?
@@ -193,7 +336,7 @@ module Tools
       end
 
       def event_params
-        params.require(:calendars_event).permit(
+        permitted = params.require(:calendars_event).permit(
           :calendar_id,
           :summary,
           :description,
@@ -211,6 +354,26 @@ module Tools
           recurrence_days_of_week: [],
           reminders: []
         )
+        normalize_form_all_day_dates(permitted, current_all_day: @event&.all_day? || false)
+      end
+
+      # The browser form's <input type="date"> sends bare dates for the first and last
+      # day of an all-day event (inclusive). The JSON API keeps its documented behaviour
+      # where a midnight end ends the event on the day before.
+      def normalize_form_all_day_dates(permitted, current_all_day:)
+        return permitted if request.format.json?
+
+        all_day = permitted.key?(:all_day) ? ActiveModel::Type::Boolean.new.cast(permitted[:all_day]) : current_all_day
+        return permitted unless all_day
+
+        normalized = permitted.dup
+        if normalized[:start_time].is_a?(String) && normalized[:start_time].match?(::Calendars::Event::ISO_DATE)
+          normalized[:start_time] = "#{normalized[:start_time]} 00:00:00"
+        end
+        if normalized[:end_time].is_a?(String) && normalized[:end_time].match?(::Calendars::Event::ISO_DATE)
+          normalized[:end_time] = "#{normalized[:end_time]} 23:59:59"
+        end
+        normalized
       end
 
       def parse_start_time(starts_at_param)

@@ -3,6 +3,7 @@
 %>
 <%
   is_new = event.new_record?
+  occurrence = local_assigns[:occurrence]
   form_url = is_new ? tool_calendar_events_path(tool) : tool_calendar_event_path(tool, event)
   form_method = is_new ? :post : :patch
   modal_id = local_assigns[:modal_id]
@@ -19,9 +20,22 @@
     (tiles in the workspace's own page) %>
 <% ids = "calendar_#{tool.id}_#{event.persisted? ? event.id : "new"}" %>
 <%= form_with model: event, url: form_url, method: form_method, namespace: ids,
-      data: { controller: "recurrence-form", recurrence_form_frequency_value: event.recurrence_frequency || "none",
-              recurrence_form_follow_start_value: event.rrule.blank? } do |f| %>
+      data: {
+        controller: [ "event-form", ("recurrence-form" unless occurrence) ].compact.join(" "),
+        calendar_target: (is_new ? "newEventForm" : nil),
+        recurrence_form_frequency_value: (event.recurrence_frequency || "none" unless occurrence),
+        recurrence_form_follow_start_value: (event.rrule.blank? unless occurrence)
+      }.compact do |f| %>
   <%= render "shared/error_flash", object: event %>
+  <% if occurrence %>
+    <%= hidden_field_tag :occurrence, occurrence, id: nil %>
+    <div class="mb-4 flex items-center justify-between gap-2 rounded-lg bg-background-secondary px-3 py-2 text-xs text-text-secondary">
+      <span><%= _("Editing this occurrence only.") %></span>
+      <%= link_to _("Edit all events"), edit_tool_calendar_event_path(tool, event),
+            class: "font-medium text-accent hover:underline",
+            data: { turbo_frame: modal_id ? "event_modal_content" : "_top" } %>
+    </div>
+  <% end %>
 
   <!-- Summary -->
   <div class="mb-4">
@@ -35,36 +49,46 @@
   </div>
 
   <!-- Calendar Selection -->
-  <div class="mb-4">
-    <%= f.label :calendar_id, class: "label" %>
-    <%= f.select :calendar_id,
-      calendars.map { |c| [c.name, c.id] },
-      {},
-      class: "input",
-      required: true
-    %>
-  </div>
+  <% unless occurrence %>
+    <div class="mb-4">
+      <%= f.label :calendar_id, class: "label" %>
+      <%= f.select :calendar_id,
+        calendars.map { |c| [c.name, c.id] },
+        {},
+        class: "input",
+        required: true
+      %>
+    </div>
+  <% end %>
 
   <!-- Date and Time -->
   <div class="mb-4">
     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
       <div>
         <%= f.label :start_time, class: "label" %>
-        <%= f.datetime_local_field :start_time,
-          value: all_day ? event.first_day.beginning_of_day : event.start_time,
-          class: "input",
-          required: true,
-          data: { calendar_target: "startTimeInput", action: "change->recurrence-form#startChanged" }
-        %>
+        <% start_data = {
+          calendar_target: "startTimeInput",
+          event_form_target: "start",
+          action: [ "change->event-form#startChanged", ("change->recurrence-form#startChanged" unless occurrence) ].compact.join(" ")
+        } %>
+        <% if all_day %>
+          <%= f.date_field :start_time, value: event.first_day.iso8601, class: "input", required: true, data: start_data %>
+        <% else %>
+          <%= f.datetime_local_field :start_time, value: event.start_time, class: "input", required: true, data: start_data %>
+        <% end %>
       </div>
       <div>
         <%= f.label :end_time, class: "label" %>
-        <%= f.datetime_local_field :end_time,
-          value: all_day ? event.last_day.end_of_day.change(sec: 0) : event.end_time,
-          class: "input",
-          required: true,
-          data: { calendar_target: "endTimeInput" }
-        %>
+        <% end_data = {
+          calendar_target: "endTimeInput",
+          event_form_target: "end",
+          action: "change->event-form#endChanged"
+        } %>
+        <% if all_day %>
+          <%= f.date_field :end_time, value: event.last_day.iso8601, class: "input", required: true, data: end_data %>
+        <% else %>
+          <%= f.datetime_local_field :end_time, value: event.end_time, class: "input", required: true, data: end_data %>
+        <% end %>
       </div>
     </div>
   </div>
@@ -72,12 +96,15 @@
   <!-- All Day Checkbox -->
   <div class="mb-4">
     <label class="flex items-center gap-3 cursor-pointer">
-      <%= f.check_box :all_day, class: "w-4 h-4 rounded border-border text-accent focus:ring-accent/20" %>
+      <%= f.check_box :all_day,
+        class: "w-4 h-4 rounded border-border text-accent focus:ring-accent/20",
+        data: { event_form_target: "allDay", action: "change->event-form#allDayChanged" } %>
       <span class="text-sm text-text-primary"><%= _("All day event") %></span>
     </label>
   </div>
 
   <!-- Recurrence -->
+  <% unless occurrence %>
   <div class="mb-4">
     <label class="label"><%= _("Repeat") %></label>
 
@@ -212,6 +239,7 @@
     </div>
     <p class="text-xs text-text-tertiary mt-1"><%= _("The calendar app on your phone or computer gives the alert.") %></p>
   </div>
+  <% end %>
 
   <!-- Location -->
   <div class="mb-4">

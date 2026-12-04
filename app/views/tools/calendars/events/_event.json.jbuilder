@@ -18,6 +18,7 @@ json.calendar do
 end
 json.recurring event.is_recurring?
 json.occurrence event.occurrence?
+json.recurrence_id event.recurrence_id if event.occurrence?
 json.recurrence event.recurrence_description
 json.rrule event.rrule
 json.reminders event.reminder_list

@@ -54,6 +54,54 @@
     </div>
   <% end %>
 
+  <% if @event.organizer_name.present? || @event.organizer_email.present? %>
+    <div class="mb-4">
+      <span class="text-xs font-medium text-text-tertiary uppercase tracking-wide mb-1 block"><%= _("Organizer") %></span>
+      <div class="flex items-start gap-2 text-sm">
+        <%= render "shared/icon", name: "user", size: 16, class: "text-text-tertiary mt-0.5 shrink-0" %>
+        <div class="text-text-primary min-w-0">
+          <% if @event.organizer_name.present? %>
+            <span class="font-medium"><%= @event.organizer_name %></span>
+            <% if @event.organizer_email.present? %>
+              <span class="text-text-secondary">(<%= @event.organizer_email %>)</span>
+            <% end %>
+          <% else %>
+            <%= @event.organizer_email %>
+          <% end %>
+        </div>
+      </div>
+    </div>
+  <% end %>
+
+  <% if @event.attendees.any? %>
+    <div class="mb-4">
+      <span class="text-xs font-medium text-text-tertiary uppercase tracking-wide mb-1.5 block">
+        <%= _("Attendees") %> (<%= Translation.digits(@event.attendees.size) %>)
+      </span>
+      <ul class="space-y-1.5">
+        <% @event.attendees.each do |attendee| %>
+          <li class="flex items-center justify-between gap-2 text-sm">
+            <div class="flex items-center gap-2 min-w-0">
+              <%= render "shared/icon", name: "user", size: 14, class: "text-text-tertiary shrink-0" %>
+              <span class="text-text-primary truncate">
+                <% if attendee["name"].present? %>
+                  <span class="font-medium"><%= attendee["name"] %></span>
+                  <% if attendee["email"].present? %>
+                    <span class="text-text-secondary">(<%= attendee["email"] %>)</span>
+                  <% end %>
+                <% else %>
+                  <%= attendee["email"] %>
+                <% end %>
+              </span>
+            </div>
+            <% status_label, status_variant = attendee_status_badge(attendee["status"]) %>
+            <%= render "components/badge", text: status_label, variant: status_variant %>
+          </li>
+        <% end %>
+      </ul>
+    </div>
+  <% end %>
+
   <!-- Description -->
   <% if @event.description.present? %>
     <div class="mb-4">
@@ -68,14 +116,48 @@
 
   <!-- Actions -->
   <div class="flex items-center justify-between gap-3 mt-6 pt-4 border-t border-border-light">
-    <%= render "components/button",
-        text: _("Delete"),
-        variant: :danger,
-        icon: "trash-2",
-        href: tool_calendar_event_path(@tool, @event),
-        method: :delete,
-        turbo_confirm: _("Delete this event?"),
-        data: { turbo_frame: "_top", turbo_confirm_button: _("Delete") } %>
+    <% if @event.is_recurring? && @occurrence.present? %>
+      <% delete_menu_id = "event-delete-menu-#{@tool.id}-#{@event.id}" %>
+      <% delete_anchor = "--event-delete-btn-#{@tool.id}-#{@event.id}" %>
+      <div class="relative">
+        <%= render "components/button",
+            text: _("Delete"),
+            variant: :danger,
+            icon: "trash-2",
+            type: :button,
+            popovertarget: delete_menu_id,
+            aria: { haspopup: "menu" },
+            style: "anchor-name: #{delete_anchor}" %>
+        <div id="<%= delete_menu_id %>" popover="auto" class="popover-menu" role="menu"
+             style="position-anchor: <%= delete_anchor %>; position-area: block-start span-inline-end">
+          <%= render "components/menu_item",
+              text: _("This event"),
+              icon: "calendar",
+              variant: :danger,
+              href: tool_calendar_event_path(@tool, @event, occurrence: @occurrence),
+              method: :delete,
+              turbo_confirm: _("Delete this occurrence of “%{summary}”?", summary: @event.summary),
+              data: { turbo_frame: "_top", turbo_confirm_button: _("Delete"), sound: "trash" } %>
+          <%= render "components/menu_item",
+              text: _("All events"),
+              icon: "repeat",
+              variant: :danger,
+              href: tool_calendar_event_path(@tool, @event),
+              method: :delete,
+              turbo_confirm: _("Delete every time “%{summary}” repeats?", summary: @event.summary),
+              data: { turbo_frame: "_top", turbo_confirm_button: _("Delete"), sound: "trash" } %>
+        </div>
+      </div>
+    <% else %>
+      <%= render "components/button",
+          text: _("Delete"),
+          variant: :danger,
+          icon: "trash-2",
+          href: tool_calendar_event_path(@tool, @event),
+          method: :delete,
+          turbo_confirm: @event.is_recurring? ? _("Delete every time “%{summary}” repeats?", summary: @event.summary) : _("Delete “%{summary}”?", summary: @event.summary),
+          data: { turbo_frame: "_top", turbo_confirm_button: _("Delete"), sound: "trash" } %>
+    <% end %>
 
     <div class="flex items-center gap-2">
       <% if in_event_dialog? %>
@@ -91,11 +173,38 @@
             href: tool_calendar_path(@tool, week_start: @event.first_day),
             data: { turbo_frame: "_top" } %>
       <% end %>
-      <%= render "components/button",
-          text: _("Edit"),
-          icon: "edit",
-          href: edit_tool_calendar_event_path(@tool, @event),
-          data: { turbo_frame: in_event_dialog? ? "event_modal_content" : "_top" } %>
+      <% if @event.is_recurring? && @occurrence.present? %>
+        <% edit_menu_id = "event-edit-menu-#{@tool.id}-#{@event.id}" %>
+        <% edit_anchor = "--event-edit-btn-#{@tool.id}-#{@event.id}" %>
+        <div class="relative">
+          <%= render "components/button",
+              text: _("Edit"),
+              icon: "edit",
+              type: :button,
+              popovertarget: edit_menu_id,
+              aria: { haspopup: "menu" },
+              style: "anchor-name: #{edit_anchor}" %>
+          <div id="<%= edit_menu_id %>" popover="auto" class="popover-menu" role="menu"
+               style="position-anchor: <%= edit_anchor %>; position-area: block-start span-inline-start">
+            <%= render "components/menu_item",
+                text: _("This event"),
+                icon: "calendar",
+                href: edit_tool_calendar_event_path(@tool, @event, occurrence: @occurrence),
+                data: { turbo_frame: in_event_dialog? ? "event_modal_content" : "_top" } %>
+            <%= render "components/menu_item",
+                text: _("All events"),
+                icon: "repeat",
+                href: edit_tool_calendar_event_path(@tool, @event),
+                data: { turbo_frame: in_event_dialog? ? "event_modal_content" : "_top" } %>
+          </div>
+        </div>
+      <% else %>
+        <%= render "components/button",
+            text: _("Edit"),
+            icon: "edit",
+            href: edit_tool_calendar_event_path(@tool, @event),
+            data: { turbo_frame: in_event_dialog? ? "event_modal_content" : "_top" } %>
+      <% end %>
     </div>
   </div>
 </div>

@@ -91,7 +91,7 @@ In an event:
 | `chat.message` | A message was posted | `excerpt` (140 characters), `files` (how many), `reply_to` |
 | `file.created` | A file was added to a files tool | `name`, `folder` (its path, null at the top), `size` (bytes) |
 | `calendar.event_created`, `calendar.event_deleted` | An appointment made or removed, here or on the calendar's server | `title`, `starts_at`, `ends_at` (UTC), `all_day`, `location`, `calendar` |
-| `calendar.event_updated` | Its title, time, place or calendar changed | the same, and `changed` (of `title`, `starts_at`, `ends_at`, `all_day`, `location`, `calendar`) |
+| `calendar.event_updated` | Its title, time, place, calendar or occurrences changed | the same, and `changed` (of `title`, `starts_at`, `ends_at`, `all_day`, `location`, `calendar`, `occurrences`) |
 
 A mail event says who the mail is from, what it is called and where it is. It
 never carries the text of a mail. What is done to a conversation is an event

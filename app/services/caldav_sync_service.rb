@@ -561,6 +561,7 @@ class CaldavSyncService
   def save_event(calendar, event_data)
     event = calendar.events.find_or_initialize_by(uid: event_data[:uid])
 
+    event.syncing = true
     event.assign_attributes(
       summary: event_data[:summary].presence || Calendars::Event::UNTITLED,
       description: event_data[:description],
@@ -586,7 +587,9 @@ class CaldavSyncService
     # we can't name, so it stops counting as the work of whoever touched it here
     event.updated_by_id = nil if event.persisted? && (event.changed - SYNC_BOOKKEEPING_ATTRIBUTES).any?
 
-    return if event.save
+    saved = event.save
+    event.syncing = false
+    return if saved
 
     Rails.logger.warn("Skipping event #{event.uid} in calendar #{calendar.id}: #{event.errors.full_messages.to_sentence}")
     # Left among the calendar's events, the unsaved event would fail the calendar's next save

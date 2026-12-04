@@ -28,7 +28,8 @@
      data-controller="calendar"
      data-action="arrow-keys:edge@window->calendar#pastTheWeek"
      data-calendar-tool-id-value="<%= @tool.id %>"
-     data-calendar-week-start-value="<%= @week_start.iso8601 %>">
+     data-calendar-week-start-value="<%= @week_start.iso8601 %>"
+     data-calendar-rolling-value="<%= @rolling ? true : false %>">
 
   <%
     week_end = @week_start + 6.days

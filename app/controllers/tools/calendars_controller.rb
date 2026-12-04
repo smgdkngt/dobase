@@ -21,7 +21,7 @@ module Tools
         # A form on the calendar page comes back here after its redirect and gets a stream
         # that refreshes the page where it is. A redirect that names a week wants that week
         # shown, so it gets the page itself, which Turbo visits.
-        format.turbo_stream { load_week } unless params[:week_start].present?
+        format.turbo_stream { load_week } unless params[:week_start].present? || params[:start].present?
         format.json { load_date_range }
       end
     end
@@ -41,8 +41,19 @@ module Tools
     end
 
     def load_week
-      # Calculate week range
-      @week_start = parse_week_start(params[:week_start])
+      if params[:start].present?
+        @rolling = true
+        @week_start = parse_date_param(params[:start], Date.current)
+      elsif params[:week_start].present?
+        @rolling = false
+        @week_start = parse_week_start(params[:week_start])
+      elsif phone?
+        @rolling = true
+        @week_start = Date.current
+      else
+        @rolling = false
+        @week_start = Date.current.beginning_of_week(:monday)
+      end
       @week_end = @week_start + 6.days
 
       # Fetch events for the week
@@ -82,6 +93,12 @@ module Tools
       end
     rescue ArgumentError
       Date.current.beginning_of_week(:monday)
+    end
+
+    def parse_date_param(date_param, fallback)
+      Date.parse(date_param)
+    rescue ArgumentError
+      fallback
     end
 
     def fetch_events_for_range(start_date, end_date)
@@ -126,33 +143,37 @@ module Tools
       end
 
       occurrences = schedule.occurrences_between(first, last).map do |occurrence_start|
-        occurrence_of(event, occurrence_start, occurrence_start + duration)
+        event.build_occurrence(starts_at: occurrence_start, ends_at: occurrence_start + duration, recurrence_id: occurrence_start)
       end
 
       # Moved occurrences are listed at their new time, wherever they were moved from
-      moved = event.recurrence_overrides.filter_map do |override|
-        starts_at = Time.zone.parse(override["starts_at"])
-        next unless starts_at.between?(first, last)
+      moved = event.active_recurrence_overrides.filter_map do |override|
+        override_all_day = override.fetch("all_day", event.all_day?)
+        starts_at = override_all_day ? Time.iso8601(override["starts_at"]).utc : Time.zone.parse(override["starts_at"])
+        ends_at = override_all_day ? Time.iso8601(override["ends_at"]).utc : Time.zone.parse(override["ends_at"])
+        range_start, range_end = if override_all_day
+          [ start_date.to_time(:utc), (end_date + 1).to_time(:utc) ]
+        else
+          [ start_date.beginning_of_day, end_date.end_of_day ]
+        end
+        next unless starts_at < range_end && ends_at > range_start
 
-        occurrence_of(event, starts_at, Time.zone.parse(override["ends_at"]),
-          **override.slice("summary", "description", "location").compact_blank.symbolize_keys)
+        rec_time = event.parse_occurrence_time(override["recurrence_id"]) || starts_at
+        event.build_occurrence(
+          starts_at: starts_at,
+          ends_at: ends_at,
+          recurrence_id: rec_time,
+          all_day: override_all_day,
+          summary: override["summary"].presence || event.summary,
+          description: override.key?("description") ? override["description"] : event.description,
+          location: override.key?("location") ? override["location"] : event.location
+        )
       end
 
       occurrences + moved
     rescue StandardError => e
       Rails.logger.warn("Failed to expand recurrence for event #{event.id}: #{e.message}")
       []
-    end
-
-    # A virtual event for one occurrence of a series, with the series' id
-    def occurrence_of(event, starts_at, ends_at, **changes)
-      occurrence = event.dup
-      occurrence.id = event.id
-      occurrence.assign_attributes(starts_at: starts_at, ends_at: ends_at, **changes)
-      occurrence.readonly!
-      occurrence.define_singleton_method(:occurrence?) { true }
-      occurrence.define_singleton_method(:master_event_id) { event.id }
-      occurrence
     end
 
     def group_events_by_day(events, week_start, week_end)

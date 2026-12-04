@@ -185,6 +185,57 @@ class EventsWrittenTest < ActiveSupport::TestCase
     assert_empty events
   end
 
+  test "reformatting recurrence_overrides_json or syncing back the server's form writes no event" do
+    calendar = calendars_calendars(:personal)
+    standup = Time.use_zone("Amsterdam") do
+      calendar.events.create!(
+        uid: "reformat-test@dobase",
+        summary: "Standup",
+        starts_at: Time.zone.local(2030, 1, 7, 9, 30),
+        ends_at: Time.zone.local(2030, 1, 7, 9, 45),
+        recurrence_frequency: "weekly",
+        recurrence_days_of_week: [ "MO" ],
+        recurrence_end_type: "count",
+        recurrence_count: 4
+      )
+    end
+
+    occ_events = events_of do
+      Time.use_zone("Amsterdam") do
+        standup.update_occurrence(standup.parse_occurrence_time("2030-01-14T09:30:00+01:00"), {
+          summary: "Standup (moved)",
+          start_time: "2030-01-15T11:00",
+          end_time: "2030-01-15T11:30",
+          location: "Room B"
+        })
+        standup.exclude_occurrence(standup.parse_occurrence_time("2030-01-21T09:30:00+01:00"))
+      end
+    end
+    assert_equal [ %w[occurrences], %w[occurrences] ], occ_events.map { |e| e.data["changed"] }
+
+    # Reformatting alone (UTC timestamps, different key order, empty string vs nil) is quiet
+    reformatted = [
+      {
+        "location" => "Room B",
+        "description" => "",
+        "summary" => "Standup (moved)",
+        "all_day" => false,
+        "ends_at" => "2030-01-15T10:30:00Z",
+        "starts_at" => "2030-01-15T10:00:00Z",
+        "recurrence_id" => "2030-01-14T08:30:00Z"
+      },
+      { "excluded" => true, "recurrence_id" => "2030-01-21T08:30:00Z" }
+    ]
+    assert_empty events_of { standup.update!(recurrence_overrides: reformatted) }
+
+    # Syncing the pushed ICS back from the server (where EXDATE moves out of recurrence_overrides) is quiet
+    pushed_ics = Caldav::EventIcalendar.new(standup.reload).to_ical
+    service = CaldavSyncService.new(calendar.account)
+    assert_empty events_of {
+      service.send(:save_event, calendar, service.send(:parse_event, pushed_ics).merge(etag: "synced", remote_url: "#{calendar.remote_url}reformat.ics"))
+    }
+  end
+
   test "a calendar that goes takes its appointments along without a word" do
     calendar = calendars_calendars(:personal)
     assert_operator calendar.events.count, :>, 0

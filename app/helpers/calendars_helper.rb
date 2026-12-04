@@ -100,6 +100,15 @@ module CalendarsHelper
 
   # An event block's colours: its calendar's colour with whichever of white and
   # near-black reads on it, or the accent when the calendar has none.
+  def attendee_status_badge(status)
+    case status.to_s.downcase
+    when "accepted" then [ _("Accepted"), :success ]
+    when "declined" then [ _("Declined"), :muted ]
+    when "tentative" then [ _("Tentative"), :warning ]
+    else [ _("Pending"), :default ]
+    end
+  end
+
   def event_color_style(calendar)
     color = calendar&.color.to_s[0, 7]
     return "background-color: var(--color-accent-solid); color: var(--color-text-inverse);" unless Theme::Color.hex?(color)

@@ -54,6 +54,10 @@ module Mcp
         { tool_id: tool_id("calendar"), appointment_id: id("The appointment's id", required: true) }
       end
 
+      def self.occurrence_param
+        { occurrence: text("One occurrence of a repeating appointment, by its recurrence_id or original start time (leave out for the whole series)") }
+      end
+
       def self.path(call)
         "/tools/#{call.arg(:tool_id)}/calendar/events/#{call.arg(:appointment_id)}"
       end
@@ -70,9 +74,10 @@ module Mcp
       end
 
       tool "appointment_show", "Show an appointment",
-        "One appointment: its time, place, notes, how it repeats, and for an invitation its organizer and attendees.",
-        params: appointment, read_only: true do
-        get Calendar.path(self)
+        "One appointment: its time, place, notes, how it repeats, and for an invitation its organizer and attendees. " \
+        "Pass occurrence to show one occurrence of a repeating series.",
+        params: appointment.merge(occurrence_param), read_only: true do
+        get Calendar.path(self), occurrence: arg(:occurrence)
       end
 
       tool "appointment_create", "Make an appointment",
@@ -84,19 +89,23 @@ module Mcp
       end
 
       tool "appointment_update", "Change an appointment",
-        "Changes an appointment. A repeating one is one series: a change is to every occurrence, and a new start moves " \
-        "the series.",
-        params: appointment.merge(appointment_params) do
+        "Changes an appointment. For a repeating one, pass occurrence to change only that occurrence " \
+        "(title, starts, ends, all_day, location and description only — calendar, reminders and repeat fields " \
+        "cannot be changed for a single occurrence); without it, every occurrence changes and a new start moves the series.",
+        params: appointment.merge(occurrence_param).merge(appointment_params) do
         attributes = Calendar.attributes(self)
         raise Tool::Error, "Nothing to change" if attributes.empty?
 
-        patch Calendar.path(self), calendars_event: attributes
+        body = { calendars_event: attributes }
+        body[:occurrence] = arg(:occurrence) if arg(:occurrence)
+        patch Calendar.path(self), body
       end
 
       tool "appointment_delete", "Delete an appointment",
-        "Deletes an appointment, here and on the calendar's server; a repeating one with every occurrence.",
-        params: appointment, destructive: true do
-        delete Calendar.path(self)
+        "Deletes an appointment, here and on the calendar's server; for a repeating one, pass occurrence to skip " \
+        "only that occurrence, or leave it out to delete the whole series.",
+        params: appointment.merge(occurrence_param), destructive: true do
+        delete Calendar.path(self), occurrence: arg(:occurrence)
       end
 
       tool "calendar_sync_status", "Calendar sync status", "Whether a calendar tool is syncing, and when it last did.",
