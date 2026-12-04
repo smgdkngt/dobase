@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 class MentionNotifier < Noticed::Event
+  include WebPushDeliverable
   # Optional: byline, when an agent did the mentioning ("Claude for Sem"), and what
   # the mention is in: `message` (a chat message) or `comment` (on a card or a todo),
   # whose words the bell and the digest quote, and `card`, `item` or `document`, which

@@ -5,7 +5,7 @@ class User < ApplicationRecord
   has_many :sessions, dependent: :destroy
   has_many :access_tokens, dependent: :destroy
   has_many :mcp_tool_calls, class_name: "Mcp::ToolCall", dependent: :delete_all
-  # A new password, or MCP switched off, ends every connection an MCP client made
+  # A new password ends MCP connections and push subscriptions; switching MCP off ends MCP connections
   after_update_commit :end_connections, if: -> { saved_change_to_password_digest? || (saved_change_to_mcp_enabled? && !mcp_enabled?) }
   has_one :workspace_layout, dependent: :delete
 
@@ -19,6 +19,7 @@ class User < ApplicationRecord
   has_many :sidebar_groups, -> { order(:position) }, class_name: "Sidebar::Group", dependent: :destroy
 
   has_many :notifications, as: :recipient, dependent: :destroy, class_name: "Noticed::Notification"
+  has_many :push_subscriptions, dependent: :delete_all
 
   scope :active, -> { where(deactivated_at: nil) }
   scope :deactivated, -> { where.not(deactivated_at: nil) }
@@ -53,6 +54,7 @@ class User < ApplicationRecord
       update!(deactivated_at: Time.current)
       sessions.destroy_all
       access_tokens.destroy_all
+      push_subscriptions.delete_all
     end
     ActionCable.server.remote_connections.where(current_user: self, access_token: nil).disconnect(reconnect: false)
   end
@@ -381,6 +383,7 @@ class User < ApplicationRecord
 
   def end_connections
     access_tokens.connections.destroy_all
+    push_subscriptions.delete_all unless saved_change_to_mcp_enabled? && !saved_change_to_password_digest?
   end
 
   def hand_over_co_owned_tools

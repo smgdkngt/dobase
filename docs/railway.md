@@ -23,7 +23,7 @@ Dobase keeps everything, database included, in `/rails/storage` (SQLite). On Rai
 | `PORT` | `3000` | Where Rails listens behind Thruster |
 | `SECRET_KEY_BASE` | `${{secret(64)}}` | Optional: without it Dobase makes one and keeps it in the volume |
 
-Email (`SMTP_*`) and video rooms (`LIVEKIT_*`) are optional, as anywhere; see the
+Email (`SMTP_*`), Web Push (`VAPID_*`) and video rooms (`LIVEKIT_*`) are optional, as anywhere; see the
 README's configuration section.
 
 The first person to open the app signs up and becomes its first user. After that,

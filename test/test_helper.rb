@@ -10,6 +10,7 @@ require_relative "test_helpers/mcp_test_helper"
 require_relative "test_helpers/office_files_helper"
 require_relative "test_helpers/query_count_test_helper"
 require_relative "test_helpers/smtp_test_helper"
+require_relative "test_helpers/web_push_test_helper"
 
 # Tests never look up real host names. Names count as public servers, except
 # "localhost" and "*.internal", which resolve like a machine's own and a private network's.

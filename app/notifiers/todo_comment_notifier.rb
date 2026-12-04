@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 class TodoCommentNotifier < Noticed::Event
+  include WebPushDeliverable
   required_params :comment, :commenter, :item, :tool
 
   deliver_by :custom_action_cable,

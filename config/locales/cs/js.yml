@@ -157,3 +157,5 @@ cs:
       few: "%{count} účastníci"
       many: "%{count} účastníka"
       other: "%{count} účastníků"
+    "Couldn't turn on push notifications. Try again.": "Nepodařilo se zapnout push oznámení. Zkuste to znovu."
+    "Couldn't turn off push notifications. Try again.": "Nepodařilo se vypnout push oznámení. Zkuste to znovu."

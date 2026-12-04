@@ -15,6 +15,7 @@ class ProfilesController < ApplicationController
     @user = current_user
     @sessions = current_user.sessions.ordered
     @access_tokens = current_user.access_tokens.newest_first
+    @push_subscriptions = PushNotifications.configured? ? current_user.push_subscriptions.newest_first : []
   end
 
   def update
@@ -89,6 +90,7 @@ class ProfilesController < ApplicationController
     flash.now[:alert] = alert if alert
     @sessions = current_user.sessions.ordered
     @access_tokens = current_user.access_tokens.newest_first
+    @push_subscriptions = PushNotifications.configured? ? current_user.push_subscriptions.newest_first : []
     @open_tab = params[:tab].presence_in(TABS) || "profile"
 
     respond_to do |format|

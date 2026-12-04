@@ -20,12 +20,24 @@
           ] %>
   </div>
 
-  <%# Shown by notifications_controller.js while the browser hasn't been asked yet %>
-  <div class="notification-desktop-offer" hidden data-notifications-target="desktopOffer">
-    <%= render "shared/icon", name: "bell", size: 14 %>
-    <span><%= _("Get a desktop notification when %{app_name} is in another tab.", app_name: app_name) %></span>
-    <button type="button" class="notification-desktop-offer-button" data-action="notifications#enableDesktop"><%= _("Turn on") %></button>
-  </div>
+  <% if web_push_enabled? %>
+    <div class="notification-desktop-offer" hidden data-notifications-target="pushOffer">
+      <%= render "shared/icon", name: "bell", size: 14 %>
+      <span><%= _("Get notifications even when %{app_name} is closed.", app_name: app_name) %></span>
+      <button type="button" class="notification-desktop-offer-button" data-action="notifications#enablePush"><%= _("Turn on") %></button>
+    </div>
+    <div class="notification-desktop-offer" hidden data-notifications-target="iosPushHint">
+      <%= render "shared/icon", name: "bell", size: 14 %>
+      <span><%= _("Add %{app_name} to your Home Screen to get notifications on this device.", app_name: app_name) %></span>
+    </div>
+  <% elsif !phone? %>
+    <%# Shown by notifications_controller.js while the browser hasn't been asked yet %>
+    <div class="notification-desktop-offer" hidden data-notifications-target="desktopOffer">
+      <%= render "shared/icon", name: "bell", size: 14 %>
+      <span><%= _("Get a desktop notification when %{app_name} is in another tab.", app_name: app_name) %></span>
+      <button type="button" class="notification-desktop-offer-button" data-action="notifications#enableDesktop"><%= _("Turn on") %></button>
+    </div>
+  <% end %>
 
   <% if @notifications.any? %>
     <div class="max-h-[min(70vh,32rem)] overflow-y-auto scrollbar-thin" data-notifications-target="list">

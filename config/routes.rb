@@ -39,6 +39,7 @@ Rails.application.routes.draw do
       resource :time_zone, only: :update
       resource :recovery_codes, only: :create
       resource :other_sessions, only: :destroy
+      resources :push_subscriptions, only: :destroy
     end
   end
   # MCP for Claude and the dobase CLI (Mcp::Endpoint), and OAuth 2.1 for the clients that connect to it
@@ -77,6 +78,7 @@ Rails.application.routes.draw do
   end
   resource :notification_reads, only: :create
   resource :notification_clears, only: :create
+  resource :push_subscription, only: %i[create destroy]
 
   # Every tool you open as a tile, arranged for you (workspace_controller.js), and
   # the arrangement kept for your other browsers

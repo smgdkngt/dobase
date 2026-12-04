@@ -151,3 +151,5 @@ hi:
     "%{count} participants":
       one: "%{count} प्रतिभागी"
       other: "%{count} प्रतिभागी"
+    "Couldn't turn on push notifications. Try again.": "पुश सूचनाएँ चालू नहीं हो सकीं। फिर से प्रयास करें।"
+    "Couldn't turn off push notifications. Try again.": "पुश सूचनाएँ बंद नहीं हो सकीं। फिर से प्रयास करें।"

@@ -151,3 +151,5 @@ es:
     "%{count} participants":
       one: "%{count} participante"
       other: "%{count} participantes"
+    "Couldn't turn on push notifications. Try again.": "No se pudieron activar las notificaciones push. Inténtalo de nuevo."
+    "Couldn't turn off push notifications. Try again.": "No se pudieron desactivar las notificaciones push. Inténtalo de nuevo."

@@ -151,3 +151,5 @@ nl:
     "%{count} participants":
       one: "%{count} deelnemer"
       other: "%{count} deelnemers"
+    "Couldn't turn on push notifications. Try again.": "Pushmeldingen konden niet worden aangezet. Probeer het opnieuw."
+    "Couldn't turn off push notifications. Try again.": "Pushmeldingen konden niet worden uitgezet. Probeer het opnieuw."

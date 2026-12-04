@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_04_165000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_04_166100) do
   create_table "access_tokens", force: :cascade do |t|
     t.datetime "created_at", null: false
     t.datetime "last_used_at"
@@ -650,6 +650,21 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_04_165000) do
     t.index ["token_digest"], name: "index_oauth_grants_on_token_digest", unique: true
   end
 
+  create_table "push_subscriptions", force: :cascade do |t|
+    t.integer "user_id", null: false
+    t.string "endpoint", null: false
+    t.string "p256dh", null: false
+    t.string "auth", null: false
+    t.string "user_agent"
+    t.datetime "last_used_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.integer "session_id"
+    t.index ["endpoint"], name: "index_push_subscriptions_on_endpoint", unique: true
+    t.index ["session_id"], name: "index_push_subscriptions_on_session_id"
+    t.index ["user_id"], name: "index_push_subscriptions_on_user_id"
+  end
+
   create_table "room_participants", force: :cascade do |t|
     t.integer "room_id", null: false
     t.integer "user_id", null: false
@@ -894,6 +909,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_04_165000) do
   add_foreign_key "oauth_device_codes", "oauth_clients", on_delete: :cascade
   add_foreign_key "oauth_device_codes", "users", on_delete: :cascade
   add_foreign_key "oauth_grants", "access_tokens", on_delete: :cascade
+  add_foreign_key "push_subscriptions", "sessions", on_delete: :cascade
+  add_foreign_key "push_subscriptions", "users"
   add_foreign_key "room_participants", "rooms", on_delete: :cascade
   add_foreign_key "room_participants", "users", on_delete: :cascade
   add_foreign_key "rooms", "tools"

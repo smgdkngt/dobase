@@ -147,3 +147,5 @@ id:
     "%{names} and %{count} more": "%{names} dan %{count} lainnya"
     "%{count} participants":
       other: "%{count} peserta"
+    "Couldn't turn on push notifications. Try again.": "Tidak dapat mengaktifkan notifikasi push. Coba lagi."
+    "Couldn't turn off push notifications. Try again.": "Tidak dapat menonaktifkan notifikasi push. Coba lagi."

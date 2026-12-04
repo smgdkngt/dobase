@@ -28,18 +28,26 @@ module RemoteHost
     raise Forbidden, "Mail and calendar servers can't be reached from the demo" if Demo.enabled?
     return host if Rails.env.development?
 
-    addresses_for(host).each do |address|
+    verify_addresses!(host)
+    host
+  end
+
+  def self.verify_addresses!(host, allow_private: private_networks_allowed?)
+    raise Forbidden, "Mail and calendar servers can't be reached from the demo" if Demo.enabled?
+
+    addresses = addresses_for(host)
+    addresses.each do |address|
       ip = IPAddr.new(address.split("%").first).native
 
       if LOCAL.any? { |range| range.include?(ip) }
         raise Forbidden, "#{host} points to #{address}, a local address, which isn't allowed"
-      elsif PRIVATE.any? { |range| range.include?(ip) } && !private_networks_allowed?
+      elsif PRIVATE.any? { |range| range.include?(ip) } && !allow_private
         raise Forbidden, "#{host} points to #{address}, an address on a private network. " \
                          "To allow servers on your own network, set ALLOW_PRIVATE_NETWORK_HOSTS=true"
       end
     end
 
-    host
+    addresses
   end
 
   def self.addresses_for(host)

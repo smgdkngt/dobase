@@ -46,6 +46,9 @@
     "app/javascript/services/room_pre_join.js",
     "app/javascript/services/tool_settings.js",
     "app/javascript/services/file_conflict.js",
+
+    "app/javascript/services/page_title.js",
+    "app/javascript/services/web_push.js",
     "test/javascript/**/*.mjs",
     "test/javascript/support/globals.d.ts"
   ]

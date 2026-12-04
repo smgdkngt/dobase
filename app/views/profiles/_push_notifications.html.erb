@@ -1,0 +1,52 @@
+<div class="mt-6 pt-6 border-t border-border-light"
+     data-controller="push-subscription"
+     data-push-subscription-refresh-url-value="<%= edit_profile_path(tab: "notifications") %>">
+  <h3 class="text-sm font-semibold text-text-primary mb-1"><%= _("Push notifications") %></h3>
+  <p class="text-xs text-text-tertiary mb-4"><%= _("Mentions, assignments and comments on this device, even when %{app_name} is closed.", app_name: app_name) %></p>
+
+  <div hidden data-push-subscription-target="subscribe">
+    <%= render "components/button", text: _("Turn on for this browser"), icon: "bell", variant: :secondary, size: :sm, type: :button,
+          data: { action: "push-subscription#enable" } %>
+  </div>
+
+  <div hidden data-push-subscription-target="unsubscribe">
+    <%= render "components/button", text: _("Turn off for this browser"), icon: "bell-off", variant: :secondary, size: :sm, type: :button,
+          data: { action: "push-subscription#disable" } %>
+  </div>
+
+  <p class="text-xs text-text-tertiary" hidden data-push-subscription-target="blocked">
+    <%= _("Notifications are blocked in this browser's settings.") %>
+  </p>
+
+  <p class="text-xs text-text-tertiary" hidden data-push-subscription-target="iosHint">
+    <%= _("Add %{app_name} to your Home Screen to get notifications on this device.", app_name: app_name) %>
+  </p>
+
+  <p class="text-xs text-text-tertiary" hidden data-push-subscription-target="unsupported">
+    <%= _("This browser doesn't support push notifications.") %>
+  </p>
+
+  <% if push_subscriptions.any? %>
+    <div class="mt-4 space-y-2" aria-label="<%= _("Subscribed devices") %>">
+      <% push_subscriptions.each do |subscription| %>
+        <div class="flex items-center gap-3 p-2.5 rounded-lg bg-background-secondary">
+          <div class="flex-shrink-0 text-text-secondary">
+            <%= render "shared/icon", name: device_icon(subscription.user_agent), size: 16 %>
+          </div>
+          <div class="flex-1 min-w-0">
+            <p class="text-sm font-medium text-text-primary truncate"><%= session_device_label(subscription.user_agent) %></p>
+            <p class="text-xs text-text-tertiary"><%= ago(subscription.last_used_at || subscription.created_at) %></p>
+          </div>
+          <%= render "components/icon_button",
+            icon: "x",
+            title: _("Remove device"),
+            size: :sm,
+            variant: :danger,
+            href: profile_push_subscription_path(subscription),
+            method: :delete,
+            data: { turbo_frame: "profile-form" } %>
+        </div>
+      <% end %>
+    </div>
+  <% end %>
+</div>

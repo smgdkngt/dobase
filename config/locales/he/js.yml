@@ -154,3 +154,5 @@ he:
       one: "משתתף %{count}"
       two: "%{count} משתתפים"
       other: "%{count} משתתפים"
+    "Couldn't turn on push notifications. Try again.": "לא ניתן היה להפעיל התראות דחיפה. נסו שוב."
+    "Couldn't turn off push notifications. Try again.": "לא ניתן היה לכבות התראות דחיפה. נסו שוב."

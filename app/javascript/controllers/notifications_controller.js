@@ -5,11 +5,13 @@ import { play } from "services/sound"
 import { showFlash } from "services/flash"
 import { _ } from "services/i18n"
 import { ROOM_STALE_MS } from "services/room_pre_join"
+import { setTitleCount } from "services/page_title"
+import { browserPushCapability, currentSubscription, subscribeToPush } from "services/web_push"
 
 const handledDeletedTools = new Set()
 
 export default class extends Controller {
-  static targets = ["badge", "badgeStatus", "trigger", "popover", "list", "markAllRead", "desktopOffer"]
+  static targets = ["badge", "badgeStatus", "trigger", "popover", "list", "markAllRead", "desktopOffer", "pushOffer", "iosPushHint"]
   static values = { userId: Number, unreadCount: Number, unreadMailCount: Number, appName: String }
 
   connect() {
@@ -155,6 +157,30 @@ export default class extends Controller {
     this.desktopOfferTargets.forEach((offer) => this.desktopOfferTargetConnected(offer))
   }
 
+  async pushOfferTargetConnected(offer) {
+    if (browserPushCapability() !== "ready") {
+      offer.hidden = true
+      return
+    }
+    const existing = await currentSubscription()
+    offer.hidden = Boolean(existing)
+  }
+
+  iosPushHintTargetConnected(hint) {
+    hint.hidden = browserPushCapability() !== "ios_needs_home_screen"
+  }
+
+  async enablePush() {
+    const result = await subscribeToPush()
+    if (result.ok) {
+      this.pushOfferTargets.forEach((offer) => { offer.hidden = true })
+    } else if (result.status === "denied") {
+      this.pushOfferTargets.forEach((offer) => { offer.hidden = true })
+    } else {
+      showFlash(_("Couldn't turn on push notifications. Try again."), "alert")
+    }
+  }
+
   updateInCallIndicator(toolId, active) {
     const key = String(toolId)
     clearTimeout(this.inCallTimers?.get(key))
@@ -245,6 +271,7 @@ export default class extends Controller {
   // A Turbo morph refresh brings the server's counts along
   unreadCountValueChanged() {
     this.updateAppBadge()
+    setTitleCount(this.unreadCountValue)
   }
 
   unreadMailCountValueChanged() {
@@ -263,6 +290,7 @@ export default class extends Controller {
 
   updateBadge() {
     this.updateAppBadge()
+    setTitleCount(this.unreadCountValue)
     if (!this.hasBadgeTarget) return
 
     if (this.unreadCountValue > 0) {

@@ -5,6 +5,7 @@ class Session < ApplicationRecord
   ACTIVITY_PRECISION = 5.minutes
 
   belongs_to :user
+  has_many :push_subscriptions, dependent: :delete_all
 
   before_create :set_initial_activity
 

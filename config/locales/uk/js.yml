@@ -157,3 +157,5 @@ uk:
       few: "%{count} учасники"
       many: "%{count} учасників"
       other: "%{count} учасника"
+    "Couldn't turn on push notifications. Try again.": "Не вдалося увімкнути push-сповіщення. Спробуйте ще раз."
+    "Couldn't turn off push notifications. Try again.": "Не вдалося вимкнути push-сповіщення. Спробуйте ще раз."

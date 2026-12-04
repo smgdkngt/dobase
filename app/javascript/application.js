@@ -5,6 +5,7 @@ import { listen as listenForSounds } from "services/sound"
 import "services/keyboard_focus"
 import { listen as listenForSheetPulls } from "services/sheet"
 import { listen as listenForPullsToRefresh } from "services/pull_refresh"
+import { listenForSignOut } from "services/web_push"
 
 // What is marked data-sound in a view is heard (services/sound.js)
 listenForSounds()
@@ -15,6 +16,9 @@ listenForSheetPulls(document)
 // A page on a touch screen pulled down from its top draws itself again: an app on the
 // home screen has no other way to (services/pull_refresh.js)
 listenForPullsToRefresh(document)
+
+// Unsubscribe browser push notifications when signing out (services/web_push.js)
+listenForSignOut(document)
 
 // The bar at the top shows sooner than Turbo's half second: on a phone's network a
 // tap that seems to do nothing for that long gets tapped again

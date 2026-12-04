@@ -154,3 +154,5 @@ ro:
       one: "%{count} participant"
       few: "%{count} participanți"
       other: "%{count} de participanți"
+    "Couldn't turn on push notifications. Try again.": "Nu s-au putut activa notificările push. Încearcă din nou."
+    "Couldn't turn off push notifications. Try again.": "Nu s-au putut dezactiva notificările push. Încearcă din nou."

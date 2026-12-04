@@ -163,3 +163,5 @@ ar:
       few: "%{count} مشاركين"
       many: "%{count} مشاركاً"
       other: "%{count} مشارك"
+    "Couldn't turn on push notifications. Try again.": "تعذر تفعيل الإشعارات الفورية. حاول مرة أخرى."
+    "Couldn't turn off push notifications. Try again.": "تعذر إيقاف الإشعارات الفورية. حاول مرة أخرى."

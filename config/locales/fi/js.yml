@@ -151,3 +151,5 @@ fi:
     "%{count} participants":
       one: "%{count} osallistuja"
       other: "%{count} osallistujaa"
+    "Couldn't turn on push notifications. Try again.": "Push-ilmoitusten käyttöönotto epäonnistui. Yritä uudelleen."
+    "Couldn't turn off push notifications. Try again.": "Push-ilmoitusten poistaminen käytöstä epäonnistui. Yritä uudelleen."

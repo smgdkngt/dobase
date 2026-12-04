@@ -184,6 +184,16 @@ Email sending requires SMTP configuration. Without it, all other features work f
 | `SMTP_USERNAME` | — | SMTP username |
 | `SMTP_PASSWORD` | — | SMTP password |
 
+#### Web Push
+
+Browser and mobile push notifications (for mentions, assignments and comments when the app is closed) use Web Push with VAPID keys. Without all three variables set, Web Push stays off and hidden.
+
+| Variable | Default | Purpose |
+|----------|---------|---------|
+| `VAPID_PUBLIC_KEY` | — | URL-safe base64 VAPID public key (uncompressed P-256 point) |
+| `VAPID_PRIVATE_KEY` | — | URL-safe base64 VAPID private key (raw 32-byte P-256 scalar or PEM) |
+| `VAPID_SUBJECT` | — | Contact URI for push services (e.g. `mailto:admin@your-domain.com` or `https://your-domain.com`) |
+
 #### Video conferencing (LiveKit)
 
 The Room tool requires a [LiveKit](https://livekit.io) server. All other tools work without it.

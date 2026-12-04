@@ -151,3 +151,5 @@ tr:
     "%{count} participants":
       one: "%{count} katılımcı"
       other: "%{count} katılımcı"
+    "Couldn't turn on push notifications. Try again.": "Anlık bildirimler açılamadı. Tekrar deneyin."
+    "Couldn't turn off push notifications. Try again.": "Anlık bildirimler kapatılamadı. Tekrar deneyin."

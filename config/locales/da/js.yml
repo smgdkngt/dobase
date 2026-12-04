@@ -151,3 +151,5 @@ da:
     "%{count} participants":
       one: "%{count} deltager"
       other: "%{count} deltagere"
+    "Couldn't turn on push notifications. Try again.": "Kunne ikke slå push-notifikationer til. Prøv igen."
+    "Couldn't turn off push notifications. Try again.": "Kunne ikke slå push-notifikationer fra. Prøv igen."

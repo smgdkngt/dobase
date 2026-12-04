@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 class CardAssignmentNotifier < Noticed::Event
+  include WebPushDeliverable
   required_params :card, :assigner, :tool
 
   deliver_by :custom_action_cable,

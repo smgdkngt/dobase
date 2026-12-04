@@ -110,7 +110,10 @@ module Authentication
     end
 
     def terminate_session
-      Current.session.destroy
+      user = Current.session&.user
+      Current.session&.destroy
+      user&.push_subscriptions&.where(session_id: nil)&.delete_all
+      session.delete(:push_subscription_id)
       cookies.delete(:session_id)
     end
 end

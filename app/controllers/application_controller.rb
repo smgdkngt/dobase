@@ -18,7 +18,7 @@ class ApplicationController < ActionController::Base
   after_action :remember_theme
   after_action :remember_locale
 
-  helper_method :tile?, :tile_frame, :workspace_wanted?, :browser_scheme
+  helper_method :tile?, :tile_frame, :workspace_wanted?, :browser_scheme, :phone?
 
   # A tile that is part of the workspace's own page gets its tool's page without a
   # document around it (layouts/tile_frame); any other frame, what Turbo gives a frame

@@ -25,6 +25,9 @@ env:
     - SMTP_PASSWORD
     - LIVEKIT_API_KEY
     - LIVEKIT_API_SECRET
+    - VAPID_PUBLIC_KEY
+    - VAPID_PRIVATE_KEY
+    - VAPID_SUBJECT
   clear:
     SOLID_QUEUE_IN_PUMA: true
     APP_NAME: Dobase

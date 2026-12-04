@@ -147,3 +147,5 @@ fa:
     "%{names} are in the call": "%{names} در تماس هستند"
     "%{names} and %{count} more": "%{names} و %{count} نفر دیگر"
     "%{count} participants": "%{count} شرکت‌کننده"
+    "Couldn't turn on push notifications. Try again.": "روشن کردن اعلان‌های پوش ممکن نشد. دوباره تلاش کنید."
+    "Couldn't turn off push notifications. Try again.": "خاموش کردن اعلان‌های پوش ممکن نشد. دوباره تلاش کنید."

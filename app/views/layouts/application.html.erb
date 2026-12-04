@@ -20,6 +20,7 @@
     <%= tag.meta name: "translations", content: script_texts.to_json if script_texts.any? %>
     <%= csrf_meta_tags %>
     <meta name="time-zone" content="<%= Time.zone.tzinfo.name %>">
+    <% if user_signed_in? && web_push_enabled? %><meta name="vapid-public-key" content="<%= vapid_public_key %>"><% end %>
     <%= csp_meta_tag %>
     <%# No prefetch on hover: page visits have effects (marking mail read, the docs edit lock, activity dots) %>
     <meta name="turbo-prefetch" content="false">

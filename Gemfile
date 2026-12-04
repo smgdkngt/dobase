@@ -119,3 +119,5 @@ gem "altcha"
 
 # Model Context Protocol server for Claude and the dobase CLI [https://github.com/modelcontextprotocol/ruby-sdk]
 gem "mcp", "~> 1.8"
+
+gem "web-push", "~> 3.0.1"

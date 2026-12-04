@@ -147,3 +147,5 @@ ko:
     "%{names} and %{count} more": "%{names} 외 %{count}명"
     "%{count} participants":
       other: "참여자 %{count}명"
+    "Couldn't turn on push notifications. Try again.": "푸시 알림을 켤 수 없습니다. 다시 시도하세요."
+    "Couldn't turn off push notifications. Try again.": "푸시 알림을 끌 수 없습니다. 다시 시도하세요."

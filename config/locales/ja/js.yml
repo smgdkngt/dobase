@@ -147,3 +147,5 @@ ja:
     "%{names} and %{count} more": "%{names}、他%{count}人"
     "%{count} participants":
       other: "%{count}人の参加者"
+    "Couldn't turn on push notifications. Try again.": "プッシュ通知をオンにできませんでした。もう一度お試しください。"
+    "Couldn't turn off push notifications. Try again.": "プッシュ通知をオフにできませんでした。もう一度お試しください。"

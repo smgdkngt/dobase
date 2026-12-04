@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 class TodoAssignmentNotifier < Noticed::Event
+  include WebPushDeliverable
   required_params :item, :assigner, :tool
 
   deliver_by :custom_action_cable,

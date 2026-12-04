@@ -1,0 +1,90 @@
+const CACHE_NAME = "dobase-v1"
+const OFFLINE_URL = "/offline.html"
+
+// Install: cache the offline fallback page
+self.addEventListener("install", (event) => {
+  event.waitUntil(
+    caches.open(CACHE_NAME).then((cache) => cache.add(OFFLINE_URL))
+  )
+  self.skipWaiting()
+})
+
+// Activate: clean old caches and take control immediately
+self.addEventListener("activate", (event) => {
+  event.waitUntil(
+    caches.keys().then((names) =>
+      Promise.all(
+        names
+          .filter((name) => name !== CACHE_NAME)
+          .map((name) => caches.delete(name))
+      )
+    )
+  )
+  self.clients.claim()
+})
+
+// Fetch: network-first for navigations, offline fallback on failure.
+// Only the page itself: a frame in it (the tool beside another one) goes to the network
+// as the browser sends it. Fetched from here it would no longer say it is a frame, and
+// the server would draw the whole page in it, sidebar and all.
+self.addEventListener("fetch", (event) => {
+  if (event.request.mode === "navigate" && event.request.destination === "document") {
+    event.respondWith(
+      fetch(event.request).catch(() =>
+        caches.match(OFFLINE_URL)
+      )
+    )
+  }
+})
+<% if PushNotifications.configured? %>
+
+function appPathFor(rawPath) {
+  try {
+    const url = new URL(String(rawPath || "/"), self.location.origin)
+    if (url.origin !== self.location.origin) return "/app/"
+    const full = url.pathname + url.search + url.hash
+    if (full === "/app" || full.startsWith("/app/")) return full
+    return "/app/" + full.replace(/^\/+/, "")
+  } catch {
+    return "/app/"
+  }
+}
+
+function directPathFor(appPath) {
+  const stripped = appPath.replace(/^\/app(?=\/|$)/, "")
+  return stripped.startsWith("/") ? stripped : "/" + stripped
+}
+
+self.addEventListener("push", (event) => {
+  event.waitUntil((async () => {
+    let payload
+    try {
+      payload = event.data ? await event.data.json() : null
+    } catch {
+      const text = event.data ? await event.data.text() : ""
+      payload = text ? { title: <%= raw Rails.application.config.x.app.name.to_json %>, options: { body: text } } : null
+    }
+    if (!payload || !payload.title) return
+    await self.registration.showNotification(payload.title, payload.options || {})
+  })())
+})
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close()
+  const appPath = appPathFor(event.notification.data?.path)
+  const directPath = directPathFor(appPath)
+  event.waitUntil(
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((clientList) => {
+      for (const client of clientList) {
+        const clientUrl = new URL(client.url)
+        if (clientUrl.origin === self.location.origin && (clientUrl.pathname + clientUrl.search) === directPath && "focus" in client) {
+          return client.focus()
+        }
+      }
+      if (self.clients.openWindow) {
+        return self.clients.openWindow(appPath)
+      }
+    })
+  )
+})
+<% end %>

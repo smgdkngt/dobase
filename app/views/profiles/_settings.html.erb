@@ -171,6 +171,8 @@
         </div>
       <% end %>
 
+      <%= render "profiles/push_notifications", push_subscriptions: @push_subscriptions if web_push_enabled? %>
+
       <%# Tools muted in their own settings (Tools::MutesController), to be found again %>
       <% muted = user.collaborations.muted.joins(:tool).merge(Tool.active).includes(:tool).map(&:tool).compact.sort_by(&:name) %>
       <% if muted.any? %>

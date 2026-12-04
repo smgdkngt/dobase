@@ -147,3 +147,5 @@ zh:
     "%{names} and %{count} more": "%{names} 以及其他 %{count} 人"
     "%{count} participants":
       other: "%{count} 位参与者"
+    "Couldn't turn on push notifications. Try again.": "无法开启推送通知。请重试。"
+    "Couldn't turn off push notifications. Try again.": "无法关闭推送通知。请重试。"

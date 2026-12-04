@@ -151,3 +151,5 @@ sv:
     "%{count} participants":
       one: "%{count} deltagare"
       other: "%{count} deltagare"
+    "Couldn't turn on push notifications. Try again.": "Det gick inte att slå på push-aviseringar. Försök igen."
+    "Couldn't turn off push notifications. Try again.": "Det gick inte att slå av push-aviseringar. Försök igen."

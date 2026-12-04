@@ -5,6 +5,7 @@ import { apiPost, csrfToken } from "services/api"
 import { typing } from "services/typing"
 import { showFlash, showFlashesOf } from "services/flash"
 import { _ } from "services/i18n"
+import { setPageTitle } from "services/page_title"
 import { openToolSettings } from "services/tool_settings"
 import {
   GAP, MIN_TILE, DESKS, DESK_NAME_LENGTH, NOTHING_OPEN,
@@ -624,7 +625,7 @@ export default class extends Controller {
     const count = leaves(desk.tree).length
     const title = this.state.tiles[desk.focus]?.title || ""
     this.titleTarget.textContent = count < 2 ? "" : desk.alone ? _("%{title} · %{count} more behind it", { title, count: count - 1 }) : title
-    document.title = title ? `${title} - ${this.appNameValue}` : this.appNameValue
+    setPageTitle(title ? `${title} - ${this.appNameValue}` : this.appNameValue)
   }
 
   // What the bar and the card about a desktop say of a tile
