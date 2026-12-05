@@ -169,3 +169,7 @@ nb:
     "Show all tiles": "Vis alle fliser"
     "Drag to resize": "Dra for å endre størrelse"
     "%{first} swapped with %{second}": "%{first} byttet plass med %{second}"
+    "Couldn't save attachments": "Kunne ikke lagre vedleggene"
+    "Saved %{count} attachments to %{tool}":
+      one: "Lagret %{count} vedlegg i %{tool}"
+      other: "Lagret %{count} vedlegg i %{tool}"

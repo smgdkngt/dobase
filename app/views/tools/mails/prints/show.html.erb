@@ -1,0 +1,68 @@
+<% subject = @message.normalized_subject.presence || _("(No subject)") %>
+<% recipients = mail_recipients(@message, @recipient_names) %>
+<% content_for :title, [ subject, @tool.name, app_name ].join(" - ") %>
+
+<div class="mail-print-shell" data-controller="mail-print">
+  <header class="mail-print-bar">
+    <span class="mail-print-bar-title"><%= @tool.name %></span>
+    <div class="flex items-center gap-2">
+      <%= render "components/button", text: _("Print"), icon: "printer", size: :sm, type: :button,
+            data: { action: "click->mail-print#print" } %>
+    </div>
+  </header>
+
+  <article class="mail-print-sheet">
+    <h1 class="mail-print-subject"><%= subject %></h1>
+
+    <dl class="mail-print-headers">
+      <dt><%= _("From") %></dt>
+      <dd>
+        <span class="font-medium text-text-primary"><%= @message.display_from %></span>
+        <% if @message.from_name.present? && @message.from_address.present? && @message.from_name != @message.from_address %>
+          <span class="text-text-secondary">&lt;<%= @message.from_address %>&gt;</span>
+        <% end %>
+      </dd>
+
+      <% if @message.sent_at.present? %>
+        <dt><%= _("Date") %></dt>
+        <dd><%= format_datetime(@message.sent_at) %></dd>
+      <% end %>
+
+      <% recipients.each do |header, people| %>
+        <dt><%= _(header) %></dt>
+        <dd>
+          <%= people.map { |person|
+                if person.name.present? && !person.name.casecmp?(person.address)
+                  "#{person.name} <#{person.address}>"
+                else
+                  person.address
+                end
+              }.join(", ") %>
+        </dd>
+      <% end %>
+    </dl>
+
+    <div class="mail-print-body">
+      <%= render "tools/mails/email_body", message: @message, trust_actions: false, fold_quote: false %>
+    </div>
+
+    <% if @attachments.any? %>
+      <section class="mail-print-attachments">
+        <div class="text-xs font-medium text-text-secondary mb-2">
+          <%= render "shared/icon", name: "paperclip", size: 12, class: "inline me-1" %>
+          <%= n_("%{count} attachment", "%{count} attachments", @attachments.size) %>
+        </div>
+        <ul class="space-y-1 text-sm text-text-primary">
+          <% @attachments.each do |attachment| %>
+            <li class="flex items-center gap-2">
+              <span><%= attachment.filename %></span>
+              <% if attachment.file_size.present? %>
+                <span class="text-xs text-text-tertiary">(<%= attachment.human_readable_size %>)</span>
+              <% end %>
+            </li>
+          <% end %>
+        </ul>
+      </section>
+    <% end %>
+  </article>
+</div>

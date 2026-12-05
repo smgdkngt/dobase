@@ -176,6 +176,33 @@ a conversation this way doesn't mark it read.
 - Mail sent from the compose page is in Sent with `"sending": true` until the
   mail server has taken it. Mail it refuses becomes a draft again.
 
+### Original
+
+`GET /tools/:tool_id/mails/:id/original` fetches the raw RFC 5322 source of a
+single message on request from the IMAP server (using `BODY.PEEK[]`, so reading
+it doesn't mark the message read). Allowed with a read-only token; switched off
+in demo mode (`403`). `raw` holds at most the first 512 KB of the source:
+`size` is the whole message in bytes, `truncated` says whether `raw` is only its
+start, and `download_url` gives the whole message as an `.eml` file.
+
+```json
+{
+  "id": 4,
+  "message_id": "<004@moonshot-snacks.com>",
+  "subject": "Seed Round Follow-up",
+  "filename": "Seed Round Follow-up.eml",
+  "download_url": "https://dobase.example.com/tools/8/mails/4/original.eml",
+  "size": 4182,
+  "truncated": false,
+  "raw": "From: Rachel Kim <rachel@northstarvc.com>\r\nTo: sophie@moonshot-snacks.com\r\n..."
+}
+```
+
+`GET /tools/:tool_id/mails/:id/original.eml` downloads the exact raw bytes as
+`message/rfc822` with `Content-Disposition: attachment`. Answers `404` if the
+message isn't found on the mail server, and `502` if the mail server can't be
+reached or turns down the login.
+
 ## Flags, archive and folders
 
 Each of these returns `200` and the message (the fields above):

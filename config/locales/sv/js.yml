@@ -169,3 +169,7 @@ sv:
     "Show all tiles": "Visa alla rutor"
     "Drag to resize": "Dra för att ändra storlek"
     "%{first} swapped with %{second}": "%{first} bytte plats med %{second}"
+    "Couldn't save attachments": "Det gick inte att spara bilagorna"
+    "Saved %{count} attachments to %{tool}":
+      one: "Sparade %{count} bilaga i %{tool}"
+      other: "Sparade %{count} bilagor i %{tool}"

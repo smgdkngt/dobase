@@ -165,3 +165,6 @@ id:
     "Show all tiles": "Tampilkan semua ubin"
     "Drag to resize": "Seret untuk mengubah ukuran"
     "%{first} swapped with %{second}": "%{first} ditukar dengan %{second}"
+    "Couldn't save attachments": "Tidak dapat menyimpan lampiran"
+    "Saved %{count} attachments to %{tool}":
+      other: "Menyimpan %{count} lampiran ke %{tool}"

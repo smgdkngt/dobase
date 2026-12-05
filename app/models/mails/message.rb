@@ -392,6 +392,12 @@ module Mails
       subject.to_s.gsub(/^(Re|Fwd|Fw):\s*/i, "").strip
     end
 
+    def eml_filename
+      base = normalized_subject.gsub(%r{[/\\:*?"<>|\x00-\x1f]}, " ").squish.gsub(/\A\.+|\.+\z/, "").first(80).strip
+      base = "message-#{id}" if base.empty?
+      "#{base}.eml"
+    end
+
     # The References of a reply to this message: the messages before it, then this one (RFC 5322, 3.6.4)
     def reply_references
       [ references.presence || in_reply_to, message_id ].compact_blank.join(" ")

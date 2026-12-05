@@ -165,3 +165,6 @@ zh:
     "Show all tiles": "显示所有窗格"
     "Drag to resize": "拖动以调整大小"
     "%{first} swapped with %{second}": "已将 %{first} 与 %{second} 互换"
+    "Couldn't save attachments": "无法保存附件"
+    "Saved %{count} attachments to %{tool}":
+      other: "已将 %{count} 个附件保存到 %{tool}"

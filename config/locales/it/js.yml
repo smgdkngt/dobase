@@ -169,3 +169,7 @@ it:
     "Show all tiles": "Mostra tutti i riquadri"
     "Drag to resize": "Trascina per ridimensionare"
     "%{first} swapped with %{second}": "%{first} scambiato con %{second}"
+    "Couldn't save attachments": "Impossibile salvare gli allegati"
+    "Saved %{count} attachments to %{tool}":
+      one: "%{count} allegato salvato in %{tool}"
+      other: "%{count} allegati salvati in %{tool}"

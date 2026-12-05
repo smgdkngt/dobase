@@ -175,3 +175,9 @@ pl:
     "Show all tiles": "Pokaż wszystkie kafelki"
     "Drag to resize": "Przeciągnij, aby zmienić rozmiar"
     "%{first} swapped with %{second}": "Zamieniono %{first} z %{second}"
+    "Couldn't save attachments": "Nie udało się zapisać załączników"
+    "Saved %{count} attachments to %{tool}":
+      one: "Zapisano %{count} załącznik w %{tool}"
+      few: "Zapisano %{count} załączniki w %{tool}"
+      many: "Zapisano %{count} załączników w %{tool}"
+      other: "Zapisano %{count} załącznika w %{tool}"

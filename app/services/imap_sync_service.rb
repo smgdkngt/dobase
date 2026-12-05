@@ -260,7 +260,33 @@ class ImapSyncService
     connect(open_timeout: timeout) { true }
   end
 
+  def fetch_raw_email(message)
+    connect(open_timeout: 15) do |imap|
+      folder = @account.archived_on_server?(message) ? @account.archive_folder : (message.folder.presence || "INBOX")
+      select_folder(imap, folder)
+
+      uid = message.uid unless @account.archived_on_server?(message)
+      raw = fetch_body_by_uid(imap, uid) if uid.present?
+      if raw.nil? && message.message_id.present?
+        uids = find_by_message_id(imap, message.message_id)
+        raw = fetch_body_by_uid(imap, uids.last) if uids.any?
+      end
+      raw
+    end
+  rescue Net::IMAP::NoResponseError, Net::IMAP::BadResponseError
+    nil
+  rescue *UNREACHABLE => error
+    raise Unreachable, error.message
+  end
+
   private
+
+  def fetch_body_by_uid(imap, uid)
+    fetched = Array(imap.uid_fetch([ uid ], [ "UID", "BODY.PEEK[]" ])).first
+    fetched&.attr&.[]("BODY[]")
+  rescue Net::IMAP::NoResponseError
+    nil
+  end
 
   def incoming_message
     @incoming_message ||= ::Mails::IncomingMessage.new(@account, events: sync_events)

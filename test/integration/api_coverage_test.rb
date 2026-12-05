@@ -46,6 +46,7 @@ class ApiCoverageTest < ActiveSupport::TestCase
     dashboard#index
     workspaces#show
     app_links#show
+    tools/mails/prints#show
   ].freeze
 
   # Still to come

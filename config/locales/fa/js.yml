@@ -165,3 +165,7 @@ fa:
     "Show all tiles": "نمایش همهٔ کاشی‌ها"
     "Drag to resize": "برای تغییر اندازه بکشید"
     "%{first} swapped with %{second}": "جای %{first} با %{second} عوض شد"
+    "Couldn't save attachments": "ذخیرهٔ پیوست‌ها ممکن نشد"
+    "Saved %{count} attachments to %{tool}":
+      one: "%{count} پیوست در %{tool} ذخیره شد"
+      other: "%{count} پیوست در %{tool} ذخیره شد"

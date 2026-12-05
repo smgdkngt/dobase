@@ -169,3 +169,7 @@ fr:
     "Show all tiles": "Afficher toutes les tuiles"
     "Drag to resize": "Glisser pour redimensionner"
     "%{first} swapped with %{second}": "%{first} échangé avec %{second}"
+    "Couldn't save attachments": "Impossible d’enregistrer les pièces jointes"
+    "Saved %{count} attachments to %{tool}":
+      one: "%{count} pièce jointe enregistrée dans %{tool}"
+      other: "%{count} pièces jointes enregistrées dans %{tool}"

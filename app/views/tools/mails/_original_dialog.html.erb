@@ -1,0 +1,9 @@
+<dialog id="mail-original-dialog-<%= @tool.id %>"
+        class="modal-dialog mail-original-dialog"
+        aria-labelledby="mail-original-title-<%= @tool.id %>"
+        data-controller="modal file-viewer">
+  <turbo-frame id="mail_original_<%= @tool.id %>"
+               class="mail-original-frame"
+               data-file-viewer-target="frame"
+               data-loading="<%= _("Loading original…") %>"></turbo-frame>
+</dialog>

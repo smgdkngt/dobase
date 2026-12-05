@@ -114,7 +114,7 @@ class Dropped
   # The stored files that come along
   def blobs
     case record
-    when Mails::Message then record.attachments.filter_map { |attachment| attachment.file.blob if attachment.file.attached? }
+    when Mails::Message then record.listed_attachments.filter_map { |attachment| attachment.file.blob if attachment.file.attached? }
     when Boards::Card, Todos::Item then record.attachments.filter_map { |attachment| attachment.file.blob if attachment.file.attached? }
     when Files::Item then [ record.file.blob ].compact
     when Chats::Message then record.files.blobs.to_a

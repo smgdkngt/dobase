@@ -192,4 +192,10 @@ module MailsHelper
 
     "#{lead}: #{Mails::ConnectionProblem.in_words(account.sync_error)}"
   end
+
+  def mail_target_files_tools
+    @mail_target_files_tools ||= current_user.sidebar_tools
+      .joins(:tool_type).where(tool_types: { slug: "files" })
+      .includes(:tool_type).to_a
+  end
 end

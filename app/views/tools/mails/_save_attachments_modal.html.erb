@@ -1,0 +1,34 @@
+<%= render "shared/modal", id: "save-attachments-modal-#{@tool.id}", title: _("Save attachments to Files"), size: :sm,
+      data: { mail_save_attachments_target: "dialog" } do %>
+  <div class="space-y-4">
+    <div>
+      <p class="text-xs font-medium text-text-secondary mb-1.5"><%= _("Attachments") %></p>
+      <ul class="mail-save-attachments-list" data-mail-save-attachments-target="list"></ul>
+    </div>
+    <div>
+      <p class="text-xs font-medium text-text-secondary mb-1.5"><%= _("Choose a Files tool") %></p>
+      <div class="space-y-1.5">
+        <% mail_target_files_tools.each do |files_tool| %>
+          <button type="button"
+                  class="mail-save-attachments-choice"
+                  data-mail-save-attachments-target="choice"
+                  data-action="click->mail-save-attachments#save"
+                  data-upload-url="<%= tool_files_uploads_path(files_tool) %>"
+                  data-tool-name="<%= files_tool.display_name %>">
+            <% if files_tool.emoji_icon %>
+              <span class="text-base leading-none shrink-0" aria-hidden="true"><%= files_tool.emoji_icon %></span>
+            <% else %>
+              <%= render "shared/icon", name: files_tool.display_icon, size: 16, class: "text-text-secondary" %>
+            <% end %>
+            <span class="flex-1 min-w-0 truncate text-start"><%= files_tool.display_name %></span>
+            <%= render "shared/icon", name: "chevron-right", size: 14, class: "text-text-tertiary" %>
+          </button>
+        <% end %>
+      </div>
+    </div>
+    <div class="flex justify-end">
+      <%= render "components/button", text: _("Cancel"), variant: :secondary, size: :sm, type: :button,
+            data: { action: "click->modal#close" } %>
+    </div>
+  </div>
+<% end %>

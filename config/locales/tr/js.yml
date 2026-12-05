@@ -169,3 +169,7 @@ tr:
     "Show all tiles": "Tüm bölmeleri göster"
     "Drag to resize": "Boyutlandırmak için sürükleyin"
     "%{first} swapped with %{second}": "%{first} ile %{second} yer değiştirildi"
+    "Couldn't save attachments": "Ekler kaydedilemedi"
+    "Saved %{count} attachments to %{tool}":
+      one: "%{count} ek %{tool} aracına kaydedildi"
+      other: "%{count} ek %{tool} aracına kaydedildi"

@@ -1,14 +1,20 @@
 <%# Locals: email_message, open (shown open: the last message, and what was unread when the
     conversation was opened), names (what the conversation's people are known by: Mails::Account#names_in) %>
-<% attachments = email_message.listed_attachments %>
-<% recipients = mail_recipients(email_message, names) %>
+<%
+  attachments = email_message.listed_attachments
+  saveable_attachments = attachments.select { |attachment| attachment.file.attached? }
+  recipients = mail_recipients(email_message, names)
+  has_multiple_recipients = email_message.to_addresses_list.length > 1 || email_message.cc_addresses_list.any?
+  can_save_attachments = saveable_attachments.any? && !email_message.trashed? && !Demo.enabled? && mail_target_files_tools.any?
+%>
 <%# Closed, a message is one line: who wrote it, how it starts and when. Open, the sender's
     address and everyone it went to are under that line, and the mail under them. What the
     reader opened and closed stays so when the page draws itself again (keep). Mail sent off
     from the compose page shows here while it's on its way to the mail server. %>
 <%= tag.div id: "mail-message-#{email_message.id}", class: "mail-message",
       data: { controller: [ "collapse", ("mail-sending" if email_message.sending?) ].compact.join(" "),
-              collapse_open_value: open, collapse_keep_value: true, mail_conversation_target: "message" } do %>
+              collapse_open_value: open, collapse_keep_value: true, mail_conversation_target: "message",
+              context_menu: true } do %>
   <%# The sender's face beside the line that opens and closes the message and, once it is open,
       everyone it went to. Those are text to read and to copy, so they are no part of the button. %>
   <div class="mail-message-head">
@@ -52,6 +58,13 @@
         <%= render "shared/icon", name: "chevron-down", size: 14 %>
       <% end %>
     </button>
+    <%= tag.div class: [ "mail-message-actions", ("hidden" unless open) ], data: { collapse_target: "content" } do %>
+      <%= render "components/icon_button",
+            icon: "more-horizontal",
+            title: _("More actions"),
+            size: :sm,
+            data: { action: "context-menu#show" } %>
+    <% end %>
     <% if recipients.any? %>
       <%= render "tools/mails/message_recipients", recipients: recipients, hidden: !open %>
     <% end %>
@@ -111,5 +124,42 @@
         </div>
       <% end %>
     </div>
+  <% end %>
+  <%= render "components/context_menu", label: _("Message from %{sender}", sender: email_message.display_from) do %>
+    <% if email_message.draft? && !email_message.trashed? %>
+      <%= render "components/menu_item", text: _("Edit draft"), icon: "edit",
+            href: new_tool_mail_path(@tool, draft_id: email_message.id, folder: @current_folder),
+            data: { turbo_frame: "_top" } %>
+    <% else %>
+      <%= render "components/menu_item", text: _("Reply"), icon: "reply",
+            href: new_tool_mail_path(@tool, reply_to: email_message.id, folder: @current_folder),
+            data: { turbo_frame: "_top" } %>
+      <% if has_multiple_recipients %>
+        <%= render "components/menu_item", text: _("Reply All"), icon: "reply-all",
+              href: new_tool_mail_path(@tool, reply_to: email_message.id, folder: @current_folder, reply_all: true),
+              data: { turbo_frame: "_top" } %>
+      <% end %>
+      <%= render "components/menu_item", text: _("Forward"), icon: "forward",
+            href: new_tool_mail_path(@tool, forward: email_message.id, folder: @current_folder),
+            data: { turbo_frame: "_top" } %>
+    <% end %>
+    <%= render "components/menu_divider" %>
+    <%= render "components/menu_item", text: _("Print"), icon: "printer",
+          href: tool_mail_print_path(@tool, email_message),
+          target: "_blank",
+          data: { turbo: false } %>
+    <% if !Demo.enabled? && (!email_message.draft? || email_message.uid.present?) %>
+      <%= render "components/menu_item", text: _("Show original"), icon: "file-code",
+            href: tool_mail_original_path(@tool, email_message),
+            data: { turbo_frame: "mail_original_#{@tool.id}" } %>
+    <% end %>
+    <% if can_save_attachments %>
+      <%= render "components/menu_item", text: _("Save attachments to Files"), icon: "folder-input",
+            data: {
+              action: "click->mail-save-attachments#open",
+              save_sgid: Dropped.sgid_for(email_message),
+              save_names: saveable_attachments.map(&:filename).to_json
+            } %>
+    <% end %>
   <% end %>
 <% end %>

@@ -169,3 +169,7 @@ pt:
     "Show all tiles": "Mostrar todos os painéis"
     "Drag to resize": "Arraste para redimensionar"
     "%{first} swapped with %{second}": "%{first} trocado com %{second}"
+    "Couldn't save attachments": "Não foi possível salvar os anexos"
+    "Saved %{count} attachments to %{tool}":
+      one: "%{count} anexo salvo em %{tool}"
+      other: "%{count} anexos salvos em %{tool}"

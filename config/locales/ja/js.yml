@@ -165,3 +165,6 @@ ja:
     "Show all tiles": "すべてのタイルを表示"
     "Drag to resize": "ドラッグしてサイズ変更"
     "%{first} swapped with %{second}": "%{first} と %{second} を入れ替えました"
+    "Couldn't save attachments": "添付ファイルを保存できませんでした"
+    "Saved %{count} attachments to %{tool}":
+      other: "%{count}件の添付ファイルを%{tool}に保存しました"

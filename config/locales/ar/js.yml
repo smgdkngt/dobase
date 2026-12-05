@@ -181,3 +181,10 @@ ar:
     "Show all tiles": "إظهار كل الإطارات"
     "Drag to resize": "اسحب لتغيير الحجم"
     "%{first} swapped with %{second}": "تم تبديل %{first} مع %{second}"
+    "Couldn't save attachments": "تعذر حفظ المرفقات"
+    "Saved %{count} attachments to %{tool}":
+      one: "تم حفظ مرفق واحد في %{tool}"
+      two: "تم حفظ مرفقين في %{tool}"
+      few: "تم حفظ %{count} مرفقات في %{tool}"
+      many: "تم حفظ %{count} مرفقاً في %{tool}"
+      other: "تم حفظ %{count} مرفق في %{tool}"

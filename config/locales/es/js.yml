@@ -169,3 +169,7 @@ es:
     "Show all tiles": "Mostrar todos los mosaicos"
     "Drag to resize": "Arrastra para cambiar el tamaño"
     "%{first} swapped with %{second}": "%{first} intercambiado con %{second}"
+    "Couldn't save attachments": "No se pudieron guardar los adjuntos"
+    "Saved %{count} attachments to %{tool}":
+      one: "Se guardó %{count} adjunto en %{tool}"
+      other: "Se guardaron %{count} adjuntos en %{tool}"

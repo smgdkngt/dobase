@@ -169,3 +169,7 @@ nl:
     "Show all tiles": "Alle tegels tonen"
     "Drag to resize": "Sleep om formaat te wijzigen"
     "%{first} swapped with %{second}": "%{first} gewisseld met %{second}"
+    "Couldn't save attachments": "Kon bijlagen niet bewaren"
+    "Saved %{count} attachments to %{tool}":
+      one: "%{count} bijlage bewaard in %{tool}"
+      other: "%{count} bijlagen bewaard in %{tool}"

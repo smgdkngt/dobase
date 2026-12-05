@@ -172,3 +172,8 @@ he:
     "Show all tiles": "הצגת כל האריחים"
     "Drag to resize": "גרירה לשינוי גודל"
     "%{first} swapped with %{second}": "%{first} הוחלף עם %{second}"
+    "Couldn't save attachments": "לא ניתן היה לשמור את הקבצים המצורפים"
+    "Saved %{count} attachments to %{tool}":
+      one: "קובץ מצורף אחד נשמר ב-%{tool}"
+      two: "שני קבצים מצורפים נשמרו ב-%{tool}"
+      other: "%{count} קבצים מצורפים נשמרו ב-%{tool}"

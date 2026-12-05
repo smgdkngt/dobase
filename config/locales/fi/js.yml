@@ -169,3 +169,7 @@ fi:
     "Show all tiles": "Näytä kaikki ruudut"
     "Drag to resize": "Muuta kokoa vetämällä"
     "%{first} swapped with %{second}": "%{first} vaihdettu kohteeseen %{second}"
+    "Couldn't save attachments": "Liitteiden tallennus epäonnistui"
+    "Saved %{count} attachments to %{tool}":
+      one: "Tallennettiin %{count} liite työkaluun %{tool}"
+      other: "Tallennettiin %{count} liitettä työkaluun %{tool}"

@@ -234,6 +234,7 @@ server, and sending sends real email.
 dobase mail list inbox                   # --folder sent|starred|archive|drafts|junk|NAME, --search Q (in that folder), --page N
 dobase mail search inbox harbour fees    # every folder at once (not trash/junk), best match first; operators from:, to:, has:attachment, is:unread, is:read, is:starred, before:, after: or --from, --to, --has-attachment, --unread, --read, --starred, --before, --after, --folder F, --newest
 dobase mail show 8/310                   # the whole conversation as text; --html for bodies
+dobase mail original 8/310               # raw RFC 5322 source from the IMAP server (first 512 KB); --save PATH writes the whole .eml
 dobase mail archive 8/310 8/311          # one or many refs; also: read, unread, star, unstar, unarchive
 dobase mail move 8/310 8/311 Receipts    # INBOX, Sent or a custom folder
 dobase mail folder create 8 Receipts     # create a new folder on the mail server

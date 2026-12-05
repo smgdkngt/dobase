@@ -169,3 +169,7 @@ de:
     "Show all tiles": "Alle Kacheln zeigen"
     "Drag to resize": "Zum Ändern der Größe ziehen"
     "%{first} swapped with %{second}": "%{first} mit %{second} getauscht"
+    "Couldn't save attachments": "Anhänge konnten nicht gespeichert werden"
+    "Saved %{count} attachments to %{tool}":
+      one: "%{count} Anhang in %{tool} gespeichert"
+      other: "%{count} Anhänge in %{tool} gespeichert"

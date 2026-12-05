@@ -175,3 +175,9 @@ cs:
     "Show all tiles": "Zobrazit všechny dlaždice"
     "Drag to resize": "Tažením změňte velikost"
     "%{first} swapped with %{second}": "%{first} vyměněno s %{second}"
+    "Couldn't save attachments": "Nepodařilo se uložit přílohy"
+    "Saved %{count} attachments to %{tool}":
+      one: "Uložena %{count} příloha do %{tool}"
+      few: "Uloženy %{count} přílohy do %{tool}"
+      many: "Uloženo %{count} přílohy do %{tool}"
+      other: "Uloženo %{count} příloh do %{tool}"

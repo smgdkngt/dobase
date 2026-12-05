@@ -2,6 +2,8 @@ package commands
 
 import (
 	"fmt"
+	"os"
+	"path/filepath"
 	"slices"
 	"strconv"
 	"strings"
@@ -56,6 +58,11 @@ func mail() []*Definition {
 			}, searchMail),
 		New("mail show", "Show a conversation: every message in it, oldest first", []string{"TOOL/MESSAGE"},
 			[]Flag{Switch("html", "Print the HTML of each message instead of its text")}, showMail),
+		New("mail original", "Fetch the raw RFC 5322 source of a message from the mail server", []string{"TOOL/MESSAGE"},
+			[]Flag{
+				F("save", "PATH", "Write the .eml file to PATH (a directory uses the message's filename)"),
+				Switch("force", "Overwrite an existing file"),
+			}, originalMail),
 		New("mail read", "Mark messages as read, here and on the mail server", []string{"TOOL/MESSAGE..."}, nil, readMail),
 		New("mail unread", "Mark messages as unread, here and on the mail server", []string{"TOOL/MESSAGE..."}, nil, unreadMail),
 		New("mail star", "Star messages (flagged on the mail server)", []string{"TOOL/MESSAGE..."}, nil, starMail),
@@ -450,6 +457,78 @@ func showMail(ctx *Ctx, args *Args) error {
 					Moment(invite.Get("ends_at")), If(location != "", ", "+location), invite.Get("status").S(), inviteID)
 			}
 		}
+		return nil
+	})
+}
+
+func originalMail(ctx *Ctx, args *Args) error {
+	tool, id, err := ctx.ToolAndID(args.At(0), "mail", "message")
+	if err != nil {
+		return err
+	}
+	target, save := args.Flag("save")
+	if save {
+		return saveOriginalMail(ctx, args, fmt.Sprintf("/tools/%s/mails/%d/original.eml", tool.Get("id").S(), id), target, id)
+	}
+
+	original, err := ctx.Call("mail_original", toolArgs("tool_id", tool.Get("id"), "mail_id", id))
+	if err != nil {
+		return err
+	}
+	return ctx.Output(original, func() error {
+		if _, err := fmt.Fprint(ctx.Out, original.Get("raw").S()); err != nil {
+			return err
+		}
+		if original.Get("truncated").Truthy() {
+			fmt.Fprintf(ctx.Err, "Only the first part of %s is shown. Use --save to get the whole message.\n", Bytes(original.Get("size")))
+		}
+		return nil
+	})
+}
+
+func saveOriginalMail(ctx *Ctx, args *Args, path, target string, id int64) error {
+	server, err := ctx.API()
+	if err != nil {
+		return err
+	}
+	if info, err := os.Stat(target); err != nil || !info.IsDir() {
+		if _, err := os.Lstat(target); err == nil && !args.On("force") {
+			return api.Failf("%s already exists. Use --force to overwrite it.", target)
+		}
+		name, err := server.Download(path, target)
+		if err != nil {
+			return err
+		}
+		return savedOriginal(ctx, id, name, target)
+	}
+
+	partial, err := os.CreateTemp(target, ".dobase-original-*.eml")
+	if err != nil {
+		return api.PathError(target, err)
+	}
+	partial.Close()
+	defer os.Remove(partial.Name())
+	name, err := server.Download(path, partial.Name())
+	if err != nil {
+		return err
+	}
+	if name == "" {
+		name = fmt.Sprintf("message-%d.eml", id)
+	}
+	destination := filepath.Join(target, attachmentFilename(name))
+	if _, err := os.Lstat(destination); err == nil && !args.On("force") {
+		return api.Failf("%s already exists. Use --force to overwrite it.", destination)
+	}
+	if err := os.Rename(partial.Name(), destination); err != nil {
+		return api.PathError(destination, err)
+	}
+	return savedOriginal(ctx, id, name, destination)
+}
+
+func savedOriginal(ctx *Ctx, id int64, name, destination string) error {
+	saved := api.Object("id", id, "filename", name, "path", destination)
+	return ctx.Output(saved, func() error {
+		ctx.Sayf("Saved %s.", destination)
 		return nil
 	})
 }

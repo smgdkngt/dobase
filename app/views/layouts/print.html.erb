@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html <%= tag.attributes(language_attributes) %> <%= tag.attributes(theme_attributes) %>>
+  <head>
+    <title><%= content_for(:title) || app_name %></title>
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="robots" content="noindex, nofollow">
+    <% unless current_theme %><meta name="color-scheme" content="light dark"><% end %>
+    <%= csrf_meta_tags %>
+    <%= csp_meta_tag %>
+    <meta name="turbo-prefetch" content="false">
+    <meta name="locale" content="<%= I18n.locale %>" data-turbo-track="reload">
+    <% script_texts = Translation.for_scripts %>
+    <%= tag.meta name: "translations", content: script_texts.to_json if script_texts.any? %>
+    <link rel="icon" href="/favicon.ico" sizes="32x32">
+    <link rel="icon" href="/icon.svg" type="image/svg+xml">
+    <%= stylesheet_link_tag "tailwind", "data-turbo-track": "reload" %>
+    <%= javascript_importmap_tags %>
+  </head>
+
+  <body <%= tag.attributes(dir: Translation.direction) %> class="mail-print-page bg-background-secondary text-text-primary">
+    <main id="main-content" tabindex="-1">
+      <%= yield %>
+    </main>
+  </body>
+</html>

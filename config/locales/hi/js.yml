@@ -169,3 +169,7 @@ hi:
     "Show all tiles": "सभी टाइल दिखाएं"
     "Drag to resize": "आकार बदलने के लिए खींचें"
     "%{first} swapped with %{second}": "%{first} की जगह %{second} से बदली गई"
+    "Couldn't save attachments": "अटैचमेंट सहेजे नहीं जा सके"
+    "Saved %{count} attachments to %{tool}":
+      one: "%{count} अटैचमेंट %{tool} में सहेजा गया"
+      other: "%{count} अटैचमेंट %{tool} में सहेजे गए"

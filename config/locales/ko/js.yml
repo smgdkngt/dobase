@@ -165,3 +165,6 @@ ko:
     "Show all tiles": "모든 타일 보기"
     "Drag to resize": "드래그하여 크기 조절"
     "%{first} swapped with %{second}": "%{first}와(과) %{second} 위치 변경"
+    "Couldn't save attachments": "첨부파일을 저장할 수 없습니다"
+    "Saved %{count} attachments to %{tool}":
+      other: "첨부파일 %{count}개를 %{tool}에 저장했습니다"

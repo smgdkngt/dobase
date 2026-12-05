@@ -175,3 +175,9 @@ uk:
     "Show all tiles": "Показати всі плитки"
     "Drag to resize": "Перетягніть, щоб змінити розмір"
     "%{first} swapped with %{second}": "%{first} поміняно місцями з %{second}"
+    "Couldn't save attachments": "Не вдалося зберегти вкладення"
+    "Saved %{count} attachments to %{tool}":
+      one: "Збережено %{count} вкладення у %{tool}"
+      few: "Збережено %{count} вкладення у %{tool}"
+      many: "Збережено %{count} вкладень у %{tool}"
+      other: "Збережено %{count} вкладення у %{tool}"

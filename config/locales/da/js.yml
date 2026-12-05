@@ -169,3 +169,7 @@ da:
     "Show all tiles": "Vis alle fliser"
     "Drag to resize": "Træk for at ændre størrelse"
     "%{first} swapped with %{second}": "%{first} byttet med %{second}"
+    "Couldn't save attachments": "Kunne ikke gemme vedhæftningerne"
+    "Saved %{count} attachments to %{tool}":
+      one: "Gemte %{count} vedhæftning i %{tool}"
+      other: "Gemte %{count} vedhæftninger i %{tool}"

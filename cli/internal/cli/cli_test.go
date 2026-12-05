@@ -262,6 +262,7 @@ type fakeAPI struct {
 	uploads   []string
 	fields    []string
 	errors    map[string]error
+	filenames map[string]string
 }
 
 func newFakeAPI(responses string, sent *[]api.Value) *fakeAPI {
@@ -290,10 +291,13 @@ var readTools = map[string]func(a api.Value) string{
 	"doc_show": func(a api.Value) string {
 		return "/tools/" + a.Get("tool_id").S() + "/docs/documents/" + a.Get("document_id").S()
 	},
-	"chat_list":        func(a api.Value) string { return "/tools/" + a.Get("tool_id").S() + "/chat" },
-	"mail_list":        func(a api.Value) string { return "/tools/" + a.Get("tool_id").S() + "/mails" },
-	"mail_search":      func(a api.Value) string { return "/tools/" + a.Get("tool_id").S() + "/mails" },
-	"mail_show":        func(a api.Value) string { return "/tools/" + a.Get("tool_id").S() + "/mails/" + a.Get("mail_id").S() },
+	"chat_list":   func(a api.Value) string { return "/tools/" + a.Get("tool_id").S() + "/chat" },
+	"mail_list":   func(a api.Value) string { return "/tools/" + a.Get("tool_id").S() + "/mails" },
+	"mail_search": func(a api.Value) string { return "/tools/" + a.Get("tool_id").S() + "/mails" },
+	"mail_show":   func(a api.Value) string { return "/tools/" + a.Get("tool_id").S() + "/mails/" + a.Get("mail_id").S() },
+	"mail_original": func(a api.Value) string {
+		return "/tools/" + a.Get("tool_id").S() + "/mails/" + a.Get("mail_id").S() + "/original"
+	},
 	"mail_contacts":    func(a api.Value) string { return "/tools/" + a.Get("tool_id").S() + "/mails_contacts" },
 	"mail_sync_status": func(a api.Value) string { return "/tools/" + a.Get("tool_id").S() + "/sync" },
 	"appointment_list": func(a api.Value) string { return "/tools/" + a.Get("tool_id").S() + "/calendar" },
@@ -384,7 +388,7 @@ func (f *fakeAPI) Download(path, destination string) (string, error) {
 	if err := os.WriteFile(destination, []byte("data from "+path), 0o644); err != nil {
 		panic(err)
 	}
-	return "", nil
+	return f.filenames[path], nil
 }
 
 func (f *fakeAPI) DownloadTo(path string, dst io.Writer) (string, int64, error) {
@@ -998,5 +1002,67 @@ func TestFileSearchSortAndUploadOnConflict(t *testing.T) {
 	}
 	if !slices.Equal(fake.fields, []string{"on_conflict=replace"}) {
 		t.Errorf("upload fields = %v, want [on_conflict=replace]", fake.fields)
+	}
+}
+
+func TestMailOriginal(t *testing.T) {
+	raw := "From: alice@example.com\r\nSubject: Hello\r\n\r\nBody text\r\n"
+	responses := `{
+  "/tools": [{"id": 8, "name": "Mail", "type": "mail"}],
+  "/tools/8/mails/310/original": {
+    "id": 310,
+    "message_id": "<310@example.com>",
+    "subject": "Hello",
+    "filename": "Hello.eml",
+    "download_url": "https://dobase.test/tools/8/mails/310/original.eml",
+    "raw": "From: alice@example.com\r\nSubject: Hello\r\n\r\nBody text\r\n"
+  }
+}`
+	var sent []api.Value
+	fake := newFakeAPI(responses, &sent)
+	var out bytes.Buffer
+	ctx := command.NewCtx(&config.Config{}, &out, false, "test")
+	ctx.SetAPI(fake)
+
+	if err := invoke(ctx, "mail original", "8/310"); err != nil {
+		t.Fatalf("mail original: %v", err)
+	}
+	if out.String() != raw {
+		t.Errorf("got %q, want %q", out.String(), raw)
+	}
+
+	fake.errors = map[string]error{"/tools/8/mails/310/original": api.Failf("not asked")}
+	fake.filenames = map[string]string{"/tools/8/mails/310/original.eml": "Hello.eml"}
+	dir := t.TempDir()
+	out.Reset()
+	if err := invoke(ctx, "mail original", "8/310", "--save", dir); err != nil {
+		t.Fatalf("mail original --save dir: %v", err)
+	}
+	saved, err := os.ReadFile(filepath.Join(dir, "Hello.eml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(saved) != "data from /tools/8/mails/310/original.eml" {
+		t.Errorf("saved %q, want the .eml download", string(saved))
+	}
+	if err := invoke(ctx, "mail original", "8/310", "--save", dir); err == nil {
+		t.Errorf("expected error without --force on existing file")
+	}
+	if err := invoke(ctx, "mail original", "8/310", "--save", dir, "--force"); err != nil {
+		t.Fatalf("mail original --save --force: %v", err)
+	}
+	if entries, _ := os.ReadDir(dir); len(entries) != 1 {
+		t.Errorf("left %d files in %s, want only Hello.eml", len(entries), dir)
+	}
+
+	file := filepath.Join(t.TempDir(), "kept.eml")
+	if err := invoke(ctx, "mail original", "8/310", "--save", file); err != nil {
+		t.Fatalf("mail original --save file: %v", err)
+	}
+	if saved, _ := os.ReadFile(file); string(saved) != "data from /tools/8/mails/310/original.eml" {
+		t.Errorf("saved %q, want the .eml download", string(saved))
+	}
+	if err := invoke(ctx, "mail original", "8/310", "--save", file); err == nil {
+		t.Errorf("expected error without --force on existing file")
 	}
 }

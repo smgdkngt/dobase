@@ -1,0 +1,40 @@
+<% subject = @message.normalized_subject.presence || _("(No subject)") %>
+<% content_for :title, [ _("Original message"), subject, @tool.name, app_name ].join(" - ") %>
+
+<%= turbo_frame_tag "mail_original_#{@tool.id}", class: "mail-original-frame", data: { controller: "clipboard" } do %>
+  <header class="mail-original-header">
+    <% unless turbo_frame_request? %>
+      <%= render "components/icon_button", icon: "arrow-left", title: _("Back"), size: :sm,
+            href: tool_mail_path(@tool, @message) %>
+    <% end %>
+    <h2 id="mail-original-title-<%= @tool.id %>" class="mail-original-title"><%= _("Original message") %></h2>
+    <% if @raw_text.present? %>
+      <span class="mail-original-size"><%= human_file_size(@raw_size) %></span>
+      <%= render "components/button", text: _("Copy"), icon: "copy", variant: :secondary, size: :sm, type: :button,
+            data: { clipboard_target: "button", action: "clipboard#copy" } %>
+      <%= render "components/button", text: _("Download .eml"), icon: "download", size: :sm,
+            href: tool_mail_original_path(@tool, @message, format: :eml),
+            download: @message.eml_filename,
+            data: { turbo: false } %>
+    <% end %>
+    <% if turbo_frame_request? %>
+      <%= render "components/icon_button", icon: "x", title: _("Close"), size: :sm,
+            data: { action: "file-viewer#close" } %>
+    <% end %>
+  </header>
+
+  <div class="mail-original-body">
+    <% if @error.present? %>
+      <%= render "components/empty_state", title: _("Original unavailable"), description: @error, icon: "alert-circle" %>
+    <% else %>
+      <% if @truncated %>
+        <div class="mail-original-truncated">
+          <%= _("Showing the first %{shown} of %{total}. Download the .eml file for the full message.",
+                shown: human_file_size(Tools::Mails::OriginalsController::RAW_PREVIEW_LIMIT),
+                total: human_file_size(@raw_size)) %>
+        </div>
+      <% end %>
+      <pre class="mail-original-source" dir="ltr" data-clipboard-target="source"><%= @raw_text %></pre>
+    <% end %>
+  </div>
+<% end %>
