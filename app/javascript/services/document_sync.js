@@ -1,5 +1,6 @@
 import consumer from "channels/consumer"
 import { Y, Awareness, applyAwarenessUpdate, encodeAwarenessUpdate, removeAwarenessStates } from "rhino-editor"
+import { subscribeDocumentSync } from "services/document_sync_subscription"
 
 // Keeps one Yjs document in step with everyone else's through Action Cable.
 //
@@ -19,13 +20,14 @@ const SEND_EVERY_MS = 250
 const STILL_HERE_EVERY_MS = 60000
 
 export class DocumentSync {
-  constructor(documentId, { onSynced, onRefused, onReplaced, onLocalChange } = {}) {
+  constructor(documentId, { schemaVersion, onSynced, onRefused, onReplaced, onRejected, onLocalChange } = {}) {
     this.doc = new Y.Doc()
     this.awareness = new Awareness(this.doc)
     this.origin = Math.random().toString(36).slice(2)
     this.onSynced = onSynced
     this.onRefused = onRefused
     this.onReplaced = onReplaced
+    this.onRejected = onRejected
     this.onLocalChange = onLocalChange
     this.synced = false
     this.replaced = false
@@ -48,10 +50,12 @@ export class DocumentSync {
       this.send("move_caret", { awareness: encode(encodeAwarenessUpdate(this.awareness, changed)) })
     })
 
-    this.channel = consumer.subscriptions.create(
-      { channel: "DocumentSyncChannel", document_id: documentId },
-      { received: (data) => this.receive(data) }
-    )
+    this.channel = subscribeDocumentSync(consumer, {
+      documentId,
+      schemaVersion,
+      onReceive: (data) => this.receive(data),
+      onRejected: () => this.handleRejected()
+    })
 
     this.stillHere = setInterval(() => this.send("still_here"), STILL_HERE_EVERY_MS)
 
@@ -167,6 +171,16 @@ export class DocumentSync {
     theirs.destroy()
 
     if (missed) this.send("apply_update", { update: encode(missed) })
+  }
+
+  // The server turned this subscription away — most often because the editor's
+  // schema version is from before a deploy. Stop sending anything and let the
+  // editor reload with the current code.
+  handleRejected() {
+    if (this.replaced) return
+
+    this.abandon()
+    this.onRejected?.()
   }
 
   // The copy this page writes in was thrown away: the text was replaced from

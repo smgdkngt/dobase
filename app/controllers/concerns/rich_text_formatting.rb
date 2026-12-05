@@ -11,12 +11,12 @@ module RichTextFormatting
 
   private
 
-  def resolve_rich_text(value, format_value)
+  def resolve_rich_text(value, format_value, document: false)
     return value if format_value.blank?
 
     case format_value.to_s
     when "html" then value
-    when "markdown" then Markdown.to_html(value)
+    when "markdown" then Markdown.to_html(value, document:)
     else raise InvalidFormatError, "Invalid format #{format_value.to_s.inspect}; use html or markdown"
     end
   end

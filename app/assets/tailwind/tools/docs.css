@@ -41,7 +41,8 @@
     display: none;
   }
 
-  .docs-heading-trigger {
+  .docs-heading-trigger,
+  .docs-toolbar-button {
     @apply inline-flex items-center justify-center gap-0.5 rounded-md border border-transparent bg-transparent text-text-secondary transition-colors cursor-pointer;
     padding-block: 0.35em;
     padding-inline: 0.45em;
@@ -50,11 +51,17 @@
     min-height: calc(1em + 0.8em + 2px);
   }
 
-  .docs-heading-trigger:hover {
+  .docs-toolbar-button[hidden] {
+    display: none;
+  }
+
+  .docs-heading-trigger:hover,
+  .docs-toolbar-button:hover {
     @apply bg-background-tertiary text-text-primary;
   }
 
-  .docs-heading-trigger[data-active="true"] {
+  .docs-heading-trigger[data-active="true"],
+  .docs-toolbar-button[data-active="true"] {
     @apply bg-accent-light text-accent;
   }
 
@@ -63,7 +70,12 @@
     min-width: 1.25em;
   }
 
-  .docs-heading-menu {
+  .docs-table-trigger-label {
+    @apply font-medium text-sm leading-none;
+  }
+
+  .docs-heading-menu,
+  .docs-table-menu {
     min-width: 13.5rem;
   }
 
@@ -264,6 +276,115 @@ rhino-editor.document-editor .trix-content,
   ol {
     @apply list-decimal;
   }
+
+  ul[data-type="taskList"] {
+    list-style: none;
+    padding-inline-start: 0;
+  }
+
+  ul[data-type="taskList"] ul[data-type="taskList"] {
+    padding-inline-start: 1.5rem;
+    margin-block: 0.25rem 0;
+  }
+
+  ul[data-type="taskList"] > li {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.5rem;
+    margin-block: 0.25rem;
+  }
+
+  ul[data-type="taskList"] > li > label {
+    display: inline-flex;
+    align-items: center;
+    flex-shrink: 0;
+    margin-block-start: 0.35em;
+    user-select: none;
+  }
+
+  ul[data-type="taskList"] > li > label > input[type="checkbox"] {
+    width: 1rem;
+    height: 1rem;
+    margin: 0;
+    accent-color: var(--color-accent-solid);
+    cursor: pointer;
+  }
+
+  ul[data-type="taskList"] > li > div {
+    flex: 1;
+    min-width: 0;
+  }
+
+  ul[data-type="taskList"] > li > div > p {
+    margin-block: 0;
+  }
+
+  ul[data-type="taskList"] > li[data-checked="true"] > div > p {
+    text-decoration: line-through;
+    color: var(--color-text-tertiary);
+  }
+
+  .tableWrapper {
+    max-width: 100%;
+    overflow-x: auto;
+    margin-block: 0.75rem;
+  }
+
+  table {
+    border-collapse: collapse;
+    width: 100%;
+    margin-block: 0.75rem;
+  }
+
+  .tableWrapper table {
+    margin-block: 0;
+  }
+
+  th,
+  td {
+    border: 1px solid var(--color-border);
+    padding-block: 0.45rem;
+    padding-inline: 0.65rem;
+    vertical-align: top;
+    text-align: start;
+    min-width: 6rem;
+    position: relative;
+  }
+
+  th {
+    background-color: var(--color-background-secondary);
+    font-weight: 600;
+  }
+
+  th > p,
+  td > p {
+    margin-block: 0;
+  }
+
+  th > p + p,
+  td > p + p {
+    margin-block-start: 0.35rem;
+  }
+
+  .selectedCell::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-color: var(--color-accent-light);
+    pointer-events: none;
+  }
+}
+
+.document-view .rich-text-content table {
+  display: block;
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.document-view .rich-text-content ul[data-type="taskList"] input[type="checkbox"] {
+  cursor: default;
+  pointer-events: none;
+  opacity: 1;
 }
 
 /* Someone else's caret in a shared document, with their name above it. The
@@ -440,5 +561,32 @@ rhino-editor.document-editor .trix-content,
   rhino-editor.document-editor .trix-content blockquote {
     break-inside: avoid;
     page-break-inside: avoid;
+  }
+
+  rhino-editor.document-editor .trix-content .tableWrapper {
+    overflow: visible !important;
+  }
+
+  .document-view .rich-text-content table,
+  rhino-editor.document-editor .trix-content table {
+    display: table !important;
+    width: 100% !important;
+    overflow: visible !important;
+  }
+
+  .document-view .rich-text-content tr,
+  rhino-editor.document-editor .trix-content tr {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .document-view .rich-text-content thead,
+  rhino-editor.document-editor .trix-content thead {
+    display: table-header-group;
+  }
+
+  .document-view .rich-text-content ul[data-type="taskList"] > li > label > input[type="checkbox"],
+  rhino-editor.document-editor .trix-content ul[data-type="taskList"] > li > label > input[type="checkbox"] {
+    opacity: 1 !important;
   }
 }

@@ -360,5 +360,49 @@ module Tools
       assert_includes response.parsed_body["body_html"], "<strong>now</strong>"
       assert_not response.parsed_body.key?("body_markdown")
     end
+
+    test "card descriptions and comments keep old sanitization and markdown conversion without tables or inputs" do
+      hostile_html = '<table><tr><td>Cell</td></tr></table><input type="checkbox" checked><script>alert(1)</script><img src="x" onerror="alert(2)">'
+      gfm = "| A | B |\n| --- | --- |\n| 1 | 2 |\n\n- [ ] Check"
+
+      post column_cards_path(columns(:todo)), headers: @headers, as: :json, params: {
+        card: { title: "HTML Card", description: hostile_html }
+      }
+      assert_response :created
+      card = response.parsed_body
+      [ card["description_html"], ::Boards::Card.find(card["id"]).description.to_s ].each do |output|
+        assert_not_includes output, "<table"
+        assert_not_includes output, "<input"
+        assert_not_includes output, "<script"
+        assert_not_includes output, "onerror"
+      end
+
+      patch tool_board_card_path(@tool, card["id"]), headers: @headers, as: :json, params: {
+        card: { description: gfm, description_format: "markdown" }
+      }
+      assert_response :success
+      assert_not_includes response.parsed_body["description_html"], "<table"
+      assert_not_includes response.parsed_body["description_html"], "<input"
+      assert_not_includes response.parsed_body["description_html"], 'data-type="taskList"'
+
+      post tool_board_card_comments_path(@tool, card["id"]), headers: @headers, as: :json, params: {
+        body: hostile_html
+      }
+      assert_response :created
+      [ response.parsed_body["body_html"], ::Boards::Comment.find(response.parsed_body["id"]).body.to_s ].each do |output|
+        assert_not_includes output, "<table"
+        assert_not_includes output, "<input"
+        assert_not_includes output, "<script"
+        assert_not_includes output, "onerror"
+      end
+
+      post tool_board_card_comments_path(@tool, card["id"]), headers: @headers, as: :json, params: {
+        body: gfm, body_format: "markdown"
+      }
+      assert_response :created
+      assert_not_includes response.parsed_body["body_html"], "<table"
+      assert_not_includes response.parsed_body["body_html"], "<input"
+      assert_not_includes response.parsed_body["body_html"], 'data-type="taskList"'
+    end
   end
 end

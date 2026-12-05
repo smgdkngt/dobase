@@ -60,7 +60,8 @@ Requesting `GET /tools/:tool_id/docs/documents/:id.md` returns the document
 directly as `text/markdown` (with `# <title>` prepended unless the body already
 starts with it). Passing `?download=1` on `.md` or `.html` sets
 `Content-Disposition: attachment` (and returns a standalone HTML document for
-`.html`).
+`.html`). Complex table cell content (such as lists, code blocks, or multiple
+paragraphs) is simplified into semicolon-separated text in Markdown.
 
 ## Create a document
 

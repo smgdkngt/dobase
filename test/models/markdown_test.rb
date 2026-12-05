@@ -148,5 +148,202 @@ class MarkdownTest < ActiveSupport::TestCase
     assert_nil Markdown.to_inline_html("para 1\n\npara 2")
     assert_nil Markdown.to_inline_html("> quote")
     assert_nil Markdown.to_inline_html("![img](https://example.com/a.png)")
+    assert_nil Markdown.to_inline_html("- [ ] task")
+    assert_nil Markdown.to_inline_html("| A | B |\n| --- | --- |\n| 1 | 2 |")
+  end
+
+  test "to_html keeps tables and task lists off by default and enables them for documents" do
+    md = <<~MD
+      | Name | Status |
+      | --- | --- |
+      | API | **Ready** |
+
+      - [ ] Draft spec
+      - [x] Ship **code**
+        - [ ] Follow up
+    MD
+
+    default_html = Markdown.to_html(md)
+    assert_not_includes default_html, "<table"
+    assert_not_includes default_html, 'data-type="taskList"'
+    assert_not_includes default_html, 'type="checkbox"'
+    assert_includes default_html, "| Name | Status |"
+    assert_includes default_html, "<li>[ ] Draft spec</li>"
+
+    html = Markdown.to_html(md, document: true)
+    fragment = Nokogiri::HTML5.fragment(html)
+
+    assert_equal %w[Name Status], fragment.css("table thead th").map(&:text)
+    assert_equal %w[API Ready], fragment.css("table tbody td").map(&:text)
+    assert_equal "Ready", fragment.at_css("table tbody td strong").text
+
+    top_list = fragment.at_css('ul[data-type="taskList"]')
+    assert top_list
+    top_items = top_list.xpath('./li[@data-type="taskItem"]')
+    assert_equal 2, top_items.size
+    assert_equal "false", top_items[0]["data-checked"]
+    assert_not top_items[0].at_css('input[type="checkbox"]').key?("checked")
+    assert_equal "Draft spec", top_items[0].at_css("> div > p").text
+
+    assert_equal "true", top_items[1]["data-checked"]
+    assert top_items[1].at_css('input[type="checkbox"]').key?("checked")
+    assert_equal "Ship code", top_items[1].at_css("> div > p").text
+    assert_equal "code", top_items[1].at_css("> div > p strong").text
+
+    nested_item = top_items[1].at_css('ul[data-type="taskList"] > li[data-type="taskItem"]')
+    assert nested_item
+    assert_equal "false", nested_item["data-checked"]
+    assert_equal "Follow up", nested_item.at_css("> div > p").text
+  end
+
+  test "to_html for documents converts ordered and mixed task lists and strips unconverted checkboxes" do
+    ordered = Markdown.to_html("1. [ ] First\n2. [x] Second", document: true)
+    ordered_fragment = Nokogiri::HTML5.fragment(ordered)
+    assert_empty ordered_fragment.css("ol")
+    ordered_items = ordered_fragment.css('ul[data-type="taskList"] > li[data-type="taskItem"]')
+    assert_equal %w[false true], ordered_items.map { |item| item["data-checked"] }
+    assert_equal %w[First Second], ordered_items.map { |item| item.at_css("> div > p").text }
+
+    mixed_ul = Markdown.to_html("- [ ] Task one\n- Plain item\n- [x] Task two", document: true)
+    mixed_ul_fragment = Nokogiri::HTML5.fragment(mixed_ul)
+    lists = mixed_ul_fragment.element_children
+    assert_equal 3, lists.size
+    assert_equal "taskList", lists[0]["data-type"]
+    assert_equal "Task one", lists[0].at_css('li[data-type="taskItem"][data-checked="false"] > div > p').text
+    assert_equal "ul", lists[1].name
+    assert_nil lists[1]["data-type"]
+    assert_equal "Plain item", lists[1].at_css("li").text
+    assert_equal "taskList", lists[2]["data-type"]
+    assert_equal "Task two", lists[2].at_css('li[data-type="taskItem"][data-checked="true"] > div > p').text
+
+    mixed_ol = Markdown.to_html("1. [ ] First task\n2. Plain step\n3. [x] Third task\n4. Fourth step", document: true)
+    mixed_ol_fragment = Nokogiri::HTML5.fragment(mixed_ol)
+    ol_lists = mixed_ol_fragment.element_children
+    assert_equal 4, ol_lists.size
+    assert_equal "taskList", ol_lists[0]["data-type"]
+    assert_equal "ol", ol_lists[1].name
+    assert_equal "2", ol_lists[1]["start"]
+    assert_equal "Plain step", ol_lists[1].at_css("li").text
+    assert_equal "taskList", ol_lists[2]["data-type"]
+    assert_equal "ol", ol_lists[3].name
+    assert_equal "4", ol_lists[3]["start"]
+    assert_equal "Fourth step", ol_lists[3].at_css("li").text
+
+    # Unconverted checkbox inputs anywhere else are stripped
+    cleaned = Markdown.send(
+      :normalize_task_lists,
+      '<p><input type="checkbox" disabled> stray</p><ul><li>text <input type="checkbox" disabled> mid</li></ul>'
+    )
+    cleaned_fragment = Nokogiri::HTML5.fragment(cleaned)
+    assert_empty cleaned_fragment.css('input[type="checkbox"]')
+    assert_includes cleaned, "stray"
+    assert_includes cleaned, "mid"
+  end
+
+  test "from_html converts editor and standard tables and task lists to GFM" do
+    html = <<~HTML
+      <table>
+        <tbody>
+          <tr><th><p>Feature</p></th><th align="center"><p>Owner</p></th><th align="right"><p>Count</p></th></tr>
+          <tr><td><p>Tables | GFM</p></td><td><p><strong>Alice</strong></p></td><td><p>3</p></td></tr>
+          <tr><td colspan="2"><p>Combined</p></td><td><p>1</p></td></tr>
+        </tbody>
+      </table>
+      <ul data-type="taskList">
+        <li data-type="taskItem" data-checked="false">
+          <label><input type="checkbox"><span></span></label>
+          <div>
+            <p>Parent task</p>
+            <ul data-type="taskList">
+              <li data-type="taskItem" data-checked="true">
+                <label><input type="checkbox" checked="checked"><span></span></label>
+                <div><p>Nested done</p></div>
+              </li>
+            </ul>
+          </div>
+        </li>
+        <li data-type="taskItem" data-checked="true">
+          <label><input type="checkbox" checked="checked"><span></span></label>
+          <div><p>Top done</p></div>
+        </li>
+      </ul>
+      <ul>
+        <li><input type="checkbox" disabled> Plain unchecked</li>
+        <li><input type="checkbox" checked disabled> Plain checked</li>
+      </ul>
+    HTML
+
+    expected = <<~MD.strip
+      | Feature | Owner | Count |
+      | --- | :---: | ---: |
+      | Tables \\| GFM | **Alice** | 3 |
+      | Combined |  | 1 |
+
+      - [ ] Parent task
+        - [x] Nested done
+      - [x] Top done
+
+      - [ ] Plain unchecked
+      - [x] Plain checked
+    MD
+
+    assert_equal expected, Markdown.from_html(html)
+  end
+
+  test "from_html flattens complex table cells with semicolons and no fences and keeps empty task items" do
+    html = <<~HTML
+      <table>
+        <thead>
+          <tr><th>Topic</th><th>Details</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><p>Checklist</p><ul><li>First</li><li>Second</li></ul></td>
+            <td><p>Run</p><pre><code class="language-ruby">puts 1\nputs 2</code></pre></td>
+          </tr>
+          <tr>
+            <td><p>Para one</p><p>Para two</p></td>
+            <td><ul data-type="taskList"><li data-type="taskItem" data-checked="true"><label><input type="checkbox" checked><span></span></label><div><p>Done</p></div></li><li data-type="taskItem" data-checked="false"><label><input type="checkbox"><span></span></label><div><p>Todo</p></div></li></ul></td>
+          </tr>
+        </tbody>
+      </table>
+      <ul data-type="taskList">
+        <li data-type="taskItem" data-checked="false"><label><input type="checkbox"><span></span></label><div><p></p></div></li>
+        <li data-type="taskItem" data-checked="true"><label><input type="checkbox" checked="checked"><span></span></label><div><p></p></div></li>
+        <li data-type="taskItem" data-checked="false"><label><input type="checkbox"><span></span></label><div><p>Write release notes</p></div></li>
+      </ul>
+    HTML
+
+    expected = <<~MD.strip
+      | Topic | Details |
+      | --- | --- |
+      | Checklist; First; Second | Run; `puts 1 puts 2` |
+      | Para one; Para two | [x] Done; [ ] Todo |
+
+      - [ ]
+      - [x]
+      - [ ] Write release notes
+    MD
+
+    md = Markdown.from_html(html)
+    assert_equal expected, md
+    assert_not_includes md, "```"
+  end
+
+  test "tables and nested task lists round-trip cleanly through HTML" do
+    md = <<~MD.strip
+      | Name | Role |
+      | --- | --- |
+      | Alice | Dev |
+      | Bob | Ops |
+
+      - [ ] Plan rollout
+        - [x] Write docs
+        - [ ] Notify team
+      - [x] Merge patch
+      - [ ]
+    MD
+
+    assert_equal md, Markdown.from_html(Markdown.to_html(md, document: true))
   end
 end

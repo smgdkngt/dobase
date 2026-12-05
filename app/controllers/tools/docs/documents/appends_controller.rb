@@ -15,7 +15,7 @@ module Tools
         before_action :check_if_updated_at
 
         def create
-          html = resolve_rich_text(params[:content].to_s, params[:content_format])
+          html = resolve_rich_text(params[:content].to_s, params[:content_format], document: true)
           if html.blank?
             render json: { error: "Content can't be blank" }, status: :unprocessable_entity
             return

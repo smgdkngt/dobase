@@ -534,5 +534,101 @@ module Docs
       assert_not_includes markdown, "alert(2)"
       assert_includes markdown, "Safe text"
     end
+
+    test "global ActionText allowlist stays untouched while documents scrubber keeps tables and task lists safely" do
+      %w[ table thead tbody tr th td label input ].each do |tag|
+        assert_not_includes ActionText::ContentHelper.allowed_tags.to_a, tag
+      end
+
+      table_html = '<table><thead><tr><th colspan="2" rowspan="1">Header</th></tr></thead><tbody><tr><td><p>Cell A</p></td><td><p>Cell B</p></td></tr></tbody></table>'
+      task_html = '<ul data-type="taskList"><li data-type="taskItem" data-checked="true"><label><input type="checkbox" checked="checked"><span></span></label><div><p>Done</p></div></li><li data-type="taskItem" data-checked="false"><label><input type="checkbox"><span></span></label><div><p>Todo</p></div></li></ul>'
+      hostile_html = <<~HTML
+        <table style="width:100%" onclick="alert(1)" colspan="2"><tbody><tr><td onerror="alert(2)" data-type="taskList">Safe</td></tr></tbody></table>
+        <ul data-type="evil"><li data-type="taskItem" data-checked="true"><label><input type="checkbox" checked="checked" name="evil" value="1" form="f" formaction="https://evil.test" onclick="alert(5)"><span></span></label><div><p>Task</p></div></li></ul>
+        <ul data-type="taskList"><li data-type="taskItem" data-checked="maybe"><label><input type="text" value="nope"></label><div><p>Bad attrs</p></div></li></ul>
+        <p><input type="checkbox"><input type="text" value="nope"></p>
+        <script>alert(3)</script>
+        <img src="x" onerror="alert(4)">
+      HTML
+
+      document = docs_documents(:meeting_notes)
+      document.update!(content: "#{table_html}#{task_html}")
+      document.reload
+
+      assert_equal "#{table_html}#{task_html}", document.sanitized_content_html
+
+      read_only = Nokogiri::HTML5.fragment(document.sanitized_content_html(disable_checkboxes: true))
+      read_checkboxes = read_only.css('input[type="checkbox"]')
+      assert_equal 2, read_checkboxes.size
+      assert read_checkboxes.all? { |cb| cb.key?("disabled") }
+
+      rendered = Nokogiri::HTML5.fragment(document.rendered_content_html)
+      assert_equal 1, rendered.css('.rich-text-content table th[colspan="2"][rowspan="1"]').size
+      assert_equal 2, rendered.css('.rich-text-content ul[data-type="taskList"] > li[data-type="taskItem"] input[type="checkbox"][disabled]').size
+
+      document.update!(content: hostile_html)
+      document.reload
+
+      sanitized = document.sanitized_content_html
+      parsed = Nokogiri::HTML5.fragment(sanitized)
+      assert_empty parsed.css("script")
+      assert_empty parsed.css("[style], [onclick], [onerror], [name], [value], [form], [formaction]")
+      assert_empty parsed.css('input[type="text"]')
+      assert_empty parsed.css('p input[type="checkbox"]')
+      assert_empty parsed.css('ul[data-type="evil"]')
+      assert_empty parsed.css("td[data-type]")
+      assert_empty parsed.css("table[colspan]")
+      assert_empty parsed.css('li[data-checked="maybe"]')
+      assert_equal 1, parsed.css('li[data-type="taskItem"] input[type="checkbox"]').size
+      assert_equal 1, parsed.css("table td").size
+      assert_includes sanitized, "Safe"
+      assert_not_includes sanitized, "alert("
+    end
+
+    test "to_markdown and to_standalone_html preserve tables and task lists" do
+      document = docs_documents(:meeting_notes)
+      document.title = "Release Checklist"
+      document.content = <<~HTML.strip
+        <table><tbody><tr><th><p>Item</p></th><th><p>Owner</p></th></tr><tr><td><p>Docs</p></td><td><p>Alice</p></td></tr></tbody></table>
+        <ul data-type="taskList">
+          <li data-type="taskItem" data-checked="true"><label><input type="checkbox" checked="checked"><span></span></label><div><p>Write tests</p></div></li>
+          <li data-type="taskItem" data-checked="false"><label><input type="checkbox"><span></span></label><div><p>Ship release</p></div></li>
+        </ul>
+      HTML
+
+      expected_md = <<~MD
+        # Release Checklist
+
+        | Item | Owner |
+        | --- | --- |
+        | Docs | Alice |
+
+        - [x] Write tests
+        - [ ] Ship release
+      MD
+      assert_equal expected_md, document.to_markdown
+
+      standalone = document.to_standalone_html
+      parsed = Nokogiri::HTML5.parse(standalone)
+      assert_equal %w[Item Owner], parsed.css("article table th").map { |cell| cell.text.strip }
+      assert_equal %w[Docs Alice], parsed.css("article table td").map { |cell| cell.text.strip }
+      assert_equal 2, parsed.css('article ul[data-type="taskList"] > li[data-type="taskItem"]').size
+      checkboxes = parsed.css('article input[type="checkbox"]')
+      assert_equal 2, checkboxes.size
+      assert checkboxes.all? { |cb| cb.key?("disabled") }
+      assert checkboxes.first.key?("checked")
+      assert_not checkboxes.last.key?("checked")
+    end
+
+    test "table text separates cells in plain text and search" do
+      tool = tools(:my_docs)
+      document = tool.documents.create!(
+        title: "Staff",
+        content: "<table><thead><tr><th>Name</th><th>Role</th></tr></thead><tbody><tr><td>Alice</td><td>Engineer</td></tr></tbody></table>"
+      )
+
+      assert_equal "Name Role\nAlice Engineer", document.content.to_plain_text
+      assert_includes tool.documents.search("Alice Engineer"), document
+    end
   end
 end

@@ -138,7 +138,7 @@ module Tools
 
       def resolve_document_content(permitted)
         format_value = permitted.delete(:content_format).presence || params[:content_format]
-        permitted[:content] = resolve_rich_text(permitted[:content], format_value) if permitted.key?(:content)
+        permitted[:content] = resolve_rich_text(permitted[:content], format_value, document: true) if permitted.key?(:content)
         permitted
       end
 

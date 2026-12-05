@@ -12,7 +12,7 @@ class DocumentSyncChannelTest < ActionCable::Channel::TestCase
   end
 
   test "the first page to arrive is handed the text to build the shared copy from" do
-    subscribe document_id: @document.id
+    subscribe_to @document
 
     sync = transmissions.last
     assert_equal "sync", sync["type"]
@@ -21,20 +21,20 @@ class DocumentSyncChannelTest < ActionCable::Channel::TestCase
   end
 
   test "everyone after joins the copy that page made, and gets no text of their own" do
-    subscribe document_id: @document.id
+    subscribe_to @document
     perform :apply_update, update: Base64.strict_encode64("\x01\x02"), origin: "abc"
     unsubscribe
-    subscribe document_id: @document.id
+    subscribe_to @document
 
     assert_nil transmissions.last["seed"]
     assert_equal [ Base64.strict_encode64("\x01\x02") ], transmissions.last["updates"]
   end
 
   test "a page that leaves before it built the shared copy passes the text on to the next" do
-    subscribe document_id: @document.id
+    subscribe_to @document
     copy = transmissions.last["generation"]
     unsubscribe
-    subscribe document_id: @document.id
+    subscribe_to @document
 
     assert_includes transmissions.last["seed"], "Meeting notes from Tuesday"
     # Should the first page come back, what it made by itself is not this copy
@@ -43,7 +43,7 @@ class DocumentSyncChannelTest < ActionCable::Channel::TestCase
 
   test "a document nothing was written in is nobody's to build" do
     document = docs_documents(:empty_document)
-    subscribe document_id: document.id
+    subscribe_to document
 
     assert_equal "", transmissions.last["seed"]
     assert_empty document.updates
@@ -55,7 +55,7 @@ class DocumentSyncChannelTest < ActionCable::Channel::TestCase
 
   test "neither is one that was emptied" do
     @document.update!(content: "<p><br></p>")
-    subscribe document_id: @document.id
+    subscribe_to @document
 
     assert_empty @document.updates
 
@@ -65,9 +65,9 @@ class DocumentSyncChannelTest < ActionCable::Channel::TestCase
   end
 
   test "someone leaving a copy that another page is building leaves it be" do
-    subscribe document_id: @document.id
+    subscribe_to @document
     stub_connection current_user: users(:one)
-    subscribe document_id: @document.id
+    subscribe_to @document
 
     assert_no_changes -> { @document.reload.shared_copy_generation } do
       unsubscribe
@@ -76,7 +76,7 @@ class DocumentSyncChannelTest < ActionCable::Channel::TestCase
   end
 
   test "a change to a copy that has been thrown away is not kept, and its page is told to start over" do
-    subscribe document_id: @document.id
+    subscribe_to @document
     @document.reset_shared_copy!
 
     assert_no_difference -> { @document.updates.count } do
@@ -90,7 +90,7 @@ class DocumentSyncChannelTest < ActionCable::Channel::TestCase
 
   test "a merged copy of a copy that has been thrown away is not kept" do
     @document.updates.create!(data: "\x01")
-    subscribe document_id: @document.id
+    subscribe_to @document
     upto = transmissions.last["upto"]
     @document.reset_shared_copy!
 
@@ -102,13 +102,13 @@ class DocumentSyncChannelTest < ActionCable::Channel::TestCase
 
   test "a page is told which copy it joins" do
     @document.reset_shared_copy!
-    subscribe document_id: @document.id
+    subscribe_to @document
 
     assert_equal @document.reload.shared_copy_generation, transmissions.last["generation"]
   end
 
   test "a change is kept and passed on" do
-    subscribe document_id: @document.id
+    subscribe_to @document
     change = Base64.strict_encode64("\x01\x02")
 
     assert_difference -> { @document.updates.where(seed: false).count }, 1 do
@@ -120,7 +120,7 @@ class DocumentSyncChannelTest < ActionCable::Channel::TestCase
   end
 
   test "a change too large to be typing is refused, and only its sender hears" do
-    subscribe document_id: @document.id
+    subscribe_to @document
     change = Base64.strict_encode64("x" * 2_000)
 
     stub_const(DocumentSyncChannel, :MAX_UPDATE_SIZE, 1_000) do
@@ -135,7 +135,7 @@ class DocumentSyncChannelTest < ActionCable::Channel::TestCase
   end
 
   test "a document that has grown too large takes no more changes" do
-    subscribe document_id: @document.id
+    subscribe_to @document
     @document.updates.create!(data: "x" * 900)
 
     stub_const(DocumentSyncChannel, :MAX_DOCUMENT_SIZE, 1_000) do
@@ -148,7 +148,7 @@ class DocumentSyncChannelTest < ActionCable::Channel::TestCase
   end
 
   test "a demo over its storage budget takes no more changes" do
-    subscribe document_id: @document.id
+    subscribe_to @document
 
     in_demo_mode do
       stub_const(Demo, :STORAGE_BUDGET, 0) do
@@ -162,7 +162,7 @@ class DocumentSyncChannelTest < ActionCable::Channel::TestCase
   end
 
   test "a merged copy larger than a document may be is not kept" do
-    subscribe document_id: @document.id
+    subscribe_to @document
     @document.updates.create!(data: "\x01")
 
     stub_const(DocumentSyncChannel, :MAX_DOCUMENT_SIZE, 100) do
@@ -173,7 +173,7 @@ class DocumentSyncChannelTest < ActionCable::Channel::TestCase
   end
 
   test "a caret is passed on but never kept" do
-    subscribe document_id: @document.id
+    subscribe_to @document
 
     assert_no_difference -> { Docs::Update.count } do
       assert_broadcast_on(DocumentSyncChannel.broadcasting_for(@document),
@@ -184,7 +184,7 @@ class DocumentSyncChannelTest < ActionCable::Channel::TestCase
   end
 
   test "a page that just arrived asks for everyone's caret with its own" do
-    subscribe document_id: @document.id
+    subscribe_to @document
 
     assert_broadcast_on(DocumentSyncChannel.broadcasting_for(@document),
       type: "awareness", awareness: "AQI=", origin: "abc", hello: true) do
@@ -193,7 +193,7 @@ class DocumentSyncChannelTest < ActionCable::Channel::TestCase
   end
 
   test "nonsense in place of a change is dropped" do
-    subscribe document_id: @document.id
+    subscribe_to @document
 
     assert_no_difference -> { Docs::Update.count } do
       perform :apply_update, update: "not base64!!", origin: "abc"
@@ -202,7 +202,7 @@ class DocumentSyncChannelTest < ActionCable::Channel::TestCase
 
   test "a merged copy replaces everything its page had read" do
     3.times { @document.updates.create!(data: "\x01") }
-    subscribe document_id: @document.id
+    subscribe_to @document
 
     perform :merge_updates, snapshot: Base64.strict_encode64("\x09\x09"), upto: transmissions.last["upto"]
 
@@ -212,7 +212,7 @@ class DocumentSyncChannelTest < ActionCable::Channel::TestCase
 
   test "a merged copy leaves what came in after its page read the pile" do
     @document.updates.create!(data: "\x01")
-    subscribe document_id: @document.id
+    subscribe_to @document
     @document.updates.create!(data: "\x02")
 
     perform :merge_updates, snapshot: Base64.strict_encode64("\x09\x09"), upto: transmissions.last["upto"]
@@ -222,7 +222,7 @@ class DocumentSyncChannelTest < ActionCable::Channel::TestCase
 
   test "a merged copy that doesn't say how far its page had read is not kept" do
     @document.updates.create!(data: "\x01")
-    subscribe document_id: @document.id
+    subscribe_to @document
 
     perform :merge_updates, snapshot: Base64.strict_encode64("\x09\x09")
 
@@ -231,7 +231,7 @@ class DocumentSyncChannelTest < ActionCable::Channel::TestCase
 
   test "a merged copy older than the one another page sent is not kept" do
     @document.updates.create!(data: "\x01")
-    subscribe document_id: @document.id
+    subscribe_to @document
     upto = transmissions.last["upto"]
     @document.updates.delete_all
     @document.updates.create!(data: "\x08", seed: true)
@@ -242,7 +242,7 @@ class DocumentSyncChannelTest < ActionCable::Channel::TestCase
   end
 
   test "having the document open says so, and closing it says so again" do
-    subscribe document_id: @document.id
+    subscribe_to @document
 
     assert_equal users(:one), @document.reload.locked_by
 
@@ -253,10 +253,10 @@ class DocumentSyncChannelTest < ActionCable::Channel::TestCase
 
   test "when one of two people leaves, the document stays open in the other's name" do
     document = docs_documents(:shared_notes)
-    subscribe document_id: document.id
+    subscribe_to document
     first = subscription
     stub_connection current_user: users(:two)
-    subscribe document_id: document.id
+    subscribe_to document
     assert_equal users(:one), document.reload.locked_by
 
     assert_broadcast_on(DocumentChannel.broadcasting_for(document), type: "locked", user_name: users(:two).name, user_id: users(:two).id) do
@@ -272,7 +272,7 @@ class DocumentSyncChannelTest < ActionCable::Channel::TestCase
   end
 
   test "someone who only reads along keeps the document open" do
-    subscribe document_id: @document.id
+    subscribe_to @document
 
     travel 4.minutes
     perform :still_here
@@ -282,7 +282,7 @@ class DocumentSyncChannelTest < ActionCable::Channel::TestCase
   end
 
   test "moving the caret keeps the document open" do
-    subscribe document_id: @document.id
+    subscribe_to @document
 
     travel 4.minutes
     perform :move_caret, awareness: "AQI=", origin: "abc"
@@ -292,7 +292,7 @@ class DocumentSyncChannelTest < ActionCable::Channel::TestCase
   end
 
   test "a document nobody has heard from in a while is no longer open" do
-    subscribe document_id: @document.id
+    subscribe_to @document
 
     travel 6.minutes
 
@@ -300,7 +300,7 @@ class DocumentSyncChannelTest < ActionCable::Channel::TestCase
   end
 
   test "closing one tab leaves the document open in the other" do
-    subscribe document_id: @document.id
+    subscribe_to @document
     DocumentPresence.connect(@document.id, users(:one).id) # a second tab
 
     unsubscribe
@@ -312,8 +312,40 @@ class DocumentSyncChannelTest < ActionCable::Channel::TestCase
     stub_connection current_user: User.create!(first_name: "Out", last_name: "Sider",
       email_address: "outsider-sync@example.com", password: "password123")
 
+    subscribe_to @document
+
+    assert subscription.rejected?
+  end
+
+  test "an editor without a schema version is refused" do
     subscribe document_id: @document.id
 
     assert subscription.rejected?
+    assert_empty subscription.streams
+    assert_empty transmissions
+    assert_nil @document.reload.locked_by
+    assert_equal 0, DocumentPresence.connections(@document.id, users(:one).id)
+  end
+
+  test "an editor with another schema version is refused" do
+    [ nil, "", 1, DocumentSyncChannel::SCHEMA_VERSION + 1, "#{DocumentSyncChannel::SCHEMA_VERSION}a" ].each do |bad_version|
+      subscribe document_id: @document.id, schema_version: bad_version
+
+      assert subscription.rejected?, "expected schema_version #{bad_version.inspect} to be rejected"
+      assert_empty subscription.streams
+      assert_empty transmissions
+    end
+    assert_nil @document.reload.locked_by
+  end
+
+  test "schema version matches the editor controller constant" do
+    source = Rails.root.join("app/javascript/controllers/document_editor_controller.js").read
+    assert_match(/\bexport const SCHEMA_VERSION = #{DocumentSyncChannel::SCHEMA_VERSION}\b/, source)
+  end
+
+  private
+
+  def subscribe_to(document)
+    subscribe document_id: document.id, schema_version: DocumentSyncChannel::SCHEMA_VERSION
   end
 end

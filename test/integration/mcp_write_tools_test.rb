@@ -192,6 +192,31 @@ class McpWriteToolsTest < ActionDispatch::IntegrationTest
     draft = call!("mail_draft", tool_id: mail.id, to: "ann@example.com", subject: "Update", body: "# Hi\n\n- Point **one**", markdown: true)
     assert_includes Mails::Message.find(draft["id"]).body_html, "<h1>Hi</h1>"
     assert_includes Mails::Message.find(draft["id"]).body_html, "<strong>one</strong>"
+
+    # Tables and task lists are produced only for documents, not chat, comments, or descriptions
+    gfm = "| Name | Role |\n| --- | --- |\n| Alice | Dev |\n\n- [ ] Task one\n- [x] Task two"
+    docs = tools(:my_docs)
+    doc = call!("doc_create", tool_id: docs.id, title: "Table Doc", content: gfm, markdown: true)
+    assert_includes doc["content_html"], "<table>"
+    assert_includes doc["content_html"], 'data-type="taskList"'
+    assert_equal gfm, doc["content_markdown"]
+
+    doc_appended = call!("doc_append", tool_id: docs.id, document_id: doc["id"], content: "- [ ] Third task", markdown: true)
+    assert_includes doc_appended["content_html"], "Third task"
+    assert_includes doc_appended["content_markdown"], "- [ ] Third task"
+
+    chat_gfm = call!("chat_post", tool_id: chat.id, text: gfm, markdown: true)
+    assert_not_includes chat_gfm["body_html"], "<table"
+    assert_not_includes chat_gfm["body_html"], "<input"
+    assert_not_includes chat_gfm["body_html"], 'data-type="taskList"'
+
+    card_gfm = call!("card_comment", tool_id: board.id, card_id: card.id, text: gfm, markdown: true)
+    assert_not_includes card_gfm["body_html"], "<table"
+    assert_not_includes card_gfm["body_html"], "<input"
+
+    todo_gfm = call!("todo_comment", tool_id: todo.id, todo_id: item.id, text: gfm, markdown: true)
+    assert_not_includes todo_gfm["body_html"], "<table"
+    assert_not_includes todo_gfm["body_html"], "<input"
   end
 
   test "chat" do

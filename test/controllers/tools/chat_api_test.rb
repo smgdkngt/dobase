@@ -401,6 +401,36 @@ module Tools
       assert_not ::Chats::ReadReceipt.exists?(chat: @chat, user: @user)
     end
 
+    test "chat messages keep old sanitization and markdown conversion without tables or inputs" do
+      post tool_chat_messages_path(@tool), headers: @headers, as: :json, params: {
+        message: {
+          body: '<table><tr><td>Cell</td></tr></table><ul data-type="taskList"><li data-type="taskItem" data-checked="true"><input type="checkbox" checked>Task</li></ul><script>alert(1)</script><img src="x" onerror="alert(2)">'
+        }
+      }
+      assert_response :created
+      html = response.parsed_body["body_html"]
+      rendered = ::Chats::Message.find(response.parsed_body["id"]).body.to_s
+      [ html, rendered ].each do |output|
+        assert_not_includes output, "<table"
+        assert_not_includes output, "<input"
+        assert_not_includes output, "<script"
+        assert_not_includes output, "onerror"
+      end
+
+      post tool_chat_messages_path(@tool), headers: @headers, as: :json, params: {
+        message: {
+          body: "| A | B |\n| --- | --- |\n| 1 | 2 |\n\n- [ ] Check",
+          body_format: "markdown"
+        }
+      }
+      assert_response :created
+      md_html = response.parsed_body["body_html"]
+      assert_not_includes md_html, "<table"
+      assert_not_includes md_html, "<input"
+      assert_not_includes md_html, 'data-type="taskList"'
+      assert_includes md_html, "<li>[ ] Check</li>"
+    end
+
     private
 
     def create_chat_tool(name)

@@ -15,6 +15,11 @@
 # When that copy is thrown away (Docs::Document#reset_shared_copy!) the page's
 # changes fit nowhere any more: they are refused, and the page starts over.
 class DocumentSyncChannel < ApplicationCable::Channel
+  # Bump whenever the editor's TipTap schema gains node types (tables, task
+  # lists, etc.): an editor opened before a deploy lacks those extensions and
+  # would drop unknown nodes from the shared Yjs copy on join. Kept in step
+  # with SCHEMA_VERSION in app/javascript/controllers/document_editor_controller.js.
+  SCHEMA_VERSION = 2
   # Past this many stored changes, ask for a merged copy
   COMPACT_AFTER = 200
   # Carets move with every keystroke; that the document is open is written down
@@ -30,6 +35,8 @@ class DocumentSyncChannel < ApplicationCable::Channel
   LEAVING = Mutex.new
 
   def subscribed
+    reject and return unless params[:schema_version].to_s == SCHEMA_VERSION.to_s
+
     document = Docs::Document.active.find_by(id: params[:document_id])
     reject and return unless document&.tool&.active? && document.tool.accessible_by?(current_user)
 

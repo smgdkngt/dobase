@@ -9,18 +9,177 @@ class Markdown
 
   COMMONMARKER_OPTIONS = {
     render: { unsafe: false, escape: true, github_pre_lang: false, hardbreaks: false },
-    extension: { header_ids: nil, strikethrough: true, autolink: true }
+    extension: { header_ids: nil, strikethrough: true, autolink: true, table: false, tasklist: false }
+  }.freeze
+
+  DOCUMENT_COMMONMARKER_OPTIONS = {
+    render: COMMONMARKER_OPTIONS[:render],
+    extension: COMMONMARKER_OPTIONS[:extension].merge(table: true, tasklist: true)
   }.freeze
 
   COMMONMARKER_PLUGINS = { syntax_highlighter: nil }.freeze
   INLINE_ELEMENTS = %w[strong em del code a br].freeze
   SAFE_LINK_SCHEMES = /\A(?:https?:|mailto:)/i
 
-  def self.to_html(text)
+  def self.to_html(text, document: false)
     return "" if text.blank?
 
-    Commonmarker.to_html(text.to_s, options: COMMONMARKER_OPTIONS, plugins: COMMONMARKER_PLUGINS).strip
+    options = document ? DOCUMENT_COMMONMARKER_OPTIONS : COMMONMARKER_OPTIONS
+    html = Commonmarker.to_html(text.to_s, options: options, plugins: COMMONMARKER_PLUGINS).strip
+    document ? normalize_task_lists(html) : html
   end
+
+  def self.normalize_task_lists(html)
+    return html unless html.include?('type="checkbox"')
+
+    fragment = Loofah.html5_fragment(html)
+    fragment.css("ul, ol").reverse_each do |list|
+      items = list.element_children.select { |child| child.name == "li" }
+      next if items.empty? || items.none? { |item| leading_checkbox_node(item) }
+
+      if items.all? { |item| leading_checkbox_node(item) }
+        list.name = "ul"
+        list.remove_attribute("start")
+        list["data-type"] = "taskList"
+        items.each { |item| convert_task_item!(fragment.document, item) }
+      else
+        split_mixed_list!(fragment.document, list, items)
+      end
+    end
+
+    fragment.css('input[type="checkbox"]').each do |checkbox|
+      checkbox.remove unless converted_task_checkbox?(checkbox)
+    end
+
+    fragment.to_html.strip
+  end
+
+  def self.split_mixed_list!(document, list, items)
+    base_start = list.name == "ol" ? (list["start"].presence&.to_i || 1) : 1
+    runs = []
+
+    items.each_with_index do |item, index|
+      is_task = !leading_checkbox_node(item).nil?
+      if runs.last && runs.last[:task] == is_task
+        runs.last[:items] << item
+      else
+        runs << { task: is_task, start: base_start + index, items: [ item ] }
+      end
+    end
+
+    runs.each do |run|
+      container = if run[:task]
+        node = document.create_element("ul")
+        node["data-type"] = "taskList"
+        node
+      else
+        node = document.create_element(list.name)
+        node["start"] = run[:start].to_s if list.name == "ol" && run[:start] != 1
+        node
+      end
+
+      run[:items].each do |item|
+        convert_task_item!(document, item) if run[:task]
+        container.add_child(item)
+      end
+
+      list.add_previous_sibling(container)
+    end
+
+    list.remove
+  end
+
+  def self.leading_checkbox_node(item)
+    first = item.element_children.first
+    return unless first
+    return if preceding_text?(first)
+
+    if first.name == "input" && first["type"] == "checkbox"
+      first
+    elsif first.name == "p"
+      nested = first.element_children.first
+      return unless nested && !preceding_text?(nested)
+
+      nested if nested.name == "input" && nested["type"] == "checkbox"
+    end
+  end
+
+  def self.preceding_text?(node)
+    sibling = node.previous_sibling
+    while sibling
+      return true if sibling.text? && !sibling.content.strip.empty?
+
+      sibling = sibling.previous_sibling
+    end
+    false
+  end
+
+  def self.converted_task_checkbox?(checkbox)
+    label = checkbox.parent
+    return false unless label&.element? && label.name == "label"
+
+    item = label.parent
+    item&.element? && item.name == "li" && item["data-type"] == "taskItem"
+  end
+
+  def self.convert_task_item!(document, item)
+    checkbox = leading_checkbox_node(item)
+    checked = checkbox.key?("checked")
+
+    next_sibling = checkbox.next_sibling
+    if next_sibling&.text?
+      next_sibling.content = next_sibling.content.sub(/\A /, "")
+    end
+    checkbox.remove
+
+    item["data-type"] = "taskItem"
+    item["data-checked"] = checked ? "true" : "false"
+
+    label = document.create_element("label")
+    input = document.create_element("input", type: "checkbox")
+    input["checked"] = "checked" if checked
+    label.add_child(input)
+    label.add_child(document.create_element("span"))
+
+    wrapper = document.create_element("div")
+    inline_buffer = []
+
+    flush_inline = lambda do
+      while inline_buffer.first&.text? && inline_buffer.first.content.strip.empty?
+        inline_buffer.shift
+      end
+      while inline_buffer.last&.text? && inline_buffer.last.content.strip.empty?
+        inline_buffer.pop
+      end
+      return if inline_buffer.empty?
+
+      if inline_buffer.last&.text?
+        inline_buffer.last.content = inline_buffer.last.content.sub(/\r?\n\z/, "")
+      end
+
+      paragraph = document.create_element("p")
+      inline_buffer.each { |node| paragraph.add_child(node) }
+      wrapper.add_child(paragraph)
+      inline_buffer.clear
+    end
+
+    item.children.to_a.each do |child|
+      if child.element? && BLOCK_ELEMENTS.include?(child.name)
+        flush_inline.call
+        wrapper.add_child(child)
+      else
+        inline_buffer << child
+      end
+    end
+    flush_inline.call
+    wrapper.add_child(document.create_element("p")) if wrapper.element_children.empty?
+
+    item.add_child(label)
+    item.add_child(wrapper)
+  end
+
+  private_class_method :normalize_task_lists, :split_mixed_list!, :leading_checkbox_node,
+    :preceding_text?, :converted_task_checkbox?, :convert_task_item!
 
   # Converts inline Markdown to an HTML fragment (no wrapping <p>). Returns nil
   # when the input produces block elements (headings, lists, quotes, code fences,
@@ -32,7 +191,7 @@ class Markdown
 
     leading = raw[/\A[ \t]*/]
     trailing = raw[/[ \t]*\z/]
-    fragment = Loofah.html5_fragment(to_html(raw.strip))
+    fragment = Loofah.html5_fragment(to_html(raw.strip, document: true))
 
     nodes = if fragment.children.all?(&:text?)
       fragment.children
@@ -124,6 +283,9 @@ class Markdown
     when "ul", "ol"
       rendered = list(node)
       rendered.empty? ? [] : [ rendered ]
+    when "table"
+      rendered = table(node)
+      rendered.empty? ? [] : [ rendered ]
     when "pre"
       [ fenced_code(node) ]
     when "hr"
@@ -138,11 +300,21 @@ class Markdown
     start = node.name == "ol" ? (node["start"].presence&.to_i || 1) : 1
 
     items.each_with_index.filter_map do |item, index|
-      marker = node.name == "ol" ? "#{start + index}. " : "- "
-      content = list_item_content(item)
-      next if content.empty?
+      checked = task_item_state(node, item)
+      if !checked.nil?
+        marker = checked ? "- [x] " : "- [ ] "
+        indent = "  "
+      else
+        marker = node.name == "ol" ? "#{start + index}. " : "- "
+        indent = " " * marker.length
+      end
 
-      indent = " " * marker.length
+      content = list_item_content(item, task_item: !checked.nil?)
+      if content.empty?
+        next if checked.nil?
+        next marker.rstrip
+      end
+
       lines = content.lines(chomp: true)
       first = "#{marker}#{lines.first}"
       rest = lines.drop(1).map { |line| line.empty? ? "" : "#{indent}#{line}" }
@@ -150,11 +322,13 @@ class Markdown
     end.join("\n")
   end
 
-  def list_item_content(item)
+  def list_item_content(item, task_item: false)
     parts = []
     inline = +""
 
     item.children.each do |child|
+      next if task_item && (checkbox_input?(child) || checkbox_label?(child))
+
       if child.element? && %w[ul ol].include?(child.name)
         flush_inline(parts, inline)
         inline = +""
@@ -183,6 +357,149 @@ class Markdown
     end.join
   end
 
+  def table(node)
+    rows = table_rows(node)
+    return "" if rows.empty?
+
+    parsed_rows = rows.filter_map do |row|
+      cells = row.element_children.select { |child| %w[th td].include?(child.name) }
+      next if cells.empty?
+
+      [ cells, cells.flat_map do |cell|
+        span = [ [ cell["colspan"].to_i, 1 ].max, 100 ].min
+        [ table_cell_text(cell) ] + Array.new(span - 1, "")
+      end ]
+    end
+    return "" if parsed_rows.empty?
+
+    matrix = parsed_rows.map(&:last)
+    width = matrix.map(&:size).max
+    return "" if width.nil? || width.zero?
+
+    matrix.each { |row| row.fill("", row.size...width) }
+
+    alignments = parsed_rows.first.first.flat_map do |cell|
+      span = [ [ cell["colspan"].to_i, 1 ].max, 100 ].min
+      Array.new(span, table_alignment(cell))
+    end
+    alignments.fill("---", alignments.size...width)
+
+    lines = [
+      "| #{matrix.first.join(" | ")} |",
+      "| #{alignments.first(width).join(" | ")} |"
+    ]
+    matrix.drop(1).each do |row|
+      lines << "| #{row.join(" | ")} |"
+    end
+    lines.join("\n")
+  end
+
+  def table_rows(node)
+    node.element_children.flat_map do |child|
+      if child.name == "tr"
+        [ child ]
+      elsif %w[thead tbody tfoot].include?(child.name)
+        child.element_children.select { |row| row.name == "tr" }
+      else
+        []
+      end
+    end
+  end
+
+  def table_cell_text(cell)
+    table_cell_blocks(cell.children)
+      .map { |part| part.tr("\n", " ").squeeze(" ").strip }
+      .reject(&:empty?)
+      .join("; ")
+      .gsub("|", '\\|')
+  end
+
+  def table_cell_blocks(nodes)
+    result = []
+    inline = +""
+
+    nodes.each do |node|
+      if node.element? && block?(node)
+        flush_inline(result, inline)
+        inline = +""
+        result.concat(table_cell_block(node))
+      else
+        inline << inline_text(node)
+      end
+    end
+
+    flush_inline(result, inline)
+    result
+  end
+
+  def table_cell_block(node)
+    case node.name
+    when "pre"
+      code_node = node.element_children.find { |child| child.name == "code" }
+      text = (code_node || node).text.gsub(/\s+/, " ").strip
+      text.empty? ? [] : [ inline_code(text) ]
+    when "ul", "ol"
+      node.element_children.select { |child| child.name == "li" }.flat_map do |item|
+        checked = task_item_state(node, item)
+        item_nodes = checked.nil? ? item.children : item.children.reject { |child| checkbox_input?(child) || checkbox_label?(child) }
+        parts = table_cell_blocks(item_nodes)
+        if !checked.nil?
+          prefix = checked ? "[x]" : "[ ]"
+          parts.empty? ? [ prefix ] : [ "#{prefix} #{parts.first}", *parts.drop(1) ]
+        else
+          parts
+        end
+      end
+    when "hr"
+      []
+    else
+      table_cell_blocks(node.children)
+    end
+  end
+
+  def table_alignment(cell)
+    case cell["align"].to_s.strip.downcase
+    when "left" then ":---"
+    when "center" then ":---:"
+    when "right" then "---:"
+    else "---"
+    end
+  end
+
+  def task_item_state(list_node, item)
+    if item["data-type"] == "taskItem" || list_node["data-type"] == "taskList"
+      return item["data-checked"].to_s.downcase == "true" if item.key?("data-checked")
+
+      checkbox = leading_task_checkbox(item)
+      return checkbox ? checkbox.key?("checked") : false
+    end
+
+    checkbox = leading_task_checkbox(item)
+    checkbox.key?("checked") if checkbox
+  end
+
+  def leading_task_checkbox(item)
+    first = item.element_children.first
+    return unless first
+
+    if checkbox_input?(first)
+      first
+    elsif checkbox_label?(first)
+      first.at_css('input[type="checkbox"]')
+    elsif first.name == "p"
+      nested = first.element_children.first
+      nested if checkbox_input?(nested)
+    end
+  end
+
+  def checkbox_input?(node)
+    node&.element? && node.name == "input" && node["type"] == "checkbox"
+  end
+
+  def checkbox_label?(node)
+    node&.element? && node.name == "label" && node.at_css('input[type="checkbox"]').present?
+  end
+
   def fenced_code(node)
     code_node = node.element_children.find { |child| child.name == "code" }
     language = code_language(node, code_node)
@@ -206,6 +523,8 @@ class Markdown
     case node.name
     when "br"
       "  \n"
+    when "input"
+      ""
     when "strong", "b"
       wrap_inline(children_inline(node), "**")
     when "em", "i"

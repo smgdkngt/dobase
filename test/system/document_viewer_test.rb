@@ -70,7 +70,7 @@ class DocumentViewerTest < ApplicationSystemTestCase
   test "markdown created, appended, and edited through the API renders formatted in the viewer" do
     user = users(:one)
     document = docs_documents(:meeting_notes)
-    document.update!(content: Markdown.to_html("# Minutes\n\n- Ship the **API**"))
+    document.update!(content: Markdown.to_html("# Minutes\n\n- Ship the **API**", document: true))
 
     sign_in_as user
     visit tool_docs_document_path(document.tool, document)
@@ -81,11 +81,12 @@ class DocumentViewerTest < ApplicationSystemTestCase
       assert_selector "ul li strong", text: "API"
     end
 
-    document.update!(content: document.append_html(Markdown.to_html("- Add *Markdown* support")))
+    document.update!(content: document.append_html(Markdown.to_html("- Add *Markdown* support\n\n- [ ] Check broadcast", document: true)))
     assert_eventually do
       document.broadcast_content_update
       page.has_selector?("[data-document-viewer-target='content'] li em", text: "Markdown", wait: 0.5)
     end
+    assert_selector "[data-document-viewer-target='content'] li[data-type='taskItem'] input[type='checkbox'][disabled]"
 
     document.update!(content: document.replace_content(replace: "support", with: "**support**", format: "markdown"))
     assert_eventually do

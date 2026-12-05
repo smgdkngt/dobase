@@ -33,6 +33,8 @@
 
   <% heading_menu_id = "document-heading-menu-#{@tool.id}-#{@document.id}" %>
   <% heading_anchor = "--doc-heading-#{@tool.id}-#{@document.id}" %>
+  <% table_menu_id = "document-table-menu-#{@tool.id}-#{@document.id}" %>
+  <% table_anchor = "--doc-table-#{@tool.id}-#{@document.id}" %>
 
   <div class="docs-editor-shell flex-1 min-h-0 flex overflow-hidden">
     <div class="flex-1 min-w-0 flex flex-col overflow-hidden">
@@ -62,6 +64,41 @@
             <span class="docs-heading-trigger-label" data-document-editor-target="headingLabel">H</span>
             <%= render "shared/icon", name: "chevron-down", size: 12 %>
           </button>
+          <button type="button"
+                  slot="after-ordered-list-button"
+                  class="docs-toolbar-button"
+                  title="<%= _("Task list") %>"
+                  aria-label="<%= _("Task list") %>"
+                  aria-pressed="false"
+                  data-role="toolbar-item"
+                  data-document-editor-target="taskListButton"
+                  data-action="click->document-editor#toggleTaskList">
+            <%= render "shared/icon", name: "list-todo", size: 16 %>
+          </button>
+          <button type="button"
+                  slot="before-attach-files-button"
+                  class="docs-toolbar-button"
+                  title="<%= _("Insert table") %>"
+                  aria-label="<%= _("Insert table") %>"
+                  data-role="toolbar-item"
+                  data-document-editor-target="insertTableButton"
+                  data-action="click->document-editor#insertTable">
+            <%= render "shared/icon", name: "table", size: 16 %>
+          </button>
+          <button type="button"
+                  slot="before-attach-files-button"
+                  class="docs-toolbar-button docs-table-trigger"
+                  title="<%= _("Table") %>"
+                  aria-label="<%= _("Table") %>"
+                  aria-haspopup="menu"
+                  popovertarget="<%= table_menu_id %>"
+                  style="anchor-name: <%= table_anchor %>"
+                  hidden
+                  data-role="toolbar-item"
+                  data-document-editor-target="tableMenuButton">
+            <span class="docs-table-trigger-label"><%= _("Table") %></span>
+            <%= render "shared/icon", name: "chevron-down", size: 12 %>
+          </button>
         </rhino-editor>
         <div id="<%= heading_menu_id %>"
              popover="auto"
@@ -82,6 +119,39 @@
           <%= render "components/menu_item",
                 text: _("Heading 3"),
                 data: { document_editor_target: "headingOption", heading_level: 3, action: "click->document-editor#applyHeading" } %>
+        </div>
+        <div id="<%= table_menu_id %>"
+             popover="auto"
+             class="popover-menu docs-table-menu"
+             role="menu"
+             aria-label="<%= _("Table actions") %>"
+             style="position-anchor: <%= table_anchor %>; position-area: block-end span-inline-end"
+             data-document-editor-target="tableMenu">
+          <%= render "components/menu_item",
+                text: _("Add row above"),
+                data: { table_action: "addRowBefore", action: "click->document-editor#applyTableAction" } %>
+          <%= render "components/menu_item",
+                text: _("Add row below"),
+                data: { table_action: "addRowAfter", action: "click->document-editor#applyTableAction" } %>
+          <%= render "components/menu_item",
+                text: _("Delete row"),
+                data: { table_action: "deleteRow", action: "click->document-editor#applyTableAction" } %>
+          <%= render "components/menu_divider" %>
+          <%= render "components/menu_item",
+                text: _("Add column before"),
+                data: { table_action: "addColumnBefore", action: "click->document-editor#applyTableAction" } %>
+          <%= render "components/menu_item",
+                text: _("Add column after"),
+                data: { table_action: "addColumnAfter", action: "click->document-editor#applyTableAction" } %>
+          <%= render "components/menu_item",
+                text: _("Delete column"),
+                data: { table_action: "deleteColumn", action: "click->document-editor#applyTableAction" } %>
+          <%= render "components/menu_divider" %>
+          <%= render "components/menu_item",
+                text: _("Delete table"),
+                icon: "trash-2",
+                variant: :danger,
+                data: { table_action: "deleteTable", action: "click->document-editor#applyTableAction" } %>
         </div>
       <% end %>
     </div>

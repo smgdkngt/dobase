@@ -1,5 +1,5 @@
 import { Controller } from "@hotwired/stimulus"
-import { Collaboration, CollaborationCaret, Mention } from "rhino-editor"
+import { Collaboration, CollaborationCaret, Mention, Table, TableCell, TableHeader, TableRow, TaskItem, TaskList } from "rhino-editor"
 import { applyPlaceholder } from "services/rhino_placeholder"
 import { DocumentSync } from "services/document_sync"
 import { createMentionSuggestion } from "services/mention_suggestion"
@@ -7,8 +7,23 @@ import { api } from "services/api"
 import { reloadPage, tileOf } from "services/tile"
 import { _ } from "services/i18n"
 
+// Bump whenever the editor gains TipTap schema extensions (tables, task lists,
+// etc.). Kept in step with DocumentSyncChannel::SCHEMA_VERSION so editors from
+// before a deploy are refused and reload instead of stripping unknown nodes.
+export const SCHEMA_VERSION = 2
+
+const TABLE_ACTIONS = new Set([
+  "addRowBefore",
+  "addRowAfter",
+  "deleteRow",
+  "addColumnBefore",
+  "addColumnAfter",
+  "deleteColumn",
+  "deleteTable"
+])
+
 export default class extends Controller {
-  static targets = ["form", "title", "editor", "saveIndicator", "headingButton", "headingLabel", "headingMenu", "headingOption", "printTitle"]
+  static targets = ["form", "title", "editor", "saveIndicator", "headingButton", "headingLabel", "headingMenu", "headingOption", "taskListButton", "insertTableButton", "tableMenuButton", "tableMenu", "printTitle"]
   static values = {
     documentId: Number,
     saveUrl: String,
@@ -31,11 +46,11 @@ export default class extends Controller {
 
     // The editor is deferred so its options can be set before it starts
     applyPlaceholder(this.editorTarget)
-    this._syncHeadingMenu = () => this.syncHeadingMenu()
+    this._syncToolbar = () => this.syncToolbar()
     this._handleFlushRequest = (event) => this.handleFlushRequest(event)
-    this.editorTarget.addEventListener("rhino-initialize", this._syncHeadingMenu)
-    this.editorTarget.addEventListener("rhino-selection-change", this._syncHeadingMenu)
-    this.editorTarget.addEventListener("rhino-change", this._syncHeadingMenu)
+    this.editorTarget.addEventListener("rhino-initialize", this._syncToolbar)
+    this.editorTarget.addEventListener("rhino-selection-change", this._syncToolbar)
+    this.editorTarget.addEventListener("rhino-change", this._syncToolbar)
     this.element.addEventListener("document-actions:flush", this._handleFlushRequest)
     this.startSharedEditing()
     this.setupKeyboardShortcuts()
@@ -47,9 +62,9 @@ export default class extends Controller {
     // Leaving the page (a Turbo visit keeps the document alive, so the save still goes through)
     this.flushPendingSave()
     window.removeEventListener("pagehide", this.saveBeforeLeaving)
-    this.editorTarget.removeEventListener("rhino-initialize", this._syncHeadingMenu)
-    this.editorTarget.removeEventListener("rhino-selection-change", this._syncHeadingMenu)
-    this.editorTarget.removeEventListener("rhino-change", this._syncHeadingMenu)
+    this.editorTarget.removeEventListener("rhino-initialize", this._syncToolbar)
+    this.editorTarget.removeEventListener("rhino-selection-change", this._syncToolbar)
+    this.editorTarget.removeEventListener("rhino-change", this._syncToolbar)
     this.element.removeEventListener("document-actions:flush", this._handleFlushRequest)
     clearTimeout(this.waiting)
     this.sync?.destroy()
@@ -63,10 +78,12 @@ export default class extends Controller {
   // on every visit.
   startSharedEditing() {
     this.sync = new DocumentSync(this.documentIdValue, {
+      schemaVersion: SCHEMA_VERSION,
       onSynced: ({ seed, compact }) => this.onSynced(seed, compact),
       // The others don't have that change, so saying "Saved" would be wrong
       onRefused: (reason) => this.showSaveIndicator(reason, true),
       onReplaced: () => this.startOver(),
+      onRejected: () => this.startOver(),
       onLocalChange: () => this._writtenHere()
     })
     this.sync.describeMe({ name: this.userNameValue, color: this.userColorValue })
@@ -86,7 +103,13 @@ export default class extends Controller {
           // Only the page where the name was picked tells the colleague
           onPick: (user) => api(this.mentionUrlValue, "POST", { user_id: user.id })
         })
-      })
+      }),
+      Table.configure({ resizable: false }),
+      TableRow,
+      TableHeader,
+      TableCell,
+      TaskList,
+      TaskItem.configure({ nested: true })
     )
 
     // The shared copy keeps the history — one editor undoing its own steps on
@@ -168,7 +191,7 @@ export default class extends Controller {
     this.editorTarget.inert = false
     clearTimeout(this.waiting)
     if (this.hasSaveIndicatorTarget && this.saveIndicatorTarget.dataset.status === "connecting") this.showSaveIndicator("Saved")
-    this.syncHeadingMenu()
+    this.syncToolbar()
     this.dispatch("synced")
 
     if (compact) this.sync.compact()
@@ -236,7 +259,63 @@ export default class extends Controller {
     } else {
       editor.chain().focus().setHeading({ level }).run()
     }
+    this.syncToolbar()
+  }
+
+  toggleTaskList() {
+    const editor = this.editorTarget.editor
+    if (!editor || !this.loaded) return
+
+    editor.chain().focus().toggleTaskList().run()
+    this.syncToolbar()
+  }
+
+  insertTable() {
+    const editor = this.editorTarget.editor
+    if (!editor || !this.loaded) return
+
+    editor.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run()
+    this.syncToolbar()
+  }
+
+  applyTableAction(event) {
+    const action = event.currentTarget.dataset.tableAction
+    if (this.hasTableMenuTarget && this.tableMenuTarget.matches(":popover-open")) {
+      this.tableMenuTarget.hidePopover()
+    }
+
+    const editor = this.editorTarget.editor
+    if (!editor || !this.loaded || !TABLE_ACTIONS.has(action)) return
+
+    editor.chain().focus()[action]().run()
+    this.syncToolbar()
+  }
+
+  syncToolbar() {
     this.syncHeadingMenu()
+    this.syncTaskListButton()
+    this.syncTableMenu()
+  }
+
+  syncTaskListButton() {
+    const editor = this.editorTarget.editor
+    if (!editor || !this.hasTaskListButtonTarget) return
+
+    const active = editor.isActive("taskList")
+    this.taskListButtonTarget.dataset.active = active ? "true" : "false"
+    this.taskListButtonTarget.setAttribute("aria-pressed", active ? "true" : "false")
+  }
+
+  syncTableMenu() {
+    const editor = this.editorTarget.editor
+    if (!editor || !this.hasTableMenuButtonTarget) return
+
+    const inTable = editor.isActive("table")
+    this.tableMenuButtonTarget.hidden = !inTable
+    this.tableMenuButtonTarget.dataset.active = inTable ? "true" : "false"
+    if (!inTable && this.hasTableMenuTarget && this.tableMenuTarget.matches(":popover-open")) {
+      this.tableMenuTarget.hidePopover()
+    }
   }
 
   syncHeadingMenu() {

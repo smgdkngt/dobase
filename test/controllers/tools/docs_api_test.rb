@@ -394,6 +394,29 @@ module Tools
       assert_includes response.parsed_body["content_html"], "<em>now</em>"
     end
 
+    test "create and show preserve GFM tables and task lists via markdown format" do
+      md = <<~MD.strip
+        | Name | Role |
+        | --- | --- |
+        | Alice | Dev |
+
+        - [ ] Review PR
+        - [x] Deploy
+      MD
+
+      post tool_docs_documents_path(@tool), headers: @headers, as: :json, params: {
+        docs_document: { title: "Release", content: md, content_format: "markdown" }
+      }
+
+      assert_response :created
+      body = response.parsed_body
+      assert_includes body["content_html"], "<table>"
+      assert_includes body["content_html"], "<th>Name</th>"
+      assert_includes body["content_html"], 'data-type="taskList"'
+      assert_includes body["content_html"], 'data-checked="true"'
+      assert_equal md, body["content_markdown"]
+    end
+
     test "create rejects an unknown content_format" do
       post tool_docs_documents_path(@tool), headers: @headers, as: :json, params: {
         docs_document: { title: "Bad", content: "Hi", content_format: "rst" }

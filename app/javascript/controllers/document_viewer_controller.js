@@ -6,6 +6,7 @@ export default class extends Controller {
   static values = { documentId: Number, userId: Number }
 
   connect() {
+    this.disableTaskCheckboxes()
     this.setupChannel()
   }
 
@@ -51,11 +52,20 @@ export default class extends Controller {
 
     if (this.hasContentTarget && data.content_html !== undefined) {
       this.contentTarget.innerHTML = data.content_html || ""
+      this.disableTaskCheckboxes()
     }
 
     if (this.hasEditedStatusTarget && data.edited_by) {
       this.editedStatusTarget.textContent = `Edited ${data.edited_at} by ${data.edited_by}`
     }
+  }
+
+  disableTaskCheckboxes() {
+    if (!this.hasContentTarget) return
+
+    this.contentTarget.querySelectorAll('input[type="checkbox"]').forEach((checkbox) => {
+      checkbox.disabled = true
+    })
   }
 
   // Several people can write in a document at once, so someone else in the

@@ -158,6 +158,18 @@ module Tools
           assert_select "[data-heading-level='3']", text: /Heading 3/
           assert_select "kbd", count: 0
         end
+        assert_select "button[slot='after-ordered-list-button'][data-document-editor-target='taskListButton']"
+        assert_select "button[slot='before-attach-files-button'][data-document-editor-target='insertTableButton']"
+        assert_select "button[slot='before-attach-files-button'][data-document-editor-target='tableMenuButton'][hidden]"
+        assert_select "[data-document-editor-target='tableMenu']" do
+          assert_select "[data-table-action='addRowBefore']", text: /Add row above/
+          assert_select "[data-table-action='addRowAfter']", text: /Add row below/
+          assert_select "[data-table-action='deleteRow']", text: /Delete row/
+          assert_select "[data-table-action='addColumnBefore']", text: /Add column before/
+          assert_select "[data-table-action='addColumnAfter']", text: /Add column after/
+          assert_select "[data-table-action='deleteColumn']", text: /Delete column/
+          assert_select "[data-table-action='deleteTable']", text: /Delete table/
+        end
         assert_select "[data-controller='document-actions']" do
           assert_select "[role='menuitem']", text: /Copy link/
           assert_select "[role='menuitem']", text: /Copy as Markdown/
@@ -167,6 +179,40 @@ module Tools
           assert_select "[role='menuitem']", text: /Delete/
         end
         assert_select "[data-document-toc-target='rail'][hidden]"
+      end
+
+      test "show renders tables and task lists with server-disabled checkboxes and strips hostile markup" do
+        document = docs_documents(:meeting_notes)
+        document.update!(
+          title: "Checklist",
+          content: '<table><tbody><tr><th colspan="2"><p>Task</p></th><th><p>State</p></th></tr><tr><td colspan="2"><p>Build</p></td><td><p>Done</p></td></tr></tbody></table><ul data-type="taskList"><li data-type="taskItem" data-checked="true"><label><input type="checkbox" checked="checked" name="evil" value="1" form="f"><span></span></label><div><p>First</p></div></li><li data-type="taskItem" data-checked="false"><label><input type="checkbox"><span></span></label><div><p>Second</p></div></li></ul><p><input type="checkbox"><input type="text" value="bad"></p><script>alert(1)</script><img src="x" onerror="alert(2)">'
+        )
+
+        get tool_docs_document_path(@tool, document)
+        assert_response :success
+        assert_select ".document-view table th[colspan='2']", text: "Task"
+        assert_select ".document-view table td[colspan='2']", text: "Build"
+        assert_select '.document-view ul[data-type="taskList"] li[data-type="taskItem"][data-checked="true"]', text: /First/
+        assert_select '.document-view ul[data-type="taskList"] li[data-type="taskItem"][data-checked="false"]', text: /Second/
+        assert_select '.document-view ul[data-type="taskList"] li[data-type="taskItem"] input[type="checkbox"][disabled]', count: 2
+        assert_select '.document-view input[type="checkbox"]:not([disabled])', count: 0
+        assert_select '.document-view input[name], .document-view input[value], .document-view input[form], .document-view input[type="text"]', count: 0
+        assert_select ".document-view p input", count: 0
+        assert_select ".document-view script, .document-view [onerror]", count: 0
+        assert_not_includes response.body, "alert(1)"
+        assert_not_includes response.body, "alert(2)"
+
+        get tool_docs_document_path(@tool, document, format: :md)
+        assert_response :success
+        assert_includes response.body, "| Task |  | State |\n| --- | --- | --- |\n| Build |  | Done |"
+        assert_includes response.body, "- [x] First\n- [ ] Second"
+
+        get tool_docs_document_path(@tool, document, format: :html, download: 1)
+        assert_response :success
+        assert_includes response.body, "<table>"
+        assert_includes response.body, 'data-type="taskList"'
+        assert_not_includes response.body, "alert(1)"
+        assert_not_includes response.body, "onerror"
       end
     end
   end

@@ -519,6 +519,72 @@ class DocsTest < ApplicationSystemTestCase
     assert_selector "[data-document-toc-target='railList'] button", text: "Details", visible: :all
   end
 
+  test "inserting and editing a table persists across reload" do
+    document = docs_documents(:empty_document)
+    visit edit_tool_docs_document_path(@tool, document)
+    wait_for_turbo
+    wait_for_stimulus "document-editor"
+
+    assert_no_selector "[data-document-editor-target='tableMenuButton']:not([hidden])"
+    find("[data-document-editor-target='insertTableButton']").click
+
+    assert_selector ".ProseMirror table tr", count: 3
+    assert_selector ".ProseMirror table th", count: 3
+    assert_selector "[data-document-editor-target='tableMenuButton']:not([hidden])"
+
+    editor.send_keys("Header One", :tab, "Header Two", :tab, "Header Three", :tab, "Cell A")
+
+    find("[data-document-editor-target='tableMenuButton']").click
+    find("[data-document-editor-target='tableMenu'] [data-table-action='addRowAfter']").click
+    assert_selector ".ProseMirror table tr", count: 4
+
+    assert_eventually { document.reload.content.to_plain_text.include?("Cell A") }
+
+    visit edit_tool_docs_document_path(@tool, document)
+    wait_for_turbo
+    wait_for_stimulus "document-editor"
+
+    assert_selector ".ProseMirror table tr", count: 4
+    assert_selector ".ProseMirror table th", text: "Header One"
+    assert_selector ".ProseMirror table td", text: "Cell A"
+
+    visit tool_docs_document_path(@tool, document)
+    wait_for_turbo
+    assert_selector ".document-view table th", text: "Header One"
+    assert_selector ".document-view table td", text: "Cell A"
+  end
+
+  test "inserting and toggling a task list persists across reload" do
+    document = docs_documents(:empty_document)
+    visit edit_tool_docs_document_path(@tool, document)
+    wait_for_turbo
+    wait_for_stimulus "document-editor"
+
+    find("[data-document-editor-target='taskListButton']").click
+    assert_selector "[data-document-editor-target='taskListButton'][data-active='true']"
+    editor.send_keys("First task", :return, "Second task")
+
+    assert_selector ".ProseMirror ul[data-type='taskList'] > li", count: 2
+    first_item = find(".ProseMirror ul[data-type='taskList'] > li", text: "First task")
+    first_item.find("input[type='checkbox']").click
+    assert_selector ".ProseMirror ul[data-type='taskList'] > li[data-checked='true']", text: "First task"
+
+    assert_eventually { document.reload.sanitized_content_html.include?('data-checked="true"') }
+
+    visit edit_tool_docs_document_path(@tool, document)
+    wait_for_turbo
+    wait_for_stimulus "document-editor"
+
+    assert_selector ".ProseMirror ul[data-type='taskList'] > li[data-checked='true']", text: "First task"
+    assert_selector ".ProseMirror ul[data-type='taskList'] > li[data-checked='false']", text: "Second task"
+
+    visit tool_docs_document_path(@tool, document)
+    wait_for_turbo
+    assert_selector ".document-view ul[data-type='taskList'] > li[data-checked='true']", text: "First task"
+    assert_selector ".document-view ul[data-type='taskList'] > li[data-checked='false']", text: "Second task"
+    assert_selector ".document-view ul[data-type='taskList'] input[type='checkbox'][disabled]", count: 2
+  end
+
   private
 
   # The editor can't be typed in until the shared copy has arrived

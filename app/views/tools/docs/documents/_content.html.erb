@@ -1,0 +1,3 @@
+<div class="rich-text-content">
+  <%= externalize_links(Docs::Scrubber.sanitize(render_action_text_attachments(document.content.body).to_html, disable_checkboxes: true)) -%>
+</div>

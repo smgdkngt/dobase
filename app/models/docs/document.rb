@@ -183,12 +183,16 @@ module Docs
 
     NON_EDITABLE_ELEMENTS = %w[script style title head noscript template action-text-attachment].freeze
 
-    def sanitized_content_html
+    def sanitized_content_html(disable_checkboxes: false)
       return "" unless content.body
 
-      fragment = Loofah.html5_fragment(content.body.to_html)
-      fragment.css("script, style, title, head, noscript, template").each(&:remove)
-      ApplicationController.helpers.sanitize_action_text_content(ActionText::Content.new(fragment.to_html)).to_str
+      Docs::Scrubber.sanitize(content.body.to_html, disable_checkboxes:)
+    end
+
+    def rendered_content_html
+      return "" if content.body.blank?
+
+      ApplicationController.render(partial: "tools/docs/documents/content", locals: { document: self })
     end
 
     def replace_content(replace:, with:, format: "text")
@@ -205,7 +209,7 @@ module Docs
       DocumentChannel.broadcast_to(self, {
         type: "content_updated",
         title: title,
-        content_html: content.to_s,
+        content_html: rendered_content_html,
         edited_by: updated_by&.name,
         edited_at: "just now"
       })
@@ -248,15 +252,27 @@ module Docs
         h1 { font-size: 2rem; }
         h2 { font-size: 1.5rem; }
         h3 { font-size: 1.25rem; }
-        p, ul, ol, blockquote, pre { margin-block: 0.75rem; }
+        p, ul, ol, blockquote, pre, table { margin-block: 0.75rem; }
         ul, ol { padding-inline-start: 1.5rem; }
+        ul[data-type="taskList"] { list-style: none; padding-inline-start: 0; }
+        ul[data-type="taskList"] ul[data-type="taskList"] { padding-inline-start: 1.5rem; margin-block: 0.25rem 0; }
+        li[data-type="taskItem"] { display: flex; align-items: flex-start; gap: 0.5rem; margin-block: 0.25rem; }
+        li[data-type="taskItem"] > label { display: inline-flex; align-items: center; flex-shrink: 0; margin-block-start: 0.35em; }
+        li[data-type="taskItem"] > label > input[type="checkbox"] { width: 1rem; height: 1rem; margin: 0; opacity: 1; }
+        li[data-type="taskItem"] > div { flex: 1; min-width: 0; }
+        li[data-type="taskItem"] > div > p { margin-block: 0; }
+        li[data-type="taskItem"][data-checked="true"] > div > p { text-decoration: line-through; color: GrayText; }
+        table { display: block; max-width: 100%; overflow-x: auto; border-collapse: collapse; }
+        th, td { border: 1px solid color-mix(in srgb, CanvasText 22%, transparent); padding-block: 0.45rem; padding-inline: 0.65rem; text-align: start; vertical-align: top; }
+        th { background: color-mix(in srgb, CanvasText 6%, Canvas); font-weight: 600; }
+        th > p, td > p { margin-block: 0; }
         blockquote { margin-inline: 0; padding-inline-start: 1rem; border-inline-start: 2px solid color-mix(in srgb, CanvasText 25%, transparent); color: GrayText; font-style: italic; }
         pre { padding: 0.75rem 1rem; border-radius: 0.5rem; background: color-mix(in srgb, CanvasText 7%, Canvas); overflow-x: auto; font-size: 0.875rem; line-height: 1.5; }
         code { padding: 0.125rem 0.35rem; border-radius: 0.25rem; background: color-mix(in srgb, CanvasText 7%, Canvas); font-size: 0.875em; }
         pre code { padding: 0; background: transparent; font-size: inherit; }
         a { color: LinkText; }
         img { max-width: 100%; height: auto; }
-        @media print { body { padding: 0; } }
+        @media print { body { padding: 0; } table { display: table; width: 100%; overflow: visible; } tr { break-inside: avoid; } thead { display: table-header-group; } }
         </style>
         </head>
         <body>
@@ -271,7 +287,7 @@ module Docs
     private
 
     def standalone_body_html(&attachment_url)
-      html = sanitized_content_html
+      html = sanitized_content_html(disable_checkboxes: true)
       return "" if html.empty?
 
       fragment = Nokogiri::HTML5.fragment(html)
@@ -362,7 +378,7 @@ module Docs
     def build_preview_html
       return "" if content.body.blank?
 
-      sanitized = ActionController::Base.helpers.sanitize_action_text_content(content.body)
+      sanitized = sanitized_content_html(disable_checkboxes: true)
       fragment = Nokogiri::HTML5.fragment(sanitized)
       fragment.css("action-text-attachment").remove
       fragment.css("a").each do |link|
