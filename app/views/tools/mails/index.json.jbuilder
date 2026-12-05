@@ -15,6 +15,7 @@ json.counts do
   json.drafts @drafts_count
   json.trash @trash_count
   json.junk_unread @junk_unread if @junk_unread
+  json.folders @custom_folder_unread if @custom_folder_unread.any?
 end
 if @searching
   json.search do

@@ -74,7 +74,7 @@ func TestMailIsListedSyncedAndSearchedWithTheToolsArguments(t *testing.T) {
 	ctx := command.NewCtx(&config.Config{}, &out, false, "test")
 	ctx.SetAPI(fake)
 
-	for _, argv := range [][]string{{"mail list", "8"}, {"mail list", "8", "--folder", "Receipts", "--search", "", "--page", "2"}, {"mail sync", "8"}, {"mail contacts", "8", "an"}} {
+	for _, argv := range [][]string{{"mail list", "8"}, {"mail list", "8", "--folder", "Receipts", "--search", "", "--page", "2"}, {"mail sync", "8"}, {"mail contacts", "8", "an"}, {"mail contacts", "8"}} {
 		if err := invoke(ctx, argv[0], argv[1:]...); err != nil {
 			t.Fatal(err)
 		}
@@ -85,6 +85,7 @@ func TestMailIsListedSyncedAndSearchedWithTheToolsArguments(t *testing.T) {
 		`mail_list {"folder":"Receipts","page":2,"query":"","tool_id":8}`,
 		`mail_sync {"tool_id":8}`,
 		`mail_contacts {"query":"an","tool_id":8}`,
+		`mail_contacts {"tool_id":8}`,
 	}
 	if !slices.Equal(fake.asked, want) {
 		t.Errorf("asked %v", fake.asked)

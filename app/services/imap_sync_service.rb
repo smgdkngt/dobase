@@ -148,6 +148,42 @@ class ImapSyncService
     server_name
   end
 
+  def rename_folder(old_name, new_name)
+    raise ArgumentError, "Cannot rename system folder" unless @account.manageable_custom_folder?(old_name)
+
+    server_name, delimiter = connect do |imap|
+      mailboxes = imap.list("", "*") || []
+      delimiter = mailboxes.find { |mailbox| mailbox.name == old_name }&.delim || mailboxes.first&.delim
+      parent = delimiter && old_name.include?(delimiter) ? old_name[0..old_name.rindex(delimiter)] : folder_prefix(imap, mailboxes).to_s
+      target = new_name.start_with?(parent) ? new_name : "#{parent}#{new_name}"
+      raise ArgumentError, "Cannot rename to system folder" if @account.system_folder?(target)
+      return old_name if target == old_name
+
+      imap.rename(old_name, target)
+      [ target, delimiter ]
+    end
+
+    @account.messages.where(folder: old_name).update_all(folder: server_name)
+    if delimiter
+      @account.messages.distinct.pluck(:folder).select { |folder| folder&.start_with?("#{old_name}#{delimiter}") }.each do |subfolder|
+        @account.messages.where(folder: subfolder).update_all(folder: "#{server_name}#{subfolder.delete_prefix(old_name)}")
+      end
+    end
+    sync_folders
+    server_name
+  end
+
+  def delete_folder(folder_name)
+    raise ArgumentError, "Cannot delete system folder" unless @account.manageable_custom_folder?(folder_name)
+
+    connect do |imap|
+      imap.delete(folder_name)
+    end
+    @account.update!(synced_folders: (@account.server_folders - [ folder_name ]).to_json)
+    RemoveFolderMailJob.perform_later(@account.id, folder_name, Current.user&.id)
+    true
+  end
+
   def save_draft(message)
     changing_server("save draft to IMAP") do |imap|
       raw = build_raw_email(message)

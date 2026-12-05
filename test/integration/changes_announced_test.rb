@@ -208,6 +208,7 @@ class ChangesAnnouncedTest < ActionDispatch::IntegrationTest
     account = { email_address: "support@example.com", username: "support@example.com", password: "secret",
       imap_host: "imap.example.com", smtp_host: "smtp.example.com" }
     mails_accounts(:primary).update!(synced_folders: %w[INBOX Sent Archive Receipts Junk].to_json)
+    contact = mails_accounts(:primary).contacts.create!(email_address: "anna@example.com", name: "Anna")
 
     tried = [
       announced(tool) { post tool_mail_read_path(tool, mails_messages(:inbox_unread)) },
@@ -233,6 +234,10 @@ class ChangesAnnouncedTest < ActionDispatch::IntegrationTest
       announced(tool) { delete tool_mail_path(tool, mails_messages(:trashed_message)) },
       announced(tool) { delete tool_empty_trash_path(tool) },
       announced(tool) { connect_to_imap(FakeImapServer.new(folders: [ "INBOX" ])) { post tool_folder_path(tool), params: { folder_name: "Clients" } } },
+      announced(tool) { connect_to_imap(FakeImapServer.new(folders: %w[INBOX Clients])) { post tool_folder_rename_path(tool), params: { folder: "Clients", new_name: "Customers" } } },
+      announced(tool) { connect_to_imap(FakeImapServer.new(folders: %w[INBOX Customers])) { delete tool_folder_deletion_path(tool, folder: "Customers") } },
+      announced(tool) { patch tool_mails_contact_path(tool, contact), params: { mails_contact: { name: "Anna de Vries" } } },
+      announced(tool) { delete tool_mails_contact_path(tool, contact) },
       announced(tool) { patch tool_mails_account_path(tool), params: { mails_account: { signature: "Best, Sem" } } },
       announced(unconnected) { with_mail_servers { post tool_mails_account_path(unconnected), params: { mails_account: account } } }
     ]

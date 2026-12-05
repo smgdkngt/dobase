@@ -153,10 +153,27 @@ module Mcp
       end
 
       tool "mail_contacts", "Find people to mail",
-        "People you have mailed, contacts and senders whose name or address contains what is given.",
-        params: { tool_id: tool_id("mail"), query: text("Part of a name or address", required: true) },
+        "People you have mailed, contacts and senders whose name or address contains query, or all remembered contacts when query is omitted.",
+        params: { tool_id: tool_id("mail"), query: text("Part of a name or address") },
         read_only: true do
-        get "/tools/#{arg(:tool_id)}/mails_contacts", q: arg(:query)
+        get "/tools/#{arg(:tool_id)}/mails_contacts", { q: arg(:query) }.compact
+      end
+
+      tool "mail_contact_update", "Update a mail contact", "Changes a remembered contact's name.",
+        params: {
+          tool_id: tool_id("mail"),
+          contact_id: id("The contact's id", required: true),
+          name: text("The contact's name (empty to clear)", required: true)
+        } do
+        patch "/tools/#{arg(:tool_id)}/mails_contacts/#{arg(:contact_id)}", name: arg(:name)
+      end
+
+      tool "mail_contact_delete", "Delete a mail contact", "Removes a remembered contact from the mailbox.",
+        params: {
+          tool_id: tool_id("mail"),
+          contact_id: id("The contact's id", required: true)
+        }, destructive: true do
+        delete "/tools/#{arg(:tool_id)}/mails_contacts/#{arg(:contact_id)}"
       end
 
       tool "mail_sync_status", "Mail sync status", "Whether the mailbox is syncing, and when it last did.",

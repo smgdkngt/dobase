@@ -208,6 +208,8 @@ Rails.application.routes.draw do
         # What was just archived, trashed or moved, back where it was (Mails::Undo)
         resource :undo, only: :create, controller: "undos"
         resource :folder, only: :create, controller: "folders"
+        resource :folder_rename, only: :create, controller: "folder_renames"
+        resource :folder_deletion, only: :destroy, controller: "folder_deletions"
         delete "trash", to: "trashes#destroy_all", as: :empty_trash
       end
 
@@ -229,7 +231,7 @@ Rails.application.routes.draw do
         end
       end
 
-      resources :mails_contacts, only: :index, controller: "mails/contacts"
+      resources :mails_contacts, only: %i[index update destroy], controller: "mails/contacts"
 
       resource :room, only: :show do
         scope module: :rooms do

@@ -128,6 +128,7 @@ module Mails
         sent_at: sent_at,
         in_reply_to: safe_utf8(in_reply_to),
         references: safe_utf8(references_str),
+        list_unsubscribe: list_unsubscribe_of(parsed_mail),
         has_attachments: has_attachments,
         thread_id: nil
       )
@@ -256,6 +257,21 @@ module Mails
 
     def content_id_of(part)
       safe_utf8(part.content_id)&.delete("<>").presence
+    end
+
+    def list_unsubscribe_of(mail)
+      return unless mail
+
+      fields = Array(mail.header["List-Unsubscribe"])
+      value = fields.filter_map do |field|
+        raw = begin
+          field.decoded.to_s
+        rescue StandardError
+          field.value.to_s
+        end
+        safe_utf8(raw)&.strip.presence
+      end.join(", ").presence
+      value&.truncate(2000)
     end
 
     def decode_rfc2047(str)

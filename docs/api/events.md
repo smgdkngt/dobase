@@ -80,7 +80,7 @@ In an event:
 | `mail.received` | Mail came in, found by the sync (every five minutes, or when asked) | `from`, `from_name`, `subject`, `folder` |
 | `mail.moved` | Moved to another folder, or restored from the trash | the same, and `moved_from` |
 | `mail.archived`, `mail.unarchived` | Archived or brought back | the same; `moved_from` when another mail program did it |
-| `mail.deleted` | Moved to the trash, or gone from the server | the same; `moved_from` when it went to the trash |
+| `mail.deleted` | Moved to the trash, gone from the server, or in a folder deleted here | the same; `moved_from` when it went to the trash |
 | `mail.sent` | Sent from here, or sent by another mail program (found in Sent by the sync) | the same, and `to` (addresses); `in_reply_to` or `forwards` (the `ref` of the mail it answers or forwards) |
 | `mail.draft_discarded` | A draft thrown away without being sent | `subject`, `to` (addresses) |
 | `card.created`, `card.archived`, `card.unarchived`, `card.deleted` | | `title`, `column` |

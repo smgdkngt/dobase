@@ -18,7 +18,7 @@
 
     <%
       folders = mail_folders(inbox_unread: @inbox_unread, drafts_count: @drafts_count, trash_count: @trash_count, junk_unread: @junk_unread)
-      current_meta = folders.find { |folder| folder[:key] == @current_folder } || { label: mail_folder_name(@current_folder), icon: "folder" }
+      current_meta = folders.find { |folder| folder[:key] == @current_folder } || { label: mail_folder_name(@current_folder), icon: "folder", badge: (@custom_folder_unread || {})[@current_folder] }
     %>
     <div class="relative mail-folder-picker">
       <button type="button"
@@ -51,6 +51,24 @@
         <div class="flex justify-end gap-2 mt-4">
           <%= render "components/button", text: _("Cancel"), variant: :secondary, type: :button, data: { action: "click->modal#close" } %>
           <%= render "components/button", text: _("Create") %>
+        </div>
+      <% end %>
+    <% end %>
+
+    <%= render "shared/modal", id: "rename-folder-modal-#{@tool.id}", title: _("Rename folder"), size: :sm,
+          data: { mail_folders_target: "renameDialog" } do %>
+      <%= form_with url: tool_folder_rename_path(@tool), method: :post, data: { turbo_frame: "_top" } do %>
+        <input type="hidden" name="folder" data-mail-folders-target="folderInput">
+        <%= render "components/form_field",
+            id: "rename-folder-name-#{@tool.id}",
+            label: _("Folder name"),
+            name: "new_name",
+            required: true,
+            autofocus: true,
+            data: { mail_folders_target: "nameInput" } %>
+        <div class="flex justify-end gap-2 mt-4">
+          <%= render "components/button", text: _("Cancel"), variant: :secondary, type: :button, data: { action: "click->modal#close" } %>
+          <%= render "components/button", text: _("Rename") %>
         </div>
       <% end %>
     <% end %>

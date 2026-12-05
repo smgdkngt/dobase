@@ -1234,6 +1234,55 @@ module Tools
       assert_not ::Mails::Attachment.exists?(drop.id)
     end
 
+    test "an own folder shows how much unread mail is in it" do
+      @account.update!(synced_folders: %w[INBOX Sent Receipts Clients].to_json)
+      mails_messages(:inbox_unread).update!(folder: "Receipts")
+      mails_messages(:inbox_read).update!(folder: "Clients")
+
+      get tool_mails_path(@tool)
+
+      assert_select ".mail-folder-rail a[href*='folder=Receipts'] .badge", text: "1"
+      assert_select ".mail-folder-rail a[href*='folder=Clients'] .badge", count: 0
+
+      get tool_mails_path(@tool), headers: api_headers(users(:one), permission: "read")
+
+      assert_equal({ "Receipts" => 1 }, response.parsed_body["counts"]["folders"])
+    end
+
+    test "an open message from a list offers a quiet way out of it" do
+      message = mails_messages(:inbox_read)
+      message.update!(list_unsubscribe: "<mailto:leave@lists.example?subject=stop>, <https://lists.example/leave?id=7>")
+
+      get tool_mail_path(@tool, message)
+
+      assert_select "a.mail-unsubscribe-link[href='https://lists.example/leave?id=7'][rel~=noopener]", text: "Unsubscribe"
+
+      message.update!(list_unsubscribe: "<mailto:leave@lists.example?subject=stop>")
+      get tool_mail_path(@tool, message)
+
+      assert_select "a.mail-unsubscribe-link[href*='to=leave%40lists.example'][href*='subject=stop']", text: "Unsubscribe"
+    end
+
+    test "mail in the junk folder offers no way out, which would confirm the address to its sender" do
+      @account.update!(synced_folders: %w[INBOX Sent Junk].to_json)
+      message = mails_messages(:inbox_read)
+      message.update!(folder: "Junk", list_unsubscribe: "<https://lists.example/leave?id=7>")
+
+      get tool_mail_path(@tool, message)
+
+      assert_response :success
+      assert_select ".mail-unsubscribe", count: 0
+    end
+
+    test "a message with no way out, or only an unsafe one, offers none" do
+      message = mails_messages(:inbox_read)
+      message.update!(list_unsubscribe: "<javascript:alert(1)>, <http://lists.example/leave>")
+
+      get tool_mail_path(@tool, message)
+
+      assert_select ".mail-unsubscribe", count: 0
+    end
+
     private
 
     # Mail in Sent, as another mail program would have left it there

@@ -5,7 +5,7 @@ require "net/imap"
 # An IMAP server for tests. It lists its folders, finds messages by Message-ID
 # and records what it's asked to do. `connect_to_imap` sends connections to it.
 class FakeImapServer
-  attr_reader :tried_logins, :selected, :searched, :stored, :copied, :appended, :appended_messages, :expunged, :lists, :created
+  attr_reader :tried_logins, :selected, :searched, :stored, :copied, :appended, :appended_messages, :expunged, :lists, :created, :renamed, :deleted
 
   # folders: names, or [name, *attributes] for folders with SPECIAL-USE attributes like :Drafts
   # message_ids: { [folder, "<message-id>"] => [uid, ...] }
@@ -24,7 +24,7 @@ class FakeImapServer
     @message_ids = message_ids
     @messages = messages
     @capabilities = capabilities
-    @selected, @searched, @stored, @copied, @appended, @appended_messages, @expunged, @lists, @created = [], [], [], [], [], [], [], 0, []
+    @selected, @searched, @stored, @copied, @appended, @appended_messages, @expunged, @lists, @created, @renamed, @deleted = [], [], [], [], [], [], [], 0, [], [], []
   end
 
   def login(username, password)
@@ -67,6 +67,26 @@ class FakeImapServer
   def create(folder)
     @created << folder
     @folders += [ folder ]
+  end
+
+  def rename(old_folder, new_folder)
+    @renamed << [ old_folder, new_folder ]
+    @folders = @folders.map do |entry|
+      name, *attrs = Array(entry)
+      updated = if name == old_folder
+        new_folder
+      elsif name.start_with?("#{old_folder}/", "#{old_folder}.")
+        "#{new_folder}#{name.delete_prefix(old_folder)}"
+      else
+        name
+      end
+      attrs.any? ? [ updated, *attrs ] : updated
+    end
+  end
+
+  def delete(folder)
+    @deleted << folder
+    @folders = @folders.reject { |entry| Array(entry).first == folder }
   end
 
   def select(folder) = @selected << folder

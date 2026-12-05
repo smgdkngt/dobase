@@ -640,7 +640,7 @@ func TestJSONIsOnlyAnOptionBeforeTheDoubleDash(t *testing.T) {
 // tool with the ids it resolved, HTML it made, and confirm for what deletes.
 func TestCommandsCallTheirTools(t *testing.T) {
 	responses := `{
-  "/tools": [{"id": 12, "name": "Team", "type": "chat"}, {"id": 15, "name": "Notes", "type": "docs"}, {"id": 19, "name": "Stuff", "type": "files"}, {"id": 21, "name": "Roadmap", "type": "boards"}, {"id": 22, "name": "Tasks", "type": "todos"}],
+  "/tools": [{"id": 12, "name": "Team", "type": "chat"}, {"id": 15, "name": "Notes", "type": "docs"}, {"id": 19, "name": "Stuff", "type": "files"}, {"id": 21, "name": "Roadmap", "type": "boards"}, {"id": 22, "name": "Tasks", "type": "todos"}, {"id": 8, "name": "Inbox", "type": "mail"}],
   "/tools/19/files": {"folder": {"id": 5, "name": "Photos"}, "folders": [], "files": [], "breadcrumbs": []},
   "/tools/15/docs": {"documents": []},
   "/tools/12/chat": {"messages": []},
@@ -673,6 +673,9 @@ func TestCommandsCallTheirTools(t *testing.T) {
 		{[]string{"folder delete", "19/5"}, "folder_delete", `{"confirm":true,"folder_id":5,"tool_id":19}`},
 		{[]string{"chat edit", "12/9", "Better"}, "chat_edit", `{"html":true,"message_id":9,"text":"<p>Better</p>","tool_id":12}`},
 		{[]string{"chat delete", "12/9"}, "chat_delete", `{"confirm":true,"message_id":9,"tool_id":12}`},
+		{[]string{"mail contact update", "8/41", "--name", "Anna de Vries"}, "mail_contact_update", `{"contact_id":41,"name":"Anna de Vries","tool_id":8}`},
+		{[]string{"mail contact update", "8/41", "--name", ""}, "mail_contact_update", `{"contact_id":41,"name":"","tool_id":8}`},
+		{[]string{"mail contact delete", "8/41"}, "mail_contact_delete", `{"confirm":true,"contact_id":41,"tool_id":8}`},
 		{[]string{"chat react", "12/9", "👍"}, "chat_react", `{"emoji":"👍","message_id":9,"remove":false,"tool_id":12}`},
 		{[]string{"chat react", "12/9", "👍", "--remove"}, "chat_react", `{"emoji":"👍","message_id":9,"remove":true,"tool_id":12}`},
 		{[]string{"chat read", "team"}, "chat_read", `{"tool_id":12}`},

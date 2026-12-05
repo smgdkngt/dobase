@@ -100,6 +100,21 @@
         </div>
       <% end %>
 
+      <% if (unsubscribe = email_message.unsubscribe_target) %>
+        <div class="mail-unsubscribe">
+          <% if unsubscribe[:type] == :https %>
+            <%= link_to _("Unsubscribe"), unsubscribe[:url],
+                  class: "mail-unsubscribe-link",
+                  target: "_blank", rel: "noopener noreferrer" %>
+          <% else %>
+            <%= link_to _("Unsubscribe"),
+                  new_tool_mail_path(@tool, to: unsubscribe[:to], subject: unsubscribe[:subject], body: unsubscribe[:body], folder: @current_folder),
+                  class: "mail-unsubscribe-link",
+                  data: { turbo_frame: "_top" } %>
+          <% end %>
+        </div>
+      <% end %>
+
       <%= render "tools/mails/email_body", message: email_message, fold_quote: true %>
 
       <% if attachments.any? %>

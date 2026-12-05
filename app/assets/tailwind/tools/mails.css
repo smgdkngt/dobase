@@ -483,6 +483,14 @@
     @apply font-medium text-accent hover:underline bg-transparent border-none cursor-pointer p-0 text-xs;
   }
 
+  .mail-unsubscribe {
+    @apply mb-2 text-xs text-text-tertiary;
+  }
+
+  .mail-unsubscribe-link {
+    @apply text-text-tertiary underline underline-offset-2 hover:text-text-primary transition-colors;
+  }
+
   /* HTML email: always on a light page, framed as a light card in dark mode, and in
      a theme, whose page is rarely plain white. An email that paints a page of its
      own gets the card in that colour (email_frame_controller.js). */

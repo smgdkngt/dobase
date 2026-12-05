@@ -403,7 +403,48 @@ module Mails
       [ references.presence || in_reply_to, message_id ].compact_blank.join(" ")
     end
 
+    def unsubscribe_target
+      return if draft? || junk? || list_unsubscribe.blank?
+
+      entries = list_unsubscribe.scan(/<([^>\r\n]+)>/).flatten.map(&:strip)
+      https_url = nil
+      mailto = nil
+
+      entries.each do |entry|
+        uri = begin
+          URI.parse(entry)
+        rescue URI::Error
+          nil
+        end
+
+        if uri.is_a?(URI::HTTPS) && uri.host.present?
+          https_url ||= uri.to_s
+        elsif uri.is_a?(URI::MailTo) && mailto.nil?
+          mailto = parse_unsubscribe_mailto(uri)
+        end
+      end
+
+      return { type: :https, url: https_url } if https_url
+      mailto
+    end
+
     private
+
+    def parse_unsubscribe_mailto(uri)
+      address = URI.decode_www_form_component(uri.to.to_s).strip
+      return unless address.match?(URI::MailTo::EMAIL_REGEXP)
+
+      headers = uri.headers.each_with_object({}) do |(key, value), hash|
+        next if key.blank?
+        hash[key.downcase] ||= URI.decode_www_form_component(value.to_s)
+      end
+      body_text = headers["body"].presence
+      body_html = body_text ? "<p>#{ERB::Util.html_escape(body_text).gsub(/\r?\n/, "<br>")}</p>" : nil
+
+      { type: :mailto, to: address, subject: headers["subject"].presence, body: body_html }
+    rescue ArgumentError
+      nil
+    end
 
     def content_id_of(url)
       CGI.unescapeURIComponent(url[4..]).downcase

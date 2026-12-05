@@ -1,0 +1,36 @@
+<%= render "shared/flash", position: :inline %>
+
+<% if contacts.any? %>
+  <p class="text-xs text-text-secondary mb-3"><%= _("People you mail are remembered here. Edit a name to fix how they appear when composing, or remove them.") %></p>
+  <div id="mail-contact-list" class="divide-y divide-border-light">
+    <% contacts.each do |contact| %>
+      <div class="flex items-center gap-2 py-2.5" id="mail-contact-<%= contact.id %>">
+        <%= form_with model: contact, url: tool_mails_contact_path(tool, contact), method: :patch, class: "flex items-center gap-2 flex-1 min-w-0", data: { turbo_frame: "_top" } do |f| %>
+          <div class="flex-1 min-w-0">
+            <%= f.text_field :name,
+                  class: "input py-1.5 text-sm",
+                  placeholder: _("Add name…"),
+                  dir: "auto",
+                  "aria-label": _("Name for %{name}", name: contact.email_address) %>
+            <div class="text-xs text-text-secondary truncate mt-1 ps-0.5"><%= contact.email_address %></div>
+          </div>
+          <%= render "components/button", text: _("Save"), variant: :secondary, size: :sm %>
+        <% end %>
+        <%= render "components/icon_button",
+              icon: "trash-2",
+              title: _("Delete"),
+              variant: :danger,
+              size: :sm,
+              href: tool_mails_contact_path(tool, contact),
+              method: :delete,
+              turbo_confirm: _("Remove %{contact} from contacts?", contact: contact.name.presence || contact.email_address),
+              data: { turbo_confirm_button: _("Remove"), turbo_frame: "_top" } %>
+      </div>
+    <% end %>
+  </div>
+<% else %>
+  <%= render "components/empty_state",
+        title: _("No contacts yet"),
+        description: _("People you mail are remembered here so you can fix their names or remove them."),
+        icon: "user" %>
+<% end %>

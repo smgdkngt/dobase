@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_05_100000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_05_172000) do
   create_table "access_tokens", force: :cascade do |t|
     t.datetime "created_at", null: false
     t.datetime "last_used_at"
@@ -530,6 +530,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_05_100000) do
     t.text "quote_html"
     t.datetime "send_started_at"
     t.json "recipient_names"
+    t.text "list_unsubscribe"
     t.index ["mail_account_id", "archived"], name: "index_mail_messages_on_mail_account_id_and_archived"
     t.index ["mail_account_id", "folder", "sent_at"], name: "index_mail_messages_on_mail_account_id_and_folder_and_sent_at"
     t.index ["mail_account_id", "folder", "trashed", "draft", "archived", "thread_id", "sent_at", "read", "starred", "has_attachments", "message_id"], name: "index_mail_messages_for_the_list"

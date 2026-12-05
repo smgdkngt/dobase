@@ -9,7 +9,7 @@ if message.draft?
   json.quote quote && Mails::PlainText.from_html(quote.to_html)
   json.quote_html quote&.to_html
 end
-json.(message, :sent_at, :read, :starred, :archived, :trashed, :draft, :sending, :folder, :message_id, :in_reply_to)
+json.(message, :sent_at, :read, :starred, :archived, :trashed, :draft, :sending, :folder, :message_id, :in_reply_to, :list_unsubscribe)
 json.body message.plain_text_body
 json.body_html message.body_html
 

@@ -208,6 +208,8 @@ module Tools
       @junk_unread = @mail_account.messages.junk.unread.count if @mail_account.junk_folder?
       @drafts_count = @mail_account.messages.drafts.count
       @custom_folders = @mail_account.custom_folders
+      @manageable_folders = @mail_account.manageable_custom_folders
+      @custom_folder_unread = @custom_folders.any? ? @mail_account.messages.where(folder: @custom_folders).not_archived.not_trashed.not_draft.unread.group(:folder).count : {}
 
       if ::Mails::SearchQuery.params_present?(params)
         # A search looks in every folder but the trash and junk, unless it is told one (`in`)
@@ -270,7 +272,7 @@ module Tools
     # each, but the start of its text for the preview
     def list_columns
       [
-        *(::Mails::Message.column_names - %w[body_html body_plain quote_html]).map { |column| "mail_messages.#{column}" },
+        *(::Mails::Message.column_names - %w[body_html body_plain quote_html list_unsubscribe]).map { |column| "mail_messages.#{column}" },
         Arel.sql("substr(mail_messages.body_plain, 1, 1000) AS body_plain")
       ]
     end

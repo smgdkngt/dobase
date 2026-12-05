@@ -29,6 +29,7 @@ module Mails
     # The folders the mail page has views of. A second spam folder beside the server's junk
     # folder (Roundcube's "INBOX.Junk" beside a filter's "INBOX.spam") is one of the account's own.
     BUILT_IN_FOLDERS = %w[INBOX Sent Drafts Trash Junk].freeze
+    SYSTEM_FOLDERS = %w[inbox sent drafts trash junk archive].freeze
     # The server's trash, whatever the server calls it ("Deleted Messages", "[Gmail]/Trash", ...)
     TRASH = "Trash"
     # The server's folder for junk mail, whatever the server calls it ("Spam", "INBOX.spam", "[Gmail]/Spam", ...)
@@ -52,6 +53,23 @@ module Mails
       JSON.parse(synced_folders).reject { |f| f.in?(excluded) }
     rescue JSON::ParserError
       []
+    end
+
+    def system_folder?(folder)
+      name = folder.to_s.strip
+      return true if name.blank?
+
+      candidates = [ name, folder_without_prefix(name), name.delete_prefix(folder_prefix.to_s) ].map(&:downcase)
+      reserved = SYSTEM_FOLDERS + [ archive_folder.presence&.downcase ].compact
+      candidates.any? { |candidate| candidate.in?(reserved) }
+    end
+
+    def manageable_custom_folders
+      custom_folders.reject { |folder| system_folder?(folder) }
+    end
+
+    def manageable_custom_folder?(folder)
+      folder.present? && manageable_custom_folders.include?(folder)
     end
 
     # The folder to move mail to, by the name the server has for it: the inbox, sent mail or
@@ -295,6 +313,20 @@ module Mails
       end
       messages.each { |message| message.draft? ? message.record_discarded : message.record_event(:deleted, moved_from: was_in[message.id]) }
       messages
+    end
+
+    def forget_folder(folder, by: nil, batch_size: 200)
+      forgotten = 0
+      Event.signal_once do
+        messages.where(folder: folder).in_batches(of: batch_size) do |batch|
+          batch.each do |message|
+            message.destroy
+            message.record_event(:deleted, by: by) unless message.trashed?
+            forgotten += 1
+          end
+        end
+      end
+      forgotten
     end
 
     # A draft thrown away for good at once, from here and from the server's Drafts

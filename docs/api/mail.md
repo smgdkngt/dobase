@@ -7,9 +7,9 @@ are copied to the server in the background, and sending sends real email.
 If the tool's mail account isn't connected yet, mail endpoints answer `404`
 with `{"error": "Mail account not configured"}`. Connect it in the browser.
 
-Tokens can't permanently delete mail, empty the trash, or connect or change the
-mail account. Those actions answer `403`. Tokens can move mail to the trash when
-the mail server has a trash folder, see [Trash](#trash).
+Tokens can't permanently delete mail, empty the trash, rename or delete folders,
+or connect or change the mail account. Those actions answer `403`. Tokens can
+move mail to the trash when the mail server has a trash folder, see [Trash](#trash).
 
 ## Conversations
 
@@ -32,7 +32,7 @@ the mail server has a trash folder, see [Trash](#trash).
   "page": 1,
   "total_pages": 1,
   "total_count": 5,
-  "counts": { "inbox_unread": 3, "drafts": 0, "trash": 0, "junk_unread": 1 },
+  "counts": { "inbox_unread": 3, "drafts": 0, "trash": 0, "junk_unread": 1, "folders": { "Receipts": 2 } },
   "folders": ["inbox", "drafts", "starred", "sent", "archive", "junk", "trash"],
   "custom_folders": ["Receipts"],
   "conversations": [
@@ -61,6 +61,8 @@ the mail server has a trash folder, see [Trash](#trash).
 A conversation's `id` is its newest message in this folder, and its counts only
 include messages in this folder. Use the `id` to show the conversation. Its
 `folder` is where that message is listed: one of `folders` or `custom_folders`.
+`counts.folders` lists unread counts per custom folder when any custom folder
+has unread mail.
 
 ### Search
 
@@ -127,6 +129,7 @@ a conversation this way doesn't mark it read.
       "folder": "INBOX",
       "message_id": "<004@moonshot-snacks.com>",
       "in_reply_to": null,
+      "list_unsubscribe": null,
       "body": "Sophie, Thanks for the pitch yesterday. ...",
       "body_html": "<p>Sophie,</p><p>Thanks for the pitch yesterday. ...</p>",
       "attachments": [],
@@ -150,6 +153,7 @@ a conversation this way doesn't mark it read.
       "folder": "Sent",
       "message_id": "<007@moonshot-snacks.com>",
       "in_reply_to": "<004@moonshot-snacks.com>",
+      "list_unsubscribe": null,
       "body": "Hi Rachel, So glad the team enjoyed the samples! ...",
       "body_html": "<p>Hi Rachel,</p><p>So glad the team enjoyed the samples! ...</p>",
       "attachments": [],
@@ -172,6 +176,7 @@ a conversation this way doesn't mark it read.
   `preview_url` gives what can be read out of the file (see [Files](files.md#what-is-in-a-file)).
 - Calendar invitations found in a message are listed under `calendar_invites`
   as `{"id", "method", "summary", "starts_at", "ends_at", "all_day", "location", "organizer_name", "organizer_email", "status"}`.
+- `list_unsubscribe` is the raw `List-Unsubscribe` header saved at sync, or `null`.
 - Drafts have `"draft": true`, and their `url` opens them in the compose form.
 - Mail sent from the compose page is in Sent with `"sending": true` until the
   mail server has taken it. Mail it refuses becomes a draft again.
@@ -463,3 +468,19 @@ somewhere inside one:
   { "email_address": "rachel@northstarvc.com", "name": "Rachel Kim" }
 ]
 ```
+
+Without `q`, `GET /tools/:tool_id/mails_contacts` returns all remembered
+contacts for the mailbox:
+
+```json
+[
+  { "id": 1, "email_address": "rachel@northstarvc.com", "name": "Rachel Kim", "times_contacted": 3, "last_contacted_at": "2026-09-14T11:53:12.459Z" }
+]
+```
+
+`PATCH /tools/:tool_id/mails_contacts/:id` with `{"name": "Rachel K."}` updates
+a remembered contact's name (pass an empty string to clear it) and returns `200`
+with the contact.
+
+`DELETE /tools/:tool_id/mails_contacts/:id` removes a remembered contact and
+returns `204`.

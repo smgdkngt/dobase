@@ -31,6 +31,7 @@
   end
   is_mail_tool = @tool.tool_type.slug == "mail"
   mail_account = @tool.mail_account if is_mail_tool
+  mail_contacts = mail_account.contacts.alphabetical.to_a if mail_account
   is_calendar_tool = @tool.tool_type.slug == "calendar"
   calendar_account = @tool.calendar_account if is_calendar_tool
   # Saving the mail account failed: show what went wrong
@@ -54,6 +55,13 @@
         <button type="button" class="tab w-full justify-start" data-tabs-target="tab" data-tab="email" data-action="click->tabs#select">
           <%= render "shared/icon", name: "mail", size: 16 %>
           <span><%= _("Email") %></span>
+        </button>
+        <button type="button" class="tab w-full justify-start" data-tabs-target="tab" data-tab="contacts" data-action="click->tabs#select">
+          <%= render "shared/icon", name: "user", size: 16 %>
+          <span><%= _("Contacts") %></span>
+          <% if mail_contacts.any? %>
+            <%= render "components/badge", text: Translation.digits(mail_contacts.size), size: :sm %>
+          <% end %>
         </button>
       <% end %>
       <% if is_calendar_tool && calendar_account %>
@@ -322,6 +330,10 @@
               <%= render "components/button", text: _("Save Changes") %>
             </div>
           <% end %>
+        </div>
+
+        <div data-tabs-target="panel" data-tab="contacts" class="hidden">
+          <%= render "tools/mails/contacts_settings", tool: @tool, contacts: mail_contacts %>
         </div>
       <% end %>
 

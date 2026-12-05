@@ -364,6 +364,19 @@ class McpWriteToolsTest < ActionDispatch::IntegrationTest
     assert call!("mail_sync_status", tool_id: mail.id).key?("status")
   end
 
+  test "mail: remembered contacts are renamed and removed" do
+    mail = tools(:my_mail)
+    contact = mails_accounts(:primary).contacts.create!(email_address: "anna@example.com", name: "Anna")
+
+    assert_equal "Anna de Vries", call!("mail_contact_update", tool_id: mail.id, contact_id: contact.id, name: "Anna de Vries")["name"]
+    assert_equal "Anna de Vries", contact.reload.name
+
+    assert_includes call("mail_contact_delete", tool_id: mail.id, contact_id: contact.id), "confirm: true"
+    assert Mails::Contact.exists?(contact.id)
+    call!("mail_contact_delete", tool_id: mail.id, contact_id: contact.id, confirm: true)
+    assert_not Mails::Contact.exists?(contact.id)
+  end
+
   test "mail: junk where the server has a junk folder" do
     mail = tools(:my_mail)
     message = mails_messages(:inbox_read)

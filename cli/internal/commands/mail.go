@@ -146,7 +146,10 @@ func mail() []*Definition {
 				F("draft", "ID", "Send this saved draft instead (it leaves Drafts)"),
 			}, sendMail),
 		New("mail sync", "Fetch new mail from the mail server now (runs in the background)", []string{"TOOL"}, nil, syncMail),
-		New("mail contacts", "Find addresses you've mailed or received mail from", []string{"TOOL", "QUERY"}, nil, mailContacts),
+		New("mail contacts", "List remembered contacts, or find addresses matching QUERY", []string{"TOOL", "[QUERY]"}, nil, mailContacts),
+		New("mail contact update", "Update a remembered contact's name", []string{"TOOL/CONTACT"},
+			[]Flag{F("name", "NAME", "New name (empty to clear)")}, updateMailContact),
+		New("mail contact delete", "Delete a remembered contact", []string{"TOOL/CONTACT"}, nil, deleteMailContact),
 	}
 }
 
@@ -1099,26 +1102,80 @@ func syncMail(ctx *Ctx, args *Args) error {
 }
 
 func mailContacts(ctx *Ctx, args *Args) error {
-	query := strings.TrimSpace(args.At(1))
-	if utf8.RuneCountInString(query) < 2 {
-		return api.Usagef("QUERY needs at least 2 characters.")
-	}
-
 	tool, err := ctx.Tool(args.At(0), "mail")
 	if err != nil {
 		return err
 	}
-	contacts, err := ctx.Call("mail_contacts", toolArgs("tool_id", tool.Get("id"), "query", query))
+	params := toolArgs("tool_id", tool.Get("id"))
+	if len(args.Positional) > 1 {
+		query := strings.TrimSpace(args.At(1))
+		if utf8.RuneCountInString(query) < 2 {
+			return api.Usagef("QUERY needs at least 2 characters.")
+		}
+		params["query"] = query
+	}
+	contacts, err := ctx.Call("mail_contacts", params)
 	if err != nil {
 		return err
 	}
 	return ctx.Output(contacts, func() error {
-		if len(contacts.Items()) == 0 {
-			ctx.Sayf("Nobody matches %s.", Quoted(args.At(1)))
+		items := contacts.Items()
+		if len(items) == 0 {
+			if len(args.Positional) > 1 {
+				ctx.Sayf("Nobody matches %s.", Quoted(args.At(1)))
+			} else {
+				ctx.Say("No contacts yet.")
+			}
+			return nil
 		}
-		for _, contact := range contacts.Items() {
-			ctx.Say(mailAddress(contact.Get("name"), contact.Get("email_address")))
+		if len(args.Positional) > 1 {
+			for _, contact := range items {
+				ctx.Say(mailAddress(contact.Get("name"), contact.Get("email_address")))
+			}
+			return nil
 		}
+		var rows [][]string
+		for _, contact := range items {
+			rows = append(rows, []string{
+				tool.Get("id").S() + "/" + contact.Get("id").S(),
+				contact.Get("name").S(),
+				contact.Get("email_address").S(),
+			})
+		}
+		ctx.Table(rows, 2)
+		return nil
+	})
+}
+
+func updateMailContact(ctx *Ctx, args *Args) error {
+	name, ok := args.Flag("name")
+	if !ok {
+		return api.Usagef("Pass --name NAME.")
+	}
+	tool, id, err := ctx.ToolAndID(args.At(0), "mail", "contact")
+	if err != nil {
+		return err
+	}
+	contact, err := ctx.Call("mail_contact_update", toolArgs("tool_id", tool.Get("id"), "contact_id", id, "name", name))
+	if err != nil {
+		return err
+	}
+	return ctx.Output(contact, func() error {
+		ctx.Sayf("Updated contact %s/%s: %s.", tool.Get("id").S(), contact.Get("id").S(), mailAddress(contact.Get("name"), contact.Get("email_address")))
+		return nil
+	})
+}
+
+func deleteMailContact(ctx *Ctx, args *Args) error {
+	tool, id, err := ctx.ToolAndID(args.At(0), "mail", "contact")
+	if err != nil {
+		return err
+	}
+	if _, err := ctx.Call("mail_contact_delete", toolArgs("tool_id", tool.Get("id"), "contact_id", id, "confirm", true)); err != nil {
+		return err
+	}
+	return ctx.Output(api.Null, func() error {
+		ctx.Sayf("Deleted contact %s/%d.", tool.Get("id").S(), id)
 		return nil
 	})
 }
@@ -1494,7 +1551,11 @@ func mailFolderSummary(mailbox api.Value) string {
 		names = append(names, name)
 	}
 	for _, folder := range mailbox.Get("custom_folders").Items() {
-		names = append(names, folder.S())
+		name := folder.S()
+		if unread := counts.Get("folders", name).Int(); unread > 0 {
+			name = fmt.Sprintf("%s (%d unread)", name, unread)
+		}
+		names = append(names, name)
 	}
 	return strings.Join(names, ", ")
 }

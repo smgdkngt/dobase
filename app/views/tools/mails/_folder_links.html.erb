@@ -1,21 +1,22 @@
 <%# The folders to switch between: in the topbar menu, or as a column beside the list on wide screens (rail: true) %>
 <%
-  custom_folders = mail_folder_tree(@custom_folders)
+  custom_folders = mail_folder_tree(@custom_folders, unread_counts: @custom_folder_unread || {})
   item_class = rail ? "mail-folder-link" : "dropdown-item flex items-center gap-2"
 %>
-<% [ folders, custom_folders ].reject(&:empty?).each_with_index do |group, index| %>
+<% [ [ folders, false ], [ custom_folders, true ] ].reject { |group, _| group.empty? }.each_with_index do |(group, custom), index| %>
   <% if index > 0 %>
     <%= tag.div class: rail ? "mail-folder-divider" : "dropdown-divider" %>
   <% end %>
   <% group.each do |folder| %>
     <% current = @current_folder == folder[:key] %>
     <% nested = folder[:depth].to_i > 0 %>
-    <%= link_to tool_mails_path(@tool, folder: folder[:key]),
+    <% manageable = custom && (@manageable_folders || []).include?(folder[:key]) %>
+    <% folder_link = link_to(tool_mails_path(@tool, folder: folder[:key]),
           **(current ? {} : mail_folder_drop_attributes(folder)),
           class: [ item_class, ("mail-folder-nested" if nested), ("text-accent font-medium" if current && !rail) ],
           style: ("--depth: #{folder[:depth]}" if nested),
           title: ((folder[:name] || folder[:key]) if folder[:label] != (folder[:name] || folder[:key])),
-          aria: { current: ("page" if current) } do %>
+          aria: { current: ("page" if current) }) do %>
       <%= render "shared/icon", name: folder[:icon], size: 16 %>
       <span class="flex-1 truncate"><%= folder[:label] %></span>
       <% if folder[:badge].to_i > 0 %>
@@ -24,6 +25,22 @@
       <% if current && !rail %>
         <%= render "shared/icon", name: "check", size: 14, class: "text-accent" %>
       <% end %>
+    <% end %>
+    <% if manageable %>
+      <%= tag.div data: { context_menu: true, mail_folder: folder[:key] } do %>
+        <%= folder_link %>
+        <%= render "components/context_menu", label: _("Folder %{name}", name: folder[:name]) do %>
+          <%= render "components/menu_item", text: _("Rename"), icon: "edit-2",
+                data: { action: "mail-folders#openRename", folder: folder[:key], folder_name: folder[:label] } %>
+          <%= render "components/menu_divider" %>
+          <%= render "components/menu_item", text: _("Delete"), icon: "trash-2", variant: :danger,
+                href: tool_folder_deletion_path(@tool, folder: folder[:key]), method: :delete,
+                turbo_confirm: _("Delete folder \"%{name}\" and its messages on the mail server?", name: folder[:name]),
+                data: { turbo_confirm_button: _("Delete"), turbo_frame: "_top" } %>
+        <% end %>
+      <% end %>
+    <% else %>
+      <%= folder_link %>
     <% end %>
   <% end %>
 <% end %>

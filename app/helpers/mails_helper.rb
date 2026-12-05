@@ -135,7 +135,7 @@ module MailsHelper
 
   # The account's own folders as the server nests them: in alphabetical order, each
   # subfolder under its parent and named by its own part ("Clients/Acme" is Acme)
-  def mail_folder_tree(folders)
+  def mail_folder_tree(folders, unread_counts: {})
     # The server separates the levels with a / or a ., depending on the server
     parents = folders.index_with do |folder|
       folders.select { |other| other != folder && folder.start_with?("#{other}/", "#{other}.") }.max_by(&:length)
@@ -144,7 +144,7 @@ module MailsHelper
     branch = ->(parent, depth) do
       folders.select { |folder| parents[folder] == parent }.sort_by { |folder| ActiveSupport::Inflector.transliterate(mail_folder_name(folder)).downcase }.flat_map do |folder|
         label = mail_folder_name(parent ? folder.delete_prefix(parent)[1..] : folder)
-        [ { key: folder, label: label, name: mail_folder_name(folder), icon: "folder", depth: depth }, *branch.(folder, depth + 1) ]
+        [ { key: folder, label: label, name: mail_folder_name(folder), icon: "folder", depth: depth, badge: unread_counts[folder].to_i }, *branch.(folder, depth + 1) ]
       end
     end
     branch.(nil, 0)

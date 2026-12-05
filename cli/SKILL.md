@@ -255,6 +255,8 @@ dobase mail update 8/312 --subject "Invoice for September"  # change a saved dra
 dobase mail update 8/312 --attach invoice.pdf               # add a file; the attachments it has stay
 dobase mail discard 8/312                # a draft to the trash, by itself; mail restore 8/312 makes it a draft again
 dobase mail contacts 8 anna              # find an address
+dobase mail contacts 8                   # the remembered contacts, as 8/<id>
+dobase mail contact update 8/41 --name "Anna de Vries"   # fix the name compose uses
 dobase mail send 8 --draft 312           # sends real email: see the rules below
 dobase mail sync 8
 ```
