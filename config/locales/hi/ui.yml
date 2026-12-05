@@ -1720,3 +1720,8 @@ hi:
     "This browser doesn't support push notifications.": "यह ब्राउज़र पुश सूचनाओं का समर्थन नहीं करता है।"
     "Subscribed devices": "सदस्यता वाले डिवाइस"
     "Remove device": "डिवाइस हटाएँ"
+    "Recent": "हाल के"
+    "Reopen closed tile": "बंद टाइल फिर से खोलें"
+    "Tile options": "टाइल विकल्प"
+    "Show this tile alone (%{key})": "यह टाइल अकेले दिखाएं (%{key})"
+    "Show all tiles (%{key})": "सभी टाइल दिखाएं (%{key})"

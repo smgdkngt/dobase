@@ -1762,3 +1762,8 @@ he:
     "This browser doesn't support push notifications.": "דפדפן זה אינו תומך בהתראות דחיפה."
     "Subscribed devices": "מכשירים רשומים"
     "Remove device": "הסר מכשיר"
+    "Recent": "אחרונים"
+    "Reopen closed tile": "פתיחה מחדש של אריח שנסגר"
+    "Tile options": "אפשרויות אריח"
+    "Show this tile alone (%{key})": "הצגת אריח זה לבדו (%{key})"
+    "Show all tiles (%{key})": "הצגת כל האריחים (%{key})"

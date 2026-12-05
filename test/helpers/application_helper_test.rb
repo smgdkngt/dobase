@@ -85,6 +85,25 @@ class ApplicationHelperTest < ActionView::TestCase
     assert_equal "monitor", device_icon(nil)
   end
 
+  test "format_hotkey_label formats single keys, alternatives, and modifiers" do
+    assert_equal "c", format_hotkey_label("c")
+    assert_equal "#", format_hotkey_label("#,Shift+#")
+    assert_equal "Ctrl+←", format_hotkey_label("Mod+ArrowLeft")
+    assert_nil format_hotkey_label(nil)
+  end
+
+  test "components/button puts hotkey into title automatically without duplicating existing hints" do
+    html = render("components/button", text: "Compose", data: { controller: "hotkey", hotkey: "c" })
+    button = Nokogiri::HTML5.fragment(html).at_css("button")
+    assert_equal "Compose (c)", button["title"]
+
+    explicit = render("components/button", text: "Undo", title: "Undo (z)", data: { controller: "hotkey", hotkey: "z" })
+    assert_equal "Undo (z)", Nokogiri::HTML5.fragment(explicit).at_css("button")["title"]
+
+    plain_title = render("components/button", text: "Reply", title: "Reply to sender", data: { controller: "hotkey", hotkey: "r" })
+    assert_equal "Reply to sender (r)", Nokogiri::HTML5.fragment(plain_title).at_css("button")["title"]
+  end
+
   private
 
   # Every element with the names of its attributes, in document order

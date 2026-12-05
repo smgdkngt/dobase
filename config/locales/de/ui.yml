@@ -1720,3 +1720,8 @@ de:
     "This browser doesn't support push notifications.": "Dieser Browser unterstützt keine Push-Benachrichtigungen."
     "Subscribed devices": "Verbundene Geräte"
     "Remove device": "Gerät entfernen"
+    "Recent": "Zuletzt"
+    "Reopen closed tile": "Geschlossene Kachel wieder öffnen"
+    "Tile options": "Kacheloptionen"
+    "Show this tile alone (%{key})": "Diese Kachel allein zeigen (%{key})"
+    "Show all tiles (%{key})": "Alle Kacheln zeigen (%{key})"

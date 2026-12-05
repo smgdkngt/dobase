@@ -5,9 +5,10 @@ import { applyTheme } from "services/theme"
 // Past this many characters the palette also searches every tool you share
 const SEARCH_FROM_LENGTH = 2
 const SEARCH_AFTER_MS = 200
+const MAX_RECENT = 5
 
 export default class extends Controller {
-  static targets = ["input", "results", "item", "sectionHeader", "sectionDivider", "searchFrame"]
+  static targets = ["input", "results", "item", "sectionHeader", "sectionDivider", "searchFrame", "recent", "recentList"]
   // In the workspace this is no dialog but the top of the menu (shared/sidebar): the
   // menu lists your tools itself, and this shows what you type towards
   static values = { menu: Boolean }
@@ -45,6 +46,8 @@ export default class extends Controller {
         // Themes only show once you type towards them: "theme", "nord". In the menu
         // nothing shows until you type: the tools are there in the menu itself.
         item.classList.toggle("hidden", this.menuValue || "whenTyped" in item.dataset)
+      } else if ("whenEmpty" in item.dataset) {
+        item.classList.add("hidden")
       } else {
         const name = item.dataset.name
         const type = item.dataset.type
@@ -53,6 +56,7 @@ export default class extends Controller {
       }
     })
 
+    this.#orderTools(Boolean(query))
     this.element.toggleAttribute("data-searching", Boolean(query))
     this._toggleEmptySections()
     this.#selectFirst()
@@ -164,10 +168,72 @@ export default class extends Controller {
     if (theme) applyTheme(theme)
   }
 
+  toolVisited(event) {
+    const toolId = String(event.detail?.toolId || "")
+    if (!toolId) return
+
+    const toolItem = this.itemTargets.find((item) => item.dataset.paletteToolId === toolId && !("whenEmpty" in item.dataset))
+    if (toolItem) {
+      this._lastVisitAt = Math.max(Date.now(), (this._lastVisitAt || 0) + 1)
+      toolItem.dataset.lastSeen = String(this._lastVisitAt)
+    }
+
+    if (!this.hasRecentTarget || !this.hasRecentListTarget) return
+
+    const existing = this.recentListTarget.querySelector(`[data-recent-tool][data-palette-tool-id="${toolId}"]`)
+    if (existing) {
+      this.recentListTarget.prepend(existing)
+      this.recentTarget.hidden = false
+      return
+    }
+
+    const sidebarLink = this._menu?.querySelector(`[data-sidebar-tool-link][href="/tools/${toolId}"]`)
+    if (!sidebarLink) return
+
+    const pill = document.createElement("a")
+    pill.href = `/tools/${toolId}`
+    pill.className = "menu-recent-item"
+    pill.dataset.recentTool = ""
+    pill.dataset.paletteToolId = toolId
+    pill.dataset.toolName = sidebarLink.dataset.toolName || ""
+    pill.dataset.arrowKeysTarget = "item"
+    pill.dataset.action = "click->mobile-sidebar#navigate"
+    const owner = toolItem?.dataset.toolOwner
+    pill.title = owner ? `${pill.dataset.toolName} · ${owner}` : pill.dataset.toolName
+
+    const icon = sidebarLink.querySelector("svg, .tool-emoji")?.cloneNode(true)
+    if (icon) {
+      if (icon.tagName.toLowerCase() === "svg") {
+        icon.setAttribute("width", "14")
+        icon.setAttribute("height", "14")
+        icon.setAttribute("class", "shrink-0 text-text-secondary")
+      }
+      pill.append(icon)
+    }
+
+    const label = document.createElement("span")
+    label.className = "truncate"
+    label.textContent = pill.dataset.toolName
+    pill.append(label)
+
+    if (owner) {
+      const ownerSpan = document.createElement("span")
+      ownerSpan.className = "text-text-tertiary truncate"
+      ownerSpan.textContent = owner
+      pill.append(ownerSpan)
+    }
+
+    this.recentListTarget.prepend(pill)
+    while (this.recentListTarget.children.length > MAX_RECENT) {
+      this.recentListTarget.lastElementChild.remove()
+    }
+    this.recentTarget.hidden = false
+  }
+
   // Nothing typed: down goes on into the tools of the menu, where the arrow keys are
   // the menu's own (arrow_keys_controller.js)
   _intoTheMenu(event) {
-    const links = this._menu?.querySelectorAll("[data-sidebar-tool-link]") || []
+    const links = this._menu?.querySelectorAll("[data-recent-tool], [data-sidebar-tool-link]") || []
     const first = Array.from(links).find((link) => link.getClientRects().length > 0)
     if (!first) return
 
@@ -199,6 +265,23 @@ export default class extends Controller {
   }
 
   // Private
+
+  #orderTools(byLastSeen) {
+    const toolHeader = this.sectionHeaderTargets.find((header) => header.dataset.section === "tool")
+    const toolItems = this.itemTargets.filter((item) => item.dataset.paletteToolId && !("whenEmpty" in item.dataset))
+    if (!toolHeader || toolItems.length < 2) return
+
+    const sorted = [ ...toolItems ].sort((a, b) => {
+      if (byLastSeen) {
+        const diff = (Number(b.dataset.lastSeen) || 0) - (Number(a.dataset.lastSeen) || 0)
+        if (diff !== 0) return diff
+      }
+      return (Number(a.dataset.toolOrder) || 0) - (Number(b.dataset.toolOrder) || 0)
+    })
+    if (sorted.every((item, index) => item === toolItems[index])) return
+
+    toolHeader.after(...sorted)
+  }
 
   get #visibleItems() {
     return this.itemTargets.filter(item => !item.classList.contains("hidden"))

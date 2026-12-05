@@ -1915,3 +1915,8 @@ ar:
     "This browser doesn't support push notifications.": "هذا المتصفح لا يدعم الإشعارات الفورية."
     "Subscribed devices": "الأجهزة المشتركة"
     "Remove device": "إزالة الجهاز"
+    "Recent": "الأخيرة"
+    "Reopen closed tile": "إعادة فتح الإطار المغلق"
+    "Tile options": "خيارات الإطار"
+    "Show this tile alone (%{key})": "إظهار هذا الإطار وحده (%{key})"
+    "Show all tiles (%{key})": "إظهار كل الإطارات (%{key})"

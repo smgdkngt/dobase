@@ -1720,3 +1720,8 @@ es:
     "This browser doesn't support push notifications.": "Este navegador no admite notificaciones push."
     "Subscribed devices": "Dispositivos suscritos"
     "Remove device": "Quitar dispositivo"
+    "Recent": "Recientes"
+    "Reopen closed tile": "Volver a abrir mosaico cerrado"
+    "Tile options": "Opciones del mosaico"
+    "Show this tile alone (%{key})": "Mostrar este mosaico solo (%{key})"
+    "Show all tiles (%{key})": "Mostrar todos los mosaicos (%{key})"

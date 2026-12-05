@@ -43,7 +43,7 @@ class WorkspaceTest < ApplicationSystemTestCase
   end
 
   test "a new tile takes the room of the biggest one when the one you are on is too small, and the next desktop when none has room" do
-    page.driver.browser.manage.window.resize_to(1100, 760)
+    page.driver.browser.manage.window.resize_to(1100, 960)
     launch @files
     launch @todos
     assert_equal 3, tiles.size
@@ -57,6 +57,7 @@ class WorkspaceTest < ApplicationSystemTestCase
     launch tools(:shared_board), on_new_desktop: true
     assert_equal 1, tiles.size
     assert_selector ".workspace-desk[aria-current='true']", text: "2"
+    assert_selector "#flash .flash", text: "Opened on desktop 2"
   ensure
     page.driver.browser.manage.window.resize_to(1400, 1400)
   end
@@ -166,16 +167,51 @@ class WorkspaceTest < ApplicationSystemTestCase
     page.driver.browser.manage.window.resize_to(1400, 1400)
   end
 
-  test "a first visit says what is different here, once" do
+  test "a first visit says what is different here, once, outside the tiles and across browsers" do
     assert_selector ".workspace-hint", text: "Every tool you open is a tile here"
+    overlaps = page.evaluate_script(<<~JS)
+      (() => {
+        const hint = document.querySelector(".workspace-hint").getBoundingClientRect()
+        const room = document.querySelector(".workspace-room").getBoundingClientRect()
+        return hint.bottom > room.top
+      })()
+    JS
+    assert_not overlaps, "workspace hint should sit outside the tiles"
+
+    # Still shown on an empty desktop while another desktop holds a tile, and hidden once no desktop has any
+    press "2"
+    assert_selector ".workspace-hint"
+    press "1"
+    assert_selector ".workspace-hint"
+    press "w"
+    assert_no_selector ".workspace-hint"
+    press "t", shift: true
+    assert_selector ".workspace-hint"
 
     within(".workspace-hint") { click_on "Got it" }
     assert_no_selector ".workspace-hint"
+    assert_db_change -> { users(:one).reload.workspace_hint_dismissed? }
 
     visit workspace_path
     wait_for_stimulus "workspace"
     within_tile(0) { assert_selector "h1", text: @board.name }
     assert_no_selector ".workspace-hint"
+
+    elsewhere do
+      within_tile(0) { assert_selector "h1", text: @board.name }
+      assert_no_selector ".workspace-hint"
+    end
+  end
+
+  test "a workspace hint dismissed only in localStorage before is synced to the server once" do
+    assert_not users(:one).reload.workspace_hint_dismissed?
+    page.execute_script("localStorage.setItem('dobase:workspace:hint', 'seen')")
+
+    visit workspace_path
+    wait_for_stimulus "workspace"
+    within_tile(0) { assert_selector "h1", text: @board.name }
+    assert_no_selector ".workspace-hint"
+    assert_db_change -> { users(:one).reload.workspace_hint_dismissed? }
   end
 
   test "a page gets a tile of its own with Shift in the launcher, and with Alt and a click in a tile" do
@@ -200,20 +236,23 @@ class WorkspaceTest < ApplicationSystemTestCase
     within_tile(2) { assert_selector "h1", text: docs.name }
   end
 
-  test "the menu opens with its search, and down from there the arrow keys go through the tools" do
+  test "the menu opens with its search, and down from there the arrow keys go through recent and tools" do
     press "m"
     assert_selector ".sidebar.open"
     assert_selector "#{MENU_SEARCH} input:focus"
 
-    # Nothing typed: the menu is your tools as you arranged them
+    # Nothing typed: the menu shows recent tools and your tools as you arranged them
+    assert_selector ".sidebar.open .menu-recent [data-recent-tool]", text: @board.name
     assert_selector ".sidebar.open [data-sidebar-tool-link]", text: @board.name
 
     type_keys :arrow_down
-    assert_selector "[data-sidebar-tool-link]:focus"
+    assert_selector "[data-recent-tool]:focus"
     type_keys :arrow_up
     assert_selector "#{MENU_SEARCH} input:focus"
 
     type_keys :arrow_down
+    type_keys :arrow_down
+    assert_selector "[data-sidebar-tool-link]:focus"
     type_keys :arrow_down
     opened = page.evaluate_script("document.activeElement.dataset.toolName")
     type_keys :enter
@@ -1057,6 +1096,185 @@ class WorkspaceTest < ApplicationSystemTestCase
     page.driver.browser.manage.window.resize_to(1400, 1400)
   end
 
+  test "tile controls toggle alone mode, open the tile menu to move or reload, and split handle has a title" do
+    launch @files
+    assert_equal 2, tiles.size
+    assert_selector ".workspace-split[title='Drag to resize']"
+
+    tile_elements = all(SHOWING_TILE)
+    tile_elements[1].hover
+    tile_elements[1].find("[data-tile-zoom='alone']").click
+    assert_equal 1, tiles.size
+
+    find(SHOWING_TILE).hover
+    find("[data-tile-zoom='back']").click
+    assert_equal 2, tiles.size
+
+    tile_elements = all(SHOWING_TILE)
+    tile_elements[1].hover
+    trigger = tile_elements[1].find("[data-tile-menu]")
+    assert_equal "false", trigger["aria-expanded"]
+    trigger.click
+    assert_equal "true", trigger["aria-expanded"]
+    within ".workspace-tile-menu[role='menu']:popover-open" do
+      assert_selector "[role='menuitem']", text: "Move left"
+      assert_selector "[role='menuitem']", text: "Reload"
+    end
+
+    # Closing the menu with Escape while focused inside returns keyboard to the tool level
+    type_keys :escape
+    assert_no_selector ".workspace-tile-menu:popover-open"
+    assert_equal "false", trigger["aria-expanded"]
+    assert_in_tool 1
+
+    # And when the keyboard was on the tile itself, closing returns it to the tile level
+    leave_tool
+    assert_on_tile 1
+    tile_elements[1].hover
+    tile_elements[1].find("[data-tile-menu]").click
+    assert_selector ".workspace-tile-menu[role='menu']:popover-open"
+    type_keys :escape
+    assert_no_selector ".workspace-tile-menu:popover-open"
+    assert_on_tile 1
+
+    tile_elements = all(SHOWING_TILE)
+    tile_elements[1].hover
+    tile_elements[1].find("[data-tile-menu]").click
+    within ".workspace-tile-menu[role='menu']:popover-open" do
+      click_on "Move left"
+    end
+    board, files = tiles
+    assert_operator files[:left], :<, board[:left]
+
+    tile_elements = all(SHOWING_TILE)
+    tile_elements[1].hover
+    tile_elements[1].find("[data-tile-menu]").click
+    within ".workspace-tile-menu[role='menu']:popover-open" do
+      click_on "Move to desktop 2"
+    end
+    assert_selector ".workspace-desk[data-desk='2'][aria-current='true']"
+    assert_equal 1, tiles.size
+    within_tile(0) { assert_selector "h1", text: @files.name }
+  end
+
+  test "double-clicking a tile top bar toggles alone mode and dragging it onto another tile swaps them" do
+    launch @files
+    assert_equal 2, tiles.size
+
+    # On the title: the middle of the bar can be one of its buttons, which keep their clicks
+    tiles_at_rest
+    within_tile(1) { find(".tool-topbar h1").double_click }
+    assert_selector SHOWING_TILE, count: 1
+    tiles_at_rest
+    within_tile(0) { find(".tool-topbar h1").double_click }
+    assert_selector SHOWING_TILE, count: 2
+    tiles_at_rest
+
+    source = all("#{SHOWING_TILE} .tool-topbar h1")[1]
+    target = all(SHOWING_TILE)[0]
+    page.driver.browser.action.drag_and_drop(source.native, target.native).perform
+
+    board, files = tiles
+    assert_operator files[:left], :<, board[:left]
+    assert_no_selector "#workspace-tiles[data-dragging-tile]"
+  end
+
+  test "a room tile dragged from inside its iframe swaps and clears dragging state on cancel or blur" do
+    launch_room
+    assert_equal 2, tiles.size
+
+    room_frame = find("#{SHOWING_TILE} > iframe")
+    board_tile = all(SHOWING_TILE)[0]
+    within_frame(room_frame) do
+      bar = find(".tool-topbar")
+      page.execute_script(<<~JS, bar.native)
+        const bar = arguments[0]
+        const rect = bar.getBoundingClientRect()
+        bar.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, button: 0, pointerId: 1, clientX: rect.left + 10, clientY: rect.top + 10 }))
+        window.dispatchEvent(new PointerEvent("pointermove", { bubbles: true, pointerId: 1, clientX: rect.left + 30, clientY: rect.top + 10 }))
+      JS
+    end
+
+    assert_selector "#workspace-tiles[data-dragging-tile]"
+    assert_selector "#{SHOWING_TILE}[data-dragging] > iframe"
+    assert_not_equal "none", page.evaluate_script("getComputedStyle(document.querySelector('.workspace-tile[data-dragging] > iframe')).pointerEvents")
+
+    # Blur clears data-dragging-tile without swapping
+    within_frame(room_frame) { page.execute_script("window.dispatchEvent(new Event('blur'))") }
+    assert_no_selector "#workspace-tiles[data-dragging-tile]"
+
+    # Dragging onto the board tile swaps them and clears data-dragging-tile
+    board_box = page.evaluate_script("arguments[0].getBoundingClientRect().toJSON()", board_tile.native)
+    frame_box = page.evaluate_script("arguments[0].getBoundingClientRect().toJSON()", room_frame.native)
+    drop_x = (board_box["left"] + board_box["width"] / 2) - frame_box["left"]
+    drop_y = (board_box["top"] + board_box["height"] / 2) - frame_box["top"]
+    within_frame(room_frame) do
+      bar = find(".tool-topbar")
+      page.execute_script(<<~JS, bar.native, drop_x, drop_y)
+        const [ bar, x, y ] = arguments
+        const rect = bar.getBoundingClientRect()
+        bar.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, button: 0, pointerId: 1, clientX: rect.left + 10, clientY: rect.top + 10 }))
+        window.dispatchEvent(new PointerEvent("pointermove", { bubbles: true, pointerId: 1, clientX: x, clientY: y }))
+        window.dispatchEvent(new PointerEvent("pointerup", { bubbles: true, pointerId: 1, clientX: x, clientY: y }))
+      JS
+    end
+
+    assert_no_selector "#workspace-tiles[data-dragging-tile]"
+    board, room = tiles
+    assert_operator room[:left], :<, board[:left]
+  end
+
+  test "a closed tile can be reopened from the notice even after freshen, and returns to its original desktop when available" do
+    launch @files
+    assert_equal 2, tiles.size
+
+    # Reopen from notice still works after freshen clones the toast
+    press "w"
+    assert_equal 1, tiles.size
+    assert_selector "#flash .flash", text: "#{@files.name} closed"
+    Tool.create!(name: "Freshen check", tool_type: tool_types(:todos), owner: users(:one))
+    page.execute_script("document.dispatchEvent(new Event('visibilitychange'))")
+    assert_selector "[data-sidebar-tool-link]", text: "Freshen check", visible: :all
+    within "#flash .flash", text: "#{@files.name} closed" do
+      click_on "Reopen"
+    end
+    assert_equal 2, tiles.size
+    within_tile(1) { assert_selector "h1", text: @files.name }
+
+    # Close on desktop 1, switch to desktop 2, reopen -> returns to desktop 1 where it has room
+    press "w"
+    assert_equal 1, tiles.size
+    press "2"
+    launch @todos, on_new_desktop: true
+    assert_selector ".workspace-desk[data-desk='2'][aria-current='true']"
+
+    press "t", shift: true
+    assert_selector ".workspace-desk[data-desk='1'][aria-current='true']"
+    assert_equal 2, tiles.size
+    within_tile(1) { assert_selector "h1", text: @files.name }
+
+    # Close the only tile on desktop 2, switch to desktop 1 -> desktop 2 no longer exists, so reopen stays on desktop 1
+    press "2"
+    press "w"
+    press "1"
+    assert_selector ".workspace-desk[data-desk='1'][aria-current='true']"
+    press "t", shift: true
+    assert_selector ".workspace-desk[data-desk='1'][aria-current='true']"
+    assert_equal 3, tiles.size
+  end
+
+  test "typing add tool in the launcher opens the new tool dialog" do
+    find(".workspace-bar-btn[aria-label='Menu']").click
+    within MENU_SEARCH do
+      input = find("input[data-command-palette-target='input']")
+      input.set("add tool")
+      assert_selector ".command-palette-item.selected", text: "Add Tool"
+      input.send_keys(:enter)
+    end
+
+    assert_selector "dialog#new-tool-modal[open]"
+  end
+
   private
 
   # Through the launcher, as a person would
@@ -1153,6 +1371,15 @@ class WorkspaceTest < ApplicationSystemTestCase
   end
 
   def focused_index = tiles.index { |tile| tile[:focused] }
+
+  # Tiles glide to where they go: a click while one is on its way lands where it was
+  def tiles_at_rest
+    assert page.document.synchronize {
+      moving = page.evaluate_script("document.getAnimations().some((animation) => animation.effect?.target?.closest?.('.workspace-tile') && animation.playState === 'running')")
+      raise Capybara::ExpectationNotMet, "tiles are still moving" if moving
+      true
+    }
+  end
 
   # The focus follows a key a moment later (a tile hands the key on first)
   def assert_focused(index)

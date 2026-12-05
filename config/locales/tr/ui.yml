@@ -1720,3 +1720,8 @@ tr:
     "This browser doesn't support push notifications.": "Bu tarayıcı anlık bildirimleri desteklemiyor."
     "Subscribed devices": "Abone cihazlar"
     "Remove device": "Cihazı kaldır"
+    "Recent": "Son kullanılanlar"
+    "Reopen closed tile": "Kapatılan bölmeyi yeniden aç"
+    "Tile options": "Bölme seçenekleri"
+    "Show this tile alone (%{key})": "Bu bölmeyi tek başına göster (%{key})"
+    "Show all tiles (%{key})": "Tüm bölmeleri göster (%{key})"

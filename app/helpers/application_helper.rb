@@ -93,6 +93,18 @@ module ApplicationHelper
   # The launcher's key as this keyboard has it
   def launcher_key = mod_key("K")
 
+  def format_hotkey_label(hotkey)
+    first = hotkey.to_s.split(/(?<!\+),/).first.to_s.strip
+    return if first.blank?
+
+    first
+      .gsub(/\bMod\+/i, mac? ? "Cmd+" : "Ctrl+")
+      .gsub("ArrowLeft", "←")
+      .gsub("ArrowRight", "→")
+      .gsub("ArrowUp", "↑")
+      .gsub("ArrowDown", "↓")
+  end
+
   def mac?
     request.user_agent.to_s.match?(/Macintosh|Mac OS X/)
   end

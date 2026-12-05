@@ -8,6 +8,8 @@ import { typing } from "services/typing"
 // around it). Says where this page is, so it is the one that comes back after a
 // reload, and hands over what only the page around it has: the notifications, the
 // launcher and the keys that move tiles.
+const INTERACTIVE = "a, button, input, select, textarea, label, [contenteditable], [role='button'], [role='menuitem'], [draggable='true']"
+
 export default class extends Controller {
   connect() {
     this._onMessage = (event) => this.heard(event)
@@ -15,6 +17,8 @@ export default class extends Controller {
     this._onKey = (event) => this.keyed(event)
     this._onFocus = (event) => this.say("focus", { pointer: event.type === "pointerdown" })
     this._onClick = (event) => this.clicked(event)
+    this._onDblClick = (event) => this.doubleClicked(event)
+    this._onPointerDown = (event) => this.pointerDown(event)
     // Backspace outside a field is "back" to some browsers (Vivaldi, Firefox by a
     // setting). With several tiles the browser's history is all of theirs in one line,
     // so that goes back in whichever tile went somewhere last: another tool changes
@@ -46,6 +50,8 @@ export default class extends Controller {
     this._onTheme = (event) => applyTheme(event.detail, { fade: false })
     window.addEventListener("workspace:theme", this._onTheme)
     document.addEventListener("click", this._onClick, true)
+    document.addEventListener("dblclick", this._onDblClick)
+    document.addEventListener("pointerdown", this._onPointerDown)
     window.addEventListener("message", this._onMessage)
     // The keyboard arrives here by Tab or F6, or with a click
     window.addEventListener("focus", this._onFocus)
@@ -59,6 +65,7 @@ export default class extends Controller {
   }
 
   disconnect() {
+    this._cancelDrag?.()
     window.removeEventListener("message", this._onMessage)
     window.removeEventListener("workspace:theme", this._onTheme)
     window.removeEventListener("keydown", this._onBackspace)
@@ -67,6 +74,8 @@ export default class extends Controller {
     window.removeEventListener("focus", this._onFocus)
     document.removeEventListener("pointerdown", this._onFocus, true)
     document.removeEventListener("click", this._onClick, true)
+    document.removeEventListener("dblclick", this._onDblClick)
+    document.removeEventListener("pointerdown", this._onPointerDown)
     document.removeEventListener("turbo:load", this._onLoad)
     document.removeEventListener("keydown", this._onKey, true)
   }
@@ -118,6 +127,44 @@ export default class extends Controller {
     event.preventDefault()
     event.stopPropagation()
     this.say(what, details)
+  }
+
+  doubleClicked(event) {
+    if (!event.target.closest?.(".tool-topbar, .mail-topbar") || event.target.closest(INTERACTIVE)) return
+
+    this.say("zoom")
+  }
+
+  pointerDown(event) {
+    if (event.button !== 0) return
+    const bar = event.target.closest?.(".tool-topbar, .mail-topbar")
+    if (!bar || event.target.closest(INTERACTIVE)) return
+
+    const startX = event.clientX
+    const startY = event.clientY
+    let started = false
+    const dragging = new AbortController()
+
+    const move = (pointer) => {
+      if (!started) {
+        if (Math.hypot(pointer.clientX - startX, pointer.clientY - startY) < 8) return
+        started = true
+        bar.setPointerCapture?.(event.pointerId)
+        this.say("dragStart")
+      }
+      this.say("dragMove", { x: pointer.clientX, y: pointer.clientY })
+    }
+    const stop = (pointer) => {
+      dragging.abort()
+      this._cancelDrag = null
+      if (started) this.say("dragEnd", { x: pointer?.type === "pointerup" ? pointer.clientX : null, y: pointer?.type === "pointerup" ? pointer.clientY : null })
+    }
+    this._cancelDrag = () => stop(null)
+
+    window.addEventListener("pointermove", move, { signal: dragging.signal })
+    window.addEventListener("pointerup", stop, { signal: dragging.signal })
+    window.addEventListener("pointercancel", stop, { signal: dragging.signal })
+    window.addEventListener("blur", stop, { signal: dragging.signal })
   }
 
   say(what, details = {}) {

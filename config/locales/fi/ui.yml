@@ -1720,3 +1720,8 @@ fi:
     "This browser doesn't support push notifications.": "Tämä selain ei tue push-ilmoituksia."
     "Subscribed devices": "Tilatut laitteet"
     "Remove device": "Poista laite"
+    "Recent": "Viimeisimmät"
+    "Reopen closed tile": "Avaa suljettu ruutu uudelleen"
+    "Tile options": "Ruudun valinnat"
+    "Show this tile alone (%{key})": "Näytä tämä ruutu yksinään (%{key})"
+    "Show all tiles (%{key})": "Näytä kaikki ruudut (%{key})"

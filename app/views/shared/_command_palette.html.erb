@@ -3,10 +3,17 @@
     them, and what you type there finds everything this finds. %>
 <%
   menu = local_assigns[:menu]
+  tools = current_user.accessible_tools.includes(:tool_type, :owner).order(:name).to_a
+  tools_by_id = tools.index_by(&:id)
+  name_counts = tools.each_with_object(Hash.new(0)) { |tool, counts| counts[tool.display_name.downcase] += 1 }
+  visited = current_user.collaborations.joins(:tool).merge(Tool.active).where.not(last_seen_at: nil).order(last_seen_at: :desc).pluck(:tool_id, :last_seen_at)
+  last_seen_by_tool = visited.to_h
+  last_seen_by_tool[@tool.id] = Time.current if @tool.is_a?(Tool) && tools_by_id[@tool.id]
+  recent_tools = visited.filter_map { |tid, _| tools_by_id[tid] }.first(5)
   wrapper = if menu
     { class: "menu-search", role: "search",
       data: { controller: "command-palette", command_palette_menu_value: true, keyboard_shortcuts_target: "commandPalette",
-              action: "workspace:menu@window->command-palette#reset arrow-keys:edge@window->command-palette#backToSearch" } }
+              action: "workspace:menu@window->command-palette#reset workspace:tool-visited@window->command-palette#toolVisited arrow-keys:edge@window->command-palette#backToSearch" } }
   else
     { class: "modal-dialog max-w-md", aria: { label: _("Command palette") },
       data: { controller: "command-palette", keyboard_shortcuts_target: "commandPalette" } }
@@ -21,6 +28,34 @@
            data-command-palette-target="input"
            data-action="input->command-palette#filter keydown->command-palette#navigate">
   </div>
+  <% if menu %>
+    <div class="menu-recent" data-command-palette-target="recent" <%= "hidden" if recent_tools.empty? %>>
+      <span class="menu-recent-label"><%= _("Recent") %></span>
+      <div class="menu-recent-row" data-command-palette-target="recentList">
+        <% recent_tools.each do |tool| %>
+          <% duplicate = name_counts[tool.display_name.downcase] > 1 %>
+          <a href="<%= tool_path(tool) %>"
+             class="menu-recent-item"
+             data-recent-tool
+             data-palette-tool-id="<%= tool.id %>"
+             data-tool-name="<%= tool.display_name %>"
+             data-arrow-keys-target="item"
+             data-action="click->mobile-sidebar#navigate"
+             title="<%= duplicate ? "#{tool.display_name} · #{tool.owner.name}" : tool.display_name %>">
+            <% if tool.emoji_icon %>
+              <span class="tool-emoji" aria-hidden="true"><%= tool.emoji_icon %></span>
+            <% else %>
+              <%= render "shared/icon", name: tool.display_icon, size: 14, class: "text-text-secondary" %>
+            <% end %>
+            <span class="truncate"><%= tool.display_name %></span>
+            <% if duplicate %>
+              <span class="text-text-tertiary truncate"><%= tool.owner.name %></span>
+            <% end %>
+          </a>
+        <% end %>
+      </div>
+    </div>
+  <% end %>
   <div class="<%= menu ? "menu-search-results" : "max-h-[min(60vh,32rem)] overflow-y-auto pb-2" %>" data-command-palette-target="results">
     <% if content_for?(:command_palette_actions) %>
       <div class="px-4 py-1.5" data-command-palette-target="sectionHeader" data-section="action">
@@ -38,22 +73,53 @@
         group.tools.each { |tool| group_lookup[tool.id] = group.name }
       end
     %>
+    <% if !menu && recent_tools.any? %>
+      <div class="px-4 py-1.5" data-command-palette-target="sectionHeader" data-section="recent">
+        <span class="text-xs font-semibold text-text-tertiary uppercase tracking-wider"><%= _("Recent") %></span>
+      </div>
+      <% recent_tools.each do |tool| %>
+        <% group_name = group_lookup[tool.id] %>
+        <% duplicate = name_counts[tool.display_name.downcase] > 1 %>
+        <a href="<%= tool_path(tool) %>"
+           class="command-palette-item"
+           data-command-palette-target="item"
+           data-when-empty
+           data-section="recent"
+           data-palette-tool-id="<%= tool.id %>"
+           data-name="<%= tool.name.downcase %>"
+           data-type="<%= [tool.tool_type.name, tool.tool_type.human_name, group_name, (tool.owner.name if duplicate)].compact.uniq.join(" ").downcase %>">
+          <% if tool.emoji_icon %>
+            <span class="tool-emoji" aria-hidden="true"><%= tool.emoji_icon %></span>
+          <% else %>
+            <%= render "shared/icon", name: tool.display_icon, size: 18, class: "text-text-secondary" %>
+          <% end %>
+          <span class="flex-1 truncate"><%= tool.display_name %><% if duplicate %> <span class="text-xs text-text-tertiary">· <%= tool.owner.name %></span><% end %><% if group_name %> <span class="text-xs text-text-tertiary"><%= _("in %{group_name}", group_name: group_name) %></span><% end %></span>
+          <span class="text-xs text-text-tertiary"><%= tool.tool_type.human_name %></span>
+        </a>
+      <% end %>
+    <% end %>
     <div class="px-4 py-1.5" data-command-palette-target="sectionHeader" data-section="tool">
       <span class="text-xs font-semibold text-text-tertiary uppercase tracking-wider"><%= _("Tools") %></span>
     </div>
-    <% current_user.accessible_tools.includes(:tool_type).order(:name).each do |tool| %>
+    <% tools.each_with_index do |tool, index| %>
       <% group_name = group_lookup[tool.id] %>
+      <% duplicate = name_counts[tool.display_name.downcase] > 1 %>
+      <% last_seen = last_seen_by_tool[tool.id] %>
       <a href="<%= tool_path(tool) %>"
          class="command-palette-item"
          data-command-palette-target="item"
+         data-palette-tool-id="<%= tool.id %>"
+         data-tool-owner="<%= tool.owner.name if duplicate %>"
+         data-tool-order="<%= index %>"
+         data-last-seen="<%= last_seen ? (last_seen.to_f * 1000).to_i : 0 %>"
          data-name="<%= tool.name.downcase %>"
-         data-type="<%= [tool.tool_type.name, tool.tool_type.human_name, group_name].compact.uniq.join(" ").downcase %>">
+         data-type="<%= [tool.tool_type.name, tool.tool_type.human_name, group_name, (tool.owner.name if duplicate)].compact.uniq.join(" ").downcase %>">
         <% if tool.emoji_icon %>
           <span class="tool-emoji" aria-hidden="true"><%= tool.emoji_icon %></span>
         <% else %>
           <%= render "shared/icon", name: tool.display_icon, size: 18, class: "text-text-secondary" %>
         <% end %>
-        <span class="flex-1 truncate"><%= tool.display_name %><% if group_name %> <span class="text-xs text-text-tertiary"><%= _("in %{group_name}", group_name: group_name) %></span><% end %></span>
+        <span class="flex-1 truncate"><%= tool.display_name %><% if duplicate %> <span class="text-xs text-text-tertiary">· <%= tool.owner.name %></span><% end %><% if group_name %> <span class="text-xs text-text-tertiary"><%= _("in %{group_name}", group_name: group_name) %></span><% end %></span>
         <span class="text-xs text-text-tertiary"><%= tool.tool_type.human_name %></span>
       </a>
     <% end %>

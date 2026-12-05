@@ -69,4 +69,29 @@ class CommandPaletteTest < ApplicationSystemTestCase
     assert_current_path tool_board_path(tools(:project_board)), ignore_query: true
     assert_selector "dialog[open] h2", text: "Lemur"
   end
+
+  test "full tool list stays alphabetical while filtered results order by last visit" do
+    @user.collaborations.update_all(last_seen_at: nil)
+    tools(:my_todos).collaborators.find_by!(user: @user).update_column(:last_seen_at, 1.minute.ago)
+    tools(:my_files).collaborators.find_by!(user: @user).update_column(:last_seen_at, 5.minutes.ago)
+
+    visit tool_mails_path(tools(:my_mail))
+    wait_for_turbo
+
+    find(".sidebar-jump-pill").click
+    within("dialog[data-controller='command-palette']") do
+      unfiltered = all("a.command-palette-item[data-palette-tool-id]:not([data-when-empty])").map { |el| el["data-palette-tool-id"].to_i }
+      assert_equal @user.accessible_tools.order(:name).pluck(:id), unfiltered
+
+      fill_in "Jump to a tool, or search everything...", with: "my"
+      assert_no_selector "a.command-palette-item[data-palette-tool-id='#{tools(:project_board).id}']:not(.hidden)"
+      filtered = all("a.command-palette-item[data-palette-tool-id]:not([data-when-empty]):not(.hidden)").map { |el| el["data-palette-tool-id"].to_i }
+      assert_equal [ tools(:my_mail).id, tools(:my_todos).id, tools(:my_files).id ], filtered.first(3)
+
+      fill_in "Jump to a tool, or search everything...", with: ""
+      assert_selector "a.command-palette-item[data-palette-tool-id='#{tools(:project_board).id}']:not(.hidden)"
+      restored = all("a.command-palette-item[data-palette-tool-id]:not([data-when-empty])").map { |el| el["data-palette-tool-id"].to_i }
+      assert_equal unfiltered, restored
+    end
+  end
 end

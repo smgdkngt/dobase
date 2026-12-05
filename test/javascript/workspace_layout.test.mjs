@@ -1,7 +1,7 @@
 import { test } from "node:test"
 import assert from "node:assert/strict"
 import {
-  GAP, NOTHING_OPEN, deskAt, insert, remove, place, neighbour, cleaned, withChanges, parsed, deskOf, freeDesk, leaves, find, parentOf, deskName
+  GAP, MAX_SPLIT_WIDTH, NOTHING_OPEN, ROOM_TO_SPLIT, ROOM_TO_SPLIT_BY_TYPE, deskAt, insert, hasRoom, reopenDesk, remove, place, neighbour, swap, roomToSplit, cleaned, withChanges, parsed, deskOf, freeDesk, leaves, find, parentOf, deskName
 } from "services/workspace_layout"
 
 /** @typedef {import("services/workspace_layout").State} State */
@@ -74,9 +74,80 @@ test("and stacked when it is tall", () => {
 test("when the tile you are on is too small, the biggest one with room is halved", () => {
   const state = arranged({ 1: row("a", "b", 0.3) })
 
-  insert(state, { x: GAP, y: 0, width: 1000, height: 400 }, 1, "c")
+  insert(state, { x: GAP, y: 0, width: 1300, height: 400 }, 1, "c")
 
   assert.deepEqual(state.desks[1].tree, row("a", row("b", "c"), 0.3))
+})
+
+test("on a 1400 by 900 desktop a fifth tile overflows onto desktop 2 instead of making eight tiny tiles", () => {
+  const state = nothing()
+  for (const id of [ "a", "b", "c", "d" ]) {
+    assert.equal(insert(state, WIDE, 1, id), 1)
+    state.desks[1].focus = id
+  }
+  assert.equal(insert(state, WIDE, 1, "e"), 2)
+  assert.equal(leaves(state.desks[1].tree).length, 4)
+  assert.deepEqual(state.desks[2].tree, { tile: "e" })
+})
+
+test("per-tool thresholds cap minimum width so any two tools share a 1024px desktop", () => {
+  const cap = (1024 - 3 * GAP) / 2
+  assert.equal(MAX_SPLIT_WIDTH, cap)
+  for (const [ type, threshold ] of Object.entries(ROOM_TO_SPLIT_BY_TYPE)) {
+    assert.ok(threshold.width <= cap, `${type} width ${threshold.width} exceeds ${cap}`)
+    assert.ok(roomToSplit(type).width <= cap, `roomToSplit(${type}).width exceeds ${cap}`)
+  }
+
+  const narrowDesktop = { x: GAP, y: 0, width: 1024 - 2 * GAP, height: 660 }
+  for (const first of Object.keys(ROOM_TO_SPLIT_BY_TYPE)) {
+    for (const second of Object.keys(ROOM_TO_SPLIT_BY_TYPE)) {
+      const state = arranged({ 1: leaf("a") })
+      const types = /** @type {Record<string, string>} */ ({ a: first, b: second })
+      assert.equal(insert(state, narrowDesktop, 1, "b", { typeOf: (id) => types[id] }), 1, `${first} + ${second} should share desktop 1 at 1024px`)
+      assert.deepEqual(state.desks[1].tree, row("a", "b"))
+    }
+  }
+})
+
+test("per-tool thresholds still give wider tools like calendars and boards more room than chat", () => {
+  assert.deepEqual(roomToSplit("boards"), ROOM_TO_SPLIT_BY_TYPE.boards)
+  assert.deepEqual(roomToSplit("unknown"), ROOM_TO_SPLIT)
+
+  const tight = { x: GAP, y: 0, width: 900, height: 660 }
+  const calendarState = arranged({ 1: leaf("a") })
+  const calendarTypes = /** @type {Record<string, string>} */ ({ a: "calendar", b: "files" })
+  assert.equal(insert(calendarState, tight, 1, "b", { typeOf: (id) => calendarTypes[id] }), 2)
+
+  const chatState = arranged({ 1: leaf("a") })
+  const chatTypes = /** @type {Record<string, string>} */ ({ a: "chat", b: "todos" })
+  assert.equal(insert(chatState, tight, 1, "b", { typeOf: (id) => chatTypes[id] }), 1)
+  assert.deepEqual(chatState.desks[1].tree, row("a", "b"))
+})
+
+test("reopenDesk prefers the desktop a tile was on when it exists and has room, else the current one", () => {
+  const state = arranged({ 1: leaf("a"), 2: leaf("b") })
+  state.desk = 2
+
+  // Desktop 1 exists and has room
+  assert.equal(hasRoom(state.desks[1], WIDE, "files"), true)
+  assert.equal(reopenDesk(state, WIDE, 1, "files"), 1)
+
+  // Desktop 1 is full (four tiles on 1400x900) -> falls back to current desktop 2
+  const full = arranged({ 1: row(column("a", "b"), column("c", "d")), 2: leaf("e") })
+  full.desk = 2
+  assert.equal(hasRoom(full.desks[1], WIDE, "files"), false)
+  assert.equal(reopenDesk(full, WIDE, 1, "files"), 2)
+
+  // Desktop 3 doesn't exist (empty and unnamed) -> falls back to current desktop 2
+  assert.equal(reopenDesk(state, WIDE, 3, "files"), 2)
+
+  // Named empty desktop still exists and has room
+  deskAt(state, 3).name = "Later"
+  assert.equal(reopenDesk(state, WIDE, 3, "files"), 3)
+
+  // Invalid or missing preferred desktop -> current desktop
+  assert.equal(reopenDesk(state, WIDE, null, "files"), 2)
+  assert.equal(reopenDesk(state, WIDE, 99, "files"), 2)
 })
 
 test("when no tile has room, the new one goes to the next desktop with nothing on it", () => {
@@ -198,6 +269,16 @@ test("nowhere to go from a desktop without a tile you are on", () => {
   desk.focus = null
 
   assert.equal(neighbour(desk, WIDE, "right"), null)
+  assert.equal(neighbour(desk, WIDE, "right", "a"), "b")
+})
+
+test("swap exchanges any two tiles in the tree", () => {
+  const tree = row("a", column("b", "c"))
+
+  assert.equal(swap(tree, "a", "c"), true)
+  assert.deepEqual(tree, row("c", column("b", "a")))
+  assert.equal(swap(tree, "a", "a"), false)
+  assert.equal(swap(tree, "a", "missing"), false)
 })
 
 // ── What is kept ──

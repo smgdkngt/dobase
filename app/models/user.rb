@@ -49,6 +49,8 @@ class User < ApplicationRecord
 
   def deactivated? = deactivated_at.present?
 
+  def workspace_hint_dismissed? = workspace_hint_dismissed_at.present?
+
   def deactivate!
     transaction do
       update!(deactivated_at: Time.current)
@@ -277,6 +279,12 @@ class User < ApplicationRecord
     Tool.active.joins(:collaborators).where(collaborators: { user_id: id }).distinct
   end
 
+  def recent_tools
+    Tool.active.joins(:collaborators)
+      .where(collaborators: { user_id: id })
+      .order(Arel.sql("collaborators.last_seen_at IS NULL, collaborators.last_seen_at DESC"), Tool.arel_table[:name].asc)
+  end
+
   def deleted_owned_tools
     Tool.deleted.joins(:collaborators).where(collaborators: { user_id: id, role: "owner" }).distinct
   end
@@ -302,7 +310,7 @@ class User < ApplicationRecord
 
   def ungrouped_tools
     grouped_ids = sidebar_groups.joins(:memberships).pluck("sidebar_memberships.tool_id")
-    scope = sidebar_tools.includes(:tool_type, :mail_account)
+    scope = sidebar_tools.includes(:tool_type, :mail_account, :owner)
     grouped_ids.any? ? scope.where.not(id: grouped_ids) : scope
   end
 

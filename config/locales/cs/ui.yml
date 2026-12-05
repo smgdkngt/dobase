@@ -1840,3 +1840,8 @@ cs:
     "This browser doesn't support push notifications.": "Tento prohlížeč nepodporuje push oznámení."
     "Subscribed devices": "Přihlášená zařízení"
     "Remove device": "Odebrat zařízení"
+    "Recent": "Nedávné"
+    "Reopen closed tile": "Znovu otevřít zavřenou dlaždici"
+    "Tile options": "Možnosti dlaždice"
+    "Show this tile alone (%{key})": "Zobrazit tuto dlaždici samostatně (%{key})"
+    "Show all tiles (%{key})": "Zobrazit všechny dlaždice (%{key})"

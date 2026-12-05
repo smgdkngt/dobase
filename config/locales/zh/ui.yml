@@ -1658,3 +1658,8 @@ zh:
     "This browser doesn't support push notifications.": "此浏览器不支持推送通知。"
     "Subscribed devices": "已订阅的设备"
     "Remove device": "移除设备"
+    "Recent": "最近"
+    "Reopen closed tile": "重新打开已关闭的窗格"
+    "Tile options": "窗格选项"
+    "Show this tile alone (%{key})": "仅显示此窗格 (%{key})"
+    "Show all tiles (%{key})": "显示所有窗格 (%{key})"

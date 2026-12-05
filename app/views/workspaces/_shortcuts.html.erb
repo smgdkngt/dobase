@@ -17,6 +17,7 @@
     <%= render "shared/shortcut_row", key: workspace_key("Plus / Minus"), description: _("Make the tile bigger or smaller") %>
     <%= render "shared/shortcut_row", key: workspace_key("F"), description: _("Show the tile alone, and back") %>
     <%= render "shared/shortcut_row", key: workspace_key("W"), description: _("Close the tile") %>
+    <%= render "shared/shortcut_row", key: workspace_key("T", shift: true), description: _("Reopen closed tile") %>
     <%= render "shared/shortcut_row", key: workspace_key("M"), description: _("Open the menu, as %{launcher_key} does", launcher_key: launcher_key) %>
     <%= render "shared/shortcut_row", key: workspace_key("R"), description: _("Reload the tile") %>
     <%= render "shared/shortcut_row", key: "F6", description: _("Go to the next tile") %>

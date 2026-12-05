@@ -82,7 +82,7 @@ export default class extends Controller {
       if (handledDeletedTools.has(data.tool_id)) return
       handledDeletedTools.add(data.tool_id)
 
-      document.querySelectorAll(`[data-tool-id="${data.tool_id}"]`).forEach((el) => el.remove())
+      document.querySelectorAll(`[data-tool-id="${data.tool_id}"], [data-palette-tool-id="${data.tool_id}"]`).forEach((el) => el.remove())
 
       if (document.body.hasAttribute("data-workspace")) {
         window.dispatchEvent(new CustomEvent("workspace:tool-deleted", { detail: data }))

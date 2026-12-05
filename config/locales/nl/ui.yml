@@ -1720,3 +1720,8 @@ nl:
     "This browser doesn't support push notifications.": "Deze browser ondersteunt geen pushmeldingen."
     "Subscribed devices": "Aangemelde apparaten"
     "Remove device": "Apparaat verwijderen"
+    "Recent": "Recent"
+    "Reopen closed tile": "Heropen gesloten tegel"
+    "Tile options": "Tegelopties"
+    "Show this tile alone (%{key})": "Alleen deze tegel tonen (%{key})"
+    "Show all tiles (%{key})": "Alle tegels tonen (%{key})"

@@ -23,7 +23,9 @@
      data-workspace-app-name-value="<%= app_name %>"
      data-workspace-start-value="<%= @start_path %>"
      data-workspace-kept-value="<%= @layout.state.to_json %>"
-     data-workspace-revision-value="<%= @layout.revision %>">
+     data-workspace-revision-value="<%= @layout.revision %>"
+     data-workspace-hint-dismissed-value="<%= current_user.workspace_hint_dismissed? %>"
+     data-workspace-hint-url-value="<%= workspace_hint_path %>">
   <header class="workspace-bar">
     <div class="workspace-bar-side">
       <button type="button" class="workspace-bar-btn" title="<%= _("Menu (%{key})", key: launcher_key) %>"
@@ -119,6 +121,9 @@
     </div>
   </div>
 
+  <div class="popover-menu workspace-tile-menu" popover="auto" role="menu" tabindex="-1"
+       data-controller="arrow-keys" data-workspace-target="tileMenu"></div>
+
   <template data-workspace-target="tileTemplate">
     <%# The tile itself takes the keyboard (tabindex): the level where the arrows go from
         tile to tile. Its hint shows while it has it. %>
@@ -127,8 +132,16 @@
         <kbd class="shortcut-key">Enter</kbd> <%= _("goes in") %> <span>·</span> <kbd class="shortcut-key">Esc</kbd> closes
       </p>
       <div class="workspace-tile-controls">
+        <%= render "components/icon_button", icon: "more-horizontal", title: _("Tile options"), size: :sm,
+              aria: { haspopup: "menu", expanded: "false" },
+              data: { tile_menu: true, action: "click->workspace#openTileMenu" } %>
+        <%= render "components/icon_button", icon: "maximize-2", title: _("Show this tile alone (%{key})", key: workspace_key("F")), size: :sm,
+              data: { tile_zoom: "alone", action: "click->workspace#zoomTile" } %>
+        <%= render "components/icon_button", icon: "minimize-2", title: _("Show all tiles (%{key})", key: workspace_key("F")), size: :sm,
+              pressed: true,
+              data: { tile_zoom: "back", action: "click->workspace#zoomTile" } %>
         <%= render "components/icon_button", icon: "x", title: _("Close this tile (%{key})", key: workspace_key("W")), size: :sm,
-              data: { action: "click->workspace#closeTile" } %>
+              data: { tile_close: true, action: "click->workspace#closeTile" } %>
       </div>
     </section>
   </template>

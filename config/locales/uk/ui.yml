@@ -1840,3 +1840,8 @@ uk:
     "This browser doesn't support push notifications.": "Цей браузер не підтримує push-сповіщення."
     "Subscribed devices": "Підписані пристрої"
     "Remove device": "Видалити пристрій"
+    "Recent": "Нещодавні"
+    "Reopen closed tile": "Знову відкрити закриту плитку"
+    "Tile options": "Параметри плитки"
+    "Show this tile alone (%{key})": "Показати цю плитку окремо (%{key})"
+    "Show all tiles (%{key})": "Показати всі плитки (%{key})"

@@ -1,7 +1,7 @@
 import { Controller } from "@hotwired/stimulus"
 import { pathOf, toolIdOf, toolFrame, pageFrame, inPage, frameAddress, sendFrameTo, refreshFrame, reloadFrame, focusFrame, hasUnfinishedWork, confirmClosing } from "services/tool_frame"
 import { workspaceCommand, renameWorkspaceKeys, workspaceKey } from "services/workspace_keys"
-import { apiPost, csrfToken } from "services/api"
+import { apiDelete, apiPost, csrfToken } from "services/api"
 import { typing } from "services/typing"
 import { showFlash, showFlashesOf } from "services/flash"
 import { _ } from "services/i18n"
@@ -9,7 +9,7 @@ import { setPageTitle } from "services/page_title"
 import { openToolSettings } from "services/tool_settings"
 import {
   GAP, MIN_TILE, DESKS, DESK_NAME_LENGTH, NOTHING_OPEN,
-  deskAt, insert, remove, place, neighbour, cleaned, withChanges, parsed, deskOf, freeDesk, leaves, find, parentOf, deskName
+  deskAt, insert, reopenDesk, remove, place, neighbour, swap, cleaned, withChanges, parsed, deskOf, freeDesk, leaves, parentOf, deskName
 } from "services/workspace_layout"
 
 // The tiling workspace: every tool you open is a tile, and the tiles arrange
@@ -56,10 +56,13 @@ const KEEP_AFTER_MS = 600
 // is better off in a document that nothing else draws in.
 const IN_THIS_PAGE = [ "todos", "boards", "chat", "docs", "calendar", "files", "mail" ]
 const IN_THIS_PAGE_PATH = /^\/tools\/\d+\/(todo|board|chat|docs|calendar|files|mails?)(\/|$)/
+const MAX_CLOSED_TILES = 20
+const TILE_DRAG_TIMEOUT_MS = 10_000
+const INTERACTIVE = "a, button, input, select, textarea, label, [contenteditable], [role='button'], [role='menuitem'], [draggable='true']"
 
 export default class extends Controller {
-  static targets = ["tiles", "tileTemplate", "empty", "desks", "newDesk", "deskCard", "title", "menu", "hint", "status"]
-  static values = { userId: Number, appName: String, start: String, kept: Object, revision: Number }
+  static targets = ["tiles", "tileTemplate", "tileMenu", "empty", "desks", "newDesk", "deskCard", "title", "menu", "hint", "status"]
+  static values = { userId: Number, appName: String, start: String, kept: Object, revision: Number, hintDismissed: Boolean, hintUrl: String }
 
   connect() {
     // Never tiles inside a tile: a frame that ends up on this page (its tool is gone,
@@ -77,6 +80,14 @@ export default class extends Controller {
     this.narrow = window.matchMedia("(max-width: 1023px)")
     this.still = window.matchMedia("(prefers-reduced-motion: reduce)")
     this.handles = []
+    this.closedTiles = []
+    this.closedSeq = 0
+    const seenLocally = this.seen("hint")
+    this.hintDismissed = this.hintDismissedValue || seenLocally
+    if (seenLocally && !this.hintDismissedValue && this.hasHintUrlValue) {
+      this.hintDismissedValue = true
+      apiDelete(this.hintUrlValue)
+    }
     // Tiles that are in the page already (the element outlives a morph refresh)
     this.elements = new Map()
     this.tilesTarget.querySelectorAll("[data-tile-id]").forEach((tile) => this.elements.set(tile.dataset.tileId, tile))
@@ -111,6 +122,33 @@ export default class extends Controller {
       const frame = link?.closest(".tile-frame")
       if (frame) this.pressedLink = { frame, path: new URL(link.href).pathname }
     }, true)
+    this.listen(this.tilesTarget, "dblclick", (event) => this.tileTopbarDoubleClicked(event))
+    this.listen(this.tilesTarget, "pointerdown", (event) => this.startTileDrag(event))
+    this.listen(document, "click", (event) => {
+      const button = event.target.closest?.("[data-workspace-reopen]")
+      if (!button) return
+
+      event.stopPropagation()
+      button.closest("[data-flash-target='message']")?.remove()
+      const entry = this.closedTiles.find((item) => String(item.id) === button.dataset.workspaceReopen)
+      if (entry) this.reopenClosed(entry)
+    })
+    if (this.hasTileMenuTarget) {
+      this.listen(this.tileMenuTarget, "beforetoggle", (event) => {
+        if (event.newState === "closed") this.tileMenuHadFocus = this.tileMenuTarget.contains(document.activeElement)
+      })
+      this.listen(this.tileMenuTarget, "toggle", (event) => {
+        if (event.newState !== "closed") return
+
+        const hadFocus = this.tileMenuHadFocus || this.tileMenuTarget.contains(document.activeElement)
+        this.tileMenuHadFocus = false
+        this.clearTileMenuOpen()
+        const active = document.activeElement
+        const nowhere = !active || active === document.body || active === document.documentElement ||
+          this.tileMenuTarget.contains(active) || Boolean(active.closest?.("[data-tile-menu]"))
+        if (hadFocus && nowhere) this.grabFocus()
+      })
+    }
     // When a form on this page was sent, and which tool it was about (its settings), if any
     this.listen(document, "turbo:submit-end", (event) => {
       // (and from which tile, when the form was in one that is part of this page)
@@ -207,16 +245,19 @@ export default class extends Controller {
     try {
       return localStorage.getItem(`dobase:workspace:${what}`) === "seen"
     } catch {
-      return true
+      return false
     }
   }
 
-  updateHint(openTiles = leaves(this.desk.tree).length) {
-    this.hintTarget.hidden = this.seen("hint") || openTiles === 0
+  updateHint() {
+    if (!this.hasHintTarget) return
+    this.hintTarget.hidden = this.hintDismissed || this.seen("hint") || Object.keys(this.state.tiles).length === 0
   }
 
   dismissHint() {
+    this.hintDismissed = true
     this.hintTarget.hidden = true
+    if (this.hasHintUrlValue) apiDelete(this.hintUrlValue)
     try {
       localStorage.setItem("dobase:workspace:hint", "seen")
     } catch {
@@ -250,6 +291,7 @@ export default class extends Controller {
     clearTimeout(this.cardTimer)
     clearTimeout(this.keeping)
     clearInterval(this.freshenTimer)
+    this.clearTileDrag()
   }
 
   listen(target, type, handler, capture = false) {
@@ -262,7 +304,7 @@ export default class extends Controller {
   // one you are on. Asked for a tile of its own (Shift in the launcher, Alt and a
   // click on a link in a tile), a page gets one even when its tool is open: two
   // documents side by side.
-  open(url, { fresh = false } = {}) {
+  open(url, { fresh = false, desk = null } = {}) {
     const path = pathOf(url)
     const toolId = toolIdOf(path)
     if (!toolId) return false
@@ -272,19 +314,28 @@ export default class extends Controller {
       this.goTo(open)
       // A page inside the tool (a card from a notification), not just the tool
       if (path !== `/tools/${toolId}` && path !== this.state.tiles[open].url) this.send(open, path)
+      window.dispatchEvent(new CustomEvent("workspace:tool-visited", { detail: { toolId } }))
       return true
     }
 
     const id = this.newId()
     this.state.tiles[id] = { url: path }
     const from = this.state.desk
-    this.state.desk = this.insert(this.state.desk, id)
+    this.state.desk = this.insert(desk || this.state.desk, id)
     this.desk.focus = id
     this.desk.alone = false
     this.save()
     this.draw({ glide: true })
     this.grabFocus({ into: true })
+    window.dispatchEvent(new CustomEvent("workspace:tool-visited", { detail: { toolId } }))
     this.say(`${this.nameOf(id)} opened${this.state.desk === from ? "" : ` on ${this.deskSaid(this.state.desk)}`}`)
+    if (this.state.desk !== from) {
+      const deskTitle = this.state.desks[this.state.desk]?.name
+      const message = deskTitle
+        ? _("Opened on %{name} (desktop %{number})", { name: deskTitle, number: this.state.desk })
+        : _("Opened on desktop %{number}", { number: this.state.desk })
+      showFlash(message, "notice")
+    }
     return true
   }
 
@@ -299,9 +350,124 @@ export default class extends Controller {
     this.close(event.currentTarget.closest("[data-tile-id]").dataset.tileId)
   }
 
+  zoomTile(event) {
+    const id = event.currentTarget.closest("[data-tile-id]")?.dataset.tileId
+    if (!id) return
+
+    this.focus(id)
+    window.dispatchEvent(new CustomEvent("workspace:command", { detail: { name: "zoom", desk: null, shift: false } }))
+  }
+
+  openTileMenu(event) {
+    const button = event.currentTarget
+    const tile = button.closest("[data-tile-id]")
+    const id = tile?.dataset.tileId
+    if (!id || !this.hasTileMenuTarget) return
+
+    const menu = this.tileMenuTarget
+    if (menu.matches(":popover-open") && menu.dataset.menuTileId === id) return menu.hidePopover()
+
+    this.focus(id)
+    const desk = this.desk
+    const count = leaves(desk.tree).length
+    const canMove = count > 1 && !desk.alone && !this.narrow.matches
+
+    const items = []
+    const addItem = (label, command, { disabled = false, key = null } = {}) => {
+      const item = document.createElement("button")
+      item.type = "button"
+      item.setAttribute("role", "menuitem")
+      item.className = "dropdown-item flex items-center justify-between gap-4"
+      item.disabled = disabled
+      item.dataset.arrowKeysTarget = "item"
+      const text = document.createElement("span")
+      text.textContent = label
+      item.append(text)
+      if (key) {
+        const kbd = document.createElement("kbd")
+        kbd.className = "shortcut-key"
+        kbd.textContent = key
+        item.append(kbd)
+      }
+      item.addEventListener("click", () => {
+        menu.hidePopover()
+        this.focus(id)
+        window.dispatchEvent(new CustomEvent("workspace:command", { detail: command }))
+      })
+      items.push(item)
+    }
+    const addDivider = () => {
+      const divider = document.createElement("div")
+      divider.className = "dropdown-divider"
+      divider.setAttribute("role", "separator")
+      items.push(divider)
+    }
+
+    if (canMove) {
+      const directions = [
+        [ "left", _("Move left"), workspaceKey("←", { shift: true }) ],
+        [ "right", _("Move right"), workspaceKey("→", { shift: true }) ],
+        [ "up", _("Move up"), workspaceKey("↑", { shift: true }) ],
+        [ "down", _("Move down"), workspaceKey("↓", { shift: true }) ]
+      ]
+      for (const [ direction, label, key ] of directions) {
+        const hasNeighbour = Boolean(neighbour(desk, this.room, direction, id))
+        addItem(label, { name: direction, desk: null, shift: true }, { disabled: !hasNeighbour, key })
+      }
+      addDivider()
+    }
+
+    const used = Object.keys(this.state.desks).filter((number) => this.state.desks[number].tree || this.state.desks[number].name).map(Number)
+    const free = freeDesk(this.state)
+    const targetDesks = Array.from(new Set([ ...used, ...(free ? [ free ] : []) ]))
+      .filter((number) => number !== this.state.desk)
+      .sort((a, b) => a - b)
+
+    for (const number of targetDesks) {
+      const name = this.state.desks[number]?.name
+      const label = name
+        ? _("Move to desktop %{number} (%{name})", { number, name })
+        : _("Move to desktop %{number}", { number })
+      addItem(label, { name: "desk", desk: number, shift: true }, { key: workspaceKey(number, { shift: true }) })
+    }
+
+    if (targetDesks.length > 0) addDivider()
+    addItem(_("Reload"), { name: "reload", desk: null, shift: false }, { key: workspaceKey("R") })
+
+    menu.dataset.menuTileId = id
+    menu.replaceChildren(...items)
+    this.clearTileMenuOpen()
+    tile.dataset.menuOpen = ""
+    button.setAttribute("aria-expanded", "true")
+
+    const rect = button.getBoundingClientRect()
+    menu.style.left = ""
+    menu.style.top = `${rect.bottom + 4}px`
+    menu.showPopover()
+
+    const menuRect = menu.getBoundingClientRect()
+    const left = Math.max(8, Math.min(rect.right - menuRect.width, window.innerWidth - menuRect.width - 8))
+    const top = rect.bottom + 4 + menuRect.height > window.innerHeight - 8
+      ? Math.max(8, rect.top - menuRect.height - 4)
+      : rect.bottom + 4
+    menu.style.left = `${left}px`
+    menu.style.top = `${top}px`
+    menu.focus()
+  }
+
+  clearTileMenuOpen() {
+    for (const tile of this.elements.values()) {
+      delete tile.dataset.menuOpen
+      tile.querySelector("[data-tile-menu]")?.setAttribute("aria-expanded", "false")
+    }
+  }
+
   // Takes a tile away without asking: its page is gone already, or was asked
-  drop(id) {
-    const desk = this.state.desks[this.deskNumberOf(id)]
+  drop(id, { remember = true } = {}) {
+    const tile = this.state.tiles[id]
+    const name = this.nameOf(id)
+    const deskNumber = Number(this.deskNumberOf(id))
+    const desk = this.state.desks[deskNumber]
     if (desk) {
       const next = this.remove(desk, id)
       if (desk.focus === id) {
@@ -313,13 +479,45 @@ export default class extends Controller {
     // The keyboard goes on to the next tile, unless it was somewhere else on the page
     const keyboardWasHere = this.tilesTarget.contains(document.activeElement) || document.activeElement === document.body
 
-    this.say(`${this.nameOf(id)} closed`)
+    if (remember && tile?.url) {
+      const entry = { id: ++this.closedSeq, url: tile.url, title: name, desk: deskNumber }
+      this.closedTiles.push(entry)
+      if (this.closedTiles.length > MAX_CLOSED_TILES) this.closedTiles.shift()
+
+      const reopen = document.createElement("button")
+      reopen.type = "button"
+      reopen.className = "btn btn-ghost btn-sm"
+      reopen.textContent = _("Reopen")
+      reopen.dataset.workspaceReopen = String(entry.id)
+      reopen.dataset.flashUndo = ""
+      showFlash(_("%{name} closed", { name }), "notice", { undo: reopen })
+    }
+
+    this.say(`${name} closed`)
     delete this.state.tiles[id]
     this.leave(this.elements.get(id))
     this.elements.delete(id)
     this.save()
     this.draw({ glide: true })
     if (keyboardWasHere) this.grabFocus()
+  }
+
+  reopenClosed(specific = null) {
+    let entry = null
+    if (specific) {
+      const index = this.closedTiles.indexOf(specific)
+      if (index >= 0) this.closedTiles.splice(index, 1)
+      if (this.menuLinkFor(specific.url)) entry = specific
+    } else {
+      while (this.closedTiles.length > 0 && !entry) {
+        const candidate = this.closedTiles.pop()
+        if (this.menuLinkFor(candidate.url)) entry = candidate
+      }
+    }
+    if (!entry) return
+
+    const desk = reopenDesk(this.state, this.room, entry.desk, this.toolTypeOfUrl(entry.url), { typeOf: (tileId) => this.toolTypeOf(tileId) })
+    this.open(entry.url, { fresh: true, desk })
   }
 
   // A tile fades out where it was while the others take its room
@@ -382,7 +580,21 @@ export default class extends Controller {
   // Where a new tile goes, what is left when one is gone, and where each one is drawn
   // are worked out in services/workspace_layout.js, from the room there is here
   insert(number, id) {
-    return insert(this.state, this.room, number, id)
+    return insert(this.state, this.room, number, id, { typeOf: (tileId) => this.toolTypeOf(tileId) })
+  }
+
+  toolTypeOf(id) {
+    return this.toolTypeOfUrl(this.state.tiles[id]?.url)
+  }
+
+  toolTypeOfUrl(url) {
+    if (!url) return null
+
+    const fromMenu = this.menuLinkFor(url)?.dataset.toolType
+    if (fromMenu) return fromMenu
+
+    const segment = url.match(/^\/tools\/\d+\/([^/?#]+)/)?.[1]
+    return { board: "boards", todo: "todos", mails: "mail" }[segment] || segment || null
   }
 
   remove(desk, id) {
@@ -453,7 +665,10 @@ export default class extends Controller {
     tile.setAttribute("aria-label", name)
     const frame = this.frameOf(id)
     if (frame && !inPage(frame)) frame.title = name
-    tile.querySelector("button")?.setAttribute("aria-label", `Close ${name}`)
+    tile.querySelector("[data-tile-close]")?.setAttribute("aria-label", _("Close %{name}", { name }))
+    tile.querySelector("[data-tile-menu]")?.setAttribute("aria-label", _("Tile options for %{name}", { name }))
+    tile.querySelector("[data-tile-zoom='alone']")?.setAttribute("aria-label", _("Show %{name} alone", { name }))
+    tile.querySelector("[data-tile-zoom='back']")?.setAttribute("aria-label", _("Show all tiles"))
   }
 
   // Said to whoever can't see it happen
@@ -468,17 +683,22 @@ export default class extends Controller {
     const alone = (desk.alone || this.narrow.matches) && tiles.has(desk.focus)
     const before = glide && !this.still.matches ? this.boxes() : null
 
+    this.tilesTarget.toggleAttribute("data-multiple", tiles.size > 1 && !alone)
     for (const [ id, tile ] of this.elements) {
       const rect = alone ? (id === desk.focus ? this.room : null) : tiles.get(id)
 
       tile.hidden = !rect
       tile.toggleAttribute("data-focused", id === desk.focus && tiles.size > 1 && !alone)
       id === desk.focus ? tile.setAttribute("aria-current", "true") : tile.removeAttribute("aria-current")
+      const aloneBtn = tile.querySelector("[data-tile-zoom='alone']")
+      const backBtn = tile.querySelector("[data-tile-zoom='back']")
+      if (aloneBtn) aloneBtn.hidden = tiles.size < 2 || alone
+      if (backBtn) backBtn.hidden = !alone
       if (rect) Object.assign(tile.style, px(rect))
     }
 
     this.emptyTarget.hidden = tiles.size > 0
-    this.updateHint(tiles.size)
+    this.updateHint()
     this.drawHandles(alone ? [] : splits)
     if (before) this.glide(before)
   }
@@ -516,6 +736,7 @@ export default class extends Controller {
     while (this.handles.length < splits.length) {
       const handle = document.createElement("div")
       handle.className = "workspace-split"
+      handle.title = _("Drag to resize")
       // For the pointer only: the keys resize the tile you are on
       handle.setAttribute("aria-hidden", "true")
       handle.addEventListener("pointerdown", (event) => this.startResize(event))
@@ -553,16 +774,133 @@ export default class extends Controller {
     }
     const stop = () => {
       dragging.abort()
+      delete handle.dataset.active
       delete this.tilesTarget.dataset.resizing
       this.save()
     }
 
     // The frames would take the pointer as soon as it is over them
     this.tilesTarget.dataset.resizing = ""
+    handle.dataset.active = ""
     handle.setPointerCapture(event.pointerId)
     handle.addEventListener("pointermove", move, { signal: dragging.signal })
     handle.addEventListener("pointerup", stop, { signal: dragging.signal })
     handle.addEventListener("pointercancel", stop, { signal: dragging.signal })
+  }
+
+  tileTopbarDoubleClicked(event) {
+    if (!event.target.closest?.(".tool-topbar, .mail-topbar") || event.target.closest(INTERACTIVE)) return
+
+    const id = event.target.closest("[data-tile-id]")?.dataset.tileId
+    if (!id) return
+    if (leaves(this.desk.tree).length < 2 && !this.desk.alone) return
+
+    this.focus(id)
+    this.toggleAlone()
+  }
+
+  startTileDrag(event) {
+    if (event.button !== 0) return
+    if (!event.target.closest?.(".tool-topbar, .mail-topbar") || event.target.closest(INTERACTIVE)) return
+    if (leaves(this.desk.tree).length < 2 || this.desk.alone || this.narrow.matches) return
+
+    const tile = event.target.closest("[data-tile-id]")
+    const id = tile?.dataset.tileId
+    if (!id) return
+
+    const startX = event.clientX
+    const startY = event.clientY
+    let started = false
+    const dragging = new AbortController()
+
+    const move = (pointer) => {
+      if (!started) {
+        if (Math.hypot(pointer.clientX - startX, pointer.clientY - startY) < 8) return
+        started = true
+        this.beginTileDrag(id)
+      }
+      this.updateTileDrag(id, pointer.clientX, pointer.clientY)
+    }
+    const stop = (pointer) => {
+      dragging.abort()
+      if (started) {
+        this.finishTileDrag(id, pointer.type === "pointerup" ? pointer.clientX : null, pointer.type === "pointerup" ? pointer.clientY : null)
+      }
+    }
+
+    window.addEventListener("pointermove", move, { signal: dragging.signal })
+    window.addEventListener("pointerup", stop, { signal: dragging.signal })
+    window.addEventListener("pointercancel", stop, { signal: dragging.signal })
+    window.addEventListener("blur", stop, { signal: dragging.signal })
+  }
+
+  beginTileDrag(id) {
+    this.clearTileDrag()
+    this.tilesTarget.dataset.draggingTile = id
+    this.elements.get(id)?.setAttribute("data-dragging", "")
+    this.tileDragGuard = new AbortController()
+    const cancel = () => this.finishTileDrag(id, null, null)
+    const finish = (pointer) => this.finishTileDrag(id, pointer.clientX, pointer.clientY)
+    window.addEventListener("pointercancel", cancel, { signal: this.tileDragGuard.signal })
+    window.addEventListener("blur", cancel, { signal: this.tileDragGuard.signal })
+    window.addEventListener("pointerup", finish, { signal: this.tileDragGuard.signal })
+    this.resetTileDragTimeout(id)
+  }
+
+  resetTileDragTimeout(id) {
+    clearTimeout(this.tileDragTimeout)
+    this.tileDragTimeout = setTimeout(() => {
+      if (this.tilesTarget.dataset.draggingTile === id) this.finishTileDrag(id, null, null)
+    }, TILE_DRAG_TIMEOUT_MS)
+  }
+
+  clearTileDrag() {
+    this.tileDragGuard?.abort()
+    this.tileDragGuard = null
+    clearTimeout(this.tileDragTimeout)
+    this.tileDragTimeout = null
+    delete this.tilesTarget.dataset.draggingTile
+    for (const element of this.elements.values()) {
+      element.removeAttribute("data-dragging")
+      element.removeAttribute("data-drop-target")
+    }
+  }
+
+  updateTileDrag(id, clientX, clientY) {
+    if (this.tilesTarget.dataset.draggingTile !== id) return
+
+    this.resetTileDragTimeout(id)
+    const target = this.tileAtPoint(clientX, clientY, id)
+    for (const [ otherId, element ] of this.elements) {
+      element.toggleAttribute("data-drop-target", otherId === target)
+    }
+  }
+
+  finishTileDrag(id, clientX, clientY) {
+    if (this.tilesTarget.dataset.draggingTile !== id) return
+
+    const target = clientX !== null && clientY !== null ? this.tileAtPoint(clientX, clientY, id) : null
+    this.clearTileDrag()
+    if (target) this.swapTiles(id, target)
+  }
+
+  tileAtPoint(clientX, clientY, excludingId) {
+    for (const [ id, element ] of this.elements) {
+      if (id === excludingId || element.hidden) continue
+      const box = element.getBoundingClientRect()
+      if (clientX >= box.left && clientX <= box.right && clientY >= box.top && clientY <= box.bottom) return id
+    }
+    return null
+  }
+
+  swapTiles(firstId, secondId) {
+    if (!swap(this.desk.tree, firstId, secondId)) return
+
+    this.desk.focus = firstId
+    this.save()
+    this.arrange({ glide: true })
+    this.drawBar()
+    this.say(_("%{first} swapped with %{second}", { first: this.nameOf(firstId), second: this.nameOf(secondId) }))
   }
 
   // The desktops that have something on them and the one you are on. Each shows
@@ -1025,12 +1363,8 @@ export default class extends Controller {
   // The tile you are on trades places with the one on that side
   moveToward(direction) {
     const other = this.neighbour(direction)
-    if (!other) return
+    if (!other || !swap(this.desk.tree, this.desk.focus, other)) return
 
-    const here = find(this.desk.tree, this.desk.focus)
-    const there = find(this.desk.tree, other)
-    there.tile = this.desk.focus
-    here.tile = other
     this.save()
     this.arrange({ glide: true })
     this.say(`${this.nameOf(this.desk.focus)} moved ${direction}`)
@@ -1111,6 +1445,12 @@ export default class extends Controller {
         break
       case "close":
         if (this.desk.focus) this.close(this.desk.focus)
+        break
+      case "reopen":
+        this.reopenClosed()
+        break
+      case "addTool":
+        document.getElementById("new-tool-modal")?.showModal()
         break
       case "zoom":
         this.toggleAlone()
@@ -1226,9 +1566,11 @@ export default class extends Controller {
   // The server drew this page again (a morph, which leaves the tiles alone): the bar
   // is ours to fill, and a tile whose tool is no longer in the menu has lost it
   refreshed() {
+    this.hintDismissed = this.hintDismissed || this.hintDismissedValue || this.seen("hint")
+
     const tools = new Set(Array.from(document.querySelectorAll("[data-sidebar-tool-link]")).map((link) => toolIdOf(link.getAttribute("href"))))
     for (const [ id, tile ] of Object.entries(this.state.tiles)) {
-      if (tools.size > 0 && !tools.has(toolIdOf(tile.url))) this.drop(id)
+      if (tools.size > 0 && !tools.has(toolIdOf(tile.url))) this.drop(id, { remember: false })
     }
     this.arrange()
     this.drawBar()
@@ -1417,6 +1759,25 @@ export default class extends Controller {
         renameWorkspaceKeys(message.chosen || {})
         this.tellAll("keys", { chosen: message.chosen })
         break
+      case "zoom":
+        if (leaves(this.desk.tree).length > 1 || this.desk.alone) {
+          this.focus(id)
+          this.toggleAlone()
+        }
+        break
+      case "dragStart":
+        if (leaves(this.desk.tree).length > 1 && !this.desk.alone && !this.narrow.matches) this.beginTileDrag(id)
+        break
+      case "dragMove": {
+        const box = this.frameOf(id)?.getBoundingClientRect()
+        if (box) this.updateTileDrag(id, box.left + message.x, box.top + message.y)
+        break
+      }
+      case "dragEnd": {
+        const box = this.frameOf(id)?.getBoundingClientRect()
+        this.finishTileDrag(id, box && message.x != null ? box.left + message.x : null, box && message.y != null ? box.top + message.y : null)
+        break
+      }
       case "gone":
         this.left(id)
         break
@@ -1429,7 +1790,7 @@ export default class extends Controller {
   // there is nothing to keep.
   strayed(id) {
     const tile = this.state.tiles[id]
-    if (tile.strayed) return this.drop(id)
+    if (tile.strayed) return this.drop(id, { remember: false })
 
     tile.strayed = true
     this.frameOf(id).setAttribute("src", `/tools/${toolIdOf(tile.url)}`)
@@ -1442,7 +1803,7 @@ export default class extends Controller {
     const here = await fetch(location.href, { headers: { Accept: "text/html" } }).catch(() => null)
     if (here && new URL(here.url).pathname !== location.pathname) return window.location.reload()
 
-    this.drop(id)
+    this.drop(id, { remember: false })
   }
 
   toolDeleted({ tool_id, message } = {}) {
@@ -1451,7 +1812,7 @@ export default class extends Controller {
       .filter(([, tile]) => toolIdOf(tile.url) === target)
       .map(([ id ]) => id)
 
-    for (const id of open) this.drop(id)
+    for (const id of open) this.drop(id, { remember: false })
     if (open.length > 0 && message) showFlash(message, "alert")
     this.freshen({ evenIfBusy: true })
   }

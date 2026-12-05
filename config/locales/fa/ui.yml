@@ -1602,3 +1602,8 @@ fa:
     "This browser doesn't support push notifications.": "این مرورگر از اعلان‌های پوش پشتیبانی نمی‌کند."
     "Subscribed devices": "دستگاه‌های عضو"
     "Remove device": "حذف دستگاه"
+    "Recent": "اخیر"
+    "Reopen closed tile": "باز کردن دوبارهٔ کاشی بسته‌شده"
+    "Tile options": "گزینه‌های کاشی"
+    "Show this tile alone (%{key})": "نمایش این کاشی به‌تنهایی (%{key})"
+    "Show all tiles (%{key})": "نمایش همهٔ کاشی‌ها (%{key})"

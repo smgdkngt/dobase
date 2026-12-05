@@ -1720,3 +1720,8 @@ sv:
     "This browser doesn't support push notifications.": "Den här webbläsaren stöder inte push-aviseringar."
     "Subscribed devices": "Prenumererande enheter"
     "Remove device": "Ta bort enhet"
+    "Recent": "Senaste"
+    "Reopen closed tile": "Öppna stängd ruta igen"
+    "Tile options": "Rutalternativ"
+    "Show this tile alone (%{key})": "Visa denna ruta ensam (%{key})"
+    "Show all tiles (%{key})": "Visa alla rutor (%{key})"

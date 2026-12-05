@@ -1840,3 +1840,8 @@ pl:
     "This browser doesn't support push notifications.": "Ta przeglądarka nie obsługuje powiadomień push."
     "Subscribed devices": "Subskrybowane urządzenia"
     "Remove device": "Usuń urządzenie"
+    "Recent": "Ostatnie"
+    "Reopen closed tile": "Otwórz ponownie zamknięty kafelek"
+    "Tile options": "Opcje kafelka"
+    "Show this tile alone (%{key})": "Pokaż ten kafelek samodzielnie (%{key})"
+    "Show all tiles (%{key})": "Pokaż wszystkie kafelki (%{key})"

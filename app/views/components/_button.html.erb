@@ -73,10 +73,20 @@
 
 <%
   accessible_name = icon_only ? (local_assigns[:title] || text) : nil
+  hotkey = data_attrs[:hotkey] || data_attrs["hotkey"]
+  hotkey_label = format_hotkey_label(hotkey) if hotkey.present?
+  button_title = local_assigns[:title]
+  if hotkey_label.present?
+    if button_title.blank? && local_assigns[:text].present?
+      button_title = "#{text} (#{hotkey_label})"
+    elsif button_title.present? && !button_title.include?("(")
+      button_title = "#{button_title} (#{hotkey_label})"
+    end
+  end
 
   html_options = {
     class: classes,
-    title: local_assigns[:title],
+    title: button_title,
     style: local_assigns[:style],
     "aria-label": accessible_name,
     "aria-pressed": (local_assigns[:pressed].to_s unless local_assigns[:pressed].nil?),

@@ -1720,3 +1720,8 @@ pt:
     "This browser doesn't support push notifications.": "Este navegador não oferece suporte a notificações push."
     "Subscribed devices": "Dispositivos inscritos"
     "Remove device": "Remover dispositivo"
+    "Recent": "Recentes"
+    "Reopen closed tile": "Reabrir painel fechado"
+    "Tile options": "Opções do painel"
+    "Show this tile alone (%{key})": "Mostrar este painel sozinho (%{key})"
+    "Show all tiles (%{key})": "Mostrar todos os painéis (%{key})"

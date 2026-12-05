@@ -1720,3 +1720,8 @@ da:
     "This browser doesn't support push notifications.": "Denne browser understøtter ikke push-notifikationer."
     "Subscribed devices": "Tilmeldte enheder"
     "Remove device": "Fjern enhed"
+    "Recent": "Seneste"
+    "Reopen closed tile": "Genåbn lukket flise"
+    "Tile options": "Fliseindstillinger"
+    "Show this tile alone (%{key})": "Vis denne flise alene (%{key})"
+    "Show all tiles (%{key})": "Vis alle fliser (%{key})"

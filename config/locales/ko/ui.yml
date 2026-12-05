@@ -1658,3 +1658,8 @@ ko:
     "This browser doesn't support push notifications.": "이 브라우저는 푸시 알림을 지원하지 않습니다."
     "Subscribed devices": "구독된 기기"
     "Remove device": "기기 제거"
+    "Recent": "최근"
+    "Reopen closed tile": "닫은 타일 다시 열기"
+    "Tile options": "타일 옵션"
+    "Show this tile alone (%{key})": "이 타일만 보기 (%{key})"
+    "Show all tiles (%{key})": "모든 타일 보기 (%{key})"

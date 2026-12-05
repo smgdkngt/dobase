@@ -1658,3 +1658,8 @@ id:
     "This browser doesn't support push notifications.": "Browser ini tidak mendukung notifikasi push."
     "Subscribed devices": "Perangkat terdaftar"
     "Remove device": "Hapus perangkat"
+    "Recent": "Terbaru"
+    "Reopen closed tile": "Buka kembali ubin yang ditutup"
+    "Tile options": "Opsi ubin"
+    "Show this tile alone (%{key})": "Tampilkan ubin ini sendiri (%{key})"
+    "Show all tiles (%{key})": "Tampilkan semua ubin (%{key})"

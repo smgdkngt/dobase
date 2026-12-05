@@ -1720,3 +1720,8 @@ nb:
     "This browser doesn't support push notifications.": "Denne nettleseren støtter ikke push-varsler."
     "Subscribed devices": "Abonnerte enheter"
     "Remove device": "Fjern enhet"
+    "Recent": "Nylige"
+    "Reopen closed tile": "Åpne lukket flis igjen"
+    "Tile options": "Flisvalg"
+    "Show this tile alone (%{key})": "Vis denne flisen alene (%{key})"
+    "Show all tiles (%{key})": "Vis alle fliser (%{key})"

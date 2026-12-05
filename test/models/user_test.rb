@@ -207,4 +207,24 @@ class UserTest < ActiveSupport::TestCase
     assert_equal 1, user.reload.recovery_codes_remaining
     assert_not user.verify_recovery_code("abcd1234")
   end
+
+  test "recent_tools orders visited tools by last_seen_at descending then unvisited alphabetically" do
+    user = users(:one)
+    user.collaborations.update_all(last_seen_at: nil)
+    tools(:my_todos).collaborators.find_by!(user: user).update_column(:last_seen_at, 2.minutes.ago)
+    tools(:my_files).collaborators.find_by!(user: user).update_column(:last_seen_at, 1.minute.ago)
+
+    ordered = user.recent_tools.to_a
+    assert_equal [ tools(:my_files), tools(:my_todos) ], ordered.first(2)
+    unvisited = ordered.drop(2)
+    assert_equal unvisited.map(&:name).sort, unvisited.map(&:name)
+  end
+
+  test "workspace_hint_dismissed? reflects workspace_hint_dismissed_at" do
+    user = users(:one)
+    assert_not user.workspace_hint_dismissed?
+
+    user.update!(workspace_hint_dismissed_at: Time.current)
+    assert user.workspace_hint_dismissed?
+  end
 end

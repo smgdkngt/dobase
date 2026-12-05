@@ -84,6 +84,8 @@ Rails.application.routes.draw do
   # the arrangement kept for your other browsers
   resource :workspace, only: %i[show update] do
     resource :example, only: :create, module: :workspaces
+
+    resource :hint, only: :destroy, module: :workspaces
   end
 
   # Sidebar

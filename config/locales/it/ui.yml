@@ -1720,3 +1720,8 @@ it:
     "This browser doesn't support push notifications.": "Questo browser non supporta le notifiche push."
     "Subscribed devices": "Dispositivi iscritti"
     "Remove device": "Rimuovi dispositivo"
+    "Recent": "Recenti"
+    "Reopen closed tile": "Riapri riquadro chiuso"
+    "Tile options": "Opzioni riquadro"
+    "Show this tile alone (%{key})": "Mostra solo questo riquadro (%{key})"
+    "Show all tiles (%{key})": "Mostra tutti i riquadri (%{key})"

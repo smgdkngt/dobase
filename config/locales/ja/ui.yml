@@ -1658,3 +1658,8 @@ ja:
     "This browser doesn't support push notifications.": "このブラウザはプッシュ通知に対応していません。"
     "Subscribed devices": "登録済みのデバイス"
     "Remove device": "デバイスを削除"
+    "Recent": "最近"
+    "Reopen closed tile": "閉じたタイルをもう一度開く"
+    "Tile options": "タイルのオプション"
+    "Show this tile alone (%{key})": "このタイルだけ表示 (%{key})"
+    "Show all tiles (%{key})": "すべてのタイルを表示 (%{key})"

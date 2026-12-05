@@ -58,6 +58,7 @@
     title: title,
     "aria-label": title,
     "aria-pressed": (local_assigns[:pressed].to_s unless local_assigns[:pressed].nil?),
+    aria: local_assigns[:aria],
     role: ("button" if local_assigns[:href] && !local_assigns[:pressed].nil?),
     data: data_attrs.presence
   }.compact

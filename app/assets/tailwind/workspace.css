@@ -304,13 +304,18 @@
     @apply block w-full h-full border-0;
   }
 
-  /* Close sits in the corner of the tool's own top bar, which keeps room for it (below) */
+  /* Close, zoom, and options sit in the corner of the tool's own top bar, which keeps room for them (below) */
   .workspace-tile-controls {
-    @apply absolute top-0 end-0 z-10 flex items-center pe-1.5 opacity-0 transition-opacity duration-150;
+    @apply absolute top-0 end-0 z-10 flex items-center gap-0.5 pe-1.5 opacity-0 transition-opacity duration-150;
     height: var(--workspace-topbar-height);
   }
 
+  .workspace-tile-controls [hidden] {
+    @apply hidden;
+  }
+
   .workspace-tile:hover .workspace-tile-controls,
+  .workspace-tile[data-menu-open] .workspace-tile-controls,
   .workspace-tile-controls:focus-within {
     @apply opacity-100;
   }
@@ -320,6 +325,37 @@
     .workspace-tile-controls {
       @apply opacity-100;
     }
+  }
+
+  .workspace-tile-menu {
+    @apply fixed m-0 min-w-52;
+    inset: auto;
+  }
+
+  .workspace-tile-menu .dropdown-item:disabled {
+    @apply opacity-40 cursor-default hover:bg-transparent;
+  }
+
+  .workspace-tiles[data-multiple] .tile-page :is(.tool-topbar, .mail-topbar) {
+    cursor: grab;
+  }
+
+  .workspace-tiles[data-dragging-tile] {
+    @apply select-none;
+    cursor: grabbing;
+  }
+
+  .workspace-tiles[data-dragging-tile] .workspace-tile:not([data-dragging]) iframe {
+    @apply pointer-events-none;
+  }
+
+  .workspace-tile[data-dragging] {
+    @apply opacity-60;
+  }
+
+  .workspace-tile[data-drop-target] {
+    border-color: var(--color-accent);
+    box-shadow: 0 0 0 2px var(--color-accent);
   }
 
   /* The gaps between tiles, to drag */
@@ -334,17 +370,41 @@
     inset: -3px;
   }
 
+  .workspace-split::after {
+    @apply absolute content-[''] rounded-full transition-colors duration-150;
+    background: var(--color-border);
+    inset-block-start: 50%;
+    inset-inline-start: 50%;
+    transform: translate(-50%, -50%);
+  }
+
   .workspace-split[data-split="row"] {
     @apply cursor-col-resize;
+  }
+
+  .workspace-split[data-split="row"]::after {
+    width: 2px;
+    height: 1.75rem;
   }
 
   .workspace-split[data-split="column"] {
     @apply cursor-row-resize;
   }
 
+  .workspace-split[data-split="column"]::after {
+    width: 1.75rem;
+    height: 2px;
+  }
+
   .workspace-split:hover,
+  .workspace-split[data-active],
   .workspace-tiles[data-resizing] .workspace-split:active {
     background: var(--color-accent);
+  }
+
+  .workspace-split:hover::after,
+  .workspace-split[data-active]::after {
+    background: var(--color-text-inverse);
   }
 
   /* While dragging, the frames would take the pointer */
@@ -380,10 +440,10 @@
     @apply justify-self-end;
   }
 
-  /* What is different here, said once: along the bottom, over the tiles */
+  /* What is different here, said once: a strip outside the tiles */
   .workspace-hint {
-    @apply absolute left-1/2 bottom-4 z-30 flex items-center gap-4 w-max max-w-[calc(100%-2rem)] -translate-x-1/2
-           px-4 py-2.5 rounded-xl bg-surface border border-border-light shadow-lg text-sm text-text-secondary;
+    @apply flex items-center justify-between gap-3 mx-1.5 mb-1.5 px-3 py-1.5 rounded-lg
+           bg-surface border border-border-light text-xs text-text-secondary shrink-0;
   }
 
   .workspace-hint > .btn {
@@ -395,14 +455,10 @@
   }
 
   /* The offer of a time zone (shared/time_zone_notice): in the window's corner, there
-     being no sidebar, and above the hint while that is there */
+     being no sidebar */
   body[data-workspace] .time-zone-notice {
     inset-inline-start: 1rem;
     bottom: 1rem;
-  }
-
-  body[data-workspace]:has(.workspace-hint:not([hidden])) .time-zone-notice {
-    bottom: 4.5rem;
   }
 
   /* In the shortcuts dialog: what the workspace's keys go with */
@@ -419,6 +475,32 @@
 
   .menu-search-field {
     @apply px-2 py-2;
+  }
+
+  .menu-recent {
+    @apply px-2.5 pb-2;
+  }
+
+  .menu-recent[hidden],
+  .menu-search[data-searching] .menu-recent {
+    @apply hidden;
+  }
+
+  .menu-recent-label {
+    @apply block px-1 mb-1 text-[0.6875rem] font-semibold uppercase tracking-wider text-text-tertiary;
+  }
+
+  .menu-recent-row {
+    @apply flex flex-wrap items-center gap-1;
+  }
+
+  .menu-recent-item {
+    @apply inline-flex items-center gap-1.5 max-w-full px-2 py-1 rounded-md text-xs text-text-primary
+           bg-background-secondary border border-border-light hover:bg-background-tertiary transition-colors no-underline;
+  }
+
+  .menu-recent-item:is(:focus-visible, [data-keyboard-focus]) {
+    @apply outline-2 outline-accent outline-offset-1;
   }
 
   .menu-search-results {
@@ -498,6 +580,13 @@
 :root {
   /* As high as a tool's top bar is inside a tile */
   --workspace-topbar-height: 40px;
+  --workspace-controls-width: 6rem;
+}
+
+@media (pointer: coarse) {
+  :root {
+    --workspace-controls-width: 8.5rem;
+  }
 }
 
 /* ── The page around the tiles: no sidebar until it is asked for ── */
@@ -606,7 +695,7 @@ body[data-workspace] .main-content {
 
 .tile-page :is(.tool-topbar, .mail-topbar) {
   min-height: calc(var(--workspace-topbar-height) / var(--tile-zoom));
-  padding-inline-end: 2.5rem;
+  padding-inline-end: calc(var(--workspace-controls-width) / var(--tile-zoom));
 }
 
 /* A calendar's days and its column of hours are as wide as they are in a tile with a
@@ -653,10 +742,10 @@ body[data-workspace] .main-content {
   transition: none !important;
 }
 
-/* The top bar is lower, and keeps room for the tile's close button, which lies over it */
+/* The top bar is lower, and keeps room for the tile's controls, which lie over it */
 :root[data-in-tile] :is(.tool-topbar, .mail-topbar) {
   min-height: var(--workspace-topbar-height);
-  padding-inline-end: 2.5rem;
+  padding-inline-end: var(--workspace-controls-width);
 }
 
 @media (max-width: 1023px) {

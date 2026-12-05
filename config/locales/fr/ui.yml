@@ -1720,3 +1720,8 @@ fr:
     "This browser doesn't support push notifications.": "Ce navigateur ne prend pas en charge les notifications push."
     "Subscribed devices": "Appareils abonnés"
     "Remove device": "Retirer l’appareil"
+    "Recent": "Récents"
+    "Reopen closed tile": "Rouvrir la tuile fermée"
+    "Tile options": "Options de la tuile"
+    "Show this tile alone (%{key})": "Afficher cette tuile seule (%{key})"
+    "Show all tiles (%{key})": "Afficher toutes les tuiles (%{key})"

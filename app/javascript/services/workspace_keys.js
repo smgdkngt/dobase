@@ -26,8 +26,8 @@ export function workspaceModifier() {
 // How a key is written (ApplicationHelper#workspace_key writes it the same): "Ctrl+Opt+2"
 const WRITTEN = { "alt": "Alt", "ctrl-alt": MAC ? "Ctrl+Opt" : "Ctrl+Alt", "ctrl-meta": "Ctrl+Cmd", "alt-meta": "Opt+Cmd" }
 
-export function workspaceKey(key) {
-  return `${WRITTEN[workspaceModifier()]}+${key}`
+export function workspaceKey(key, { shift = false } = {}) {
+  return [ WRITTEN[workspaceModifier()], shift ? "Shift" : null, key ].filter(Boolean).join("+")
 }
 
 export function chooseWorkspaceModifier(modifier) {
@@ -62,7 +62,8 @@ const COMMANDS = {
   Minus: "shrink", NumpadSubtract: "shrink",
   KeyM: "menu",
   KeyN: "newDesk",
-  KeyR: "reload"
+  KeyR: "reload",
+  KeyT: "reopen"
 }
 // Plus and minus are not where the American keyboard has them everywhere
 const BY_CHARACTER = { "+": "grow", "=": "grow", "-": "shrink", "_": "shrink" }
@@ -75,6 +76,7 @@ export function workspaceCommand(event) {
 
   const desk = event.code.match(/^Digit([1-9])$/)
   const name = desk ? "desk" : COMMANDS[event.code] || BY_CHARACTER[event.key]
+  if (name === "reopen" && !event.shiftKey) return null
   return name ? { name, desk: desk ? Number(desk[1]) : null, shift: event.shiftKey } : null
 }
 

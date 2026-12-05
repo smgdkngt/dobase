@@ -1780,3 +1780,8 @@ ro:
     "This browser doesn't support push notifications.": "Acest browser nu acceptă notificări push."
     "Subscribed devices": "Dispozitive abonate"
     "Remove device": "Elimină dispozitivul"
+    "Recent": "Recente"
+    "Reopen closed tile": "Redeschide dala închisă"
+    "Tile options": "Opțiuni dală"
+    "Show this tile alone (%{key})": "Arată doar această dală (%{key})"
+    "Show all tiles (%{key})": "Arată toate dalele (%{key})"
