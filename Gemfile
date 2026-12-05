@@ -52,7 +52,7 @@ gem "ruby-vips"
 gem "rubyzip", "~> 3.5"
 
 # Markdown, for previewing .md files in the Files tool
-gem "commonmarker", "~> 2.0"
+gem "commonmarker", "~> 3.0"
 
 # Reads a csv file's rows, for showing it as a table (FilePreview)
 gem "csv", "~> 3.3", require: false
