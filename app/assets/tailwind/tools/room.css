@@ -364,12 +364,18 @@
 
   /* Above the bottom bar, so Mute and Leave can be reached */
   [data-room-mode-value="full"] {
-    inset-inline-start: 0;
     bottom: var(--mobile-bar-clearance);
     height: auto;
   }
 
   [data-room-mode-value="full"] .room-local-video {
     @apply w-28;
+  }
+}
+
+/* A phone has no menu beside the call */
+@media (max-width: 767px) {
+  [data-room-mode-value="full"] {
+    inset-inline-start: 0;
   }
 }

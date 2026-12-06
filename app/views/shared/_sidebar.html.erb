@@ -1,3 +1,4 @@
+<% duplicate_tool_names = current_user.accessible_tools.pluck(:name).map { |n| n.sub(Tool::LEADING_EMOJI_REGEX, "").downcase }.tally.select { |_, count| count > 1 }.keys.to_set %>
 <%# The arrow keys go through all of it: the tools, their settings, the search, the buttons (arrow_keys_controller.js) %>
 <aside class="sidebar" id="sidebar" aria-label="<%= _("Workspace") %>" data-controller="sidebar arrow-keys"
        data-action="sortable:move->sidebar#handleToolMove"
@@ -33,7 +34,7 @@
   <% if @workspace %>
     <%= render "shared/command_palette", menu: true %>
   <% else %>
-  <div class="px-2 py-2 border-b border-border-light">
+  <div class="sidebar-jump px-2 py-2 border-b border-border-light">
     <button type="button"
             class="sidebar-jump-pill"
             data-action="click->keyboard-shortcuts#openCommandPalette"
@@ -43,6 +44,10 @@
       <kbd class="shortcut-key sidebar-jump-pill-kbd keyboard-hint"><%= launcher_key %></kbd>
     </button>
   </div>
+  <%= render "shared/recent_tools",
+        tools: recently_visited_tools(4, except: (@tool if @tool.is_a?(Tool))),
+        duplicates: duplicate_tool_names,
+        class: "sidebar-recent" %>
   <% end %>
 
   <%# ── Navigation ── %>
@@ -53,7 +58,6 @@
       <% in_call_tool_ids = Tool.in_call_tool_ids_for(current_user) %>
       <% muted_tool_ids = current_user.collaborations.where.not(muted_at: nil).pluck(:tool_id).to_set %>
       <% other_collaborator_counts = Collaborator.where(tool_id: current_user.collaborations.select(:tool_id)).where.not(user_id: current_user.id).group(:tool_id).count %>
-      <% duplicate_tool_names = current_user.accessible_tools.pluck(:name).map { |n| n.sub(Tool::LEADING_EMOJI_REGEX, "").downcase }.tally.select { |_, count| count > 1 }.keys.to_set %>
       <%# ── Ungrouped Tools ── %>
       <% ungrouped = current_user.ungrouped_tools %>
       <% if ungrouped.any? || current_user.sidebar_groups.any? %>

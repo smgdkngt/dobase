@@ -283,7 +283,7 @@
 
   /* ── Mobile Bottom Bar ── */
   .mobile-bottom-bar {
-    @apply fixed start-0 end-0 z-50 hidden items-center justify-between;
+    @apply fixed start-0 end-0 z-50 hidden items-center gap-1;
     bottom: 0;
     margin: 0 0.75rem calc(0.75rem + env(safe-area-inset-bottom));
     padding: 0.375rem 0.5rem;
@@ -296,13 +296,34 @@
     border: 0.5px solid color-mix(in srgb, var(--color-border-light) 60%, transparent);
   }
 
-  .mobile-bottom-bar-center {
-    @apply flex items-center gap-2 px-4 py-2 rounded-xl
-           text-sm font-semibold text-text-primary cursor-pointer;
+  /* Search: what the bar has most room for */
+  .mobile-bottom-bar-search {
+    @apply flex flex-1 min-w-0 items-center gap-2 h-10 px-3 mx-1 rounded-xl
+           bg-surface border border-border-light text-sm text-text-secondary cursor-pointer;
   }
 
-  .mobile-bottom-bar-center:active {
-    @apply bg-sidebar-hover/50;
+  .mobile-bottom-bar-search:active {
+    @apply bg-sidebar-hover;
+  }
+
+  /* The menu has a dot when a tool in it has something new */
+  .mobile-bottom-bar-menu {
+    @apply relative;
+  }
+
+  .mobile-bottom-bar-menu::after {
+    @apply absolute top-1.5 end-1.5 hidden w-2 h-2 rounded-full bg-accent;
+    content: "";
+    box-shadow: 0 0 0 2px var(--color-sidebar-bg);
+  }
+
+  body:has(.sidebar .sidebar-tool-link[data-unread]) .mobile-bottom-bar-menu::after {
+    @apply block;
+  }
+
+  /* The tools you were in last, at the top of the sheet on a phone */
+  .sidebar-recent {
+    @apply hidden;
   }
 
   .mobile-bottom-bar-item {
@@ -390,8 +411,83 @@ body[data-workspace] {
   --demo-banner-height: 1.75rem;
 }
 
-/* Responsive: Mobile */
+/* Responsive: a tablet held upright and a phone. The menu stays beside the page down to 768px */
 @media (max-width: 1023px) {
+  :root {
+    --mobile-bar-clearance: calc(env(safe-area-inset-bottom) + var(--demo-banner-height));
+  }
+
+  .main-content {
+    padding-top: var(--inset-top);
+  }
+
+  .main-content:has(> .tool-layout) {
+    height: calc(100dvh - var(--inset-top) - var(--demo-banner-height)) !important;
+    margin-top: var(--inset-top);
+    @apply min-h-0! pt-0 pb-0;
+  }
+
+  /* Anchored tools (chat, room, an open email): reduce height so bottom UI sits above the bar */
+  .main-content:has(> .tool-layout-anchored),
+  .main-content:has(> .mail-layout.mail-detail-open) {
+    height: calc(100dvh - var(--inset-top) - var(--mobile-bar-clearance)) !important;
+  }
+
+  /* Scroll areas in browsing tools: padding so last items can scroll past the bar */
+  .tool-scroll-area {
+    padding-bottom: var(--mobile-bar-clearance);
+  }
+
+  /* ── Tool topbar ── */
+  .tool-topbar {
+    @apply px-3 gap-2 flex-wrap;
+  }
+
+  .tool-topbar-title {
+    @apply text-base;
+  }
+
+  .tool-topbar-actions {
+    @apply gap-1;
+  }
+
+  /* Modal adjustments */
+  .modal-dialog {
+    @apply max-w-[95vw]! max-h-[85vh] m-4;
+  }
+
+  .modal-body {
+    @apply max-h-[calc(85vh-60px)] overflow-y-auto;
+  }
+
+  /* Edit modal: horizontal tabs on mobile */
+  .edit-modal-layout {
+    @apply flex-col! h-auto!;
+  }
+
+  .edit-modal-tabs {
+    @apply flex-row! w-full! border-e-0! border-b border-border-light p-2! gap-1! overflow-x-auto;
+  }
+
+  .edit-modal-tabs .tab {
+    @apply flex-1 justify-center! px-3! py-2! whitespace-nowrap;
+  }
+
+  .edit-modal-tabs .tab-danger {
+    @apply relative flex-none! w-auto! text-error hover:bg-error/10;
+  }
+
+  .edit-modal-tabs > :not(.tab-danger) + .tab-danger {
+    @apply ms-auto;
+  }
+
+  .edit-modal-content {
+    @apply h-[55vh]! px-4! pt-4!;
+  }
+}
+
+/* A phone: the bottom bar, and the menu a sheet over the page */
+@media (max-width: 767px) {
   :root {
     --mobile-bar-clearance: calc(var(--mobile-bottom-bar-height) + 1.5rem + env(safe-area-inset-bottom) + var(--demo-banner-height));
   }
@@ -444,6 +540,19 @@ body[data-workspace] {
     @apply flex!;
   }
 
+  /* The search is in the bottom bar; the sheet starts with where you were last */
+  .sidebar-jump {
+    @apply hidden;
+  }
+
+  .sidebar-recent:not([hidden]) {
+    @apply block pt-2 border-b border-border-light;
+  }
+
+  .sidebar-recent .menu-recent-item {
+    @apply px-3 py-2 text-sm;
+  }
+
   /* Hide sidebar bottom bar on mobile — avatar & notifications are in the mobile bottom bar */
   .sidebar-bottom-bar {
     @apply hidden!;
@@ -452,26 +561,17 @@ body[data-workspace] {
   /* ── Main content ── */
   .main-content {
     @apply ms-0!;
-    padding-top: var(--inset-top);
     padding-bottom: var(--mobile-bar-clearance);
   }
 
   /* Default: tools extend full height, content scrolls behind the translucent bar */
   .main-content:has(> .tool-layout) {
     height: calc(100dvh - var(--inset-top)) !important;
-    margin-top: var(--inset-top);
-    @apply min-h-0! pt-0 pb-0;
   }
 
-  /* Anchored tools (chat, room, an open email): reduce height so bottom UI sits above the bar */
   .main-content:has(> .tool-layout-anchored),
   .main-content:has(> .mail-layout.mail-detail-open) {
     height: calc(100dvh - var(--inset-top) - var(--mobile-bar-clearance)) !important;
-  }
-
-  /* Scroll areas in browsing tools: padding so last items can scroll past the bar */
-  .tool-scroll-area {
-    padding-bottom: var(--mobile-bar-clearance);
   }
 
   /* Toasts span the width above the bottom bar */
@@ -485,60 +585,15 @@ body[data-workspace] {
     top: calc(4rem + var(--inset-top));
   }
 
-  /* ── Re-anchor popovers to mobile bottom bar buttons ── */
+  /* ── Re-anchor popovers to mobile bottom bar buttons, which open towards the middle ── */
   .sidebar-user-popover {
     position-anchor: --mobile-user-btn;
+    position-area: block-start span-inline-start;
   }
 
   .sidebar-notifications-popover {
     position-anchor: --mobile-notifications-btn;
-  }
-
-  /* ── Tool topbar ── */
-  .tool-topbar {
-    @apply px-3 gap-2 flex-wrap;
-  }
-
-  .tool-topbar-title {
-    @apply text-base;
-  }
-
-  .tool-topbar-actions {
-    @apply gap-1;
-  }
-
-  /* Modal adjustments */
-  .modal-dialog {
-    @apply max-w-[95vw]! max-h-[85vh] m-4;
-  }
-
-  .modal-body {
-    @apply max-h-[calc(85vh-60px)] overflow-y-auto;
-  }
-
-  /* Edit modal: horizontal tabs on mobile */
-  .edit-modal-layout {
-    @apply flex-col! h-auto!;
-  }
-
-  .edit-modal-tabs {
-    @apply flex-row! w-full! border-e-0! border-b border-border-light p-2! gap-1! overflow-x-auto;
-  }
-
-  .edit-modal-tabs .tab {
-    @apply flex-1 justify-center! px-3! py-2! whitespace-nowrap;
-  }
-
-  .edit-modal-tabs .tab-danger {
-    @apply relative flex-none! w-auto! text-error hover:bg-error/10;
-  }
-
-  .edit-modal-tabs > :not(.tab-danger) + .tab-danger {
-    @apply ms-auto;
-  }
-
-  .edit-modal-content {
-    @apply h-[55vh]! px-4! pt-4!;
+    position-area: block-start span-inline-start;
   }
 }
 
@@ -598,7 +653,7 @@ body[data-workspace] {
    on top of it: it steps aside until the field is left, so what is being written has the room.
    Also while the form around the field has the keyboard: a tap on its Send button takes the focus
    first, and a bar coming back under the finger would move the button away before the tap ends. */
-@media (max-width: 1023px) and (pointer: coarse) {
+@media (max-width: 767px) and (pointer: coarse) {
   :root:has(:is(textarea, [contenteditable="true"], input:is(:not([type]), [type="text"], [type="search"], [type="email"], [type="url"], [type="password"], [type="number"], [type="tel"])):focus),
   :root:has(form:focus-within :is(textarea, [contenteditable="true"], input:is(:not([type]), [type="text"], [type="search"], [type="email"], [type="url"], [type="password"], [type="number"], [type="tel"]))) {
     --mobile-bar-clearance: env(safe-area-inset-bottom);
@@ -613,11 +668,13 @@ body[data-workspace] {
 /* PWA standalone mode: flush bottom bar like native iOS tab bar */
 /* Use vh instead of dvh: on iOS, dvh and whatever is fixed to the bottom can stop the
    height of the status bar short of the screen (see body below); vh is the whole screen */
-@media (display-mode: standalone) and (max-width: 1023px) {
+@media (display-mode: standalone) and (max-width: 767px) {
   :root {
     --mobile-bar-clearance: calc(var(--mobile-bottom-bar-height) + env(safe-area-inset-bottom) + var(--demo-banner-height));
   }
+}
 
+@media (display-mode: standalone) and (max-width: 1023px) {
   .main-content {
     min-height: 100vh;
   }

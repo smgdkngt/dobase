@@ -361,7 +361,7 @@ app/assets/tailwind/
 - **Never use inline Tailwind utility classes on elements whose styles need to be overridden by `@layer components` CSS.** Instead, use semantic CSS classes (e.g., `.room-controls` instead of `flex items-center gap-2 px-4 py-3`) so that both the base style and mode-specific overrides live in the same layer and cascade normally.
 - To override Rhino Editor specifically, use `!important` via Tailwind's `!` suffix (e.g., `border-none!`).
 
-**Responsive breakpoint:** The sidebar hides at `<1024px` (`@media (max-width: 1023px)` in CSS, `max-lg:` in Tailwind utilities). Use `@media` blocks in CSS only for compound/child selectors (`.sidebar.open`, `.mail-layout > .mail-content`) that can't be expressed as Tailwind utilities. Use `max-lg:` prefix in ERB for simple single-element responsive styles.
+**Responsive breakpoint:** A page is narrow below 1024px (`@media (max-width: 1023px)` in CSS, `max-lg:` in Tailwind utilities). The sidebar stays beside the page down to 768px (a tablet held upright); below that (`@media (max-width: 767px)`) it is a sheet, opened from the bottom bar (menu with a dot when a tool has something new, search, bell, face), and starts with the tools you were in last (`shared/recent_tools`, `recently_visited_tools`). Use `@media` blocks in CSS only for compound/child selectors (`.sidebar.open`, `.mail-layout > .mail-content`) that can't be expressed as Tailwind utilities. Use `max-lg:` prefix in ERB for simple single-element responsive styles.
 
 **Popover positioning:** Popovers use the native Popover API with CSS Anchor Positioning. Always set `anchor-name` on the trigger, `position-anchor` and `position-area` on the popover:
 ```html

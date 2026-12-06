@@ -93,6 +93,15 @@ module ApplicationHelper
   # The launcher's key as this keyboard has it
   def launcher_key = mod_key("K")
 
+  def tool_visits
+    @tool_visits ||= current_user.collaborations.joins(:tool).merge(Tool.active).where.not(last_seen_at: nil).order(last_seen_at: :desc).pluck(:tool_id, :last_seen_at)
+  end
+
+  def recently_visited_tools(limit, except: nil)
+    ids = tool_visits.map(&:first).without(except&.id).first(limit)
+    current_user.accessible_tools.includes(:tool_type, :owner).where(id: ids).index_by(&:id).values_at(*ids).compact
+  end
+
   def format_hotkey_label(hotkey)
     first = hotkey.to_s.split(/(?<!\+),/).first.to_s.strip
     return if first.blank?

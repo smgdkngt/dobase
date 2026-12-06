@@ -20,6 +20,7 @@ class ScreenshotScenes < ApplicationSystemTestCase
   NOW = Time.utc(2030, 1, 16, 10, 0)
   WIDE = [ 1400, 900 ].freeze
   PHONE = [ 390, 844 ].freeze
+  TABLET = [ 820, 1180 ].freeze
   SHOTS = Pathname.new(ENV.fetch("SHOTS", "tmp/shots/now")).expand_path(Rails.root)
 
   # A picture is taken once the page has come to rest: the same three times in a row,
@@ -206,8 +207,14 @@ class ScreenshotScenes < ApplicationSystemTestCase
 
   scene "phone/menu", size: PHONE do
     one_tool page_of("Product Launch")
-    find(".mobile-bottom-bar-center").click
+    find(".mobile-bottom-bar-menu").click
     assert_selector ".sidebar.open"
+  end
+
+  scene "phone/search", size: PHONE do
+    one_tool page_of("Product Launch")
+    find(".mobile-bottom-bar-search").click
+    assert_selector "dialog[open] input[data-command-palette-target='input']"
   end
 
   scene "phone/document", size: PHONE do
@@ -269,6 +276,18 @@ class ScreenshotScenes < ApplicationSystemTestCase
   scene "phone/mail-themed", size: PHONE do
     @sophie.choose_theme("gruvbox")
     one_tool page_of("Mail")
+  end
+
+  # ── A tablet held upright: one tool at a time, the menu beside it ──
+
+  %w[Product\ Launch Mail].each do |tool|
+    scene "tablet/#{tool.parameterize}", size: TABLET do
+      one_tool page_of(tool)
+    end
+  end
+
+  scene "tablet/product-launch-dark", size: TABLET, scheme: "dark" do
+    one_tool page_of("Product Launch")
   end
 
   # ── Nobody signed in ──

@@ -115,22 +115,20 @@
           <%= yield %>
         </main>
 
-        <%# Mobile bottom bar — only visible < 1024px %>
+        <%# Mobile bottom bar — only visible < 768px %>
         <nav class="mobile-bottom-bar" aria-label="<%= _("Main") %>">
           <button type="button"
-                  class="mobile-bottom-bar-item"
-                  aria-label="<%= _("Account menu for %{name}", name: current_user.name) %>"
-                  aria-haspopup="menu"
-                  popovertarget="sidebar-user-menu"
-                  style="anchor-name: --mobile-user-btn">
-            <%= render "shared/avatar", user: current_user, size: :sm %>
+                  class="mobile-bottom-bar-item mobile-bottom-bar-menu"
+                  aria-label="<%= _("Menu") %>"
+                  data-action="click->mobile-sidebar#toggle">
+            <%= render "shared/logo", class: "w-6 h-6" %>
           </button>
 
           <button type="button"
-                  class="mobile-bottom-bar-center"
-                  data-action="click->mobile-sidebar#toggle">
-            <%= render "shared/logo", class: "w-6 h-6" %>
-            <span><%= app_name %></span>
+                  class="mobile-bottom-bar-search"
+                  data-action="click->keyboard-shortcuts#openCommandPalette">
+            <%= render "shared/icon", name: "search", size: 16 %>
+            <span class="truncate"><%= _("Search everything") %></span>
           </button>
 
           <%
@@ -159,6 +157,15 @@
               </span>
             </button>
           </div>
+
+          <button type="button"
+                  class="mobile-bottom-bar-item"
+                  aria-label="<%= _("Account menu for %{name}", name: current_user.name) %>"
+                  aria-haspopup="menu"
+                  popovertarget="sidebar-user-menu"
+                  style="anchor-name: --mobile-user-btn">
+            <%= render "shared/avatar", user: current_user, size: :sm %>
+          </button>
         </nav>
 
         <div id="persistent-room" data-turbo-permanent hidden></div>

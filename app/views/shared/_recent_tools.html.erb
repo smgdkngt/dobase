@@ -1,0 +1,30 @@
+<%
+  tools = local_assigns.fetch(:tools)
+  duplicates = local_assigns.fetch(:duplicates)
+%>
+<div class="menu-recent <%= local_assigns[:class] %>" data-command-palette-target="recent" <%= "hidden" if tools.empty? %>>
+  <span class="menu-recent-label"><%= _("Recent") %></span>
+  <div class="menu-recent-row" data-command-palette-target="recentList">
+    <% tools.each do |tool| %>
+      <% duplicate = duplicates.include?(tool.display_name.downcase) %>
+      <a href="<%= tool_path(tool) %>"
+         class="menu-recent-item"
+         data-recent-tool
+         data-palette-tool-id="<%= tool.id %>"
+         data-tool-name="<%= tool.display_name %>"
+         data-arrow-keys-target="item"
+         data-action="click->mobile-sidebar#navigate"
+         title="<%= duplicate ? "#{tool.display_name} · #{tool.owner.name}" : tool.display_name %>">
+        <% if tool.emoji_icon %>
+          <span class="tool-emoji" aria-hidden="true"><%= tool.emoji_icon %></span>
+        <% else %>
+          <%= render "shared/icon", name: tool.display_icon, size: 14, class: "text-text-secondary" %>
+        <% end %>
+        <span class="truncate"><%= tool.display_name %></span>
+        <% if duplicate %>
+          <span class="text-text-tertiary truncate"><%= tool.owner.name %></span>
+        <% end %>
+      </a>
+    <% end %>
+  </div>
+</div>
