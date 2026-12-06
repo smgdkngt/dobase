@@ -11,10 +11,16 @@ class AppLinksTest < ApplicationSystemTestCase
   end
 
   # A tab that handed a link on can stay held after the test, and the next test in
-  # that browser never gets its sign-in through (CI, 2026-12-04, twice): it gets a
-  # browser of its own
+  # that browser never gets its sign-in through (CI, 2026-12-04, twice): that tab is
+  # closed and the next test gets a new one
   teardown do
-    page.driver.quit
+    browser = page.driver.browser
+    held = browser.window_handle
+    browser.switch_to.new_window(:tab)
+    fresh = browser.window_handle
+    browser.switch_to.window(held)
+    browser.close
+    browser.switch_to.window(fresh)
   end
 
   test "in a browser the tab stays behind, with a way to go on here" do

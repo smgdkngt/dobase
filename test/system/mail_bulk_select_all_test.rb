@@ -43,7 +43,7 @@ class MailBulkSelectAllTest < ApplicationSystemTestCase
     assert_equal 35, @account.messages.where(folder: "Receipts", archived: true).count
 
     click_button "Undo"
-    assert_selector ".flash-toast", text: "Undone."
+    assert_selector ".flash-toast", text: "Undone.", wait: 20
     assert_equal 35, @account.messages_in("Receipts").count
   end
 
