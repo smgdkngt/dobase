@@ -64,12 +64,14 @@ class MailFoldersAndContactsTest < ApplicationSystemTestCase
       find("input[aria-label='Name for anna@example.com']").set("Anna de Vries")
       click_on "Save"
     end
-    assert_selector "input[aria-label='Name for anna@example.com']" do |field| field.value == "Anna de Vries" end
+    assert_text "Contact updated."
+    assert_equal "Anna de Vries", find("input[aria-label='Name for anna@example.com']").value
     assert_equal "Anna de Vries", anna.reload.name
 
     within("#mail-contact-#{bob.id}") { find("[title='Delete']").click }
     within("dialog#turbo-confirm-dialog[open]") { click_on "Remove" }
 
+    assert_text "Contact removed."
     assert_no_selector "#mail-contact-#{bob.id}"
     assert_not Mails::Contact.exists?(bob.id)
   end
