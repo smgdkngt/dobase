@@ -621,7 +621,7 @@ class DocsTest < ApplicationSystemTestCase
   # itself: a laptop asleep, a network that went away. With a document, waits
   # until the server has noticed.
   def cut_the_line(document = nil)
-    with_the_line("consumer.connection.open = () => false; consumer.connection.close({ allowReconnect: false })")
+    with_the_line("consumer.connection.open = () => false; consumer.connection.close({ allowReconnect: false }); consumer.connection.webSocket?.close()")
     assert_eventually { DocumentPresence.connections(document.id, users(:one).id).zero? } if document
   end
 
