@@ -27,6 +27,9 @@ module MailsHelper
     a { color: #0071e3; }
     img { max-width: 100%; height: auto; }
     table { max-width: 100%; }
+    table.mail-table { border-collapse: collapse; }
+    table.mail-table td, table.mail-table th { border: 1px solid #d2d2d7; padding: 4px 8px; vertical-align: top; }
+    table.mail-table p { margin: 0; }
     pre { white-space: pre-wrap; overflow-x: auto; }
     blockquote {
       margin: 0.5em 0;

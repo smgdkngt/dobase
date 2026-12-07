@@ -46,6 +46,7 @@ document.addEventListener("turbo:submit-end", (event) => {
 import "rhino-editor"
 // An address typed or pasted stays one link, querystring and all
 import "services/rhino_links"
+import "services/rhino_tables"
 import { _ } from "services/i18n"
 
 // Close open dialogs and popovers before Turbo morphs them

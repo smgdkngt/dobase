@@ -68,6 +68,7 @@
     <div class="compose-message">
       <rhino-editor input="<%= input_id %>"
         class="compose-editor"
+        data-table-class="<%= Mails::OutgoingHtml::TABLE_CLASS %>"
         placeholder="<%= _("Compose your message...") %>"
         data-blob-url-template="<%= rails_service_blob_url(":signed_id", ":filename") %>"
         data-direct-upload-url="<%= rails_direct_uploads_url %>">
