@@ -151,6 +151,34 @@ class ScreenshotScenes < ApplicationSystemTestCase
     workspace page_of("Mail", "mails/#{mail("Seed Round Follow-up").id}")
   end
 
+  scene "workspace/file" do
+    workspace page_of("Team Files", "files/items/#{file("launch-checklist.csv").id}")
+  end
+
+  scene "workspace/file-text" do
+    workspace page_of("Team Files", "files/items/#{file("team-contacts.txt").id}")
+  end
+
+  # The reading pages in a dark system and in a theme
+  { "-dark" => nil, "-themed" => "tokyo-night" }.each do |look, theme|
+    scheme = theme ? "light" : "dark"
+
+    scene "workspace/mail-conversation#{look}", scheme: scheme do
+      @sophie.choose_theme(theme) if theme
+      workspace page_of("Mail", "mails/#{mail("Seed Round Follow-up").id}")
+    end
+
+    scene "workspace/document#{look}", scheme: scheme do
+      @sophie.choose_theme(theme) if theme
+      workspace page_of("Launch Docs", "docs/documents/#{document("Brand Guidelines").id}")
+    end
+
+    scene "workspace/file#{look}", scheme: scheme do
+      @sophie.choose_theme(theme) if theme
+      workspace page_of("Team Files", "files/items/#{file("launch-checklist.csv").id}")
+    end
+  end
+
   # Mail the server took for junk, opened there: Not junk takes it to the inbox
   scene "workspace/mail-junk" do
     workspace page_of("Mail", "mails/#{mail("Tasting night at The Corner Pantry: you're invited").id}?folder=junk")
@@ -222,6 +250,14 @@ class ScreenshotScenes < ApplicationSystemTestCase
   end
 
   scene "phone/mail-conversation", size: PHONE do
+    one_tool page_of("Mail", "mails/#{mail("Seed Round Follow-up").id}")
+  end
+
+  scene "phone/file", size: PHONE do
+    one_tool page_of("Team Files", "files/items/#{file("launch-checklist.csv").id}")
+  end
+
+  scene "phone/mail-conversation-dark", size: PHONE, scheme: "dark" do
     one_tool page_of("Mail", "mails/#{mail("Seed Round Follow-up").id}")
   end
 
@@ -375,6 +411,7 @@ class ScreenshotScenes < ApplicationSystemTestCase
   def todo(title) = Todos::Item.find_by!(title: title)
   def document(title) = Docs::Document.find_by!(title: title)
   def mail(subject) = Mails::Message.find_by!(subject: subject)
+  def file(name) = Files::Item.find_by!(name: name)
 
   # ── The browser ──
 

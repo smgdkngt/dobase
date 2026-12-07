@@ -83,7 +83,7 @@ class MailAutosaveTest < ApplicationSystemTestCase
     deliveries = capture_smtp_deliveries do
       perform_enqueued_jobs(only: SendMailJob) do
         click_on "Send"
-        assert_selector ".mail-detail-header h1", text: "Plans"
+        assert_selector ".mail-subject", text: "Plans"
       end
     end
 
@@ -121,7 +121,7 @@ class MailAutosaveTest < ApplicationSystemTestCase
       deliveries = capture_smtp_deliveries do
         perform_enqueued_jobs(only: SendMailJob) do
           click_on "Send"
-          assert_selector ".mail-detail-header h1", text: "Plans", wait: 10
+          assert_selector ".mail-subject", text: "Plans", wait: 10
         end
       end
 
@@ -164,7 +164,7 @@ class MailAutosaveTest < ApplicationSystemTestCase
       deliveries = capture_smtp_deliveries do
         perform_enqueued_jobs(only: SendMailJob) do
           click_on "Send"
-          assert_selector ".mail-detail-header h1", text: "Plans", wait: 15
+          assert_selector ".mail-subject", text: "Plans", wait: 15
         end
       end
 
@@ -202,7 +202,7 @@ class MailAutosaveTest < ApplicationSystemTestCase
       deliveries = capture_smtp_deliveries do
         perform_enqueued_jobs(only: SendMailJob) do
           click_on "Send"
-          assert_selector ".mail-detail-header h1", text: "Plans", wait: 15
+          assert_selector ".mail-subject", text: "Plans", wait: 15
         end
       end
       assert_match "Shall we meet on Friday?", deliveries.sole[:message]

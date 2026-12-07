@@ -2,6 +2,10 @@
 
 @layer components {
   /* Addresses in a mail that came as text only */
+  .mail-plain-text {
+    @apply text-sm;
+  }
+
   .mail-plain-text a {
     @apply text-accent underline;
     overflow-wrap: anywhere;
@@ -303,12 +307,60 @@
     @apply px-0 py-0 mb-1.5 bg-transparent text-text-tertiary;
   }
 
+  /* An open conversation reads as a page: one column of a readable width in the middle
+     of the room it has, its subject large over who wrote in it, and the messages under
+     that with a hairline between them */
+  .mail-message-in {
+    @apply overflow-y-auto px-6 pt-8 pb-6;
+
+    @variant narrow {
+      @apply px-3 pt-4 pb-3;
+    }
+  }
+
+  .mail-reading {
+    @apply w-full max-w-[45rem] mx-auto;
+  }
+
+  .mail-reading-head {
+    @apply pb-3;
+
+    @variant narrow {
+      @apply pb-1;
+    }
+  }
+
+
+  .mail-detail-crumb {
+    @apply flex-1 min-w-0 truncate text-sm text-text-tertiary;
+
+    @variant narrow {
+      @apply hidden;
+    }
+  }
+
+  .mail-message-body {
+    @apply pb-7 ps-12;
+
+    @variant narrow {
+      @apply pb-5 ps-0;
+    }
+  }
+
+  .mail-message-body .mail-plain-text {
+    @apply text-[0.9375rem] leading-[1.55];
+  }
+
+  .mail-reply-row {
+    @apply flex items-center gap-2 w-full max-w-[45rem] mx-auto;
+  }
+
   /* A message in a conversation: the sender's face, beside the line that opens and closes
      it and, once it is open, everyone it went to. Those are text to read and to copy, so
      they lie under that line and are no part of it. */
   .mail-message-head {
-    @apply grid;
-    grid-template-columns: 4.25rem minmax(0, 1fr) auto;
+    @apply grid -mx-3 px-3 rounded-md;
+    grid-template-columns: 3rem minmax(0, 1fr) auto;
     container: mail-message / inline-size;
   }
 
@@ -326,15 +378,15 @@
 
   /* (the room around the face is the face's, so the line opens and closes from its very start) */
   .mail-message-face {
-    @apply row-span-2 self-start py-4 ps-4 pe-3;
+    @apply row-span-2 self-start py-5 pe-3;
   }
 
   .mail-message-avatar {
-    @apply w-10 h-10 rounded-full bg-accent-light flex items-center justify-center shrink-0 text-sm font-semibold text-accent;
+    @apply w-9 h-9 rounded-full bg-accent-light flex items-center justify-center shrink-0 text-sm font-semibold text-accent;
   }
 
   .mail-message-toggle {
-    @apply row-span-2 flex items-start gap-3 py-4 pe-4 bg-transparent border-none cursor-pointer text-start;
+    @apply row-span-2 flex items-start gap-3 py-5 bg-transparent border-none cursor-pointer text-start;
   }
 
   /* Who wrote it and when; closed, how it starts between them */
@@ -343,7 +395,7 @@
   }
 
   .mail-message-from {
-    @apply text-sm font-semibold text-text-primary;
+    @apply text-[0.9375rem] font-semibold text-text-primary;
   }
 
   .mail-message-address {
@@ -368,17 +420,14 @@
   }
 
   .mail-message-actions {
-    @apply self-start flex items-center pt-3 pe-2.5;
+    @apply self-start flex items-center pt-4 ps-1;
   }
 
-  .mail-message-head:has(> .mail-message-actions:not(.hidden)) > .mail-message-toggle {
-    @apply pe-1;
-  }
 
   /* Closed, a message is a line: a smaller face on the axis of the open ones, and its
      name, how it starts and when side by side, as far as the line has room */
   .mail-message[data-collapse-open-value="false"] .mail-message-face {
-    @apply py-2.5 ps-[1.375rem] pe-[1.125rem];
+    @apply py-3 ps-1 pe-4;
   }
 
   .mail-message[data-collapse-open-value="false"] :is(.mail-message-avatar, .mail-draft-avatar) {
@@ -386,7 +435,7 @@
   }
 
   .mail-message[data-collapse-open-value="false"] .mail-message-toggle {
-    @apply items-center py-2.5;
+    @apply items-center py-3;
   }
 
   .mail-message[data-collapse-open-value="false"] .mail-message-line {
@@ -394,7 +443,7 @@
   }
 
   .mail-message[data-collapse-open-value="false"] .mail-message-from {
-    @apply shrink-0 max-w-[45%] truncate font-medium;
+    @apply shrink-0 max-w-[45%] truncate text-sm font-medium;
   }
 
   /* What a mail of text quotes at its end, behind three dots as in compose (an HTML
@@ -429,7 +478,7 @@
   }
 
   .mail-recipients {
-    @apply col-start-2 col-span-2 grid gap-x-2 gap-y-1 pe-4 pb-4 text-xs text-text-tertiary;
+    @apply col-start-2 col-span-2 grid gap-x-2 gap-y-1 pb-5 text-xs text-text-tertiary;
     grid-template-columns: 1.75rem minmax(0, 1fr);
   }
 
@@ -478,7 +527,7 @@
     }
 
     .mail-recipients {
-      @apply col-span-full ps-2;
+      @apply col-span-full;
     }
   }
 
@@ -721,11 +770,6 @@ rhino-editor.compose-editor .trix-content {
   }
 }
 
-.mail-detail-header > h1 {
-  @variant narrow {
-    @apply w-full order-1;
-  }
-}
 
 .mail-detail-header > a:first-child {
   @variant narrow {
@@ -735,7 +779,7 @@ rhino-editor.compose-editor .trix-content {
 
 .mail-detail-header > div:last-child {
   @variant narrow {
-    @apply w-full order-2 flex-wrap justify-between;
+    @apply flex-1 min-w-0 order-2 flex-wrap justify-between;
   }
 }
 

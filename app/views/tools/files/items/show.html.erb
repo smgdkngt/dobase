@@ -1,6 +1,13 @@
 <% content_for(:title) { "#{@file.name} - #{@tool.name} - #{app_name}" } %>
 
 <% has_toc_source = @file.markdown? || @file.document? %>
+<% read_as_page = (@file.text? || @file.table? || @file.document?) && !@file.pdf? %>
+<% crumbs = [ @tool.name, *@file.folder&.breadcrumbs&.map(&:name) ] %>
+<% meta = [
+     @file.extension.presence&.upcase || @file.content_type,
+     @file.human_file_size,
+     (@file.created_by ? _("Created by %{name}, %{date}", name: @file.created_by.name, date: format_date(@file.created_at)) : format_date(@file.created_at))
+   ].compact_blank %>
 
 <% content_for :command_palette_actions do %>
   <% if @previous_file %>
@@ -29,7 +36,9 @@
   <%= render "components/tool_topbar",
       back_path: tool_files_path(@tool, folder_id: @file.folder_id),
       back_label: _("Back to folder"),
-      title: @file.name do %>
+      title_html: tag.p(class: "tool-topbar-crumb", dir: "auto") {
+        tag.span(class: "hidden @min-[40rem]:inline") { safe_join(crumbs.map { |crumb| safe_join([ crumb, tag.span("/", class: "tool-topbar-crumb-separator", aria: { hidden: true }) ]) }) } + @file.name
+      } do %>
     <% if @previous_file || @next_file %>
       <div class="flex items-center gap-0.5" role="group" aria-label="<%= _("File navigation") %>">
         <% if @previous_file %>
@@ -124,18 +133,26 @@
   <% end %>
 
   <div class="file-item-body flex-1 min-h-0 flex overflow-hidden">
-    <div class="zoom-stage" data-controller="zoom">
-      <% if @file.read? %>
-        <div class="grid min-h-0 p-3 @min-[40rem]:p-4 bg-background-secondary overflow-hidden">
+    <div class="file-item-main">
+      <header class="file-item-head">
+        <h1 class="reading-title" dir="auto"><%= @file.name %></h1>
+        <p class="reading-meta"><%= safe_join(meta, " · ") %></p>
+      </header>
+      <%= tag.div class: [ "zoom-stage", ("file-item-reading" if read_as_page) ], data: { controller: "zoom" } do %>
+        <% if read_as_page %>
           <%= render "components/media_preview", file: @file, fill: true, download_path: tool_files_item_download_path(@tool, @file) %>
-        </div>
-      <% else %>
-        <%= tag.div class: "flex items-start *:mx-auto p-4 @min-[40rem]:p-8 bg-background-secondary overflow-auto",
-              data: { zoom_target: ("scroller" if @file.image?) } do %>
-          <%= render "components/media_preview", file: @file, download_path: tool_files_item_download_path(@tool, @file) %>
+        <% elsif @file.read? %>
+          <div class="grid min-h-0 p-3 @min-[40rem]:p-4 bg-background-secondary overflow-hidden">
+            <%= render "components/media_preview", file: @file, fill: true, download_path: tool_files_item_download_path(@tool, @file) %>
+          </div>
+        <% else %>
+          <%= tag.div class: "flex items-start *:mx-auto p-4 @min-[40rem]:p-8 bg-background-secondary overflow-auto",
+                data: { zoom_target: ("scroller" if @file.image?) } do %>
+            <%= render "components/media_preview", file: @file, download_path: tool_files_item_download_path(@tool, @file) %>
+          <% end %>
         <% end %>
+        <%= render "components/zoom_controls" %>
       <% end %>
-      <%= render "components/zoom_controls" %>
     </div>
 
     <% if has_toc_source %>

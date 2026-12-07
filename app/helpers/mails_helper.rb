@@ -17,13 +17,15 @@ module MailsHelper
       margin: 0;
       padding: 0;
       font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-      font-size: 14px;
-      line-height: 1.5;
+      font-size: 15px;
+      line-height: 1.55;
       color: #1d1d1f;
       background: #fff;
       word-wrap: break-word;
       overflow-wrap: break-word;
     }
+    body > :first-child { margin-top: 0; }
+    body > :last-child { margin-bottom: 0; }
     a { color: #0071e3; }
     img { max-width: 100%; height: auto; }
     table { max-width: 100%; }

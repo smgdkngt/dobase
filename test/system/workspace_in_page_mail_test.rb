@@ -28,7 +28,7 @@ class WorkspaceInPageMailTest < ApplicationSystemTestCase
   test "a conversation is read beside its list, and the tile is where it is" do
     find("#{MAIL} .mail-list-item", text: "Welcome to Dobase").click
 
-    assert_selector "#{MAIL} .mail-detail-header h1", text: "Welcome to Dobase"
+    assert_selector "#{MAIL} .mail-subject", text: "Welcome to Dobase"
     assert_selector "#{MAIL} .mail-list-item", text: "Your weekly report"
     assert_current_path workspace_path
     assert_db_change -> { WorkspaceLayout.find_by(user: users(:one))&.state.to_json.to_s.include?("/mails/#{@message.id}") }
@@ -36,7 +36,7 @@ class WorkspaceInPageMailTest < ApplicationSystemTestCase
     # The window loaded again: the tile comes back with the conversation open
     visit workspace_path
     wait_for_stimulus "workspace"
-    assert_selector "#{MAIL} .mail-detail-header h1", text: "Welcome to Dobase"
+    assert_selector "#{MAIL} .mail-subject", text: "Welcome to Dobase"
     assert_selector "#{MAIL} .mail-list-item", text: "Your weekly report"
   end
 
@@ -45,7 +45,7 @@ class WorkspaceInPageMailTest < ApplicationSystemTestCase
     assert_no_selector "#{MAIL} .mail-detail-header", visible: true
 
     find("#{MAIL} .mail-list-item", text: "Welcome to Dobase").click
-    assert_selector "#{MAIL} .mail-detail-header h1", text: "Welcome to Dobase"
+    assert_selector "#{MAIL} .mail-subject", text: "Welcome to Dobase"
     assert_no_selector "#{MAIL} .mail-list-item", visible: true
 
     find("#{MAIL} .mail-detail-header > a:first-child").click
@@ -56,7 +56,7 @@ class WorkspaceInPageMailTest < ApplicationSystemTestCase
   test "in a narrow tile Escape goes from a conversation back to the list before it leaves the tool" do
     beside_another_tile
     find("#{MAIL} .mail-list-item", text: "Welcome to Dobase").click
-    assert_selector "#{MAIL} .mail-detail-header h1", text: "Welcome to Dobase"
+    assert_selector "#{MAIL} .mail-subject", text: "Welcome to Dobase"
     assert_no_selector "#{MAIL} .mail-list-item", visible: true
 
     page.send_keys(:escape)
@@ -146,12 +146,12 @@ class WorkspaceInPageMailTest < ApplicationSystemTestCase
   # and takes that tile on to the conversation below, instead of drawing it again where it was
   test "an open conversation is archived, and the tile goes on to the next one in the list" do
     find("#{MAIL} .mail-list-item", text: "Welcome to Dobase").click
-    assert_selector "#{MAIL} .mail-detail-header h1", text: "Welcome to Dobase"
+    assert_selector "#{MAIL} .mail-subject", text: "Welcome to Dobase"
 
     find("#{MAIL} [title='Archive (e)']").click
 
     assert_db_change -> { @message.reload.archived? }
-    assert_selector "#{MAIL} .mail-detail-header h1", text: "Your weekly report"
+    assert_selector "#{MAIL} .mail-subject", text: "Your weekly report"
     assert_no_selector "#{MAIL} .mail-list-item", text: "Welcome to Dobase"
     assert_selector MAIL, count: 1
     assert_current_path workspace_path
@@ -159,12 +159,12 @@ class WorkspaceInPageMailTest < ApplicationSystemTestCase
 
   test "a conversation trashed with # in the tile makes way for the next one in the list" do
     find("#{MAIL} .mail-list-item", text: "Welcome to Dobase").click
-    assert_selector "#{MAIL} .mail-detail-header h1", text: "Welcome to Dobase"
+    assert_selector "#{MAIL} .mail-subject", text: "Welcome to Dobase"
 
     page.send_keys("#")
 
     assert_db_change -> { @message.reload.trashed? }
-    assert_selector "#{MAIL} .mail-detail-header h1", text: "Your weekly report"
+    assert_selector "#{MAIL} .mail-subject", text: "Your weekly report"
     assert_no_selector "#{MAIL} .mail-list-item", text: "Welcome to Dobase"
     assert_current_path workspace_path
   end
@@ -174,13 +174,13 @@ class WorkspaceInPageMailTest < ApplicationSystemTestCase
   test "a sender is trusted with images from an open mail, and the mail stays open in its tile" do
     @message.update!(body_html: %(<p>Hello</p><img src="https://tracker.example.com/logo.png">))
     find("#{MAIL} .mail-list-item", text: "Welcome to Dobase").click
-    assert_selector "#{MAIL} .mail-detail-header h1", text: "Welcome to Dobase"
+    assert_selector "#{MAIL} .mail-subject", text: "Welcome to Dobase"
 
     find("#{MAIL} button[aria-label='Always show images from sender@example.com']").click
 
     assert_selector "#{MAIL} .email-images-note-quiet", text: "Images shown for this sender"
     assert @tool.mail_account.shows_images_from?("sender@example.com")
-    assert_selector "#{MAIL} .mail-detail-header h1", text: "Welcome to Dobase"
+    assert_selector "#{MAIL} .mail-subject", text: "Welcome to Dobase"
     assert_selector "#{MAIL} .mail-list-item", text: "Your weekly report"
     assert_no_text "Create your first tool"
     assert_selector MAIL, count: 1
@@ -189,7 +189,7 @@ class WorkspaceInPageMailTest < ApplicationSystemTestCase
     find("#{MAIL} button[aria-label='Stop showing images from sender@example.com']").click
 
     assert_selector "#{MAIL} button", text: "Always for this sender"
-    assert_selector "#{MAIL} .mail-detail-header h1", text: "Welcome to Dobase"
+    assert_selector "#{MAIL} .mail-subject", text: "Welcome to Dobase"
     assert_selector MAIL, count: 1
     assert_current_path workspace_path
   end
@@ -197,13 +197,13 @@ class WorkspaceInPageMailTest < ApplicationSystemTestCase
   test "j and k go through the conversations, and the tile's own keys stay its own" do
     find("#{MAIL} .tile-page").execute_script("this.focus()")
     page.send_keys("j")
-    assert_selector "#{MAIL} .mail-detail-header h1"
-    first = find("#{MAIL} .mail-detail-header h1").text
+    assert_selector "#{MAIL} .mail-subject"
+    first = find("#{MAIL} .mail-subject").text
 
     page.send_keys("j")
-    assert_no_selector "#{MAIL} .mail-detail-header h1", text: first
+    assert_no_selector "#{MAIL} .mail-subject", text: first
     page.send_keys("k")
-    assert_selector "#{MAIL} .mail-detail-header h1", text: first
+    assert_selector "#{MAIL} .mail-subject", text: first
     assert_current_path workspace_path
   end
 
@@ -250,7 +250,7 @@ class WorkspaceInPageMailTest < ApplicationSystemTestCase
       find("#{MAIL} input[name='subject']").set("Hello from a tile")
       perform_enqueued_jobs(only: SendMailJob) do
         within(MAIL) { click_on "Send" }
-        assert_selector "#{MAIL} .mail-detail-header h1", text: "Hello from a tile"
+        assert_selector "#{MAIL} .mail-subject", text: "Hello from a tile"
       end
     end
 

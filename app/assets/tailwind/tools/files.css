@@ -47,6 +47,51 @@
     @apply text-text-primary font-semibold;
   }
 
+  /* A file's page reads as a page: its name large over what it is, and a text or a
+     table under that in a column of a readable width, without a box around it */
+  .file-item-main {
+    @apply flex flex-col flex-1 min-w-0 min-h-0;
+  }
+
+  .file-item-head {
+    @apply shrink-0 w-full max-w-[48rem] mx-auto px-6 pt-8 pb-5 @max-[40rem]:px-4 @max-[40rem]:pt-5 @max-[40rem]:pb-3;
+  }
+
+  .file-item-reading .file-text-preview {
+    @apply px-6 rounded-none border-0 bg-transparent @max-[40rem]:px-4;
+    scrollbar-gutter: stable both-edges;
+  }
+
+  @container (max-width: 40rem) {
+    .file-item-reading .file-text-preview {
+      scrollbar-gutter: auto;
+    }
+  }
+
+  .file-item-reading .file-text-preview > * {
+    @apply max-w-[45rem] mx-auto;
+  }
+
+  .file-item-reading .file-text-preview-plain {
+    @apply px-0 pt-1;
+  }
+
+  .file-item-reading .sheet-preview {
+    @apply px-0 pt-0;
+  }
+
+  .file-item-reading .cell-table {
+    @apply w-full text-[0.9375rem];
+
+    td {
+      @apply px-3 py-2.5 border-0 border-b border-border-light first:ps-0 last:pe-0;
+    }
+
+    tr:first-child td {
+      @apply pb-2 bg-transparent text-xs font-semibold text-text-secondary border-border;
+    }
+  }
+
   .file-details-popover {
     width: 20rem;
     max-width: calc(100vw - 2rem);

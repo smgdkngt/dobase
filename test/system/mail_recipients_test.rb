@@ -164,7 +164,7 @@ class MailRecipientsTest < ApplicationSystemTestCase
     selected = page.evaluate_script("window.getSelection().toString()")
     assert_includes selected, "ann@example."
     assert_no_selector "form[data-controller~='compose']"
-    assert_selector ".mail-detail-header h1", text: message.subject
+    assert_selector ".mail-subject", text: message.subject
 
     alone = find("#mail-message-#{message.id} .mail-recipient-alone", text: "joe@example.com")
     alone_rect = alone.evaluate_script("(({ left, right, top, height }) => ({ left, right, top, height }))(this.getBoundingClientRect())")
@@ -179,7 +179,7 @@ class MailRecipientsTest < ApplicationSystemTestCase
     selected_alone = page.evaluate_script("window.getSelection().toString()")
     assert_includes selected_alone, "joe@example."
     assert_no_selector "form[data-controller~='compose']"
-    assert_selector ".mail-detail-header h1", text: message.subject
+    assert_selector ".mail-subject", text: message.subject
   end
 
   test "the message toggle button sets and toggles aria-expanded" do

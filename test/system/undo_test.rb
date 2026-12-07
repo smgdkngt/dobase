@@ -18,14 +18,14 @@ class UndoTest < ApplicationSystemTestCase
   test "archived mail comes back to the inbox with Undo" do
     open_message
     find("a[title='Archive (e)']").click
-    assert_selector ".mail-detail-header h1", text: "Your weekly report"
+    assert_selector ".mail-subject", text: "Your weekly report"
     assert_no_selector ".mail-list-item", text: "Welcome to Dobase"
 
     within(".flash-toast .flash", text: "Email archived.") { click_on "Undo" }
 
     assert_selector ".flash-toast .flash", text: "Undone."
     assert_selector ".mail-list-item", text: "Welcome to Dobase"
-    assert_selector ".mail-detail-header h1", text: "Welcome to Dobase"
+    assert_selector ".mail-subject", text: "Welcome to Dobase"
     assert_not @message.reload.archived?
   end
 
@@ -101,17 +101,17 @@ class UndoTest < ApplicationSystemTestCase
     within(".workspace-hint") { click_on "Got it" }
 
     find("#{mail} .mail-list-item", text: "Welcome to Dobase").click
-    assert_selector "#{mail} .mail-detail-header h1", text: "Welcome to Dobase"
+    assert_selector "#{mail} .mail-subject", text: "Welcome to Dobase"
     find("#{mail} [title='Archive (e)']").click
     assert_db_change -> { @message.reload.archived? }
-    assert_selector "#{mail} .mail-detail-header h1", text: "Your weekly report"
+    assert_selector "#{mail} .mail-subject", text: "Your weekly report"
     assert_selector ".flash", text: "Email archived."
     wait_for_stimulus "hotkey", "[data-flash-undo] [data-controller~='hotkey']"
 
     page.send_keys("z")
 
     assert_db_change -> { !@message.reload.archived? }
-    assert_selector "#{mail} .mail-detail-header h1", text: "Welcome to Dobase"
+    assert_selector "#{mail} .mail-subject", text: "Welcome to Dobase"
     assert_selector "#{mail} .mail-list-item", text: "Welcome to Dobase"
     assert_current_path workspace_path
   end

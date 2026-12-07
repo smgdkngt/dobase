@@ -73,15 +73,15 @@ class MailsTest < ApplicationSystemTestCase
     visit tool_mails_path(@tool)
     subjects = all(".mail-list-item .mail-list-subject", minimum: 2).map(&:text)
     first(".mail-list-item a").click
-    assert_selector ".mail-detail-header h1", text: subjects.first
+    assert_selector ".mail-subject", text: subjects.first
 
     find("button[title^='Next conversation']").click
-    assert_selector ".mail-detail-header h1", text: subjects.second
+    assert_selector ".mail-subject", text: subjects.second
     find("button[title^='Previous conversation']").click
-    assert_selector ".mail-detail-header h1", text: subjects.first
+    assert_selector ".mail-subject", text: subjects.first
     # At the first one there is none before it: it stays
     find("button[title^='Previous conversation']").click
-    assert_selector ".mail-detail-header h1", text: subjects.first
+    assert_selector ".mail-subject", text: subjects.first
 
     # The message isn't set in beside the sender's face: it starts near the edge of the window
     left = page.evaluate_script("document.querySelector('.email-frame, [data-collapse-target=content] > div').getBoundingClientRect().left")
@@ -95,7 +95,7 @@ class MailsTest < ApplicationSystemTestCase
     visit tool_mails_path(@tool)
     assert_selector ".mail-topbar", visible: true
     first(".mail-list-item a").click
-    assert_selector ".mail-detail-header h1"
+    assert_selector ".mail-subject"
 
     # The mailbox's search and folders are a step back, not over the conversation
     assert_no_selector ".mail-topbar", visible: true
@@ -269,7 +269,7 @@ class MailsTest < ApplicationSystemTestCase
 
     find("[title='Delete (#)']").click
 
-    assert_selector ".mail-detail-header h1", text: "Your weekly report"
+    assert_selector ".mail-subject", text: "Your weekly report"
     assert_no_selector ".mail-list-item", text: "Welcome to Dobase"
   end
 
@@ -277,12 +277,12 @@ class MailsTest < ApplicationSystemTestCase
   test "on a phone a trashed conversation makes way for the next one too, in its place" do
     page.driver.browser.manage.window.resize_to(390, 844)
     visit tool_mail_path(@tool, mails_messages(:inbox_unread), folder: "inbox")
-    assert_selector ".mail-detail-header h1", text: "Welcome to Dobase"
+    assert_selector ".mail-subject", text: "Welcome to Dobase"
     wait_for_turbo
 
     find("[title='Delete (#)']").click
 
-    assert_selector ".mail-detail-header h1", text: "Your weekly report"
+    assert_selector ".mail-subject", text: "Your weekly report"
     assert_no_selector ".mail-list-item", text: "Your weekly report", visible: true
   ensure
     page.driver.browser.manage.window.resize_to(1400, 1400)
@@ -722,7 +722,7 @@ class MailsTest < ApplicationSystemTestCase
     click_on "Send"
 
     assert_selector ".mail-list-item.selected", text: "Your weekly report"
-    assert_selector ".mail-detail-header h1", text: "Your weekly report"
+    assert_selector ".mail-subject", text: "Your weekly report"
     assert_selector "[data-controller~='mail-sending']", text: "Sending…"
     within_frame(find(".mail-message-in iframe")) { assert_text "Thanks for these" }
 
@@ -1102,7 +1102,7 @@ class MailsTest < ApplicationSystemTestCase
     within("[id^=mail-folder-menu]") { click_on "Junk" }
 
     find(".mail-list-item", text: "Tasting night").click
-    assert_selector ".mail-detail-header h1", text: "Tasting night"
+    assert_selector ".mail-subject", text: "Tasting night"
     click_on "Not junk"
 
     assert_text "Moved to the inbox."

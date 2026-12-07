@@ -84,7 +84,7 @@ class MailConversationTest < ApplicationSystemTestCase
     page.driver.browser.manage.window.resize_to(390, 844)
     visit tool_mail_path(@tool, @messages.last)
 
-    assert_selector ".mail-detail-header h1", text: "Venue for the offsite"
+    assert_selector ".mail-subject", text: "Venue for the offsite"
     assert_starts_on @messages[2]
     assert_operator height_of("#mail-message-#{@messages[0].id}"), :<, 56
     # Nothing is wider than the screen

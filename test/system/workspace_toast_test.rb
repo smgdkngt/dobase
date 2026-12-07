@@ -25,8 +25,8 @@ class WorkspaceToastTest < ApplicationSystemTestCase
     page.execute_script("window.dispatchEvent(new CustomEvent('workspace:open', { detail: { url: arguments[0] } }))", tool_path(tools(:my_mail)))
     assert_selector "#{TILE} .mail-list-item", text: "Welcome to Dobase"
     find("#{TILE} .mail-list-item", text: "Welcome to Dobase").click
-    assert_selector "#{TILE} .mail-detail-header h1", text: "Welcome to Dobase"
-    find("#{TILE} .mail-detail-header h1").click
+    assert_selector "#{TILE} .mail-subject", text: "Welcome to Dobase"
+    find("#{TILE} .mail-subject").click
     page.send_keys("#")
 
     assert_selector "#flash .flash", text: "trash"

@@ -71,7 +71,7 @@
   </div>
   <%= tag.div class: ("hidden" unless open), data: { collapse_target: "content" } do %>
     <%# Beside the sender's face in a wide window; in a narrow one (a phone, a tile) the width is the message's %>
-    <div class="px-4 pb-4 ps-[4.25rem] narrow:px-2 narrow:ps-2">
+    <div class="mail-message-body">
       <%# Sent off a moment ago and still waiting to go out (SendMailJob::UNDO_TIME): it can be taken back %>
       <% if email_message.can_be_taken_back? %>
         <div class="mail-sending-note">

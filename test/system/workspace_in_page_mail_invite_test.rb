@@ -22,7 +22,7 @@ class WorkspaceInPageMailInviteTest < ApplicationSystemTestCase
     visit workspace_path(open: tool_mail_path(@tool, @message))
     wait_for_stimulus "workspace"
     within(".workspace-hint") { click_on "Got it" }
-    assert_selector "#{MAIL} .mail-detail-header h1", text: "Welcome to Dobase"
+    assert_selector "#{MAIL} .mail-subject", text: "Welcome to Dobase"
   end
 
   test "an invitation added from a mail tile says so, and stays in the mail" do

@@ -59,7 +59,7 @@
   <% end %>
 <% elsif message.body_plain.present? %>
   <% text, quote = fold_quote ? Mails::TrailingQuote.split_text(message.body_plain) : [ message.body_plain, nil ] %>
-  <div class="mail-plain-text whitespace-pre-wrap text-text-primary text-sm"><%=
+  <div class="mail-plain-text whitespace-pre-wrap text-text-primary"><%=
     mail_plain_text(text)
   %><%= mail_quote_fold(quote) if quote %></div>
 <% else %>

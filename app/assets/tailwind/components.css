@@ -227,6 +227,29 @@
     @apply min-w-0 truncate text-base leading-6 font-semibold tracking-[-0.01em] text-text-primary;
   }
 
+  /* A reading page carries its title large in its column: the bar only says where it is */
+  .tool-topbar-crumb {
+    @apply min-w-0 truncate text-sm leading-6 text-text-tertiary;
+  }
+
+  .tool-topbar-crumb-separator {
+    @apply mx-1.5 text-text-tertiary opacity-60;
+  }
+
+  /* A page to read: a column of a readable width in the middle of the room it has, its
+     title large over a quiet line of what it is */
+  .reading-title {
+    @apply text-[1.75rem] leading-tight font-bold tracking-tight text-text-primary wrap-break-word;
+
+    @variant narrow {
+      @apply text-[1.375rem];
+    }
+  }
+
+  .reading-meta {
+    @apply mt-1.5 text-sm text-text-tertiary;
+  }
+
   .tool-topbar > .tool-topbar-title {
     @apply shrink-0 max-w-[50%];
   }
