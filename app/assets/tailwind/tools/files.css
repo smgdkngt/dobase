@@ -68,8 +68,12 @@
     }
   }
 
-  .file-item-reading .file-text-preview > * {
+  .file-item-reading .file-text-preview > :not(.sheet-preview, .highlight) {
     @apply max-w-[45rem] mx-auto;
+  }
+
+  .file-item-reading .file-text-preview > :is(.sheet-preview, .highlight) {
+    @apply w-fit min-w-[min(45rem,100%)] max-w-full mx-auto;
   }
 
   .file-item-reading .file-text-preview-plain {
@@ -81,7 +85,7 @@
   }
 
   .file-item-reading .cell-table {
-    @apply w-full text-[0.9375rem];
+    @apply min-w-full text-[0.9375rem];
 
     td {
       @apply px-3 py-2.5 border-0 border-b border-border-light first:ps-0 last:pe-0;

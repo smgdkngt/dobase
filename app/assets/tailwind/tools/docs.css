@@ -489,6 +489,12 @@ rhino-editor.document-editor .trix-content,
     background: transparent !important;
   }
 
+  .docs-page {
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
   .docs-print-title {
     display: block !important;
     font-size: 2rem !important;
