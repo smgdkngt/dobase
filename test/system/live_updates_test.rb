@@ -171,6 +171,21 @@ class LiveUpdatesTest < ApplicationSystemTestCase
     assert_not unread.reload.archived?
   end
 
+  test "a form on its way to the server isn't cancelled by the page drawing itself again" do
+    tool = tools(:my_mail)
+    read = mails_messages(:inbox_read)
+    open_live tool_mails_path(tool)
+
+    page.execute_script("document.querySelector('main form').setAttribute('aria-busy', 'true')")
+    through_the_api :post, tool_mail_star_path(tool, read)
+    assert_waiting
+    assert_no_selector "#conversation-#{read.id} svg.fill-warning"
+
+    page.execute_script("document.querySelector('main form[aria-busy]').removeAttribute('aria-busy')")
+    assert_selector "#conversation-#{read.id} svg.fill-warning"
+    assert_same_page
+  end
+
   test "a mail that is open stays open while the list beside it changes" do
     tool = tools(:my_mail)
     read = mails_messages(:inbox_read)

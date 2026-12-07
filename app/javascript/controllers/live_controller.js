@@ -91,7 +91,8 @@ export default class extends Controller {
   }
 
   get inFlight() {
-    const busy = this.tile ? this.tile.hasAttribute("busy") : document.documentElement.hasAttribute("aria-busy")
+    const busy = this.tile ? this.tile.hasAttribute("busy") || Boolean(this.tile.querySelector("form[aria-busy]")) :
+      document.documentElement.hasAttribute("aria-busy") || Boolean(document.querySelector("form[aria-busy]"))
     if (!busy) {
       this.busySince = null
       return false
