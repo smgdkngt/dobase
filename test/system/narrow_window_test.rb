@@ -64,6 +64,7 @@ class NarrowWindowTest < ApplicationSystemTestCase
     assert_selector ".sidebar.open"
 
     within ".sidebar.open .sidebar-recent" do
+      assert_selector ".menu-recent-item", minimum: 3
       assert_equal [ "My Files", "My Documents", "Shared Board" ], all(".menu-recent-item").map(&:text).first(3).map(&:strip)
       assert_no_selector ".menu-recent-item", text: "My Todos"
       click_on "My Documents"
