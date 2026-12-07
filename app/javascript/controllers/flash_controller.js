@@ -49,6 +49,13 @@ export default class extends Controller {
     }
   }
 
+  keepShown(event) {
+    if (event.target !== this.element || this.messageTargets.length === 0) return
+    if (event.detail.newElement?.querySelector("[data-flash-target='message']")) return
+
+    event.preventDefault()
+  }
+
   dismissMessage(message) {
     message.classList.add("flash-dismiss")
     setTimeout(() => {

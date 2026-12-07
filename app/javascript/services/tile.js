@@ -120,8 +120,9 @@ export function reloadPage(element) {
 export function visitPage(element, url = pageAddress(element)) {
   const tile = tileOf(element)
   if (!tile) {
-    if (sameAddress(url, window.location)) holdStill()
-    return void Turbo.visit(url.toString(), { action: "replace" })
+    const again = sameAddress(url, window.location)
+    if (again) holdStill()
+    return void Turbo.visit(url.toString(), again ? { action: "replace", shouldCacheSnapshot: false } : { action: "replace" })
   }
 
   const to = new URL(url, window.location.origin)

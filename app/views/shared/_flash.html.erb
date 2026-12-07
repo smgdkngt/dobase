@@ -25,7 +25,7 @@
 %>
 <% if position == :toast || has_messages %>
   <%# The toast holder stays when its last message goes: messages made on the page (services/flash) land in it too %>
-  <div id="flash" class="flex flex-col gap-2 <%= wrapper_class %>" data-controller="flash" data-flash-toast-value="<%= position == :toast %>" aria-live="polite" aria-atomic="false">
+  <div id="flash" class="flex flex-col gap-2 <%= wrapper_class %>" data-controller="flash" data-flash-toast-value="<%= position == :toast %>" data-action="turbo:before-morph-element->flash#keepShown" aria-live="polite" aria-atomic="false">
     <% flash.each do |type, message| %>
       <% cfg = flash_config[type.to_s] %>
       <% next unless cfg %>

@@ -151,6 +151,26 @@ class LiveUpdatesTest < ApplicationSystemTestCase
     assert_same_page
   end
 
+  test "a notice with an Undo stays while the page is drawn again, and its Undo still works" do
+    tool = tools(:my_mail)
+    unread, read = mails_messages(:inbox_unread), mails_messages(:inbox_read)
+    open_live tool_mails_path(tool)
+
+    find("#conversation-#{unread.id} input[type='checkbox']", visible: :all).click
+    find("button[name='action_type'][value='archive']").click
+    assert_selector ".flash-toast", text: "archived"
+    wait_until_listening
+    page.execute_script("window.sameWindow = true")
+
+    through_the_api :post, tool_mail_star_path(tool, read)
+    assert_selector "#conversation-#{read.id} svg.fill-warning"
+    assert_same_page
+
+    within(".flash-toast") { click_button "Undo" }
+    assert_selector ".flash-toast", text: "Undone."
+    assert_not unread.reload.archived?
+  end
+
   test "a mail that is open stays open while the list beside it changes" do
     tool = tools(:my_mail)
     read = mails_messages(:inbox_read)
