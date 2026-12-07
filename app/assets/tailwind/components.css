@@ -214,7 +214,8 @@
   }
 
   .tool-topbar-start {
-    @apply flex items-center gap-2 flex-1 min-w-0;
+    @apply flex items-center gap-2 flex-1;
+    min-width: min(8rem, 35%);
   }
 
   .tool-topbar-back {
@@ -223,6 +224,10 @@
 
   .tool-topbar-title {
     @apply min-w-0 truncate text-base leading-6 font-semibold tracking-[-0.01em] text-text-primary;
+  }
+
+  .tool-topbar > .tool-topbar-title {
+    @apply shrink-0 max-w-[50%];
   }
 
   .tool-topbar-actions {
