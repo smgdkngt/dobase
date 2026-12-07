@@ -173,7 +173,8 @@ class WorkspaceInPageBoardTest < ApplicationSystemTestCase
   end
 
   test "reordering and back stay in the tile" do
-    within(BOARD) { click_on "Edit" }
+    within(BOARD) { find("button[aria-label^='More actions for']").click }
+    within(BOARD) { find(".context-menu [role=menuitem]", text: "Reorder").click }
     assert_selector "#{BOARD} .reorder-mode"
 
     within(BOARD) { click_on "Done" }

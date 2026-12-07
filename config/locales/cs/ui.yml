@@ -1885,3 +1885,8 @@ cs:
     "Unsubscribe": "Odhlásit odběr"
     "Delete folder \"%{name}\" and its messages on the mail server?": "Smazat složku \"%{name}\" a její zprávy na poštovním serveru?"
     "Rename folder": "Přejmenovat složku"
+    "Trash (%{count})": "Koš (%{count})"
+    "Sort by name": "Seřadit podle názvu"
+    "Sort by size": "Seřadit podle velikosti"
+    "Sort by date": "Seřadit podle data"
+    "View the pictures": "Zobrazit obrázky"

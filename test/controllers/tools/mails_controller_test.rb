@@ -79,11 +79,11 @@ module Tools
       assert_select ".mail-topbar a[href='#{edit_tool_path(@tool, tab: "email")}']", count: 0
     end
 
-    test "a mailbox that syncs has no strip, and its owners reach the settings from its top bar" do
+    test "a mailbox that syncs has no strip, and its owners reach the settings from its top bar's menu" do
       get tool_mails_path(@tool)
 
       assert_select ".mail-sync-problem", count: 0
-      assert_select ".mail-topbar a[href='#{edit_tool_path(@tool, tab: "email")}'][title='Mailbox settings']"
+      assert_select ".mail-topbar .tool-topbar-more a[href='#{edit_tool_path(@tool, tab: "email")}']", text: "Mailbox settings"
     end
 
     test "index with folder=starred shows starred messages" do

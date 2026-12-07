@@ -1765,3 +1765,8 @@ hi:
     "Unsubscribe": "सदस्यता समाप्त करें"
     "Delete folder \"%{name}\" and its messages on the mail server?": "मेल सर्वर से फ़ोल्डर \"%{name}\" और उसके संदेश हटाएँ?"
     "Rename folder": "फ़ोल्डर का नाम बदलें"
+    "Trash (%{count})": "ट्रैश (%{count})"
+    "Sort by name": "नाम से क्रमबद्ध करें"
+    "Sort by size": "आकार से क्रमबद्ध करें"
+    "Sort by date": "तारीख से क्रमबद्ध करें"
+    "View the pictures": "तस्वीरें देखें"

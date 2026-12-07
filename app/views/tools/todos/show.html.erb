@@ -22,14 +22,24 @@
 <% end %>
 
 <div class="tool-layout flex flex-col h-screen overflow-hidden" data-controller="todo" data-todo-tool-id-value="<%= @tool.id %>">
-  <button data-controller="hotkey" data-hotkey="t" data-action="click->todo#addItemToFirstList" hidden><%= _("Add todo") %></button>
-  <%= render "components/tool_topbar", title: @tool.name, tool: @tool do %>
+  <%
+    add_list = { text: _("Add list"), icon: "list", commandfor: "add-list-modal-#{@tool.id}", command: "show-modal" }
+    overflow = capture do
+      concat render("components/menu_item", **add_list, shortcut: "n") if @lists.any?
+      concat render("components/menu_item", text: _("Reorder"), icon: "arrow-up-down", href: tool_todo_path(@tool, reorder: 1)) unless reorder_mode || @lists.empty?
+    end
+  %>
+  <% if @lists.any? %>
+    <button data-controller="hotkey" data-hotkey="n" type="button" commandfor="add-list-modal-<%= @tool.id %>" command="show-modal" hidden><%= _("Add list") %></button>
+  <% end %>
+  <%= render "components/tool_topbar", title: @tool.name, tool: @tool, overflow: overflow do %>
     <% if reorder_mode %>
       <%= render "components/button", text: _("Done"), size: :sm, variant: :primary, href: tool_todo_path(@tool), data: { turbo_action: "replace" } %>
+    <% elsif @lists.empty? %>
+      <%= render "components/button", **add_list, size: :sm, type: :button, data: { controller: "hotkey", hotkey: "n" } %>
     <% else %>
-      <%= render "components/button", text: _("Edit"), size: :sm, variant: :ghost, href: tool_todo_path(@tool, reorder: 1) %>
+      <%= render "components/button", text: _("Add todo"), icon: "plus", size: :sm, type: :button, data: { controller: "hotkey", hotkey: "t", action: "todo#addItemToFirstList" } %>
     <% end %>
-    <%= render "components/button", text: _("Add List"), icon: "plus", size: :sm, variant: :secondary, type: :button, commandfor: "add-list-modal-#{@tool.id}", command: "show-modal", data: { controller: "hotkey", hotkey: "n" } %>
   <% end %>
 
   <div class="tool-scroll-area flex-1 overflow-y-auto p-4 pt-6">

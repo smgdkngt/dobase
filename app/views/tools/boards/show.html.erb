@@ -21,14 +21,19 @@
 <% end %>
 
 <div class="tool-layout flex flex-col h-screen overflow-hidden" data-controller="board" data-board-tool-id-value="<%= @tool.id %>">
-  <button data-controller="hotkey" data-hotkey="c" data-action="click->board#addCardToFirstColumn" hidden><%= _("Add card") %></button>
-  <%= render "components/tool_topbar", title: @tool.name, tool: @tool do %>
+  <button data-controller="hotkey" data-hotkey="n" type="button" commandfor="add-column-modal-<%= @tool.id %>" command="show-modal" hidden><%= _("Add column") %></button>
+  <%
+    overflow = capture do
+      concat render("components/menu_item", text: _("Add column"), icon: "layout", shortcut: "n", commandfor: "add-column-modal-#{@tool.id}", command: "show-modal")
+      concat render("components/menu_item", text: _("Reorder"), icon: "arrow-up-down", href: tool_board_path(@tool, reorder: 1)) unless reorder_mode
+    end
+  %>
+  <%= render "components/tool_topbar", title: @tool.name, tool: @tool, overflow: overflow do %>
     <% if reorder_mode %>
       <%= render "components/button", text: _("Done"), size: :sm, variant: :primary, href: tool_board_path(@tool), data: { turbo_action: "replace" } %>
     <% else %>
-      <%= render "components/button", text: _("Edit"), size: :sm, variant: :ghost, href: tool_board_path(@tool, reorder: 1) %>
+      <%= render "components/button", text: _("Add card"), icon: "plus", size: :sm, type: :button, data: { controller: "hotkey", hotkey: "c", action: "board#addCardToFirstColumn" } %>
     <% end %>
-    <%= render "components/button", text: _("Add Column"), icon: "plus", size: :sm, variant: :secondary, type: :button, commandfor: "add-column-modal-#{@tool.id}", command: "show-modal", data: { controller: "hotkey", hotkey: "n" } %>
   <% end %>
 
   <% unless reorder_mode %>

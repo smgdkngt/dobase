@@ -46,7 +46,8 @@ class WorkspaceInPageFilesTest < ApplicationSystemTestCase
   end
 
   test "a folder is made from the tile, and shows in it" do
-    within(FILES) { click_on "New Folder" }
+    within(FILES) { find("button[aria-label^='More actions for']").click }
+    within(FILES) { find(".context-menu [role=menuitem]", text: "New folder").click }
     within("dialog[aria-labelledby='files-folder-title-#{@tool.id}'][open]") do
       fill_in "Folder name", with: "Projects"
       click_on "Create"
@@ -95,8 +96,9 @@ class WorkspaceInPageFilesTest < ApplicationSystemTestCase
   end
 
   test "grid and list are switched in the tile" do
-    within(FILES) { find("a[aria-label='List view']").click }
-    assert_selector "#{FILES} a[aria-label='List view'][aria-current='true']"
+    within(FILES) { find("button[aria-label^='More actions for']").click }
+    within(FILES) { find(".context-menu [role=menuitem]", text: "List view").click }
+    assert_selector "#{FILES}[src*='view=list'] .tool-topbar"
     assert_current_path workspace_path
   end
 

@@ -1807,3 +1807,8 @@ he:
     "Unsubscribe": "ביטול הרשמה"
     "Delete folder \"%{name}\" and its messages on the mail server?": "למחוק את התיקייה \"%{name}\" ואת ההודעות שבה בשרת המייל?"
     "Rename folder": "שינוי שם תיקייה"
+    "Trash (%{count})": "אשפה (%{count})"
+    "Sort by name": "מיון לפי שם"
+    "Sort by size": "מיון לפי גודל"
+    "Sort by date": "מיון לפי תאריך"
+    "View the pictures": "הצגת התמונות"

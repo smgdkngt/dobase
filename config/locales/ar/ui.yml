@@ -1960,3 +1960,8 @@ ar:
     "Unsubscribe": "إلغاء الاشتراك"
     "Delete folder \"%{name}\" and its messages on the mail server?": "هل تريد حذف المجلد \"%{name}\" ورسائله على خادم البريد؟"
     "Rename folder": "إعادة تسمية المجلد"
+    "Trash (%{count})": "سلة المهملات (%{count})"
+    "Sort by name": "ترتيب حسب الاسم"
+    "Sort by size": "ترتيب حسب الحجم"
+    "Sort by date": "ترتيب حسب التاريخ"
+    "View the pictures": "عرض الصور"

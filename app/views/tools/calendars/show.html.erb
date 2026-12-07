@@ -24,8 +24,13 @@
   <meta name="turbo-refresh-scroll" content="preserve">
 <% end %>
 
+<% syncs = @calendar_account && !@calendar_account.local? %>
 <div class="tool-layout calendar-layout"
-     data-controller="calendar"
+     data-controller="calendar<%= " sync-status" if syncs %>"
+<% if syncs %>
+     data-sync-status-url-value="<%= tool_calendar_sync_path(@tool) %>"
+     data-sync-status-syncing-value="<%= @calendar_account.syncing? %>"
+<% end %>
      data-action="arrow-keys:edge@window->calendar#pastTheWeek"
      data-calendar-tool-id-value="<%= @tool.id %>"
      data-calendar-week-start-value="<%= @week_start.iso8601 %>"
@@ -36,62 +41,32 @@
     month_title = calendar_week_title(@week_start, week_end)
     is_current_week = @week_start == Date.current.beginning_of_week(:monday)
   %>
-  <div class="tool-topbar flex-wrap gap-2">
-    <!-- Left: Month and year -->
-    <div class="flex-1 flex items-center gap-2">
-      <h1 class="tool-topbar-title whitespace-nowrap"><%= month_title %></h1>
-    </div>
-
-    <!-- Center: Week navigation pill -->
-    <%= render "components/nav_pill" do %>
-      <%= render "components/nav_pill_button", icon: "chevron-left", title: _("Previous week (%{key})", key: mod_key("←")), data: { controller: "hotkey", action: "calendar#previousWeek", hotkey: "Mod+ArrowLeft" } %>
-      <%= render "components/nav_pill_button", icon: "clock-arrow-down", title: _("Today (t)"), data: { controller: "hotkey", action: "calendar#goToToday", hotkey: "t" } %>
-      <%= render "components/nav_pill_button", icon: "plus", title: _("New event (n)"), data: { controller: "hotkey", action: "calendar#newEvent", hotkey: "n" } %>
-      <%= render "components/nav_pill_button", icon: "calendar-days", title: _("Pick a week"), data: { action: "calendar#openWeekPicker" } %>
-      <%= render "components/nav_pill_button", icon: "chevron-right", title: _("Next week (%{key})", key: mod_key("→")), data: { controller: "hotkey", action: "calendar#nextWeek", hotkey: "Mod+ArrowRight" } %>
+  <%
+    title_html = capture do
+      tag.h1(month_title, class: "tool-topbar-title whitespace-nowrap")
+    end
+    overflow = capture do
+      concat render("components/menu_item", text: _("Pick a week"), icon: "calendar-days", data: { action: "calendar#openWeekPicker" })
+      if syncs
+        concat render("components/menu_item", text: _("Sync now"), icon: "refresh-cw", href: tool_calendar_sync_path(@tool), method: :post, data: { action: "click->sync-status#sync" })
+      end
+    end
+  %>
+  <%= render "components/tool_topbar", title_html: title_html, title: @tool.name, tool: @tool, overflow: overflow do %>
+    <%= render "components/sync_status", account: @calendar_account, label: _("Calendar sync:") if syncs %>
+    <div class="calendar-week-nav">
+      <%= render "components/icon_button", icon: "chevron-left", size: :sm, title: _("Previous week (%{key})", key: mod_key("←")), data: { controller: "hotkey", action: "calendar#previousWeek", hotkey: "Mod+ArrowLeft" } %>
+      <%= render "components/button", text: _("Today"), size: :sm, variant: :ghost, type: :button, title: _("Today (t)"), pressed: (is_current_week ? true : nil), data: { controller: "hotkey", action: "calendar#goToToday", hotkey: "t" } %>
+      <%= render "components/icon_button", icon: "chevron-right", size: :sm, title: _("Next week (%{key})", key: mod_key("→")), data: { controller: "hotkey", action: "calendar#nextWeek", hotkey: "Mod+ArrowRight" } %>
       <input type="date"
              aria-label="<%= _("Jump to the week of a date") %>"
              value="<%= @week_start.iso8601 %>"
              class="absolute opacity-0 pointer-events-none"
              data-action="change->calendar#jumpToWeek"
              data-calendar-target="weekInput">
-    <% end %>
-
-    <!-- Right: Sync status -->
-    <div class="flex-1 flex items-center gap-3 justify-end">
-      <%= render "components/tool_members", tool: @tool %>
-      <% if @calendar_account && !@calendar_account.local? %>
-        <div class="flex items-center gap-2"
-             data-controller="sync-status"
-             data-sync-status-url-value="<%= tool_calendar_sync_path(@tool) %>"
-             data-sync-status-syncing-value="<%= @calendar_account.syncing? %>">
-          <div class="w-1.5 h-1.5 rounded-full <%= @calendar_account.synced? ? 'bg-success' : (@calendar_account.sync_error? ? 'bg-error' : 'bg-warning') %>"
-               aria-hidden="true"
-               data-sync-status-target="indicator"></div>
-          <span class="sr-only"><%= _("Calendar sync:") %></span>
-          <%= tag.span class: "text-xs text-text-tertiary", role: "status", title: (@calendar_account.sync_error if @calendar_account.sync_error?), data: { sync_status_target: "status" } do %>
-            <% if @calendar_account.syncing? %>
-              <%= _("Syncing...") %>
-            <% elsif @calendar_account.authentication_failed? %>
-              <%= _("Login failed") %>
-            <% elsif @calendar_account.last_synced_at %>
-              <%= ago(@calendar_account.last_synced_at) %>
-            <% else %>
-              <%= _("Not synced") %>
-            <% end %>
-          <% end %>
-          <%= render "components/icon_button",
-              icon: "refresh-cw",
-              title: _("Sync now"),
-              size: :sm,
-              href: tool_calendar_sync_path(@tool),
-              method: :post,
-              icon_class: @calendar_account.syncing? ? "animate-spin" : nil,
-              data: { sync_status_target: "button", action: "click->sync-status#sync" } %>
-        </div>
-      <% end %>
     </div>
-  </div>
+    <%= render "components/button", text: _("New event"), icon: "plus", size: :sm, type: :button, data: { controller: "hotkey", action: "calendar#newEvent", hotkey: "n" } %>
+  <% end %>
 
   <!-- Week grid -->
   <div class="tool-scroll-area calendar-week-container" id="calendar-week-container" data-calendar-target="grid" data-arrow-keys-target="scroller">

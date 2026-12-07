@@ -1885,3 +1885,8 @@ uk:
     "Unsubscribe": "Відписатися"
     "Delete folder \"%{name}\" and its messages on the mail server?": "Видалити папку «%{name}» та її листи на поштовому сервері?"
     "Rename folder": "Перейменувати папку"
+    "Trash (%{count})": "Кошик (%{count})"
+    "Sort by name": "Сортувати за назвою"
+    "Sort by size": "Сортувати за розміром"
+    "Sort by date": "Сортувати за датою"
+    "View the pictures": "Переглянути зображення"

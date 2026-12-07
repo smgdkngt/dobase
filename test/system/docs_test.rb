@@ -380,8 +380,9 @@ class DocsTest < ApplicationSystemTestCase
     assert_no_selector "[data-document-id='#{docs_documents(:project_plan).id}']"
     assert_text "Results for “budget”"
 
-    find("a[aria-label='List view']").click
-    assert_selector "a[aria-label='List view'][aria-current='true']"
+    find("button[aria-label='More actions for #{@tool.name}']").click
+    find(".context-menu [role=menuitem]", text: "List view").click
+    assert_current_path(/view=list/)
     assert_selector "[data-document-id='#{@document.id}']"
     assert_no_selector "[data-document-id='#{docs_documents(:project_plan).id}']"
 

@@ -1765,3 +1765,8 @@ tr:
     "Unsubscribe": "Abonelikten çık"
     "Delete folder \"%{name}\" and its messages on the mail server?": "\"%{name}\" klasörü ve posta sunucusundaki iletileri silinsin mi?"
     "Rename folder": "Klasörü yeniden adlandır"
+    "Trash (%{count})": "Çöp kutusu (%{count})"
+    "Sort by name": "Ada göre sırala"
+    "Sort by size": "Boyuta göre sırala"
+    "Sort by date": "Tarihe göre sırala"
+    "View the pictures": "Resimleri görüntüle"

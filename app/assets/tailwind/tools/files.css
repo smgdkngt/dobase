@@ -30,41 +30,9 @@
     @apply opacity-45 cursor-not-allowed pointer-events-none;
   }
 
-  .files-topbar-controls {
-    @apply flex items-center gap-2;
-  }
-
-  .files-topbar-buttons {
-    @apply flex items-center gap-2 flex-shrink-0;
-  }
-
   .files-layout .tool-topbar-title,
   .file-item-page .tool-topbar-title {
     @apply truncate;
-  }
-
-  @container (max-width: 48rem) {
-    .files-layout .tool-topbar {
-      @apply flex-wrap gap-x-2 gap-y-2 py-2;
-    }
-
-    .files-layout .tool-topbar-actions,
-    .files-layout .files-topbar-controls {
-      display: contents;
-    }
-
-    .files-layout .files-topbar-buttons {
-      @apply order-1 gap-1.5;
-    }
-
-    .files-layout .tool-topbar .search-form {
-      @apply order-2 min-w-0;
-      flex: 1 1 100%;
-    }
-
-    .files-layout .tool-topbar .search-form-input {
-      @apply w-full min-w-0 flex-1;
-    }
   }
 
   .files-list-header {

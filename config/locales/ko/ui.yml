@@ -1703,3 +1703,8 @@ ko:
     "Unsubscribe": "구독 취소"
     "Delete folder \"%{name}\" and its messages on the mail server?": "메일 서버에서 \"%{name}\" 폴더와 해당 메시지를 삭제할까요?"
     "Rename folder": "폴더 이름 변경"
+    "Trash (%{count})": "휴지통 (%{count})"
+    "Sort by name": "이름순 정렬"
+    "Sort by size": "크기순 정렬"
+    "Sort by date": "날짜순 정렬"
+    "View the pictures": "사진 보기"

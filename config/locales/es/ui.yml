@@ -1765,3 +1765,8 @@ es:
     "Unsubscribe": "Cancelar suscripción"
     "Delete folder \"%{name}\" and its messages on the mail server?": "¿Eliminar la carpeta \"%{name}\" y sus mensajes del servidor de correo?"
     "Rename folder": "Renombrar carpeta"
+    "Trash (%{count})": "Papelera (%{count})"
+    "Sort by name": "Ordenar por nombre"
+    "Sort by size": "Ordenar por tamaño"
+    "Sort by date": "Ordenar por fecha"
+    "View the pictures": "Ver las imágenes"

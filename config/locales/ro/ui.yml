@@ -1825,3 +1825,8 @@ ro:
     "Unsubscribe": "Dezabonare"
     "Delete folder \"%{name}\" and its messages on the mail server?": "Ștergi folderul „%{name}” și mesajele din el de pe serverul de mail?"
     "Rename folder": "Redenumește folderul"
+    "Trash (%{count})": "Coș de gunoi (%{count})"
+    "Sort by name": "Sortează după nume"
+    "Sort by size": "Sortează după dimensiune"
+    "Sort by date": "Sortează după dată"
+    "View the pictures": "Vezi imaginile"

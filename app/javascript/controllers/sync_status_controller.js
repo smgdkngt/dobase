@@ -1,7 +1,7 @@
 import { Controller } from "@hotwired/stimulus"
 
 export default class extends Controller {
-  static targets = ["indicator", "status", "button"]
+  static targets = ["indicator", "status"]
   static values = {
     url: String,
     syncing: Boolean
@@ -19,16 +19,9 @@ export default class extends Controller {
 
   sync() {
     // Start syncing UI immediately
-    if (this.hasIndicatorTarget) {
-      this.indicatorTarget.classList.remove("bg-success", "bg-error")
-      this.indicatorTarget.classList.add("bg-warning")
-    }
+    if (this.hasIndicatorTarget) this.indicatorTarget.dataset.state = "syncing"
     if (this.hasStatusTarget) {
       this.statusTarget.textContent = "Syncing..."
-    }
-    if (this.hasButtonTarget) {
-      const icon = this.buttonTarget.querySelector("svg")
-      if (icon) icon.classList.add("animate-spin")
     }
     this.startPolling()
   }

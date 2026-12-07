@@ -174,14 +174,15 @@ class CalendarsTest < ApplicationSystemTestCase
     execute_script("window.visits = 0; document.addEventListener('turbo:visit', () => window.visits++)")
 
     2.times do
-      find("a[title='Sync now']").click
+      find("button[aria-label='More actions for #{@tool.name}']").click
+      find(".context-menu [role=menuitem]", text: "Sync now").click
       wait_for_turbo
     end
     assert_selector "[data-sync-status-target='status']", text: "Syncing..."
     assert calendars_accounts(:icloud_account).reload.syncing?
 
     calendars_accounts(:icloud_account).update!(sync_status: "synced", last_synced_at: Time.current)
-    assert_selector "[data-sync-status-target='status']", text: "less than a minute"
+    assert_selector "[data-sync-status-target='status']", text: "less than a minute", visible: :all
 
     # A timer left behind by the first click would visit the page again every second
     sleep 2.5

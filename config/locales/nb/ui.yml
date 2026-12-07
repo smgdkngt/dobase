@@ -1765,3 +1765,8 @@ nb:
     "Unsubscribe": "Avmeld"
     "Delete folder \"%{name}\" and its messages on the mail server?": "Slette mappen «%{name}» og meldingene i den på e-postserveren?"
     "Rename folder": "Gi mappe nytt navn"
+    "Trash (%{count})": "Papirkurv (%{count})"
+    "Sort by name": "Sorter etter navn"
+    "Sort by size": "Sorter etter størrelse"
+    "Sort by date": "Sorter etter dato"
+    "View the pictures": "Se bildene"

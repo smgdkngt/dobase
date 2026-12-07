@@ -1765,3 +1765,8 @@ de:
     "Unsubscribe": "Abmelden"
     "Delete folder \"%{name}\" and its messages on the mail server?": "Ordner \"%{name}\" und seine Nachrichten auf dem Mailserver löschen?"
     "Rename folder": "Ordner umbenennen"
+    "Trash (%{count})": "Papierkorb (%{count})"
+    "Sort by name": "Nach Name sortieren"
+    "Sort by size": "Nach Größe sortieren"
+    "Sort by date": "Nach Datum sortieren"
+    "View the pictures": "Bilder ansehen"

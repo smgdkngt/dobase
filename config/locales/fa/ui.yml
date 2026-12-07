@@ -1647,3 +1647,8 @@ fa:
     "Unsubscribe": "لغو اشتراک"
     "Delete folder \"%{name}\" and its messages on the mail server?": "پوشه «%{name}» و پیام‌های آن از سرور ایمیل حذف شوند؟"
     "Rename folder": "تغییر نام پوشه"
+    "Trash (%{count})": "سطل زباله (%{count})"
+    "Sort by name": "مرتب‌سازی بر اساس نام"
+    "Sort by size": "مرتب‌سازی بر اساس اندازه"
+    "Sort by date": "مرتب‌سازی بر اساس تاریخ"
+    "View the pictures": "دیدن تصویرها"

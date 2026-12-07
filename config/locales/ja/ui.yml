@@ -1703,3 +1703,8 @@ ja:
     "Unsubscribe": "配信停止"
     "Delete folder \"%{name}\" and its messages on the mail server?": "メールサーバー上のフォルダ「%{name}」とそのメッセージを削除しますか？"
     "Rename folder": "フォルダ名を変更"
+    "Trash (%{count})": "ゴミ箱 (%{count})"
+    "Sort by name": "名前で並び替え"
+    "Sort by size": "サイズで並び替え"
+    "Sort by date": "日付で並び替え"
+    "View the pictures": "画像を見る"

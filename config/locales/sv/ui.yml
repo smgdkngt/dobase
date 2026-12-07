@@ -1765,3 +1765,8 @@ sv:
     "Unsubscribe": "Avsluta prenumeration"
     "Delete folder \"%{name}\" and its messages on the mail server?": "Ta bort mappen \"%{name}\" och dess meddelanden på e-postservern?"
     "Rename folder": "Byt namn på mapp"
+    "Trash (%{count})": "Papperskorg (%{count})"
+    "Sort by name": "Sortera efter namn"
+    "Sort by size": "Sortera efter storlek"
+    "Sort by date": "Sortera efter datum"
+    "View the pictures": "Visa bilderna"

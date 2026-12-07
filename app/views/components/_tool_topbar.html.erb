@@ -10,6 +10,11 @@
     back_label: Accessible name for the back button (default: "Back")
     title_html: Custom HTML for title area (optional, replaces title)
     overflow: components/menu_item entries for a ⋯ menu after the actions (optional)
+    class: More classes for the bar (a tool's own layout of it)
+
+  One button language: the tool's one primary action is a primary components/button,
+  last in the block; everything else is a ghost button, an icon button, or an entry
+  of the ⋯ menu (with a hidden data-hotkey button beside it when it has a key).
 
   Yields:
     &block: Additional content (buttons, search, tabs) rendered in the actions area
@@ -23,7 +28,7 @@
       overflow: capture { render "components/menu_item", text: "Edit", icon: "pencil", href: edit_path }
 %>
 <% overflow_label = local_assigns[:title] ? _("More actions for %{name}", name: title) : _("Actions") %>
-<div class="tool-topbar">
+<%= tag.div class: [ "tool-topbar", local_assigns[:class] ].compact.join(" ") do %>
   <div class="tool-topbar-start">
     <% if local_assigns[:back_path] %>
       <%= link_to back_path, class: "tool-topbar-back touch-target",
@@ -50,4 +55,4 @@
       <% end %>
     <% end %>
   </div>
-</div>
+<% end %>

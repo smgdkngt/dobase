@@ -1885,3 +1885,8 @@ pl:
     "Unsubscribe": "Wypisz się"
     "Delete folder \"%{name}\" and its messages on the mail server?": "Usunąć folder „%{name}” i jego wiadomości na serwerze poczty?"
     "Rename folder": "Zmień nazwę folderu"
+    "Trash (%{count})": "Kosz (%{count})"
+    "Sort by name": "Sortuj według nazwy"
+    "Sort by size": "Sortuj według rozmiaru"
+    "Sort by date": "Sortuj według daty"
+    "View the pictures": "Zobacz obrazy"

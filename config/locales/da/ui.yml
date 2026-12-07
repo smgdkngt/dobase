@@ -1765,3 +1765,8 @@ da:
     "Unsubscribe": "Afmeld"
     "Delete folder \"%{name}\" and its messages on the mail server?": "Slet mappen \"%{name}\" og dens beskeder på mailserveren?"
     "Rename folder": "Omdøb mappe"
+    "Trash (%{count})": "Papirkurv (%{count})"
+    "Sort by name": "Sortér efter navn"
+    "Sort by size": "Sortér efter størrelse"
+    "Sort by date": "Sortér efter dato"
+    "View the pictures": "Se billederne"

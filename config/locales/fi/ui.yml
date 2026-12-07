@@ -1765,3 +1765,8 @@ fi:
     "Unsubscribe": "Peruuta tilaus"
     "Delete folder \"%{name}\" and its messages on the mail server?": "Poistetaanko kansio \"%{name}\" ja sen viestit sähköpostipalvelimelta?"
     "Rename folder": "Nimeä kansio uudelleen"
+    "Trash (%{count})": "Roskakori (%{count})"
+    "Sort by name": "Järjestä nimen mukaan"
+    "Sort by size": "Järjestä koon mukaan"
+    "Sort by date": "Järjestä päivämäärän mukaan"
+    "View the pictures": "Katso kuvat"

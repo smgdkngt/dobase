@@ -211,6 +211,7 @@
   .tool-topbar {
     @apply flex items-center justify-between gap-2 ps-5 pe-2.5 py-1 bg-surface border-b min-h-12;
     border-bottom-color: var(--color-hairline);
+    container: tool-topbar / inline-size;
   }
 
   .tool-topbar-start {
@@ -244,6 +245,78 @@
 
   .tool-topbar-more {
     @apply flex;
+  }
+
+  .tool-topbar-actions .btn-primary {
+    @apply shrink-0;
+  }
+
+  /* A search in a tool's header is a quiet magnifier until it is used: focused, or
+     holding what was searched for. The field lies over the magnifier, so a click on
+     it is a click in the field. */
+  .tool-topbar-search.search-form {
+    @apply relative shrink-0 justify-center w-8 h-8 p-0 bg-transparent border-transparent text-text-tertiary
+           hover:bg-background-tertiary hover:text-text-primary;
+  }
+
+  .tool-topbar-search .search-form-icon {
+    @apply text-current;
+  }
+
+  .tool-topbar-search .search-form-input {
+    @apply absolute inset-0 w-full h-full cursor-pointer text-transparent placeholder:text-transparent;
+  }
+
+  .tool-topbar-search.search-form:is(:focus-within, :has(.search-form-input:not(:placeholder-shown))) {
+    @apply justify-start w-56 shrink min-w-24 px-3 py-1.5 bg-background-secondary border-border-light text-text-tertiary;
+  }
+
+  .tool-topbar-search.search-form:focus-within {
+    @apply border-accent;
+  }
+
+  .tool-topbar-search:is(:focus-within, :has(.search-form-input:not(:placeholder-shown))) .search-form-input {
+    @apply static w-full h-auto cursor-text text-text-primary placeholder:text-text-tertiary;
+  }
+
+  /* How a mail or calendar account's sync goes (components/sync_status): heard, not seen, while all is well */
+  .sync-status {
+    @apply inline-flex items-center gap-1.5 shrink-0 text-xs text-text-tertiary whitespace-nowrap;
+  }
+
+  .sync-status[data-state="synced"] {
+    @apply sr-only;
+  }
+
+  .sync-status-dot {
+    @apply w-1.5 h-1.5 rounded-full bg-warning;
+  }
+
+  .sync-status[data-state="syncing"] .sync-status-dot {
+    @apply animate-pulse;
+  }
+
+  .sync-status[data-state="failed"] .sync-status-dot {
+    @apply bg-error;
+  }
+
+  .sync-status[data-state="failed"] .sync-status-text {
+    @apply text-error;
+  }
+
+  /* A narrow header keeps the primary action as its icon; its name stays for a screen reader */
+  @container tool-topbar (max-width: 30rem) {
+    .tool-topbar-actions .btn-primary > span {
+      @apply sr-only;
+    }
+
+    .tool-topbar-actions .btn-primary {
+      @apply px-2;
+    }
+
+    .tool-topbar-actions .tool-audience-private-label > span {
+      @apply sr-only;
+    }
   }
 
   /* Card */
@@ -1667,6 +1740,10 @@ rhino-editor .trix-content a[href] {
 
   .context-menu-item-danger {
     @apply text-error;
+  }
+
+  .context-menu-item[aria-current="true"] {
+    @apply font-medium text-accent;
   }
 
   .context-menu-shortcut {

@@ -1,119 +1,95 @@
-  <div class="mail-topbar flex items-center px-4 py-1 min-h-[53px] gap-3 bg-surface border-b border-border-light col-span-full">
-    <h1 class="tool-topbar-title mail-topbar-title"><%= @tool.name %></h1>
+<%
+  folders = mail_folders(inbox_unread: @inbox_unread, drafts_count: @drafts_count, trash_count: @trash_count, junk_unread: @junk_unread)
+  current_meta = folders.find { |folder| folder[:key] == @current_folder } || { label: mail_folder_name(@current_folder), icon: "folder", badge: (@custom_folder_unread || {})[@current_folder] }
+%>
+<% title_html = capture do %>
+  <h1 class="tool-topbar-title mail-topbar-title"><%= @tool.name %></h1>
 
-    <!-- Search -->
-    <div class="mail-search"
-         style="anchor-name: --mail-search-<%= @tool.id %>"
-         data-controller="mail-search"
-         data-action="focusout->mail-search#maybeClose keydown->mail-search#keyed">
-      <%= render "components/search",
-          url: tool_mails_path(@tool),
-          value: @searching ? @search_query.raw : params[:q],
-          placeholder: _("Search all mail…"),
-          hidden_fields: { folder: @current_folder, **mail_search_params.except(:q) },
-          data: { turbo_frame: "_top", mail_search_target: "form" },
-          input_data: { "controller": "hotkey", "hotkey": "/", "mail-keyboard-target": "search", "mail-search-target": "input", "action": "focus->mail-search#open input->mail-search#sync" } %>
-      <%= render "tools/mails/search_operators" %>
-    </div>
-
-    <%
-      folders = mail_folders(inbox_unread: @inbox_unread, drafts_count: @drafts_count, trash_count: @trash_count, junk_unread: @junk_unread)
-      current_meta = folders.find { |folder| folder[:key] == @current_folder } || { label: mail_folder_name(@current_folder), icon: "folder", badge: (@custom_folder_unread || {})[@current_folder] }
-    %>
-    <div class="relative mail-folder-picker">
-      <button type="button"
-              class="flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm font-medium hover:bg-background-tertiary transition-colors"
-              aria-haspopup="menu"
-              popovertarget="mail-folder-menu"
-              data-drop-opens
-              style="anchor-name: --mail-folder-btn">
-        <%= render "shared/icon", name: current_meta[:icon], size: 16, class: "text-text-secondary" %>
-        <span><%= current_meta[:label] %></span>
-        <% if current_meta[:badge].to_i > 0 %>
-          <%= render "components/badge", text: current_meta[:badge] %>
-        <% end %>
-        <%= render "shared/icon", name: "chevron-down", size: 14, class: "text-text-tertiary" %>
-      </button>
-
-      <div id="mail-folder-menu" popover="auto" class="popover-menu" style="position-anchor: --mail-folder-btn; position-area: block-end span-inline-start">
-        <%= render "tools/mails/folder_links", folders: folders, rail: false %>
-      </div>
-    </div>
-
-    <%= render "shared/modal", id: "create-folder-modal", title: _("New Folder"), size: :sm do %>
-      <%= form_with url: tool_folder_path(@tool), method: :post do %>
-        <%= render "components/form_field",
-            label: _("Folder name"),
-            name: "folder_name",
-            placeholder: _("e.g. Receipts"),
-            required: true,
-            autofocus: true %>
-        <div class="flex justify-end gap-2 mt-4">
-          <%= render "components/button", text: _("Cancel"), variant: :secondary, type: :button, data: { action: "click->modal#close" } %>
-          <%= render "components/button", text: _("Create") %>
-        </div>
+  <div class="relative mail-folder-picker">
+    <button type="button"
+            class="mail-folder-picker-button"
+            aria-haspopup="menu"
+            popovertarget="mail-folder-menu"
+            data-drop-opens
+            style="anchor-name: --mail-folder-btn">
+      <span class="truncate"><%= current_meta[:label] %></span>
+      <% if current_meta[:badge].to_i > 0 %>
+        <%= render "components/badge", text: current_meta[:badge] %>
       <% end %>
-    <% end %>
+      <%= render "shared/icon", name: "chevron-down", size: 14, class: "text-text-tertiary" %>
+    </button>
 
-    <%= render "shared/modal", id: "rename-folder-modal-#{@tool.id}", title: _("Rename folder"), size: :sm,
-          data: { mail_folders_target: "renameDialog" } do %>
-      <%= form_with url: tool_folder_rename_path(@tool), method: :post, data: { turbo_frame: "_top" } do %>
-        <input type="hidden" name="folder" data-mail-folders-target="folderInput">
-        <%= render "components/form_field",
-            id: "rename-folder-name-#{@tool.id}",
-            label: _("Folder name"),
-            name: "new_name",
-            required: true,
-            autofocus: true,
-            data: { mail_folders_target: "nameInput" } %>
-        <div class="flex justify-end gap-2 mt-4">
-          <%= render "components/button", text: _("Cancel"), variant: :secondary, type: :button, data: { action: "click->modal#close" } %>
-          <%= render "components/button", text: _("Rename") %>
-        </div>
-      <% end %>
-    <% end %>
-
-    <div class="mail-topbar-actions flex items-center gap-2 ms-auto">
-      <%= render "components/tool_members", tool: @tool %>
-      <div class="flex items-center gap-2 pe-3 me-2 border-e border-border-light"
-           data-controller="sync-status"
-           data-sync-status-url-value="<%= tool_sync_path(@tool) %>"
-           data-sync-status-syncing-value="<%= @mail_account.syncing? %>">
-        <div class="w-1.5 h-1.5 rounded-full <%= @mail_account.synced? ? 'bg-success' : (@mail_account.sync_error? ? 'bg-error' : 'bg-warning') %>"
-             aria-hidden="true"
-             data-sync-status-target="indicator"></div>
-        <span class="sr-only"><%= _("Mail sync:") %></span>
-        <%= tag.span class: "mail-sync-text text-xs text-text-tertiary", role: "status", title: (@mail_account.sync_error if @mail_account.sync_error?), data: { sync_status_target: "status" } do %>
-          <% if @mail_account.syncing? %>
-            <%= _("Syncing...") %>
-          <% elsif @mail_account.authentication_failed? %>
-            <%= _("Login failed") %>
-          <% elsif @mail_account.last_synced_at %>
-            <%= ago(@mail_account.last_synced_at) %>
-          <% else %>
-            <%= _("Not synced") %>
-          <% end %>
-        <% end %>
-        <%= render "components/icon_button",
-            icon: "refresh-cw",
-            title: _("Sync now"),
-            size: :sm,
-            href: tool_sync_path(@tool),
-            method: :post,
-            icon_class: @mail_account.syncing? ? "animate-spin" : nil,
-            data: { sync_status_target: "button", action: "click->sync-status#sync" } %>
-      </div>
-
-      <% if @tool.owned_by?(current_user) %>
-        <%= render "components/icon_button", icon: "settings", title: _("Mailbox settings"), size: :sm,
-              href: edit_tool_path(@tool, tab: "email") %>
-      <% end %>
-
-      <%= render "components/button",
-          text: _("Compose"),
-          icon: "edit",
-          size: :sm,
-          href: new_tool_mail_path(@tool),
-          data: { controller: "hotkey", hotkey: "c" } %>
+    <div id="mail-folder-menu" popover="auto" class="popover-menu" style="position-anchor: --mail-folder-btn; position-area: block-end span-inline-end">
+      <%= render "tools/mails/folder_links", folders: folders, rail: false %>
     </div>
   </div>
+<% end %>
+<%
+  overflow = capture do
+    concat render("components/menu_item", text: _("Sync now"), icon: "refresh-cw", href: tool_sync_path(@tool), method: :post, data: { action: "click->sync-status#sync" })
+    concat render("components/menu_item", text: _("New Folder"), icon: "folder-plus", commandfor: "create-folder-modal", command: "show-modal")
+    if @tool.owned_by?(current_user)
+      concat render("components/menu_divider")
+      concat render("components/menu_item", text: _("Mailbox settings"), icon: "settings", href: edit_tool_path(@tool, tab: "email"))
+    end
+  end
+%>
+<%= render "components/tool_topbar", title_html: title_html, title: @tool.name, tool: @tool, overflow: overflow, class: "mail-topbar" do %>
+  <%= render "components/sync_status", account: @mail_account, label: _("Mail sync:") %>
+
+  <div class="mail-search"
+       style="anchor-name: --mail-search-<%= @tool.id %>"
+       data-controller="mail-search"
+       data-action="focusout->mail-search#maybeClose keydown->mail-search#keyed">
+    <%= render "components/search",
+        url: tool_mails_path(@tool),
+        value: @searching ? @search_query.raw : params[:q],
+        placeholder: _("Search all mail…"),
+        collapsed: true,
+        hidden_fields: { folder: @current_folder, **mail_search_params.except(:q) },
+        data: { turbo_frame: "_top", mail_search_target: "form" },
+        input_data: { "controller": "hotkey", "hotkey": "/", "mail-keyboard-target": "search", "mail-search-target": "input", "action": "focus->mail-search#open input->mail-search#sync" } %>
+    <%= render "tools/mails/search_operators" %>
+  </div>
+
+  <%= render "components/button",
+      text: _("Compose"),
+      icon: "edit",
+      size: :sm,
+      href: new_tool_mail_path(@tool),
+      data: { controller: "hotkey", hotkey: "c" } %>
+<% end %>
+
+  <%= render "shared/modal", id: "create-folder-modal", title: _("New Folder"), size: :sm do %>
+    <%= form_with url: tool_folder_path(@tool), method: :post do %>
+      <%= render "components/form_field",
+          label: _("Folder name"),
+          name: "folder_name",
+          placeholder: _("e.g. Receipts"),
+          required: true,
+          autofocus: true %>
+      <div class="flex justify-end gap-2 mt-4">
+        <%= render "components/button", text: _("Cancel"), variant: :secondary, type: :button, data: { action: "click->modal#close" } %>
+        <%= render "components/button", text: _("Create") %>
+      </div>
+    <% end %>
+  <% end %>
+
+  <%= render "shared/modal", id: "rename-folder-modal-#{@tool.id}", title: _("Rename folder"), size: :sm,
+        data: { mail_folders_target: "renameDialog" } do %>
+    <%= form_with url: tool_folder_rename_path(@tool), method: :post, data: { turbo_frame: "_top" } do %>
+      <input type="hidden" name="folder" data-mail-folders-target="folderInput">
+      <%= render "components/form_field",
+          id: "rename-folder-name-#{@tool.id}",
+          label: _("Folder name"),
+          name: "new_name",
+          required: true,
+          autofocus: true,
+          data: { mail_folders_target: "nameInput" } %>
+      <div class="flex justify-end gap-2 mt-4">
+        <%= render "components/button", text: _("Cancel"), variant: :secondary, type: :button, data: { action: "click->modal#close" } %>
+        <%= render "components/button", text: _("Rename") %>
+      </div>
+    <% end %>
+  <% end %>
+

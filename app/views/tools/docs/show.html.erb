@@ -25,49 +25,27 @@
 <div class="tool-layout docs-layout @container flex flex-col h-full"
      data-controller="docs-index"
      data-docs-index-tool-id-value="<%= @tool.id %>">
-  <%= render "components/tool_topbar", title: @tool.name, tool: @tool do %>
-    <div class="docs-topbar-controls">
-      <%= render "components/search",
-          url: tool_docs_path(@tool),
-          value: @query,
-          placeholder: _("Filter documents…"),
-          input_data: { controller: "hotkey", hotkey: "/" } %>
-
-      <div class="docs-topbar-buttons">
-        <%# View mode toggle %>
-        <div class="flex bg-background-secondary rounded-md p-0.5" role="group" aria-label="<%= _("View mode") %>">
-          <%= link_to tool_docs_path(@tool, view: "grid", q: @query, page: (@page if @page > 1)),
-              class: "touch-target p-1.5 rounded transition-colors #{@view_mode == 'grid' ? 'bg-surface text-text-primary shadow-sm' : 'text-text-secondary hover:text-text-primary'}",
-              "aria-label": _("Grid view"),
-              "aria-current": (@view_mode == 'grid' ? 'true' : nil),
-              data: { turbo_action: "replace" } do %>
-            <%= render "shared/icon", name: "grid", size: 16 %>
-          <% end %>
-          <%= link_to tool_docs_path(@tool, view: "list", q: @query, page: (@page if @page > 1)),
-              class: "touch-target p-1.5 rounded transition-colors #{@view_mode == 'list' ? 'bg-surface text-text-primary shadow-sm' : 'text-text-secondary hover:text-text-primary'}",
-              "aria-label": _("List view"),
-              "aria-current": (@view_mode == 'list' ? 'true' : nil),
-              data: { turbo_action: "replace" } do %>
-            <%= render "shared/icon", name: "list", size: 16 %>
-          <% end %>
-        </div>
-
-        <%= link_to tool_docs_trash_path(@tool),
-            class: "btn btn-sm btn-ghost",
-            title: _("Trash"),
-            "aria-label": _("Trash") do %>
-          <%= render "shared/icon", name: "trash-2", size: 16 %>
-          <span class="hidden @min-[40rem]:inline"><%= _("Trash") %></span>
-          <% if @trash_count.to_i > 0 %>
-            <%= render "components/badge", text: Translation.digits(@trash_count), variant: :muted, size: :sm %>
-          <% end %>
-        <% end %>
-
-        <%= form_with url: tool_docs_documents_path(@tool), method: :post, class: "inline" do %>
-          <%= render "components/button", text: _("New Document"), icon: "plus", size: :sm, data: { controller: "hotkey", hotkey: "n" } %>
-        <% end %>
-      </div>
-    </div>
+  <%
+    overflow = capture do
+      if @view_mode == "grid"
+        concat render("components/menu_item", text: _("List view"), icon: "list", href: tool_docs_path(@tool, view: "list", q: @query, page: (@page if @page > 1)), data: { turbo_action: "replace" })
+      else
+        concat render("components/menu_item", text: _("Grid view"), icon: "grid", href: tool_docs_path(@tool, view: "grid", q: @query, page: (@page if @page > 1)), data: { turbo_action: "replace" })
+      end
+      concat render("components/menu_divider")
+      concat render("components/menu_item", text: (@trash_count.to_i > 0 ? _("Trash (%{count})", count: Translation.digits(@trash_count)) : _("Trash")), icon: "trash-2", href: tool_docs_trash_path(@tool))
+    end
+  %>
+  <%= render "components/tool_topbar", title: @tool.name, tool: @tool, overflow: overflow do %>
+    <%= render "components/search",
+        url: tool_docs_path(@tool),
+        value: @query,
+        placeholder: _("Filter documents…"),
+        collapsed: true,
+        input_data: { controller: "hotkey", hotkey: "/" } %>
+    <%= form_with url: tool_docs_documents_path(@tool), method: :post, class: "flex" do %>
+      <%= render "components/button", text: _("New document"), icon: "plus", size: :sm, data: { controller: "hotkey", hotkey: "n" } %>
+    <% end %>
   <% end %>
 
   <% if @query.present? %>

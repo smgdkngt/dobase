@@ -1765,3 +1765,8 @@ pt:
     "Unsubscribe": "Cancelar inscrição"
     "Delete folder \"%{name}\" and its messages on the mail server?": "Excluir a pasta \"%{name}\" e suas mensagens no servidor de e-mail?"
     "Rename folder": "Renomear pasta"
+    "Trash (%{count})": "Lixeira (%{count})"
+    "Sort by name": "Ordenar por nome"
+    "Sort by size": "Ordenar por tamanho"
+    "Sort by date": "Ordenar por data"
+    "View the pictures": "Ver as imagens"

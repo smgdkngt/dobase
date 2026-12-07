@@ -1703,3 +1703,8 @@ id:
     "Unsubscribe": "Berhenti berlangganan"
     "Delete folder \"%{name}\" and its messages on the mail server?": "Hapus folder \"%{name}\" beserta pesannya di server email?"
     "Rename folder": "Ganti nama folder"
+    "Trash (%{count})": "Sampah (%{count})"
+    "Sort by name": "Urutkan menurut nama"
+    "Sort by size": "Urutkan menurut ukuran"
+    "Sort by date": "Urutkan menurut tanggal"
+    "View the pictures": "Lihat gambar"

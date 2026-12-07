@@ -1703,3 +1703,8 @@ zh:
     "Unsubscribe": "退订"
     "Delete folder \"%{name}\" and its messages on the mail server?": "要删除邮件服务器上的文件夹“%{name}”及其中的邮件吗？"
     "Rename folder": "重命名文件夹"
+    "Trash (%{count})": "回收站 (%{count})"
+    "Sort by name": "按名称排序"
+    "Sort by size": "按大小排序"
+    "Sort by date": "按日期排序"
+    "View the pictures": "查看图片"

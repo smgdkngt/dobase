@@ -32,10 +32,8 @@
      <%= "data-files-searching" if @query.present? %>
      <%= tag.attributes(drop_attributes(tool: @tool, url: tool_files_uploads_path(@tool, folder_id: @folder&.id), done: _("Saved in %{display_name}", display_name: @folder&.name || @tool.display_name))) %>
      data-action="file-selection:changed->file-drag#selectionChanged turbo:morph@document->file-selection#clear keydown.esc@document->file-selection#escape">
-  <%# Topbar %>
-  <div class="tool-topbar">
+  <% title_html = capture do %>
     <h1 class="tool-topbar-title"><%= @tool.name %></h1>
-
     <%# Selection toolbar (hidden by default) %>
     <div class="hidden ms-4" data-file-selection-target="bulkToolbar">
       <%= render "components/nav_pill" do %>
@@ -52,104 +50,47 @@
           data: { file_selection_target: "deleteForm", turbo_confirm_button: _("Delete"), action: "formdata->file-selection#appendSelection" } do %>
       <% end %>
     </div>
-
-    <div class="tool-topbar-actions">
-      <div class="files-topbar-controls">
-        <%= render "components/search",
-            url: tool_files_path(@tool),
-            value: @query,
-            placeholder: _("Search files…"),
-            input_data: { controller: "hotkey", hotkey: "/" } %>
-
-        <div class="files-topbar-buttons">
-          <%= render "components/tool_members", tool: @tool %>
-
-          <% sort_menu_id = "files-sort-#{@tool.id}" %>
-          <% sort_anchor = "--files-sort-#{@tool.id}" %>
-          <div class="relative">
-            <button type="button"
-                    class="icon-btn icon-btn-sm"
-                    title="<%= _("Sort") %>"
-                    aria-label="<%= _("Sort") %>"
-                    aria-haspopup="menu"
-                    popovertarget="<%= sort_menu_id %>"
-                    style="anchor-name: <%= sort_anchor %>">
-              <%= render "shared/icon", name: "arrow-up-down", size: 16 %>
-            </button>
-            <div id="<%= sort_menu_id %>" popover="auto" class="popover-menu"
-                 style="position-anchor: <%= sort_anchor %>; position-area: block-end span-inline-start">
-              <% [ [ "name", _("Name") ], [ "size", _("Size") ], [ "date", _("Date") ] ].each do |field, label| %>
-                <% active = @sort == field %>
-                <% next_dir = file_sort_next_dir(field, @sort, @dir) %>
-                <%= link_to tool_files_path(@tool, folder_id: @folder&.id, q: @query, sort: field, dir: next_dir),
-                    class: "popover-menu-item justify-between",
-                    "aria-current": (active ? "true" : nil),
-                    data: { turbo_action: "replace" } do %>
-                  <span><%= label %></span>
-                  <% if active %>
-                    <%= render "shared/icon", name: (@dir == "asc" ? "arrow-up" : "arrow-down"), size: 14, class: "text-accent" %>
-                  <% end %>
-                <% end %>
-              <% end %>
-            </div>
-          </div>
-
-          <div class="flex bg-background-secondary rounded-md p-0.5" role="group" aria-label="<%= _("View mode") %>">
-            <%= link_to tool_files_path(@tool, folder_id: @folder&.id, q: @query, view: "grid"),
-                class: "touch-target p-1.5 rounded transition-all #{@view_mode == 'grid' ? 'bg-surface text-text-primary shadow-sm' : 'text-text-secondary hover:text-text-primary'}",
-                "aria-label": _("Grid view"),
-                "aria-current": (@view_mode == "grid" ? "true" : nil),
-                data: { turbo_action: "replace" } do %>
-              <%= render "shared/icon", name: "grid", size: 16 %>
-            <% end %>
-            <%= link_to tool_files_path(@tool, folder_id: @folder&.id, q: @query, view: "list"),
-                class: "touch-target p-1.5 rounded transition-all #{@view_mode == 'list' ? 'bg-surface text-text-primary shadow-sm' : 'text-text-secondary hover:text-text-primary'}",
-                "aria-label": _("List view"),
-                "aria-current": (@view_mode == "list" ? "true" : nil),
-                data: { turbo_action: "replace" } do %>
-              <%= render "shared/icon", name: "list", size: 16 %>
-            <% end %>
-          </div>
-          <%= link_to tool_files_trash_path(@tool),
-              class: "btn btn-sm btn-ghost",
-              title: _("Trash"),
-              "aria-label": _("Trash") do %>
-            <%= render "shared/icon", name: "trash-2", size: 16 %>
-            <span class="hidden @3xl:inline"><%= _("Trash") %></span>
-            <% if @trash_count.to_i > 0 %>
-              <%= render "components/badge", text: Translation.digits(@trash_count), variant: :muted, size: :sm %>
-            <% end %>
-          <% end %>
-          <% if @images.present? %>
-            <%= render "components/button",
-                text: _("View"),
-                icon: "image",
-                size: :sm,
-                variant: :secondary,
-                type: :button,
-                data: { action: "gallery#open", index: 0 } %>
-          <% end %>
-          <%= render "components/button",
-              text: _("New Folder"),
-              icon: "folder-plus",
-              size: :sm,
-              variant: :secondary,
-              type: :button,
-              data: { controller: "hotkey", action: "files#newFolder", hotkey: "n" } %>
-          <%= form_with url: tool_files_uploads_path(@tool), multipart: true, class: "inline",
-              data: { file_upload_target: "form" } do %>
-            <input type="hidden" name="folder_id" value="<%= @folder&.id %>" data-file-upload-target="folderId">
-            <label class="btn btn-sm btn-primary cursor-pointer" data-controller="hotkey" data-hotkey="u" data-file-upload-target="button">
-              <%= render "shared/icon", name: "upload", size: 16 %>
-              <span data-file-upload-target="label"><%= _("Upload") %></span>
-              <input type="file" name="files[]" multiple class="hidden"
-                     data-action="change->file-upload#upload" data-file-upload-target="input">
-            </label>
-          <% end %>
-        </div>
-      </div>
-    </div>
-  </div>
+  <% end %>
+  <%
+    overflow = capture do
+      concat render("components/menu_item", text: _("New folder"), icon: "folder-plus", shortcut: "n", data: { action: "files#newFolder" })
+      concat render("components/menu_item", text: _("View the pictures"), icon: "image", data: { action: "gallery#open", index: 0 }) if @images.present?
+      concat render("components/menu_divider")
+      [ [ "name", _("Sort by name") ], [ "size", _("Sort by size") ], [ "date", _("Sort by date") ] ].each do |field, label|
+        active = @sort == field
+        concat render("components/menu_item", text: label, current: active,
+              icon: (active ? (@dir == "asc" ? "arrow-up" : "arrow-down") : "arrow-up-down"),
+              href: tool_files_path(@tool, folder_id: @folder&.id, q: @query, sort: field, dir: file_sort_next_dir(field, @sort, @dir)),
+              data: { turbo_action: "replace" })
+      end
+      concat render("components/menu_divider")
+      if @view_mode == "grid"
+        concat render("components/menu_item", text: _("List view"), icon: "list", href: tool_files_path(@tool, folder_id: @folder&.id, q: @query, view: "list"), data: { turbo_action: "replace" })
+      else
+        concat render("components/menu_item", text: _("Grid view"), icon: "grid", href: tool_files_path(@tool, folder_id: @folder&.id, q: @query, view: "grid"), data: { turbo_action: "replace" })
+      end
+      concat render("components/menu_item", text: (@trash_count.to_i > 0 ? _("Trash (%{count})", count: Translation.digits(@trash_count)) : _("Trash")), icon: "trash-2", href: tool_files_trash_path(@tool))
+    end
+  %>
+  <button data-controller="hotkey" data-hotkey="n" type="button" data-action="files#newFolder" hidden><%= _("New folder") %></button>
+  <%= render "components/tool_topbar", title_html: title_html, title: @tool.name, tool: @tool, overflow: overflow do %>
+    <%= render "components/search",
+        url: tool_files_path(@tool),
+        value: @query,
+        placeholder: _("Search files…"),
+        collapsed: true,
+        input_data: { controller: "hotkey", hotkey: "/" } %>
+    <%= form_with url: tool_files_uploads_path(@tool), multipart: true, class: "flex",
+        data: { file_upload_target: "form" } do %>
+      <input type="hidden" name="folder_id" value="<%= @folder&.id %>" data-file-upload-target="folderId">
+      <label class="btn btn-sm btn-primary cursor-pointer" title="<%= _("Upload") %>" data-controller="hotkey" data-hotkey="u" data-file-upload-target="button">
+        <%= render "shared/icon", name: "upload", size: 14 %>
+        <span data-file-upload-target="label"><%= _("Upload") %></span>
+        <input type="file" name="files[]" multiple class="hidden"
+               data-action="change->file-upload#upload" data-file-upload-target="input">
+      </label>
+    <% end %>
+  <% end %>
 
   <% if @query.present? %>
     <% result_count = @folders.size + @files.size %>

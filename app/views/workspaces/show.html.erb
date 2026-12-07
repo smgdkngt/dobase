@@ -141,7 +141,7 @@
         <kbd class="shortcut-key">Enter</kbd> <%= _("goes in") %> <span>·</span> <kbd class="shortcut-key">Esc</kbd> closes
       </p>
       <div class="workspace-tile-controls">
-        <%= render "components/icon_button", icon: "more-horizontal", title: _("Tile options"), size: :sm,
+        <%= render "components/icon_button", icon: "grid-2x2", title: _("Tile options"), size: :sm,
               aria: { haspopup: "menu", expanded: "false" },
               data: { tile_menu: true, action: "click->workspace#openTileMenu" } %>
         <%= render "components/icon_button", icon: "maximize-2", title: _("Show this tile alone (%{key})", key: workspace_key("F")), size: :sm,

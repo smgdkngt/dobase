@@ -67,7 +67,7 @@ module Tools
       assert_select "[data-document-id]", 1
       assert_includes response.body, "Architecture"
       assert_not_includes response.body, "Retrospective"
-      assert_select "a[aria-label='List view'][href*='q=sqlite']"
+      assert_select ".tool-topbar-more a[href*='view=list'][href*='q=sqlite']", text: "List view"
       assert_select "a", text: "Clear"
 
       get tool_docs_path(@tool, q: "nonexistent-term-xyz")

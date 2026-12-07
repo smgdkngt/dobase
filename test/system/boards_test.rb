@@ -24,7 +24,8 @@ class BoardsTest < ApplicationSystemTestCase
   test "entering and exiting reorder mode" do
     visit tool_board_path(@tool)
 
-    click_on "Edit"
+    find("button[aria-label='More actions for #{@tool.name}']").click
+    find(".context-menu [role=menuitem]", text: "Reorder").click
 
     assert_current_path tool_board_path(@tool, reorder: 1)
     assert_selector "a", text: "Done"
@@ -37,7 +38,8 @@ class BoardsTest < ApplicationSystemTestCase
   test "adding a new column" do
     visit tool_board_path(@tool)
 
-    click_on "Add Column"
+    find("button[aria-label='More actions for #{@tool.name}']").click
+    find(".context-menu [role=menuitem]", text: "Add column").click
     assert_selector "dialog[id^='add-column-modal'][open]", wait: 5
 
     within "dialog[id^='add-column-modal']" do

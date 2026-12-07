@@ -145,3 +145,14 @@
   }
 }
 
+
+@layer components {
+  /* Back a week, to this week, on a week: quiet, beside the one primary action */
+  .calendar-week-nav {
+    @apply relative flex items-center gap-0.5;
+  }
+
+  .calendar-week-nav .btn[aria-pressed="true"] {
+    @apply text-text-tertiary;
+  }
+}

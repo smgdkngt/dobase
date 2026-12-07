@@ -1765,3 +1765,8 @@ nl:
     "Unsubscribe": "Afmelden"
     "Delete folder \"%{name}\" and its messages on the mail server?": "Map \"%{name}\" en de berichten erin op de mailserver verwijderen?"
     "Rename folder": "Map hernoemen"
+    "Trash (%{count})": "Prullenbak (%{count})"
+    "Sort by name": "Sorteren op naam"
+    "Sort by size": "Sorteren op grootte"
+    "Sort by date": "Sorteren op datum"
+    "View the pictures": "De afbeeldingen bekijken"

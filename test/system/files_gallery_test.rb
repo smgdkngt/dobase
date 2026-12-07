@@ -23,7 +23,8 @@ class FilesGalleryTest < ApplicationSystemTestCase
     wait_for_turbo
     wait_for_stimulus "gallery"
 
-    click_on "View"
+    find("button[aria-label='More actions for #{@tool.name}']").click
+    find(".context-menu [role=menuitem]", text: "View the pictures").click
 
     assert_selector "[data-gallery-target='overlay']"
     assert_text "one.png"
@@ -47,7 +48,8 @@ class FilesGalleryTest < ApplicationSystemTestCase
     wait_for_turbo
     wait_for_stimulus "gallery"
 
-    click_on "View"
+    find("button[aria-label='More actions for #{@tool.name}']").click
+    find(".context-menu [role=menuitem]", text: "View the pictures").click
     assert_text "1 / 2"
 
     find("button[title='Play slideshow']").click
@@ -93,7 +95,8 @@ class FilesGalleryTest < ApplicationSystemTestCase
     wait_for_turbo
     wait_for_stimulus "gallery"
 
-    click_on "View"
+    find("button[aria-label='More actions for #{@tool.name}']").click
+    find(".context-menu [role=menuitem]", text: "View the pictures").click
 
     assert_text "only.png"
     assert_no_selector "button[title='Play slideshow']", visible: true

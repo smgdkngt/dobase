@@ -13,6 +13,7 @@
     data: Data attributes for the form
     input_data: Data attributes for the input element
     autofocus: true to autofocus
+    collapsed: true in a tool's header: a magnifier until it is used (components.css, .tool-topbar-search)
 
   Examples:
     render "components/search", url: search_path, placeholder: "Search emails..."
@@ -26,11 +27,12 @@
   data ||= {}
   input_data ||= {}
 %>
-<%= form_with url: url, method: :get, class: "search-form", role: "search", data: data do %>
+<%= form_with url: url, method: :get, class: [ "search-form", ("tool-topbar-search" if local_assigns[:collapsed]) ].compact.join(" "), role: "search", data: data do %>
   <%= render "shared/icon", name: "search", size: 14, class: "search-form-icon" %>
   <%= tag.input type: :search, name: name, value: local_assigns[:value], placeholder: placeholder,
         class: "search-form-input", autocomplete: "off", dir: "auto",
         "aria-label": local_assigns[:label] || placeholder,
+        title: (local_assigns[:label] || placeholder if local_assigns[:collapsed]),
         autofocus: local_assigns[:autofocus] || nil, data: input_data.presence %>
   <% hidden_fields.each do |field_name, field_value| %>
     <%= tag.input type: :hidden, name: field_name, value: field_value %>

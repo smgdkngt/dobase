@@ -45,7 +45,8 @@ class TrashTest < ApplicationSystemTestCase
 
     visit tool_docs_path(tool)
     wait_for_turbo
-    find("a[href='#{tool_docs_trash_path(tool)}']").click
+    find("button[aria-label='More actions for #{tool.name}']").click
+    find(".context-menu a[href='#{tool_docs_trash_path(tool)}']").click
 
     assert_selector "[data-trashed-document-id='#{kept.id}']"
     assert_selector "[data-trashed-document-id='#{removed.id}']"

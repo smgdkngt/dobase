@@ -23,12 +23,16 @@ class FilesTest < ApplicationSystemTestCase
     assert_text "Documents"
     assert_text "readme.txt"
 
-    find("a[href*='view=list']").click
+    find("button[aria-label='More actions for #{@tool.name}']").click
+    find(".context-menu [role=menuitem]", text: "List view").click
+    assert_current_path(/view=list/)
 
     assert_text "Documents"
     assert_text "readme.txt"
 
-    find("a[href*='view=grid']").click
+    find("button[aria-label='More actions for #{@tool.name}']").click
+    find(".context-menu [role=menuitem]", text: "Grid view").click
+    assert_current_path(/view=grid/)
 
     assert_text "Documents"
     assert_text "readme.txt"
@@ -65,7 +69,8 @@ class FilesTest < ApplicationSystemTestCase
   test "creating a new folder via dialog" do
     visit tool_files_path(@tool)
 
-    click_on "New Folder"
+    find("button[aria-label='More actions for #{@tool.name}']").click
+    find(".context-menu [role=menuitem]", text: "New folder").click
 
     # Fill in and submit using JS to avoid native dialog interaction issues
     page.execute_script(<<~JS)

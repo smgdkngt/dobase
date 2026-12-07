@@ -142,7 +142,8 @@ class WorkspaceInPageTest < ApplicationSystemTestCase
   end
 
   test "reordering and back stay in the tile, and the window keeps its address" do
-    within(TODOS) { click_on "Edit" }
+    within(TODOS) { find("button[aria-label^='More actions for']").click }
+    within(TODOS) { find(".context-menu [role=menuitem]", text: "Reorder").click }
     assert_selector "#{TODOS} .reorder-mode"
 
     within(TODOS) { click_on "Done" }
