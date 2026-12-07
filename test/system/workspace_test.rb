@@ -292,7 +292,7 @@ class WorkspaceTest < ApplicationSystemTestCase
 
   test "the menu's button says it is open, keeps the tiles out of reach, and gets the keyboard back" do
     menu = find(".workspace-bar-btn[aria-label='Menu']")
-    assert_equal "false", menu["aria-expanded"]
+    assert_matches_selector menu, "[aria-expanded='false']"
 
     menu.send_keys(:enter)
     assert_selector ".sidebar.open"
@@ -1113,9 +1113,9 @@ class WorkspaceTest < ApplicationSystemTestCase
     tile_elements = all(SHOWING_TILE)
     tile_elements[1].hover
     trigger = tile_elements[1].find("[data-tile-menu]")
-    assert_equal "false", trigger["aria-expanded"]
+    assert_matches_selector trigger, "[aria-expanded='false']"
     trigger.click
-    assert_equal "true", trigger["aria-expanded"]
+    assert_matches_selector trigger, "[aria-expanded='true']"
     within ".workspace-tile-menu[role='menu']:popover-open" do
       assert_selector "[role='menuitem']", text: "Move left"
       assert_selector "[role='menuitem']", text: "Reload"
@@ -1124,7 +1124,7 @@ class WorkspaceTest < ApplicationSystemTestCase
     # Closing the menu with Escape while focused inside returns keyboard to the tool level
     type_keys :escape
     assert_no_selector ".workspace-tile-menu:popover-open"
-    assert_equal "false", trigger["aria-expanded"]
+    assert_matches_selector trigger, "[aria-expanded='false']"
     assert_in_tool 1
 
     # And when the keyboard was on the tile itself, closing returns it to the tile level
