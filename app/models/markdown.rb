@@ -21,12 +21,22 @@ class Markdown
   INLINE_ELEMENTS = %w[strong em del code a br].freeze
   SAFE_LINK_SCHEMES = /\A(?:https?:|mailto:)/i
 
-  def self.to_html(text, document: false)
+  def self.to_html(text, document: false, table_class: nil)
     return "" if text.blank?
 
     options = document ? DOCUMENT_COMMONMARKER_OPTIONS : COMMONMARKER_OPTIONS
+    options = options.merge(extension: options[:extension].merge(table: true)) if table_class
     html = Commonmarker.to_html(text.to_s, options: options, plugins: COMMONMARKER_PLUGINS).strip
+    html = classify_tables(html, table_class) if table_class
     document ? normalize_task_lists(html) : html
+  end
+
+  def self.classify_tables(html, table_class)
+    return html unless html.include?("<table")
+
+    fragment = Loofah.html5_fragment(html)
+    fragment.css("table").each { |table| table["class"] = table_class }
+    fragment.to_html.strip
   end
 
   def self.normalize_task_lists(html)

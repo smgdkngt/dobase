@@ -81,6 +81,8 @@ of documents, an open document, the calendar and a mailbox.
 - **Rich text** (card and todo descriptions, comments, chat messages, document
   content) is HTML by default, or Markdown when its `*_format` parameter
   (`content_format`, `description_format`, `body_format`) is `"markdown"`.
+  Tables in Markdown become tables in documents and in mail; task lists only in
+  documents.
   Responses carry each such field twice: plain text (`description`) and
   sanitized HTML (`description_html`), with documents' `show` also including
   Markdown (`content_markdown`). Send Markdown or HTML back when you edit, so

@@ -38,6 +38,21 @@ class MailTablesTest < ActionDispatch::IntegrationTest
     assert_equal shape(PASTED_TABLE), shape(response.parsed_body["body_html"])
   end
 
+  test "a draft written in markdown through the API has its table, marked as the editor's" do
+    post tool_mail_drafts_path(@tool), headers: api_headers(users(:one)), as: :json,
+      params: { to: "friend@example.com", subject: "Prices", body_format: "markdown",
+                body: "Our prices:\n\n| Flavour | Price |\n|---|---|\n| Cosmic Crunch | 4.50 |\n" }
+
+    assert_response :created
+    table = Nokogiri::HTML5.fragment(response.parsed_body["body_html"]).at_css("table")
+    assert_equal Mails::OutgoingHtml::TABLE_CLASS, table["class"]
+    assert_equal [ %w[Flavour Price], [ "Cosmic Crunch", "4.50" ] ], table.css("tr").map { |row| row.css("th, td").map(&:text) }
+  end
+
+  test "markdown elsewhere stays without tables" do
+    assert_not_includes Markdown.to_html("| a | b |\n|---|---|\n| 1 | 2 |\n"), "<table"
+  end
+
   test "the server's copy of a draft has its table, with lines on the cells the editor made" do
     draft = mails_messages(:draft_message)
     draft.update!(body_html: EDITOR_TABLE)

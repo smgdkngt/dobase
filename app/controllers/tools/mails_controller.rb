@@ -349,7 +349,7 @@ module Tools
 
     def send_now(to:, cc:, bcc:)
       draft = @mail_account.messages.drafts.find_by(id: params[:draft_id]) if params[:draft_id].present?
-      resolved_body = resolve_rich_text(params[:body], params[:body_format])
+      resolved_body = resolve_rich_text(params[:body], params[:body_format], table_class: ::Mails::OutgoingHtml::TABLE_CLASS)
       message = @mail_account.messages.new(body_html: resolved_body, in_reply_to: params[:in_reply_to].presence,
         quoted_message: quoted_message_param, quote_html: quote_html_param(draft))
       quote = ::Mails::Quote.of(message)
