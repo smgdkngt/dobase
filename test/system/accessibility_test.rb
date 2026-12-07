@@ -36,17 +36,22 @@ class AccessibilityTest < ApplicationSystemTestCase
   end
 
   test "closing a dialog returns focus to what opened it" do
-    visit tool_calendar_path(tools(:my_calendar), week_start: "2030-01-07")
+    tool = tools(:project_board)
+    visit tool_board_path(tool)
     wait_for_turbo
-    wait_for_stimulus("calendar")
+    wait_for_stimulus("board")
 
-    find(".tool-topbar button", text: "New event").click
-    assert_selector "#new-event-modal[open]"
+    more = find("button[aria-label='More actions for #{tool.name}']")
+    more.click
+    assert_equal "true", more["aria-expanded"]
+    find(".context-menu [role=menuitem]", text: "Add column").click
+    assert_selector "[id^='add-column-modal'][open]"
+    assert_equal "false", more["aria-expanded"]
 
-    find("#new-event-modal button[aria-label='Close']").click
-    assert_no_selector "#new-event-modal[open]"
+    find("[id^='add-column-modal'] button[aria-label='Close']").click
+    assert_no_selector "[id^='add-column-modal'][open]"
 
-    assert_match(/new event/i, focused_text)
+    assert_match(/more actions/i, focused_text)
   end
 
   test "icon-only controls on the board announce a name" do

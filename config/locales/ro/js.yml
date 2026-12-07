@@ -177,3 +177,4 @@ ro:
       one: "S-a salvat %{count} atașament în %{tool}"
       few: "S-au salvat %{count} atașamente în %{tool}"
       other: "S-au salvat %{count} de atașamente în %{tool}"
+    "Syncing...": "Se sincronizează..."

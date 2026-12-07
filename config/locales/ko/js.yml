@@ -168,3 +168,4 @@ ko:
     "Couldn't save attachments": "첨부파일을 저장할 수 없습니다"
     "Saved %{count} attachments to %{tool}":
       other: "첨부파일 %{count}개를 %{tool}에 저장했습니다"
+    "Syncing...": "동기화 중..."

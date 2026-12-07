@@ -56,7 +56,7 @@
     <%= render "components/sync_status", account: @calendar_account, label: _("Calendar sync:") if syncs %>
     <div class="calendar-week-nav">
       <%= render "components/icon_button", icon: "chevron-left", size: :sm, title: _("Previous week (%{key})", key: mod_key("←")), data: { controller: "hotkey", action: "calendar#previousWeek", hotkey: "Mod+ArrowLeft" } %>
-      <%= render "components/button", text: _("Today"), size: :sm, variant: :ghost, type: :button, title: _("Today (t)"), pressed: (is_current_week ? true : nil), data: { controller: "hotkey", action: "calendar#goToToday", hotkey: "t" } %>
+      <%= render "components/button", text: _("Today"), size: :sm, variant: :ghost, type: :button, title: _("Today (t)"), aria: (is_current_week ? { current: "date" } : nil), data: { controller: "hotkey", action: "calendar#goToToday", hotkey: "t" } %>
       <%= render "components/icon_button", icon: "chevron-right", size: :sm, title: _("Next week (%{key})", key: mod_key("→")), data: { controller: "hotkey", action: "calendar#nextWeek", hotkey: "Mod+ArrowRight" } %>
       <input type="date"
              aria-label="<%= _("Jump to the week of a date") %>"

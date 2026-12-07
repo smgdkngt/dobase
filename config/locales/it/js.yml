@@ -173,3 +173,4 @@ it:
     "Saved %{count} attachments to %{tool}":
       one: "%{count} allegato salvato in %{tool}"
       other: "%{count} allegati salvati in %{tool}"
+    "Syncing...": "Sincronizzazione..."

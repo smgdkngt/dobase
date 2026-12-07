@@ -169,3 +169,4 @@ fa:
     "Saved %{count} attachments to %{tool}":
       one: "%{count} پیوست در %{tool} ذخیره شد"
       other: "%{count} پیوست در %{tool} ذخیره شد"
+    "Syncing...": "در حال همگام‌سازی..."

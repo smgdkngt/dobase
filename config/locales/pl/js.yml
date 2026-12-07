@@ -181,3 +181,4 @@ pl:
       few: "Zapisano %{count} załączniki w %{tool}"
       many: "Zapisano %{count} załączników w %{tool}"
       other: "Zapisano %{count} załącznika w %{tool}"
+    "Syncing...": "Synchronizowanie..."

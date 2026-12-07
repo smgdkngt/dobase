@@ -25,6 +25,37 @@ class ToolHeadersTest < ApplicationSystemTestCase
     assert_current_path tool_board_path(tool, reorder: 1)
   end
 
+  test "Add card skips a folded column, and opens one when all are folded" do
+    tool = tools(:project_board)
+    columns = tool.board.columns.order(:position).to_a
+    visit tool_board_path(tool)
+    wait_for_stimulus "board"
+
+    find("[aria-label='Collapse #{columns.first.name} column']").click
+    assert_selector "#board-column-#{columns.first.id}.collapsed"
+    within(".tool-topbar") { click_on "Add card" }
+    assert_selector "[data-board-target=addCardForm][data-column-id='#{columns.second.id}'].active"
+    send_keys :escape
+
+    columns.drop(1).each do |column|
+      find("[aria-label='Collapse #{column.name} column']").click
+      assert_selector "#board-column-#{column.id}.collapsed"
+    end
+    within(".tool-topbar") { click_on "Add card" }
+    assert_no_selector "#board-column-#{columns.first.id}.collapsed"
+    assert_selector "[data-board-target=addCardForm][data-column-id='#{columns.first.id}'].active"
+  end
+
+  test "a board without columns has Add column as its primary" do
+    tool = tools(:project_board)
+    tool.board.columns.destroy_all
+    visit tool_board_path(tool)
+
+    within(".tool-topbar") { click_on "Add column" }
+    assert_selector "dialog[id^='add-column-modal'][open]"
+    assert_no_selector ".tool-topbar .btn-primary", text: "Add card"
+  end
+
   test "a todo list adds a todo from its header, and a list and its order from the menu" do
     tool = tools(:my_todos)
     visit tool_todo_path(tool)
@@ -97,7 +128,7 @@ class ToolHeadersTest < ApplicationSystemTestCase
 
     assert_selector ".mail-topbar .btn-primary", text: "Compose"
     choose_from_the_menu tool, "New Folder"
-    assert_selector "dialog#create-folder-modal[open]"
+    assert_selector "dialog#create-folder-modal-#{tool.id}[open]"
     send_keys :escape
     assert_no_selector "dialog[open]"
 

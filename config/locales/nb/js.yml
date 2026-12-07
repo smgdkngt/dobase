@@ -173,3 +173,4 @@ nb:
     "Saved %{count} attachments to %{tool}":
       one: "Lagret %{count} vedlegg i %{tool}"
       other: "Lagret %{count} vedlegg i %{tool}"
+    "Syncing...": "Synkroniserer..."

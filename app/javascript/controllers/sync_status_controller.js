@@ -1,4 +1,6 @@
 import { Controller } from "@hotwired/stimulus"
+import { visitPage } from "services/tile"
+import { _ } from "services/i18n"
 
 export default class extends Controller {
   static targets = ["indicator", "status"]
@@ -21,7 +23,7 @@ export default class extends Controller {
     // Start syncing UI immediately
     if (this.hasIndicatorTarget) this.indicatorTarget.dataset.state = "syncing"
     if (this.hasStatusTarget) {
-      this.statusTarget.textContent = "Syncing..."
+      this.statusTarget.textContent = _("Syncing...")
     }
     this.startPolling()
   }
@@ -49,7 +51,7 @@ export default class extends Controller {
 
       if (data.status === "synced" || data.status === "error") {
         this.stopPolling()
-        Turbo.visit(window.location.href, { action: "replace" })
+        visitPage(this.element)
       }
     } catch (error) {
       console.error("Error checking sync status:", error)

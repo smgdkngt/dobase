@@ -263,8 +263,14 @@ export default class extends Controller {
   // the first column when you are on none
   addCardToFirstColumn() {
     const columnId = document.activeElement?.closest?.("[data-column-id]")?.dataset.columnId
-    const button = this.addCardBtnTargets.find((add) => add.dataset.columnId === columnId && add.getClientRects().length > 0) || this.addCardBtnTargets[0]
-    if (button) button.click()
+    const shown = (add) => add.getClientRects().length > 0
+    const button = this.addCardBtnTargets.find((add) => add.dataset.columnId === columnId && shown(add)) || this.addCardBtnTargets.find(shown)
+    if (button) return button.click()
+
+    const first = this.addCardBtnTargets[0]
+    if (!first) return
+    this.#toggleColumnCollapse(first.dataset.columnId, false)
+    first.click()
   }
 
   showAddCard(event) {

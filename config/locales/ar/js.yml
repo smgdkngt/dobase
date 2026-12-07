@@ -188,3 +188,4 @@ ar:
       few: "تم حفظ %{count} مرفقات في %{tool}"
       many: "تم حفظ %{count} مرفقاً في %{tool}"
       other: "تم حفظ %{count} مرفق في %{tool}"
+    "Syncing...": "جارٍ المزامنة..."

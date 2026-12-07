@@ -59,7 +59,7 @@ class DragAndDropTest < ApplicationSystemTestCase
     wait_for_stimulus "drag-drop"
 
     row = find(".mail-list-item", text: "Welcome to Dobase")
-    picker = find("[popovertarget=mail-folder-menu]")
+    picker = find("[popovertarget^=mail-folder-menu]")
     # What dragging does, held over the picker until it opens, then dropped on a folder in it
     page.execute_script(<<~JS, row, picker)
       const [ row, picker ] = arguments
@@ -67,8 +67,8 @@ class DragAndDropTest < ApplicationSystemTestCase
       row.dispatchEvent(new DragEvent("dragstart", { bubbles: true, dataTransfer: window.transfer }))
       window.hold = setInterval(() => picker.dispatchEvent(new DragEvent("dragover", { bubbles: true, cancelable: true, dataTransfer: window.transfer })), 50)
     JS
-    assert_selector "#mail-folder-menu:popover-open"
-    page.execute_script(<<~JS, find("#mail-folder-menu .dropdown-item", text: "Receipts"))
+    assert_selector "[id^=mail-folder-menu]:popover-open"
+    page.execute_script(<<~JS, find("[id^=mail-folder-menu] .dropdown-item", text: "Receipts"))
       clearInterval(window.hold)
       const folder = arguments[0]
       folder.dispatchEvent(new DragEvent("dragover", { bubbles: true, cancelable: true, dataTransfer: window.transfer }))

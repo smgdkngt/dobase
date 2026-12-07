@@ -152,7 +152,7 @@
     @apply relative flex items-center gap-0.5;
   }
 
-  .calendar-week-nav .btn[aria-pressed="true"] {
+  .calendar-week-nav .btn[aria-current="date"] {
     @apply text-text-tertiary;
   }
 }

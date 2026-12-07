@@ -255,8 +255,8 @@ class ArrowKeysTest < ApplicationSystemTestCase
     assert_selector "##{second} a:focus"
 
     # Enter presses what has the keyboard, a folder as well as a conversation
-    find("button[popovertarget='mail-folder-menu']").click
-    assert_selector "#mail-folder-menu a:focus"
+    find("button[popovertarget^='mail-folder-menu']").click
+    assert_selector "[id^=mail-folder-menu] a:focus"
     press :arrow_down
     folder = page.evaluate_script("document.activeElement.getAttribute('href')")
     press :enter

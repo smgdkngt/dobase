@@ -152,9 +152,9 @@ class MailsTest < ApplicationSystemTestCase
     visit tool_mails_path(@tool)
     wait_for_turbo
 
-    find("button[popovertarget='mail-folder-menu']").click
+    find("button[popovertarget^='mail-folder-menu']").click
 
-    within "#mail-folder-menu" do
+    within "[id^=mail-folder-menu]" do
       click_on "Starred"
     end
 
@@ -171,7 +171,7 @@ class MailsTest < ApplicationSystemTestCase
     visit tool_mails_path(@tool)
     wait_for_turbo
 
-    assert_no_selector "button[popovertarget='mail-folder-menu']"
+    assert_no_selector "button[popovertarget^='mail-folder-menu']"
 
     within "nav[aria-label='Mail folders']" do
       assert_link "Receipts"
@@ -1099,7 +1099,7 @@ class MailsTest < ApplicationSystemTestCase
     visit tool_mails_path(@tool)
     assert_no_text "Tasting night"
     find(".mail-folder-picker button").click
-    within("#mail-folder-menu") { click_on "Junk" }
+    within("[id^=mail-folder-menu]") { click_on "Junk" }
 
     find(".mail-list-item", text: "Tasting night").click
     assert_selector ".mail-detail-header h1", text: "Tasting night"
@@ -1107,7 +1107,7 @@ class MailsTest < ApplicationSystemTestCase
 
     assert_text "Moved to the inbox."
     find(".mail-folder-picker button").click
-    within("#mail-folder-menu") { click_on "Inbox" }
+    within("[id^=mail-folder-menu]") { click_on "Inbox" }
     assert_text "Tasting night"
     assert_equal "INBOX", account.messages.find_by!(subject: "Tasting night").folder
   end

@@ -46,7 +46,7 @@
 <% end %>
 <%= tag.div class: rail ? "mail-folder-divider" : "dropdown-divider" %>
 <button type="button" class="<%= rail ? "mail-folder-link" : "dropdown-item flex items-center gap-2 w-full" %>"
-        commandfor="create-folder-modal" command="show-modal">
+        commandfor="create-folder-modal-<%= @tool.id %>" command="show-modal">
   <%= render "shared/icon", name: "folder-plus", size: 16 %>
   <span><%= _("New Folder") %></span>
 </button>

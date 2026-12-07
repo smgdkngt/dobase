@@ -181,3 +181,4 @@ cs:
       few: "Uloženy %{count} přílohy do %{tool}"
       many: "Uloženo %{count} přílohy do %{tool}"
       other: "Uloženo %{count} příloh do %{tool}"
+    "Syncing...": "Synchronizuji..."

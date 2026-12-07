@@ -72,8 +72,8 @@ class WorkspaceInPageMailTest < ApplicationSystemTestCase
 
   test "in a narrow tile Escape goes from a draft back to the list before it leaves the tool" do
     beside_another_tile
-    find("#{MAIL} button[popovertarget='mail-folder-menu']").click
-    within("#{MAIL} #mail-folder-menu") { click_on "Drafts" }
+    find("#{MAIL} button[popovertarget^='mail-folder-menu']").click
+    within("#{MAIL} [id^=mail-folder-menu]") { click_on "Drafts" }
     find("#{MAIL} .mail-list-item a", text: "Draft email").click
     assert_selector "#{MAIL} .compose-header h1", text: "Edit Draft"
     wait_for_compose_editor
@@ -88,8 +88,8 @@ class WorkspaceInPageMailTest < ApplicationSystemTestCase
 
   test "in a narrow tile a draft opened from Drafts shows a way back to Drafts" do
     beside_another_tile
-    find("#{MAIL} button[popovertarget='mail-folder-menu']").click
-    within("#{MAIL} #mail-folder-menu") { click_on "Drafts" }
+    find("#{MAIL} button[popovertarget^='mail-folder-menu']").click
+    within("#{MAIL} [id^=mail-folder-menu]") { click_on "Drafts" }
     assert_selector "#{MAIL} .mail-list-item", text: "Draft email"
 
     find("#{MAIL} .mail-list-item a", text: "Draft email").click
@@ -126,8 +126,8 @@ class WorkspaceInPageMailTest < ApplicationSystemTestCase
   test "in a narrow tile typing in a draft and pressing back saves it without asking" do
     draft = mails_messages(:draft_message)
     beside_another_tile
-    find("#{MAIL} button[popovertarget='mail-folder-menu']").click
-    within("#{MAIL} #mail-folder-menu") { click_on "Drafts" }
+    find("#{MAIL} button[popovertarget^='mail-folder-menu']").click
+    within("#{MAIL} [id^=mail-folder-menu]") { click_on "Drafts" }
     find("#{MAIL} .mail-list-item a", text: "Draft email").click
     assert_selector "#{MAIL} form[data-controller~='compose']"
     wait_for_compose_editor
@@ -271,6 +271,27 @@ class WorkspaceInPageMailTest < ApplicationSystemTestCase
       inside = page.evaluate_script("document.activeElement === document.body || Boolean(document.activeElement.closest('turbo-frame.tile-frame'))")
       assert inside, "#{arrow} took the keyboard out of the mailbox"
     end
+  end
+
+  test "two mailboxes on one page each open their own folders and their own New Folder" do
+    other = tools(:other_mail)
+    other.collaborators.create!(user: users(:one), role: "collaborator")
+    visit workspace_path
+    wait_for_stimulus "workspace"
+    page.execute_script("window.dispatchEvent(new CustomEvent('workspace:open', { detail: { url: arguments[0] } }))", tool_path(other))
+    assert_selector "#{MAIL} .tile-page h1", text: other.name
+    second = find("#{MAIL} .tile-page", text: other.name)
+
+    within(second) { find("button[aria-label='More actions for #{other.name}']").click }
+    within(second) { find(".context-menu [role=menuitem]", text: "New Folder").click }
+    assert_selector "dialog#create-folder-modal-#{other.id}[open]"
+    assert_no_selector "dialog#create-folder-modal-#{@tool.id}[open]"
+    send_keys :escape
+    assert_no_selector "dialog[open]"
+
+    within(second) { find("button[popovertarget='mail-folder-menu-#{other.id}']").click }
+    assert_selector "#mail-folder-menu-#{other.id}:popover-open"
+    assert_no_selector "#mail-folder-menu-#{@tool.id}:popover-open"
   end
 
   private

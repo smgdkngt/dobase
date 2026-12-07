@@ -173,3 +173,4 @@ fr:
     "Saved %{count} attachments to %{tool}":
       one: "%{count} pièce jointe enregistrée dans %{tool}"
       other: "%{count} pièces jointes enregistrées dans %{tool}"
+    "Syncing...": "Synchronisation..."

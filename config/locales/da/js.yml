@@ -173,3 +173,4 @@ da:
     "Saved %{count} attachments to %{tool}":
       one: "Gemte %{count} vedhæftning i %{tool}"
       other: "Gemte %{count} vedhæftninger i %{tool}"
+    "Syncing...": "Synkroniserer..."

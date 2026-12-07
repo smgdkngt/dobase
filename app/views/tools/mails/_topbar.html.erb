@@ -9,9 +9,9 @@
     <button type="button"
             class="mail-folder-picker-button"
             aria-haspopup="menu"
-            popovertarget="mail-folder-menu"
+            popovertarget="mail-folder-menu-<%= @tool.id %>"
             data-drop-opens
-            style="anchor-name: --mail-folder-btn">
+            style="anchor-name: --mail-folder-btn-<%= @tool.id %>">
       <span class="truncate"><%= current_meta[:label] %></span>
       <% if current_meta[:badge].to_i > 0 %>
         <%= render "components/badge", text: current_meta[:badge] %>
@@ -19,7 +19,7 @@
       <%= render "shared/icon", name: "chevron-down", size: 14, class: "text-text-tertiary" %>
     </button>
 
-    <div id="mail-folder-menu" popover="auto" class="popover-menu" style="position-anchor: --mail-folder-btn; position-area: block-end span-inline-end">
+    <div id="mail-folder-menu-<%= @tool.id %>" popover="auto" class="popover-menu" style="position-anchor: --mail-folder-btn-<%= @tool.id %>; position-area: block-end span-inline-end">
       <%= render "tools/mails/folder_links", folders: folders, rail: false %>
     </div>
   </div>
@@ -27,7 +27,7 @@
 <%
   overflow = capture do
     concat render("components/menu_item", text: _("Sync now"), icon: "refresh-cw", href: tool_sync_path(@tool), method: :post, data: { action: "click->sync-status#sync" })
-    concat render("components/menu_item", text: _("New Folder"), icon: "folder-plus", commandfor: "create-folder-modal", command: "show-modal")
+    concat render("components/menu_item", text: _("New Folder"), icon: "folder-plus", commandfor: "create-folder-modal-#{@tool.id}", command: "show-modal")
     if @tool.owned_by?(current_user)
       concat render("components/menu_divider")
       concat render("components/menu_item", text: _("Mailbox settings"), icon: "settings", href: edit_tool_path(@tool, tab: "email"))
@@ -60,7 +60,7 @@
       data: { controller: "hotkey", hotkey: "c" } %>
 <% end %>
 
-  <%= render "shared/modal", id: "create-folder-modal", title: _("New Folder"), size: :sm do %>
+  <%= render "shared/modal", id: "create-folder-modal-#{@tool.id}", title: _("New Folder"), size: :sm do %>
     <%= form_with url: tool_folder_path(@tool), method: :post do %>
       <%= render "components/form_field",
           label: _("Folder name"),

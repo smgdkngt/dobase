@@ -173,3 +173,4 @@ fi:
     "Saved %{count} attachments to %{tool}":
       one: "Tallennettiin %{count} liite työkaluun %{tool}"
       other: "Tallennettiin %{count} liitettä työkaluun %{tool}"
+    "Syncing...": "Synkronoidaan..."

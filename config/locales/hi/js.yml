@@ -173,3 +173,4 @@ hi:
     "Saved %{count} attachments to %{tool}":
       one: "%{count} अटैचमेंट %{tool} में सहेजा गया"
       other: "%{count} अटैचमेंट %{tool} में सहेजे गए"
+    "Syncing...": "सिंक हो रहा है..."

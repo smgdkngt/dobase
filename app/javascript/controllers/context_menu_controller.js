@@ -58,7 +58,7 @@ export default class extends Controller {
 
     event.preventDefault()
     // A long press on a touch screen has no pointer to put the menu at: under the finger
-    const show = () => this.open(item, event.clientX, event.clientY)
+    const show = () => this.open(item, event.clientX, event.clientY, { from: focusableOf(event.target, item) })
     this.down ? this.waiting = show : show()
   }
 
@@ -70,7 +70,7 @@ export default class extends Controller {
 
     event.preventDefault()
     const rect = item.getBoundingClientRect()
-    this.open(item, rect.left + 16, rect.top + Math.min(rect.height, 32), { keyboard: true })
+    this.open(item, rect.left + 16, rect.top + Math.min(rect.height, 32), { keyboard: true, from: document.activeElement })
   }
 
   // A button on the item that says `data-action="context-menu#show"` (a comment's ⋯):
@@ -81,10 +81,10 @@ export default class extends Controller {
 
     event.preventDefault()
     const rect = event.currentTarget.getBoundingClientRect()
-    this.open(item, rect.left, rect.bottom, { keyboard: event.detail === 0 })
+    this.open(item, rect.left, rect.bottom, { keyboard: event.detail === 0, from: event.currentTarget })
   }
 
-  open(item, x, y, { keyboard = false } = {}) {
+  open(item, x, y, { keyboard = false, from = null } = {}) {
     this.close()
     const template = templateOf(item)
     if (!template) return
@@ -98,6 +98,7 @@ export default class extends Controller {
     menu.setAttribute("data-live-busy", "")
     menu.append(template.content.cloneNode(true))
     withoutWhatIsHidden(menu, item)
+    menu.addEventListener("click", (event) => this.giveBack(event), true)
     menu.addEventListener("click", (event) => this.chose(event))
     menu.addEventListener("toggle", (event) => { if (event.newState === "closed") this.closed(menu) })
 
@@ -108,6 +109,8 @@ export default class extends Controller {
 
     this.menu = menu
     this.item = item
+    this.opener = from
+    if (from?.hasAttribute?.("aria-haspopup")) from.setAttribute("aria-expanded", "true")
     item.setAttribute("data-context-menu-open", "")
     item.dispatchEvent(new CustomEvent("context-menu:opened", { bubbles: true }))
     if (keyboard) menu.querySelector("[role=menuitem]")?.focus()
@@ -138,13 +141,27 @@ export default class extends Controller {
     })
   }
 
+  giveBack(event) {
+    if (!event.target.closest("[role=menuitem]") || !this.opener?.isConnected) return
+    this.opener.focus({ preventScroll: true })
+  }
+
   closed(menu) {
+    const hadKeyboard = menu.contains(document.activeElement)
     menu.remove()
     if (this.menu !== menu) return
+    if (hadKeyboard && this.opener?.isConnected) this.opener.focus({ preventScroll: true })
 
     this.item?.removeAttribute("data-context-menu-open")
-    this.menu = this.item = null
+    if (this.opener?.hasAttribute?.("aria-expanded")) this.opener.setAttribute("aria-expanded", "false")
+    this.menu = this.item = this.opener = null
   }
+}
+
+function focusableOf(target, item) {
+  const control = target.closest?.("a[href], button, [tabindex]")
+  if (control && item.contains(control)) return control
+  return item.matches("a[href], button, [tabindex]") ? item : null
 }
 
 function itemOf(element) {

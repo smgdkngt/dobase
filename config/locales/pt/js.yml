@@ -173,3 +173,4 @@ pt:
     "Saved %{count} attachments to %{tool}":
       one: "%{count} anexo salvo em %{tool}"
       other: "%{count} anexos salvos em %{tool}"
+    "Syncing...": "Sincronizando..."

@@ -168,3 +168,4 @@ zh:
     "Couldn't save attachments": "无法保存附件"
     "Saved %{count} attachments to %{tool}":
       other: "已将 %{count} 个附件保存到 %{tool}"
+    "Syncing...": "正在同步..."

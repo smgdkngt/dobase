@@ -50,7 +50,7 @@
     <%= yield if block_given? %>
     <% if local_assigns[:overflow].present? %>
       <%= tag.div class: "tool-topbar-more", data: { context_menu: true } do %>
-        <%= render "components/icon_button", icon: "more-horizontal", title: overflow_label, data: { action: "context-menu#show" } %>
+        <%= render "components/icon_button", icon: "more-horizontal", title: overflow_label, aria: { haspopup: "menu", expanded: "false" }, data: { action: "context-menu#show" } %>
         <%= render("components/context_menu", label: overflow_label) { overflow } %>
       <% end %>
     <% end %>

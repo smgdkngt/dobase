@@ -168,3 +168,4 @@ id:
     "Couldn't save attachments": "Tidak dapat menyimpan lampiran"
     "Saved %{count} attachments to %{tool}":
       other: "Menyimpan %{count} lampiran ke %{tool}"
+    "Syncing...": "Menyinkronkan..."
