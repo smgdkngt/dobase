@@ -13,10 +13,6 @@
     @apply w-full max-w-[49rem] mx-auto px-4 pt-6 pb-8 @min-[40rem]:px-8 @min-[40rem]:pt-10;
   }
 
-  .docs-title {
-    @apply block mb-6 text-[2.25rem] leading-tight font-bold tracking-tight text-text-primary wrap-break-word @max-[40rem]:text-[2rem] @max-[40rem]:mb-4;
-  }
-
   .docs-heading-trigger,
   .docs-toolbar-button {
     @apply inline-flex items-center justify-center gap-0.5 rounded-md border border-transparent bg-transparent text-text-secondary transition-colors cursor-pointer;
