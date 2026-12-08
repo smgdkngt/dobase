@@ -390,6 +390,7 @@
 
   .workspace-tile:hover .workspace-tile-controls,
   .workspace-tile:focus .workspace-tile-controls,
+  .workspace-tile[aria-current="true"] .workspace-tile-controls,
   .workspace-tile[data-menu-open] .workspace-tile-controls,
   .workspace-tile-controls:focus-within {
     @apply opacity-100;

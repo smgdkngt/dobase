@@ -96,12 +96,12 @@ class WorkspaceInPageDocsTest < ApplicationSystemTestCase
   test "grid and list are switched in the tile, and the window keeps its address" do
     within(DOCS) { find("button[aria-label^='More actions for']").click }
     within(DOCS) { find(".context-menu [role=menuitem]", text: "Grid view").click }
-    assert_selector "#{DOCS}[src*='view=grid'] .tool-topbar"
+    assert_selector "#{DOCS}[src*='view=grid'] [data-document-id]:not(.docs-row-item)"
     assert_current_path workspace_path
 
     within(DOCS) { find("button[aria-label^='More actions for']").click }
     within(DOCS) { find(".context-menu [role=menuitem]", text: "List view").click }
-    assert_selector "#{DOCS}[src*='view=list'] .tool-topbar"
+    assert_selector "#{DOCS}[src*='view=list'] .docs-row-item"
     assert_current_path workspace_path
   end
 
