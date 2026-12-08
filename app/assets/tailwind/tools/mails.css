@@ -596,7 +596,6 @@
 
   .mail-list-item {
     @apply relative flex items-start gap-2 ps-2 pe-3 pt-2.5 pb-[0.6875rem] rounded-lg cursor-pointer;
-    -webkit-touch-callout: none;
 
     @variant narrow {
       @apply rounded-none ps-2.5 pe-4 py-3;

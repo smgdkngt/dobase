@@ -168,6 +168,22 @@ class LiveUpdatesTest < ApplicationSystemTestCase
     assert_same_page
   end
 
+  test "a mailbox that is picking with nothing ticked still draws new mail, and keeps picking" do
+    tool = tools(:my_mail)
+    read = mails_messages(:inbox_read)
+    open_live tool_mails_path(tool)
+
+    find(".mail-topbar .tool-topbar-more button").click
+    find("[role=menuitem]", exact_text: "Select").click
+    assert_selector "#bulk-form[data-selecting]"
+    assert_no_selector "#bulk-form[data-live-busy]"
+
+    through_the_api :post, tool_mail_star_path(tool, read)
+    assert_selector "#conversation-#{read.id} .mail-list-star"
+    assert_selector "#bulk-form[data-selecting]"
+    assert_same_page
+  end
+
   test "a notice with an Undo stays while the page is drawn again, and its Undo still works" do
     tool = tools(:my_mail)
     unread, read = mails_messages(:inbox_unread), mails_messages(:inbox_read)
