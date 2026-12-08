@@ -115,6 +115,9 @@ class LiveUpdatesTest < ApplicationSystemTestCase
     assert_selector "[data-item-name]", text: "Meanwhile"
     assert_selector ".files-pane h2", text: file_folders(:documents).name
     assert page.evaluate_script("document.querySelector('.files-pane h2').stillThere === true"), "the pane was loaded again"
+
+    through_the_api :patch, tool_files_folder_path(tool, file_folders(:documents)), name: "Paperwork"
+    assert_selector ".files-pane h2", text: "Paperwork"
     assert_same_page
   end
 

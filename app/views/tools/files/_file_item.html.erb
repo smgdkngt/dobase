@@ -19,6 +19,7 @@
      data-presence-item="file:<%= file.id %>"
      data-item-url="<%= tool_files_item_path(tool, file) %>"
      data-pane-url="<%= tool_files_pane_path(tool, file_id: file.id) %>"
+     data-pane-version="<%= file.updated_at.to_f %>"
      draggable="true"
      role="button"
      tabindex="0"

@@ -39,8 +39,14 @@ export default class extends Controller {
     this.soon = setTimeout(() => this.show(item), SETTLE_MS)
   }
 
-  redraw() {
-    if (this.shown && !this.itemFor(this.shown)) this.empty()
+  redraw(event) {
+    if (!this.shown || !this.hasFrameTarget || event?.target === this.frameTarget) return
+
+    const item = this.itemFor(this.shown)
+    if (!item) return this.empty()
+    if (item.dataset.paneVersion === this.frameTarget.dataset.paneVersion) return
+
+    this.load(item)
   }
 
   show(item) {
@@ -51,14 +57,25 @@ export default class extends Controller {
     if (key === this.shown || !item.dataset.paneUrl) return
 
     this.shown = key
-    this.frameTarget.dataset.paneKey = key
-    this.frameTarget.src = item.dataset.paneUrl
+    this.load(item)
+  }
+
+  load(item) {
+    this.frameTarget.dataset.paneKey = this.shown
+    this.frameTarget.dataset.paneVersion = item.dataset.paneVersion || ""
+    const url = new URL(item.dataset.paneUrl, window.location.origin).toString()
+    if (this.frameTarget.src === url) {
+      this.frameTarget.reload()
+    } else {
+      this.frameTarget.src = url
+    }
   }
 
   empty() {
     clearTimeout(this.soon)
     this.shown = null
     delete this.frameTarget.dataset.paneKey
+    delete this.frameTarget.dataset.paneVersion
     this.frameTarget.removeAttribute("src")
     const note = document.createElement("p")
     note.className = "files-pane-empty"

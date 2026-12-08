@@ -21,6 +21,22 @@ class WorkspaceInPageFilesTest < ApplicationSystemTestCase
     within(".workspace-hint") { click_on "Got it" }
   end
 
+  test "the file beside the list follows it when it is renamed or deleted elsewhere" do
+    file = file_items(:readme)
+    find("#{FILES} #{item(file)}").click
+    assert_selector "#{FILES} .files-pane h2", text: "readme.txt"
+    send_keys :escape
+    assert_no_selector "#{FILES} [data-file-selection-target='bulkToolbar']:not(.hidden)"
+
+    through_the_api :patch, tool_files_item_path(@tool, file), file: { name: "read-me.txt" }
+    assert_selector "#{FILES} .files-pane h2", text: "read-me.txt"
+
+    through_the_api :delete, tool_files_item_path(@tool, file)
+    assert_no_selector "#{FILES} #{item(file)}"
+    assert_no_selector "#{FILES} .files-pane h2"
+    assert_selector "#{FILES} .files-pane", text: "Pick a file to see it here."
+  end
+
   test "a folder is gone into in the tile, and its path leads back" do
     folder = file_folders(:documents)
     find("#{FILES} #{item(folder)}").double_click
@@ -147,5 +163,15 @@ class WorkspaceInPageFilesTest < ApplicationSystemTestCase
   def item(record)
     type = record.is_a?(::Files::Folder) ? "folder" : "file"
     "[data-item-type='#{type}'][data-item-id='#{record.id}']"
+  end
+
+  def through_the_api(verb, path, **body)
+    @token ||= users(:one).access_tokens.create!(name: "Terminal", permission: "write").token
+    uri = URI.join(page.server_url, path)
+    request = Net::HTTP.const_get(verb.to_s.capitalize).new(uri,
+      "Authorization" => "Bearer #{@token}", "Accept" => "application/json", "Content-Type" => "application/json")
+    request.body = body.to_json
+    response = Net::HTTP.start(uri.host, uri.port) { |http| http.request(request) }
+    assert_operator response.code.to_i, :<, 300, "#{verb.upcase} #{path} answered #{response.code}: #{response.body}"
   end
 end

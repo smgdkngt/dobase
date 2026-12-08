@@ -77,11 +77,11 @@ class ToolHeadersTest < ApplicationSystemTestCase
     visit tool_docs_path(tool)
 
     assert_selector ".tool-topbar .btn-primary", text: "New document"
-    choose_from_the_menu tool, "List view"
-    assert_current_path tool_docs_path(tool, view: "list")
-
     choose_from_the_menu tool, "Grid view"
     assert_current_path tool_docs_path(tool, view: "grid")
+
+    choose_from_the_menu tool, "List view"
+    assert_current_path tool_docs_path(tool, view: "list")
 
     choose_from_the_menu tool, /\ATrash/
     assert_current_path tool_docs_trash_path(tool)
@@ -100,8 +100,8 @@ class ToolHeadersTest < ApplicationSystemTestCase
     choose_from_the_menu tool, "Sort by size"
     assert_current_path(/sort=size/)
 
-    choose_from_the_menu tool, "List view"
-    assert_current_path(/view=list/)
+    choose_from_the_menu tool, "Grid view"
+    assert_current_path(/view=grid/)
 
     find("body").send_keys("n")
     assert_selector "dialog[open]", text: "New Folder"
