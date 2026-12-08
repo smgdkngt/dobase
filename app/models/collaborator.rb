@@ -20,6 +20,12 @@ class Collaborator < ApplicationRecord
   scope :muted, -> { where.not(muted_at: nil) }
   scope :unmuted, -> { where(muted_at: nil) }
 
+  NEWS_COUNTED_FROM = Time.utc(2026, 12, 8)
+
+  def self.news_counted_from(user, tool_ids)
+    where(user:, tool_id: tool_ids).pluck(:tool_id, :created_at).to_h { |tool_id, joined| [ tool_id, [ joined, NEWS_COUNTED_FROM ].max ] }
+  end
+
   def muted? = muted_at.present?
 
   def mute!

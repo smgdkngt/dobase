@@ -20,5 +20,5 @@ json.breadcrumbs ancestors do |ancestor|
   json.(ancestor, :id, :name, :parent_id)
 end
 
-json.folders @folders.includes(:share), partial: "tools/files/folders/folder", as: :folder, tool: @tool
+json.folders @folders.includes(:share), partial: "tools/files/folders/folder", as: :folder, tool: @tool, new_files: @new_files
 json.files @files.includes(:share, :created_by), partial: "tools/files/items/item", as: :file, tool: @tool

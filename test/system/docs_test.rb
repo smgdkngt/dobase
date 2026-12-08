@@ -9,6 +9,23 @@ class DocsTest < ApplicationSystemTestCase
     sign_in_as users(:one)
   end
 
+  test "a document someone else changed since you read it carries a dot, until you read it" do
+    collaborators(:one_my_docs).update_columns(created_at: 1.day.ago)
+    plan = docs_documents(:project_plan)
+    plan.update_columns(updated_by_id: users(:two).id, last_edited_at: 1.minute.ago)
+
+    visit tool_docs_path(@tool)
+    within(".docs-row-item[data-document-id='#{plan.id}']") { assert_selector "[data-news-dot]" }
+    within(".docs-row-item[data-document-id='#{@document.id}']") { assert_no_selector "[data-news-dot]" }
+
+    find(".docs-row-item[data-document-id='#{plan.id}'] a", match: :first).click
+    assert_selector "h1", text: plan.title
+    assert_db_change(-> { Docs::Read.exists?(user: users(:one), document: plan) })
+
+    visit tool_docs_path(@tool)
+    within(".docs-row-item[data-document-id='#{plan.id}']") { assert_no_selector "[data-news-dot]" }
+  end
+
   test "text typed just before leaving the editor is saved" do
     visit edit_tool_docs_document_path(@tool, @document)
     wait_for_turbo

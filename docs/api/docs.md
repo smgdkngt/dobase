@@ -23,6 +23,7 @@ content. Query parameters:
       "word_count": 42,
       "preview": "Frequently Asked Questions Q: Can I actually eat these in space? A: Technically yes! Our snacks are crumb-free by design...",
       "locked": true,
+      "changed_since_read": true,
       "locked_by": { "id": 2, "name": "Marcus Rivera", "email_address": "marcus@moonshot-snacks.com" },
       "updated_by": { "id": 1, "name": "Sophie Chen", "email_address": "sophie@moonshot-snacks.com" },
       "url": "https://dobase.example.com/tools/4/docs/documents/3",
@@ -41,6 +42,11 @@ editor write in a shared copy of the text that merges what they type, so they
 don't wait for each other; this field is there for writes from outside the
 editor, which replace the text wholesale. It clears when the last of them
 leaves, and lapses after five minutes if their browsers stop checking in.
+
+`changed_since_read` is true when someone else edited the document after you
+last opened it in the browser, to read or to edit (or, for a document you never
+opened, after you joined the tool). The list and a document's own `GET` have
+it; reading through the API doesn't clear it.
 
 ## Show a document
 

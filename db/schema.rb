@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_05_172000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_08_120000) do
   create_table "access_tokens", force: :cascade do |t|
     t.datetime "created_at", null: false
     t.datetime "last_used_at"
@@ -322,6 +322,14 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_05_172000) do
     t.index ["user_id"], name: "index_comments_on_user_id"
   end
 
+  create_table "docs_reads", force: :cascade do |t|
+    t.integer "document_id", null: false
+    t.datetime "read_at", null: false
+    t.integer "user_id", null: false
+    t.index ["document_id"], name: "index_docs_reads_on_document_id"
+    t.index ["user_id", "document_id"], name: "index_docs_reads_on_user_id_and_document_id", unique: true
+  end
+
   create_table "document_updates", force: :cascade do |t|
     t.datetime "created_at", null: false
     t.binary "data", null: false
@@ -425,6 +433,14 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_05_172000) do
     t.index ["expires_at"], name: "index_file_shares_on_expires_at"
     t.index ["shareable_type", "shareable_id"], name: "index_file_shares_on_shareable"
     t.index ["token"], name: "index_file_shares_on_token", unique: true
+  end
+
+  create_table "files_folder_visits", force: :cascade do |t|
+    t.integer "folder_id", null: false
+    t.integer "user_id", null: false
+    t.datetime "visited_at", null: false
+    t.index ["folder_id"], name: "index_files_folder_visits_on_folder_id"
+    t.index ["user_id", "folder_id"], name: "index_files_folder_visits_on_user_id_and_folder_id", unique: true
   end
 
   create_table "installations", force: :cascade do |t|
@@ -882,6 +898,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_05_172000) do
   add_foreign_key "columns", "users", column: "updated_by_id", on_delete: :nullify
   add_foreign_key "comments", "cards"
   add_foreign_key "comments", "users", on_delete: :nullify
+  add_foreign_key "docs_reads", "documents", on_delete: :cascade
+  add_foreign_key "docs_reads", "users", on_delete: :cascade
   add_foreign_key "document_updates", "documents"
   add_foreign_key "documents", "tools"
   add_foreign_key "documents", "users", column: "created_by_id", on_delete: :nullify
@@ -896,6 +914,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_05_172000) do
   add_foreign_key "file_items", "users", column: "created_by_id", on_delete: :nullify
   add_foreign_key "file_items", "users", column: "updated_by_id", on_delete: :nullify
   add_foreign_key "file_shares", "users", column: "created_by_id", on_delete: :nullify
+  add_foreign_key "files_folder_visits", "file_folders", column: "folder_id", on_delete: :cascade
+  add_foreign_key "files_folder_visits", "users", on_delete: :cascade
   add_foreign_key "invitations", "tools"
   add_foreign_key "invitations", "users", column: "invited_by_id", on_delete: :cascade
   add_foreign_key "mail_accounts", "tools"

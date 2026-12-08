@@ -1,5 +1,5 @@
 <div class="docs-list">
   <% documents.each do |document| %>
-    <%= render "tools/docs/document_card", document: document, view_mode: "list", current: document == local_assigns[:current] %>
+    <%= render "tools/docs/document_card", document: document, view_mode: "list", current: document == local_assigns[:current], changed: changed.include?(document.id) %>
   <% end %>
 </div>

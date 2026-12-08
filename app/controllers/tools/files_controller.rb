@@ -20,6 +20,9 @@ module Tools
         @files = current_files.sorted(@sort, @dir).includes(:share, :created_by, file_attachment: { blob: :variant_records })
       end
 
+      ::Files::FolderVisit.record(current_user, @folder) if @folder && request.format.html? && !access_token_request?
+      @new_files = ::Files::FolderVisit.with_new_files(current_user, @folders)
+
       respond_to do |format|
         format.html do
           @trash_count = @tool.file_folders.trashed_roots.count + @tool.file_items.trashed_roots.count

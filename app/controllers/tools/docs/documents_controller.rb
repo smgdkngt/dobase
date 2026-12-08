@@ -25,9 +25,12 @@ module Tools
               # Someone else with the editor open; your own editor in another tab is nobody else
               @editing_user = @document.locked_by if @document.locked? && @document.locked_by_id != current_user.id
               @presence_context = "document:#{@document.id}"
-              load_the_list
               # A token fetching the document is not its owner having read it
-              current_user.read_notifications_about!(records: [ @document ], urls: [ tool_docs_document_path(@tool, @document) ]) unless access_token_request?
+              unless access_token_request?
+                ::Docs::Read.record(current_user, @document)
+                current_user.read_notifications_about!(records: [ @document ], urls: [ tool_docs_document_path(@tool, @document) ])
+              end
+              load_the_list
             end
           end
           format.md do
@@ -36,7 +39,7 @@ module Tools
               type: "text/markdown; charset=utf-8",
               disposition: params[:download].present? ? "attachment" : "inline"
           end
-          format.json
+          format.json { @changed = ::Docs::Read.changed_ids(current_user, [ @document ]) }
         end
       end
 
@@ -45,6 +48,7 @@ module Tools
       # recorded from there, for the documents list and the API to read.
       def edit
         @presence_context = "document:#{@document.id}"
+        ::Docs::Read.record(current_user, @document)
         current_user.read_notifications_about!(records: [ @document ], urls: [ tool_docs_document_path(@tool, @document) ])
       end
 
@@ -126,7 +130,8 @@ module Tools
 
       def load_the_list
         scope = @tool.documents.active
-        @documents = scope.includes(:updated_by, :locked_by).ordered.limit(Tools::DocsController::PER_PAGE)
+        @documents = scope.includes(:updated_by, :locked_by).ordered.limit(Tools::DocsController::PER_PAGE).to_a
+        @changed = ::Docs::Read.changed_ids(current_user, @documents)
         @more_documents = scope.count > Tools::DocsController::PER_PAGE
       end
 
