@@ -242,7 +242,7 @@
     max-width: none;
     border-start-start-radius: var(--radius-lg);
     border-end-start-radius: var(--radius-lg);
-    box-shadow: var(--shadow-xl);
+    box-shadow: var(--shadow-xl), 0 0 0 1px var(--color-hairline);
     margin-block: 0 0.5rem;
   }
 
