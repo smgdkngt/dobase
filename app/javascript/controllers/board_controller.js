@@ -14,7 +14,7 @@ const PHONE = "(max-width: 639px)"
 
 export default class extends Controller {
   static targets = ["columns", "cardModal", "cardDetailDialog", "addCardForm", "addCardInput", "addCardBtn", "archivedSection", "archivedToggle", "archivedToggleLabel"]
-  static values = { toolId: String }
+  static values = { toolId: String, cardFrame: String }
 
   // ── Card detail modal ──
 
@@ -147,7 +147,8 @@ export default class extends Controller {
     fetch(url, {
       headers: {
         "Accept": "text/html",
-        "X-Requested-With": "XMLHttpRequest"
+        "X-Requested-With": "XMLHttpRequest",
+        "Turbo-Frame": this.cardFrameValue
       }
     })
       .then(response => {

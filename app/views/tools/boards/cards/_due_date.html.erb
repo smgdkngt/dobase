@@ -1,5 +1,5 @@
 <%
-  menu = "card-#{card.id}-due-menu"
+  menu = card_menu_id(tool, card, "due")
   today = Date.current
   choices = [ [ _("Today"), today ], [ _("Tomorrow"), today + 1 ], [ _("Next week"), today.next_week ] ]
   overdue = card.due_date.present? && card.due_date < today
@@ -17,7 +17,7 @@
     <% end %>
   </button>
   <div id="<%= menu %>" popover="auto" role="menu" class="popover-menu card-prop-menu" style="position-anchor: --<%= menu %>;">
-    <%= form_with url: tool_board_card_path(tool, card), method: :patch, data: { turbo_frame: "card-detail-content-#{tool.id}", card_prop: "due" } do %>
+    <%= form_with url: tool_board_card_path(tool, card), method: :patch, data: { turbo_frame: card_frame_id(tool), card_prop: "due" } do %>
       <% choices.each do |label, date| %>
         <%= tag.button type: :submit, name: "card[due_date]", value: date.iso8601, role: "menuitem", class: "dropdown-item context-menu-item", aria: { current: ("true" if card.due_date == date) } do %>
           <span class="flex-1 min-w-0 truncate"><%= label %></span>
@@ -31,7 +31,7 @@
       <% end %>
     <% end %>
     <div class="dropdown-divider"></div>
-    <%= form_with url: tool_board_card_path(tool, card), method: :patch, class: "card-prop-date", data: { turbo_frame: "card-detail-content-#{tool.id}", card_prop: "due" } do %>
+    <%= form_with url: tool_board_card_path(tool, card), method: :patch, class: "card-prop-date", data: { turbo_frame: card_frame_id(tool), card_prop: "due" } do %>
       <label for="<%= menu %>-date"><%= _("Due date") %></label>
       <input type="date" id="<%= menu %>-date" name="card[due_date]" value="<%= card.due_date&.iso8601 %>"
              class="input" data-action="change->board-card#setDueDate">

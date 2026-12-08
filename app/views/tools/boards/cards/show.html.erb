@@ -1,4 +1,4 @@
-<%= turbo_frame_tag "card-detail-content-#{@tool.id}", class: "contents" do %>
+<%= turbo_frame_tag card_frame_id(@tool), class: "contents" do %>
 <div data-controller="board-card"
      data-board-card-card-id-value="<%= @card.id %>"
      data-board-card-tool-id-value="<%= @tool.id %>"

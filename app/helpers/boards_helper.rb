@@ -17,6 +17,23 @@ module BoardsHelper
     }
   end.freeze
 
+  def card_sheet_key(tool)
+    asked = request.headers["Turbo-Frame"].to_s[/\Acard-detail-content-(#{tool.id}(?:-tile-[a-z0-9]+)?)\z/, 1]
+    asked || [ tool.id, tile_frame ].compact.join("-")
+  end
+
+  def card_frame_id(tool)
+    "card-detail-content-#{card_sheet_key(tool)}"
+  end
+
+  def card_dialog_id(tool)
+    "card-detail-modal-#{card_sheet_key(tool)}"
+  end
+
+  def card_menu_id(tool, card, name)
+    "card-#{card.id}-#{name}-menu-#{card_sheet_key(tool)}"
+  end
+
   ACTIVITY_ICONS = {
     "created" => "plus",
     "moved" => "arrow-right",

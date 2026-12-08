@@ -20,7 +20,7 @@
   </div>
 <% end %>
 
-<div class="tool-layout board-layout flex flex-col h-screen overflow-hidden" data-controller="board" data-board-tool-id-value="<%= @tool.id %>">
+<div class="tool-layout board-layout flex flex-col h-screen overflow-hidden" data-controller="board" data-board-tool-id-value="<%= @tool.id %>" data-board-card-frame-value="<%= card_frame_id(@tool) %>">
   <%
     add_column = { text: _("Add column"), icon: "layout", commandfor: "add-column-modal-#{@tool.id}", command: "show-modal" }
     overflow = capture do

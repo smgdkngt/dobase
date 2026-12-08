@@ -336,6 +336,31 @@ class WorkspaceInPageBoardTest < ApplicationSystemTestCase
     assert_equal "green", theirs.reload.color
   end
 
+  test "the same board in two tiles: a change in the second tile's sheet is drawn in that sheet only" do
+    page.execute_script("window.dispatchEvent(new CustomEvent('workspace:open', { detail: { url: arguments[0], fresh: true } }))", tool_path(@board))
+    assert_selector "#{TILE} > turbo-frame.tile-frame .tile-page h1", text: @board.name, count: 2
+    first, second = page.evaluate_script("[...document.querySelectorAll('turbo-frame.tile-frame')].map((frame) => '#' + frame.id)")
+    mine = cards(:first_task)
+    theirs = cards(:second_task)
+
+    within(first) { find("[data-card-id='#{mine.id}']").click }
+    assert_selector "#{first} dialog.card-sheet[open] h2", text: mine.title
+    within(second) { find("[data-card-id='#{theirs.id}']").click }
+    assert_selector "#{second} dialog.card-sheet[open] h2", text: theirs.title
+
+    dialogs = page.evaluate_script("[...document.querySelectorAll('dialog.card-sheet')].map((sheet) => sheet.id)")
+    assert_equal dialogs.uniq, dialogs, "Each tile's sheet has an id of its own"
+
+    find("#{second} dialog.card-sheet[open] button[data-card-prop='label']").click
+    find("#{second} .card-prop-menu:popover-open [role=menuitem]", text: "Green").click
+
+    assert_selector "#{second} dialog.card-sheet[open] button[data-card-prop='label']", text: "Green"
+    assert_selector "#{second} dialog.card-sheet[open] h2", text: theirs.title
+    assert_selector "#{first} dialog.card-sheet[open] h2", text: mine.title
+    assert_no_selector "#{first} dialog.card-sheet[open] button[data-card-prop='label']", text: "Green"
+    assert_equal "green", theirs.reload.color
+  end
+
   test "a tile opened at an archived card keeps its sheet open while the card loads" do
     card = cards(:second_task)
     card.update!(archived_at: 1.day.ago)
