@@ -24,6 +24,17 @@ module Tools
       assert_select "[data-document-edited-at]"
     end
 
+    test "the list has a place beside it to read a document in, and the grid has not" do
+      get tool_docs_path(@tool)
+      assert_select ".tool-layout[data-docs-focus=list] .docs-split .docs-list-pane .docs-row"
+      assert_select ".docs-reader", text: "Pick a document to read it here."
+      assert_select ".docs-row[aria-current]", count: 0
+
+      get tool_docs_path(@tool, view: "grid")
+      assert_select ".docs-split", count: 0
+      assert_select "[data-docs-focus]", count: 0
+    end
+
     test "show can switch to list view" do
       get tool_docs_path(@tool, view: "list")
 

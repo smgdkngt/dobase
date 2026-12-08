@@ -38,6 +38,62 @@
     @apply truncate text-xs text-text-tertiary;
   }
 
+  .docs-row[aria-current="page"] {
+    @apply bg-background-tertiary;
+  }
+
+  .docs-split {
+    @apply flex flex-1 min-h-0;
+  }
+
+  .docs-list-pane {
+    display: none;
+  }
+
+  .docs-reader {
+    @apply flex-1 min-w-0 overflow-y-auto outline-none;
+  }
+
+  [data-docs-focus="list"] .docs-list-pane {
+    @apply block flex-1 min-w-0 overflow-y-auto;
+  }
+
+  [data-docs-focus="list"] .docs-reader {
+    display: none;
+  }
+
+  .docs-reader-empty {
+    @apply flex items-center justify-center p-6 text-sm text-text-tertiary;
+  }
+
+  .docs-list-more {
+    @apply block px-3 py-2.5 text-xs text-text-tertiary hover:text-text-primary;
+  }
+
+  .tool-topbar-crumb-link {
+    @apply text-inherit no-underline hover:text-text-primary;
+  }
+
+  @container (min-width: 56rem) {
+    .docs-list-pane,
+    [data-docs-focus="list"] .docs-list-pane {
+      @apply block flex-none min-h-0 overflow-y-auto border-e border-hairline;
+      width: 17.5rem;
+    }
+
+    [data-docs-focus="list"] .docs-reader {
+      display: flex;
+    }
+
+    [data-docs-focus="document"] .tool-topbar-back {
+      display: none;
+    }
+
+    .docs-split:has(.docs-reader:focus-visible) .docs-list-pane {
+      @apply border-accent;
+    }
+  }
+
   .docs-print-title {
     display: none;
   }
@@ -146,23 +202,52 @@
     @apply bg-accent-light text-accent font-medium;
   }
 
-  @container (min-width: 72rem) {
-    .tool-layout[data-has-toc] .docs-toc-toggle {
+  @container (min-width: 84rem) {
+    .tool-layout[data-docs-focus][data-has-toc] .docs-toc-toggle {
       display: none;
     }
 
-    .tool-layout[data-has-toc] .docs-reading-shell {
+    .tool-layout[data-docs-focus][data-has-toc] .docs-reading-shell {
       display: grid;
       grid-template-columns: minmax(0, 1fr) minmax(0, 49rem) minmax(14rem, 1fr);
       align-items: start;
     }
 
-    .tool-layout[data-has-toc] .docs-article-column {
+    .tool-layout[data-docs-focus][data-has-toc] .docs-article-column {
       grid-column: 2;
       min-width: 0;
     }
 
-    .tool-layout[data-has-toc] .docs-toc-rail:not([hidden]) {
+    .tool-layout[data-docs-focus][data-has-toc] .docs-toc-rail:not([hidden]) {
+      display: block;
+      grid-column: 3;
+      position: sticky;
+      top: 1.5rem;
+      max-height: calc(100% - 3rem);
+      overflow-y: auto;
+      padding-block: 0.5rem;
+      padding-inline: 1rem 1.5rem;
+      border-inline-start: 1px solid var(--color-border-light);
+    }
+  }
+
+  @container (min-width: 72rem) {
+    .tool-layout:not([data-docs-focus])[data-has-toc] .docs-toc-toggle {
+      display: none;
+    }
+
+    .tool-layout:not([data-docs-focus])[data-has-toc] .docs-reading-shell {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 49rem) minmax(14rem, 1fr);
+      align-items: start;
+    }
+
+    .tool-layout:not([data-docs-focus])[data-has-toc] .docs-article-column {
+      grid-column: 2;
+      min-width: 0;
+    }
+
+    .tool-layout:not([data-docs-focus])[data-has-toc] .docs-toc-rail:not([hidden]) {
       display: block;
       grid-column: 3;
       position: sticky;
@@ -174,7 +259,7 @@
       border-inline-start: 1px solid var(--color-border-light);
     }
 
-    .tool-layout[data-has-toc] .docs-toc-rail--editor:not([hidden]) {
+    .tool-layout:not([data-docs-focus])[data-has-toc] .docs-toc-rail--editor:not([hidden]) {
       position: static;
       width: 15rem;
       flex-shrink: 0;
@@ -473,6 +558,7 @@ rhino-editor.document-editor .trix-content,
   .skip-link,
   .docs-toc-rail,
   .docs-toc-toggle,
+  .docs-list-pane,
   .docs-toc-popover,
   .popover-menu,
   .collaboration-carets__caret,
@@ -505,6 +591,8 @@ rhino-editor.document-editor .trix-content,
   .main-content,
   .tool-layout,
   .tool-scroll-area,
+  .docs-split,
+  .docs-reader,
   .docs-reading-shell,
   .docs-editor-shell,
   .docs-editor-shell > div,
@@ -520,6 +608,10 @@ rhino-editor.document-editor .trix-content,
     padding: 0 !important;
     border: none !important;
     background: transparent !important;
+  }
+
+  .docs-split > .docs-list-pane {
+    display: none !important;
   }
 
   .docs-page {

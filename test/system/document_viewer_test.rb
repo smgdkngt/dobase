@@ -63,7 +63,7 @@ class DocumentViewerTest < ApplicationSystemTestCase
     visit tool_docs_document_path(document.tool, document)
     wait_for_stimulus "document-viewer"
 
-    assert_no_text "is editing"
+    within(".tool-topbar") { assert_no_text "is editing" }
     assert_edit_open(document)
   end
 
@@ -146,7 +146,7 @@ class DocumentViewerTest < ApplicationSystemTestCase
     original_size = page.current_window.size
 
     begin
-      page.current_window.resize_to(1400, 900)
+      page.current_window.resize_to(1800, 900)
       visit tool_docs_document_path(document.tool, document)
       wait_for_turbo
       wait_for_stimulus "document-toc"
@@ -175,6 +175,59 @@ class DocumentViewerTest < ApplicationSystemTestCase
     ensure
       page.current_window.resize_to(*original_size)
     end
+  end
+
+  test "in a wide window the documents are listed beside the open one, and the arrows go between them" do
+    document = docs_documents(:meeting_notes)
+    other = docs_documents(:project_plan)
+    document.update!(content: "<h1>Introduction</h1>" + "<p>A line to read on.</p>" * 80)
+    sign_in_as users(:one)
+    visit tool_docs_document_path(document.tool, document)
+    wait_for_stimulus "docs-split"
+
+    assert_selector ".docs-list-pane a[aria-current='page']", text: document.title
+    assert_no_selector "a[aria-label='Back']"
+    assert_selector ".tool-topbar-crumb a[href='#{tool_docs_path(document.tool)}']", text: document.tool.name
+
+    find(".docs-list-pane a[aria-current='page']").send_keys(:right)
+    assert_equal "region", page.evaluate_script("document.activeElement.getAttribute('role')")
+    page.send_keys(:down, :down)
+    assert_operator page.evaluate_script("document.querySelector('.docs-reader').scrollTop"), :>, 0
+    page.send_keys(:left)
+    assert_equal "page", page.evaluate_script("document.activeElement.getAttribute('aria-current')")
+
+    within(".docs-list-pane") { click_on other.title }
+    assert_selector ".docs-list-pane a[aria-current='page']", text: other.title
+    assert_selector ".document-view", text: other.content.to_plain_text.split.first
+  end
+
+  test "a printed document leaves the list out" do
+    document = docs_documents(:meeting_notes)
+    sign_in_as users(:one)
+    visit tool_docs_document_path(document.tool, document)
+    wait_for_stimulus "docs-split"
+    assert_selector ".docs-list-pane", visible: true
+
+    page.driver.browser.execute_cdp("Emulation.setEmulatedMedia", media: "print")
+    assert page.evaluate_script("matchMedia('print').matches"), "The page isn't printing"
+    assert_equal "none", page.evaluate_script("getComputedStyle(document.querySelector('.docs-list-pane')).display")
+    assert_equal "block", page.evaluate_script("getComputedStyle(document.querySelector('.docs-reader')).display")
+  ensure
+    page.driver.browser.execute_cdp("Emulation.setEmulatedMedia", media: "")
+  end
+
+  test "in a narrow window a document is its own page again, with the arrow back" do
+    document = docs_documents(:meeting_notes)
+    sign_in_as users(:one)
+    page.current_window.resize_to(700, 900)
+    visit tool_docs_path(document.tool)
+    assert_no_selector ".docs-reader"
+    click_on document.title, match: :first
+
+    assert_selector ".document-view", text: document.content.to_plain_text.split.first
+    assert_no_selector ".docs-list-pane"
+    find("a[aria-label='Back']").click
+    assert_selector ".docs-row", text: document.title
   end
 
   private

@@ -22,9 +22,11 @@
 
 <%# A container: how many documents fit beside each other goes by the width this page
     has (a tile's, in the workspace), not by the window's %>
+<% beside = @view_mode == "list" && @documents.any? %>
 <div class="tool-layout docs-layout @container flex flex-col h-full"
      data-controller="docs-index"
-     data-docs-index-tool-id-value="<%= @tool.id %>">
+     data-docs-index-tool-id-value="<%= @tool.id %>"
+     <%= tag.attributes(data: { docs_focus: ("list" if beside) }.compact) %>>
   <%
     overflow = capture do
       if @view_mode == "grid"
@@ -56,7 +58,8 @@
     </div>
   <% end %>
 
-  <div class="tool-scroll-area flex-1 overflow-y-auto <%= @view_mode == "grid" ? "p-3 @min-[40rem]:p-6" : "docs-list-area" %>">
+  <%= tag.div class: (beside ? "docs-split" : "contents") do %>
+  <div class="<%= beside ? "tool-scroll-area docs-list-area docs-list-pane" : "tool-scroll-area flex-1 overflow-y-auto #{@view_mode == "grid" ? "p-3 @min-[40rem]:p-6" : "docs-list-area"}" %>">
     <% if @documents.empty? %>
       <% if @query.present? %>
         <%= render "components/empty_state",
@@ -72,11 +75,15 @@
             size: :md %>
       <% end %>
     <% else %>
-      <div class="<%= @view_mode == 'grid' ? 'grid grid-cols-1 @min-[40rem]:grid-cols-2 @3xl:grid-cols-3 @5xl:grid-cols-4 @7xl:grid-cols-5 gap-3 @min-[40rem]:gap-4' : 'docs-list' %>">
-        <% @documents.each do |document| %>
-          <%= render "tools/docs/document_card", document: document, view_mode: @view_mode %>
-        <% end %>
-      </div>
+      <% if @view_mode == "grid" %>
+        <div class="grid grid-cols-1 @min-[40rem]:grid-cols-2 @3xl:grid-cols-3 @5xl:grid-cols-4 @7xl:grid-cols-5 gap-3 @min-[40rem]:gap-4">
+          <% @documents.each do |document| %>
+            <%= render "tools/docs/document_card", document: document, view_mode: @view_mode %>
+          <% end %>
+        </div>
+      <% else %>
+        <%= render "tools/docs/list", documents: @documents %>
+      <% end %>
 
       <% if @total_pages > 1 %>
         <nav class="flex items-center justify-center gap-2 mt-6 pt-4 border-t border-border-light" aria-label="<%= _("Pages") %>">
@@ -97,4 +104,10 @@
       <% end %>
     <% end %>
   </div>
+  <% if beside %>
+    <div class="docs-reader docs-reader-empty">
+      <p><%= _("Pick a document to read it here.") %></p>
+    </div>
+  <% end %>
+  <% end %>
 </div>

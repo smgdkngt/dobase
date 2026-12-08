@@ -20,15 +20,21 @@ class WorkspaceInPageDocsTest < ApplicationSystemTestCase
     within(".workspace-hint") { click_on "Got it" }
   end
 
-  test "a document opens in the tile, and the arrow back is the list again" do
+  test "a document opens in the tile beside the list, and the tool's name is the list again" do
     within(DOCS) { click_on @document.title, match: :first }
 
     assert_selector "#{DOCS} .document-view", text: @document.content.to_plain_text.split.first
     assert_selector "#{DOCS}[src*='/documents/#{@document.id}']"
+    assert_selector "#{DOCS} .docs-list-pane a[aria-current='page']", text: @document.title
     assert_current_path workspace_path
     assert_equal 0, page.evaluate_script("window.frames.length")
 
-    within(DOCS) { find("a[aria-label='Back']").click }
+    other = docs_documents(:project_plan)
+    within("#{DOCS} .docs-list-pane") { click_on other.title }
+    assert_selector "#{DOCS}[src*='/documents/#{other.id}']"
+    assert_selector "#{DOCS} .docs-list-pane a[aria-current='page']", text: other.title
+
+    within(DOCS) { find(".tool-topbar-crumb a", text: @tool.name).click }
     assert_selector "#{DOCS} .tile-page h1", text: @tool.name
   end
 
@@ -80,9 +86,10 @@ class WorkspaceInPageDocsTest < ApplicationSystemTestCase
     within(DOCS) { find(".popover-menu [role=menuitem]", text: "Delete").click }
     find("dialog#turbo-confirm-dialog[open] button[value='confirm']").click
 
-    assert_selector "#{DOCS} .tile-page h1", text: @tool.name
+    assert_selector "#{DOCS} .tool-layout[data-docs-focus='list']"
+    assert_selector "#{DOCS} .tile-page h1.tool-topbar-title", text: @tool.name
     assert_no_selector "#{DOCS} [data-document-id='#{@document.id}']"
-    assert @document.reload.trashed?
+    assert_db_change -> { @document.reload.trashed? }
     assert_current_path workspace_path
   end
 

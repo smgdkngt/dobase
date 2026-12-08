@@ -1665,6 +1665,8 @@ fa:
     "Added": "افزوده در"
     "Preview": "پیش‌نمایش"
     "Pick a file to see it here.": "فایلی را انتخاب کنید تا اینجا دیده شود."
+    "Pick a document to read it here.": "سندی را انتخاب کنید تا اینجا خوانده شود."
+    "All documents": "همهٔ سندها"
     "Back to the tiles": "بازگشت به کاشی‌ها"
     "Add a tool, a group, reorder": "افزودن ابزار، گروه، تغییر ترتیب"
     "Edited %{time} by %{name}": "ویرایش‌شده %{time} به دست %{name}"

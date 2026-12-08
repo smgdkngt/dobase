@@ -24,6 +24,7 @@ module Tools
               # Someone else with the editor open; your own editor in another tab is nobody else
               @editing_user = @document.locked_by if @document.locked? && @document.locked_by_id != current_user.id
               @presence_context = "document:#{@document.id}"
+              load_the_list
               # A token fetching the document is not its owner having read it
               current_user.read_notifications_about!(records: [ @document ], urls: [ tool_docs_document_path(@tool, @document) ]) unless access_token_request?
             end
@@ -114,6 +115,12 @@ module Tools
           format.html { redirect_to edit_tool_docs_document_path(@tool, @document) }
           format.json { render :show }
         end
+      end
+
+      def load_the_list
+        scope = @tool.documents.active
+        @documents = scope.includes(:updated_by, :locked_by).ordered.limit(Tools::DocsController::PER_PAGE)
+        @more_documents = scope.count > Tools::DocsController::PER_PAGE
       end
 
       def set_document

@@ -17,6 +17,13 @@
        data-document-actions-target="menu"
        data-action="toggle->document-actions#onMenuToggle">
     <%= render "components/menu_item",
+          text: _("New document"),
+          icon: "plus",
+          href: tool_docs_documents_path(@tool),
+          method: :post,
+          shortcut: "n" %>
+    <%= render "components/menu_divider" %>
+    <%= render "components/menu_item",
           text: _("Copy link"),
           icon: "link",
           data: { copy: tool_docs_document_url(@tool, @document) } %>

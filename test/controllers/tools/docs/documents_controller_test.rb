@@ -21,6 +21,27 @@ module Tools
         assert_equal @tool, document.tool
       end
 
+      test "an open document has the tool's documents beside it, itself marked" do
+        document = docs_documents(:meeting_notes)
+        get tool_docs_document_path(@tool, document)
+
+        assert_response :success
+        assert_select ".docs-list-pane a[aria-current=page][href='#{tool_docs_document_path(@tool, document)}']", count: 1
+        assert_select ".docs-list-pane a[aria-current]", count: 1
+        @tool.documents.active.where.not(id: document.id).find_each do |other|
+          assert_select ".docs-list-pane a[href='#{tool_docs_document_path(@tool, other)}']"
+        end
+        assert_select ".docs-list-pane a[href='#{tool_docs_path(@tool, page: 2)}']", count: 0
+      end
+
+      test "an open document's list says where the rest are when there are more than a page" do
+        Tools::DocsController::PER_PAGE.times { |index| @tool.documents.create!(title: "Note #{index}", last_edited_at: index.minutes.ago) }
+        get tool_docs_document_path(@tool, docs_documents(:meeting_notes))
+
+        assert_select ".docs-list-pane .docs-row", count: Tools::DocsController::PER_PAGE
+        assert_select ".docs-list-pane a[href='#{tool_docs_path(@tool, page: 2)}']", text: "All documents"
+      end
+
       test "an empty document still has somewhere for a live edit to land" do
         get tool_docs_document_path(@tool, docs_documents(:empty_document))
 

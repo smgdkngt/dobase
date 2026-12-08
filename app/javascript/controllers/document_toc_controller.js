@@ -40,6 +40,16 @@ export default class extends Controller {
       this.contentTarget.addEventListener("rhino-change", this._scheduleRefresh)
     }
 
+    this._keepElement = (event) => {
+      if (this._drawnHere(event.target, [ "railList", "popoverList" ])) event.preventDefault()
+    }
+    this._keepAttribute = (event) => {
+      const { attributeName } = event.detail
+      if (event.target === this.element && attributeName === "data-has-toc") event.preventDefault()
+      if (attributeName === "hidden" && this._drawnHere(event.target, [ "rail", "toggle" ])) event.preventDefault()
+    }
+    this.element.addEventListener("turbo:before-morph-element", this._keepElement)
+    this.element.addEventListener("turbo:before-morph-attribute", this._keepAttribute)
     this.element.addEventListener("document-editor:synced", this._onEditorReady)
     this._attachScroller()
     this.refresh()
@@ -55,6 +65,12 @@ export default class extends Controller {
       this.contentTarget.removeEventListener("rhino-change", this._scheduleRefresh)
     }
     this.element.removeEventListener("document-editor:synced", this._onEditorReady)
+    this.element.removeEventListener("turbo:before-morph-element", this._keepElement)
+    this.element.removeEventListener("turbo:before-morph-attribute", this._keepAttribute)
+  }
+
+  _drawnHere(element, names) {
+    return names.some((name) => this[`has${name[0].toUpperCase()}${name.slice(1)}Target`] && this[`${name}Target`] === element)
   }
 
   refresh() {
