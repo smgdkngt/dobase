@@ -32,6 +32,7 @@ Optional query parameters:
       "name": "Launch Event",
       "parent_id": 5,
       "shared": false,
+      "new_since_visit": true,
       "url": "https://dobase.example.com/tools/5/files?folder_id=6",
       "created_at": "2026-09-14T15:52:04.113Z",
       "updated_at": "2026-09-14T15:52:04.113Z"
@@ -56,6 +57,11 @@ Optional query parameters:
 ```
 
 `file_size` is in bytes.
+
+`new_since_visit` is true when someone else added a file to that folder after
+you last opened it in the browser (or, for a folder you never opened, after you
+joined the tool). Opening a folder in the browser clears it; this request
+doesn't.
 
 ## Files
 

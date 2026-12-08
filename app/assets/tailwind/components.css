@@ -144,6 +144,10 @@
     @apply bg-error-solid text-text-inverse;
   }
 
+  .news-dot {
+    @apply inline-block w-1.5 h-1.5 shrink-0 rounded-full bg-accent;
+  }
+
   /* Tabs */
   .tabs {
     @apply flex items-center gap-1;

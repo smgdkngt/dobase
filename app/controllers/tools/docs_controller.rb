@@ -14,7 +14,8 @@ module Tools
       @total_count = scope.count
       @total_pages = (@total_count / PER_PAGE.to_f).ceil
       @page = (params[:page] || 1).to_i.clamp(1, [ @total_pages, 1 ].max)
-      @documents = scope.includes(:updated_by, :locked_by).ordered.offset((@page - 1) * PER_PAGE).limit(PER_PAGE)
+      @documents = scope.includes(:updated_by, :locked_by).ordered.offset((@page - 1) * PER_PAGE).limit(PER_PAGE).to_a
+      @changed = ::Docs::Read.changed_ids(current_user, @documents)
 
       respond_to do |format|
         format.html do

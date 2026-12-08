@@ -7,4 +7,4 @@ json.total_pages @total_pages
 json.total_count @total_count
 json.query @query if @query.present?
 
-json.documents @documents, partial: "tools/docs/documents/document", as: :document, tool: @tool
+json.documents @documents, partial: "tools/docs/documents/document", as: :document, tool: @tool, changed: @changed

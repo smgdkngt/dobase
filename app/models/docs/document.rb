@@ -130,6 +130,10 @@ module Docs
       last_edited_at || updated_at
     end
 
+    def edited_by_someone_else?(user)
+      (updated_by_id || created_by_id) != user.id
+    end
+
     def preview_text(length: PREVIEW_LENGTH)
       if !content_changed? && !self[:preview].nil? && length <= PREVIEW_LENGTH
         return self[:preview].truncate(length)

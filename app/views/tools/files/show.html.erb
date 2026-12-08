@@ -204,7 +204,7 @@
           </div>
         <% end %>
         <% @folders.each do |folder| %>
-          <%= render "tools/files/folder_item", folder: folder, tool: @tool, view_mode: display_mode, file_count: @folder_file_counts[folder.id].to_i %>
+          <%= render "tools/files/folder_item", folder: folder, tool: @tool, view_mode: display_mode, file_count: @folder_file_counts[folder.id].to_i, new_files: @new_files.include?(folder.id) %>
         <% end %>
         <% image_indices = @images.each_with_index.to_h { |file, index| [ file.id, index ] } %>
         <% @files.each do |file| %>

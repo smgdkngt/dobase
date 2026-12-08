@@ -78,11 +78,11 @@
       <% if @view_mode == "grid" %>
         <div class="grid grid-cols-1 @min-[40rem]:grid-cols-2 @3xl:grid-cols-3 @5xl:grid-cols-4 @7xl:grid-cols-5 gap-3 @min-[40rem]:gap-4">
           <% @documents.each do |document| %>
-            <%= render "tools/docs/document_card", document: document, view_mode: @view_mode %>
+            <%= render "tools/docs/document_card", document: document, view_mode: @view_mode, changed: @changed.include?(document.id) %>
           <% end %>
         </div>
       <% else %>
-        <%= render "tools/docs/list", documents: @documents %>
+        <%= render "tools/docs/list", documents: @documents, changed: @changed %>
       <% end %>
 
       <% if @total_pages > 1 %>

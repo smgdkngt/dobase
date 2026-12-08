@@ -62,7 +62,7 @@
          aria-label="<%= _("Docs") %>"
          data-docs-split-target="list"
          data-action="keydown->docs-split#fromTheList">
-      <%= render "tools/docs/list", documents: @documents, current: @document %>
+      <%= render "tools/docs/list", documents: @documents, current: @document, changed: @changed %>
       <% if @more_documents %>
         <%= link_to _("All documents"), tool_docs_path(@tool), class: "docs-list-more" %>
       <% end %>
