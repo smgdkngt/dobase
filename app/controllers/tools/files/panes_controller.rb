@@ -12,8 +12,8 @@ module Tools
       def show
         if params[:folder_id].present?
           @folder = @tool.file_folders.active.find(params[:folder_id])
-          @children = @folder.children.active.sorted("name").limit(FOLDER_ENTRIES).to_a
-          @files = @folder.files.active.sorted("name").includes(:created_by).limit(FOLDER_ENTRIES).to_a
+          @children = @folder.children.active.sorted("name").includes(:share).limit(FOLDER_ENTRIES).to_a
+          @files = @folder.files.active.sorted("name").includes(:created_by, :share, file_attachment: :blob).limit(FOLDER_ENTRIES).to_a
           @file_count = @folder.files.active.count
           @folder_count = @folder.children.active.count
         else

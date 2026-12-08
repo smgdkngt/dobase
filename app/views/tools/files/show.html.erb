@@ -215,7 +215,7 @@
   </div>
   <% if display_mode == "list" %>
     <aside class="files-pane" aria-label="<%= _("Preview") %>">
-      <%= turbo_frame_tag "files_pane_#{@tool.id}", class: "files-pane-frame", data: { file_pane_target: "frame", empty_text: _("Pick a file to see it here.") } do %>
+      <%= turbo_frame_tag "files_pane_#{@tool.id}", class: "files-pane-frame", data: { turbo_permanent: true, file_pane_target: "frame", empty_text: _("Pick a file to see it here.") } do %>
         <p class="files-pane-empty"><%= _("Pick a file to see it here.") %></p>
       <% end %>
     </aside>

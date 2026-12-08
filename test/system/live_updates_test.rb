@@ -101,6 +101,23 @@ class LiveUpdatesTest < ApplicationSystemTestCase
     assert_same_page
   end
 
+  test "the file beside the list stays as it was while the list is drawn again" do
+    tool = tools(:my_files)
+    open_live tool_files_path(tool)
+
+    find("[data-item-type='folder'][data-item-id='#{file_folders(:documents).id}']").click
+    assert_selector ".files-pane h2", text: file_folders(:documents).name
+    page.execute_script("document.querySelector('.files-pane h2').stillThere = true")
+    send_keys :escape
+    assert_no_text "1 selected"
+
+    through_the_api :post, tool_files_folders_path(tool), name: "Meanwhile"
+    assert_selector "[data-item-name]", text: "Meanwhile"
+    assert_selector ".files-pane h2", text: file_folders(:documents).name
+    assert page.evaluate_script("document.querySelector('.files-pane h2').stillThere === true"), "the pane was loaded again"
+    assert_same_page
+  end
+
   test "a documents list shows a document that was written and one that was renamed elsewhere" do
     tool = tools(:my_docs)
     open_live tool_docs_path(tool)
