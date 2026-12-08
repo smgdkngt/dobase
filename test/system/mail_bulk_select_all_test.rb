@@ -130,6 +130,14 @@ class MailBulkSelectAllTest < ApplicationSystemTestCase
     assert all(".mail-list-checkbox")[1].checked?
     assert_selector "button[name='action_type'][value='archive']", visible: true
     assert_no_selector ".mail-subject"
+
+    row.execute_script(<<~JS)
+      const { left, top } = this.getBoundingClientRect()
+      this.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: left + 20, clientY: top + 10 }))
+    JS
+    find(".context-menu [role=menuitem]", text: /\ASelect/).click
+    assert_selector "#bulk-form[data-selecting]"
+    assert_selector ".mail-list-item[data-picked]", count: 1
   ensure
     page.driver.browser.manage.window.resize_to(1400, 1400)
   end

@@ -633,6 +633,10 @@
     @apply hidden w-4 h-4 mt-0.5 shrink-0 rounded accent-accent;
   }
 
+  .mail-list-select {
+    @apply hidden;
+  }
+
   .mail-bulk[data-selecting] .mail-list-checkbox {
     @apply block;
   }

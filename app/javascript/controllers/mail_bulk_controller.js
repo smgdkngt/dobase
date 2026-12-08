@@ -44,7 +44,7 @@ export default class extends Controller {
 
   clicked(event) {
     const row = this.rowOf(event.target)
-    if (!row || event.target.matches("input[type=checkbox]")) return
+    if (!row || event.target.matches("input[type=checkbox], .mail-list-select")) return
     if (event.button !== 0) return
     const modified = event.shiftKey || event.metaKey || event.ctrlKey
     if (!modified && !this.selecting) return
@@ -65,7 +65,7 @@ export default class extends Controller {
 
   escaped(event) {
     if (event.key !== "Escape" || !this.selecting || event.defaultPrevented) return
-    if (typing(event) || document.querySelector("dialog[open], :popover-open")) return
+    if (typing(event) || document.querySelector("dialog[open]:not([data-docked]), :popover-open")) return
     const tile = this.element.closest(".tile-frame")
     if (tile && !tile.contains(document.activeElement)) return
     event.preventDefault()
@@ -85,6 +85,16 @@ export default class extends Controller {
     event.stopPropagation()
     this.anchor = this.rowOf(event.currentTarget)
     if (!event.currentTarget.checked) this.setAllMatching(false)
+    this.updateActions()
+  }
+
+  pick(event) {
+    const row = this.rowOf(event.currentTarget)
+    const box = this.boxOf(row)
+    if (!box) return
+    if (!this.selecting) this.start()
+    box.checked = true
+    this.anchor = row
     this.updateActions()
   }
 
