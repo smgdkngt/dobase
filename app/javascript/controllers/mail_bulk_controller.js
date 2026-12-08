@@ -1,22 +1,16 @@
 import { Controller } from "@hotwired/stimulus"
 import { typing } from "services/typing"
-
-const LONG_PRESS = 500
-const STILL = 10
+import { n_ } from "services/i18n"
 
 // Manages bulk selection in the mail list: select-all, per-row checkboxes,
 // showing/hiding the bulk-action toolbar, and submitting move-to-folder.
 export default class extends Controller {
-  static targets = ["checkbox", "selectAll", "actions", "banner", "pageNotice", "allNotice", "selectAllInput", "confirmButton"]
+  static targets = ["checkbox", "selectAll", "actions", "banner", "pageNotice", "allNotice", "selectAllInput", "confirmButton", "status"]
   static values = { tool: String }
 
   connect() {
     this.allMatching = false
     this.hadPicked = false
-  }
-
-  disconnect() {
-    clearTimeout(this.holding?.timer)
   }
 
   get selecting() {
@@ -25,9 +19,10 @@ export default class extends Controller {
 
   start() {
     this.element.setAttribute("data-selecting", "")
-    // What is ticked is only known here, and gone when the page is drawn again: it
-    // waits with that while something is (live_controller.js)
-    this.element.setAttribute("data-live-busy", "")
+  }
+
+  keepMode(event) {
+    if (event.detail?.attributeName === "data-selecting" && this.selecting) event.preventDefault()
   }
 
   leave() {
@@ -36,8 +31,8 @@ export default class extends Controller {
     this.hadPicked = false
     this.anchor = null
     this.element.removeAttribute("data-selecting")
-    this.element.removeAttribute("data-live-busy")
     this.updateActions()
+    if (this.hasStatusTarget) this.statusTarget.textContent = ""
   }
 
   chosen(event) {
@@ -50,10 +45,6 @@ export default class extends Controller {
   clicked(event) {
     const row = this.rowOf(event.target)
     if (!row || event.target.matches("input[type=checkbox]")) return
-    if (this.swallowClick) {
-      this.swallowClick = false
-      return this.stop(event)
-    }
     if (event.button !== 0) return
     const modified = event.shiftKey || event.metaKey || event.ctrlKey
     if (!modified && !this.selecting) return
@@ -80,38 +71,6 @@ export default class extends Controller {
     event.preventDefault()
     event.stopPropagation()
     this.leave()
-  }
-
-  pressed(event) {
-    if (event.pointerType !== "touch") return
-    const row = this.rowOf(event.target)
-    if (!row || event.target.matches("input[type=checkbox]")) return
-    clearTimeout(this.holding?.timer)
-    this.holding = {
-      x: event.clientX,
-      y: event.clientY,
-      timer: setTimeout(() => {
-        this.holding = null
-        this.swallowClick = true
-        setTimeout(() => { this.swallowClick = false }, 800)
-        this.flip(row)
-      }, LONG_PRESS)
-    }
-  }
-
-  moved(event) {
-    if (!this.holding) return
-    if (Math.hypot(event.clientX - this.holding.x, event.clientY - this.holding.y) > STILL) this.released()
-  }
-
-  released() {
-    clearTimeout(this.holding?.timer)
-    this.holding = null
-  }
-
-  held(event) {
-    if (!this.rowOf(event.target)) return
-    if (this.holding || this.swallowClick) event.preventDefault()
   }
 
   toggleAll() {
@@ -185,6 +144,13 @@ export default class extends Controller {
     }
 
     if (this.hasActionsTarget) this.actionsTarget.classList.toggle("hidden", !anyChecked)
+    // What is ticked is only known here, and gone when the page is drawn again: it
+    // waits with that while something is (live_controller.js)
+    this.element.toggleAttribute("data-live-busy", anyChecked)
+    if (this.hasStatusTarget && this.selecting) {
+      const count = this.allMatching ? Number(this.element.dataset.mailBulkAllCount || checkedCount) : checkedCount
+      this.statusTarget.textContent = n_("%{count} selected", "%{count} selected", count)
+    }
 
     if (this.hasBannerTarget) {
       this.bannerTarget.hidden = !allOnPageChecked

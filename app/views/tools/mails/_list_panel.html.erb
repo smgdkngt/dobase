@@ -36,8 +36,9 @@
     <% end %>
 
     <%= form_with url: tool_bulk_path(@tool), method: :post, id: "bulk-form", class: "mail-bulk",
-          data: { controller: "mail-bulk", mail_bulk_tool_value: @tool.id,
-                  action: "click->mail-bulk#clicked:capture keydown->mail-bulk#keyed pointerdown->mail-bulk#pressed pointermove->mail-bulk#moved pointerup->mail-bulk#released pointercancel->mail-bulk#released contextmenu->mail-bulk#held click@document->mail-bulk#chosen keydown@document->mail-bulk#escaped:capture" } do %>
+          data: { controller: "mail-bulk", mail_bulk_tool_value: @tool.id, mail_bulk_all_count: @select_all_count,
+                  action: "click->mail-bulk#clicked:capture keydown->mail-bulk#keyed turbo:before-morph-attribute->mail-bulk#keepMode click@document->mail-bulk#chosen keydown@document->mail-bulk#escaped:capture" } do %>
+      <span class="sr-only" role="status" aria-live="polite" data-mail-bulk-target="status"></span>
       <%# A search over every folder acts on each conversation where it is %>
       <% listed = @searching_in || @current_folder %>
       <input type="hidden" name="folder" value="<%= listed %>">

@@ -18,7 +18,7 @@
 <%= tag.div id: "conversation-#{conversation[:id]}", **drag.except(:data), class: [ "mail-list-item", ("unread" unless conversation[:read]), ("selected" if is_selected) ],
       data: { mail_keyboard_target: "item", archive_url: archive_url, swipe_label: (_("Archive") if archive_url), context_menu: true, **drag.fetch(:data, {}) } do %>
   <%= render "tools/mails/conversation_menu", conversation: conversation, tool: tool, current_folder: current_folder %>
-  <input type="checkbox" name="message_ids[]" value="<%= conversation[:id] %>" aria-label="<%= _("Select conversation: %{subject}", subject: conversation[:subject].presence || _("(no subject)")) %>" class="mail-list-checkbox" data-mail-bulk-target="checkbox" data-action="click->mail-bulk#toggle">
+  <input type="checkbox" name="message_ids[]" value="<%= conversation[:id] %>" aria-label="<%= _("Select conversation: %{subject}", subject: conversation[:subject].presence || _("(no subject)")) %>" class="mail-list-checkbox" data-mail-bulk-target="checkbox" data-context-menu-action="select" data-action="click->mail-bulk#toggle">
   <% conversation_href = conversation[:draft] ? new_tool_mail_path(tool, draft_id: conversation[:id], folder: current_folder) : tool_mail_path(tool, conversation[:id], folder: current_folder) %>
   <% conversation_data = conversation[:draft] ? { turbo_frame: "_top" } : { turbo_frame: mail_frame_id(tool), turbo: "true", action: "click->mail-keyboard#selectItem" } %>
   <%# The arrow keys go from conversation to conversation by these links (arrow_keys_controller.js) %>

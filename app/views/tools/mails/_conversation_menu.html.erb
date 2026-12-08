@@ -36,6 +36,7 @@
     <% end %>
   <% end %>
   <%= render "components/menu_divider" %>
+  <%= render "components/menu_item", text: _("Select"), icon: "check-square", data: { context_menu_press: "select" } %>
   <%= render "components/menu_item", text: _("Copy link"), icon: "link", data: { copy: tool_mail_url(tool, id) } %>
   <% if current_folder == "trash" %>
     <%= render "components/menu_item", text: _("Delete forever"), icon: "trash-2", variant: :danger, href: tool_mail_path(tool, id, folder: current_folder), method: :delete,

@@ -93,6 +93,7 @@ class MailBulkSelectAllTest < ApplicationSystemTestCase
     assert_selector "button[name='action_type'][value='archive']", visible: true
     rows[3].click(:control)
     assert_selector ".mail-list-item[data-picked]", count: 4
+    assert_selector "[role=status]", text: "4 selected", visible: :all
     assert_no_selector ".mail-subject"
 
     find("body").send_keys(:escape)
@@ -109,6 +110,28 @@ class MailBulkSelectAllTest < ApplicationSystemTestCase
     assert_selector ".mail-list-checkbox", visible: true, minimum: 30
     within(".mail-bulk-bar") { click_button "Done" }
     assert_no_selector "#bulk-form[data-selecting]"
+  end
+
+  test "on a phone a long press gives a conversation's menu, whose Select starts picking with it" do
+    page.driver.browser.manage.window.resize_to(390, 844)
+    visit tool_mails_path(@tool, folder: "Receipts")
+    wait_for_stimulus "mail-bulk"
+
+    row = all(".mail-list-item a", minimum: 2)[1]
+    row.execute_script(<<~JS)
+      const { left, top } = this.getBoundingClientRect()
+      this.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: left + 20, clientY: top + 10 }))
+    JS
+    assert_selector ".context-menu [role=menuitem]", text: "Reply"
+    find(".context-menu [role=menuitem]", text: /\ASelect/).click
+
+    assert_selector "#bulk-form[data-selecting]"
+    assert_selector ".mail-list-item[data-picked]", count: 1
+    assert all(".mail-list-checkbox")[1].checked?
+    assert_selector "button[name='action_type'][value='archive']", visible: true
+    assert_no_selector ".mail-subject"
+  ensure
+    page.driver.browser.manage.window.resize_to(1400, 1400)
   end
 
   private
