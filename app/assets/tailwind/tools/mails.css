@@ -850,6 +850,14 @@ rhino-editor.compose-editor .trix-content {
   }
 }
 
+.tile-page .mail-layout.mail-detail-open > .mail-content .mail-detail-header,
+.tile-page .mail-layout.mail-detail-open .mail-detail-header {
+  @variant narrow {
+    min-height: calc(var(--workspace-topbar-height) / var(--tile-zoom));
+    padding-inline-end: calc(var(--workspace-controls-width) / var(--tile-zoom));
+  }
+}
+
 
 .mail-detail-header > a:first-child {
   @variant narrow {

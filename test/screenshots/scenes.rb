@@ -132,6 +132,11 @@ class ScreenshotScenes < ApplicationSystemTestCase
     workspace "Team Files", "Launch Docs"
   end
 
+  scene "workspace/mail-conversation-in-four-tiles" do
+    workspace "Product Launch", "Team Chat", page_of("Mail", "mails/#{mail("Seed Round Follow-up").id}"), "Launch Tasks"
+    assert_selector ".mail-detail-header"
+  end
+
   scene "workspace/four-tiles" do
     workspace "Product Launch", "Team Chat", "Mail", "Launch Tasks"
   end
