@@ -1061,6 +1061,7 @@ uk:
     "Secure your account with an authenticator app": "Захистіть свій обліковий запис за допомогою застосунку автентифікації"
     "Security": "Безпека"
     "Select a message": "Виберіть лист"
+    "Select": "Вибрати"
     "Select all conversations": "Вибрати всі листування"
     "Select conversation: %{subject}": "Вибрати листування: %{subject}"
     "Select up to %{count} emails at a time.": "Можна вибрати до %{count} листів за раз."

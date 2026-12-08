@@ -35,7 +35,9 @@
       <%= render "tools/mails/search_header" %>
     <% end %>
 
-    <%= form_with url: tool_bulk_path(@tool), method: :post, id: "bulk-form", data: { controller: "mail-bulk" } do %>
+    <%= form_with url: tool_bulk_path(@tool), method: :post, id: "bulk-form", class: "mail-bulk",
+          data: { controller: "mail-bulk", mail_bulk_tool_value: @tool.id,
+                  action: "click->mail-bulk#clicked:capture keydown->mail-bulk#keyed pointerdown->mail-bulk#pressed pointermove->mail-bulk#moved pointerup->mail-bulk#released pointercancel->mail-bulk#released contextmenu->mail-bulk#held click@document->mail-bulk#chosen keydown@document->mail-bulk#escaped:capture" } do %>
       <%# A search over every folder acts on each conversation where it is %>
       <% listed = @searching_in || @current_folder %>
       <input type="hidden" name="folder" value="<%= listed %>">
@@ -46,8 +48,8 @@
       <input type="hidden" name="select_all" value="" data-mail-bulk-target="selectAllInput">
 
       <% if @conversations.any? %>
-        <div class="flex items-center px-3 py-0.5 min-h-9 border-b border-border-light bg-background-secondary gap-3">
-          <input type="checkbox" class="w-4 h-4 rounded accent-accent ms-[2px]" aria-label="<%= _("Select all conversations") %>" data-mail-bulk-target="selectAll" data-action="change->mail-bulk#toggleAll">
+        <div class="mail-bulk-bar">
+          <input type="checkbox" class="mail-bulk-all" aria-label="<%= _("Select all conversations") %>" data-mail-bulk-target="selectAll" data-action="change->mail-bulk#toggleAll">
           <div class="flex items-center gap-1 hidden" data-mail-bulk-target="actions">
             <% if listed == "trash" %>
               <%
@@ -113,6 +115,7 @@
             <% end %>
           </div>
           <span class="text-xs text-text-tertiary ms-auto"><%= n_("%{count} message", "%{count} messages", @total_count) %></span>
+          <%= render "components/button", text: _("Done"), type: :button, variant: :ghost, size: :sm, data: { action: "mail-bulk#leave" } %>
         </div>
 
         <% if @total_count > @conversations.size %>

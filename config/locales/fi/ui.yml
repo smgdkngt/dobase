@@ -1003,6 +1003,7 @@ fi:
     "Secure your account with an authenticator app": "Suojaa tilisi todennussovelluksella"
     "Security": "Tietoturva"
     "Select a message": "Valitse viesti"
+    "Select": "Valitse"
     "Select all conversations": "Valitse kaikki keskustelut"
     "Select conversation: %{subject}": "Valitse keskustelu: %{subject}"
     "Select up to %{count} emails at a time.": "Valitse enintään %{count} sähköpostia kerrallaan."

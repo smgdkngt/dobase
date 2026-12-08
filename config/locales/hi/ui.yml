@@ -1003,6 +1003,7 @@ hi:
     "Secure your account with an authenticator app": "ऑथेंटिकेटर ऐप से अपने खाते को सुरक्षित करें"
     "Security": "सुरक्षा"
     "Select a message": "संदेश चुनें"
+    "Select": "चुनें"
     "Select all conversations": "सभी बातचीत चुनें"
     "Select conversation: %{subject}": "बातचीत चुनें: %{subject}"
     "Select up to %{count} emails at a time.": "एक बार में अधिकतम %{count} ईमेल चुनें।"

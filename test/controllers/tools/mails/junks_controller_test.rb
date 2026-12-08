@@ -79,7 +79,7 @@ module Tools
         server = FakeImapServer.new(folders: [ "INBOX", [ "Junk", :Junk ] ])
 
         get tool_mail_path(@tool, message)
-        assert_select "#move-to-menu form[action=?]", tool_mail_junk_path(@tool, message)
+        assert_select ".mail-detail-more template a[data-turbo-method=post][href=?]", tool_mail_junk_path(@tool, message, folder: "inbox"), text: "Junk"
 
         connect_to_imap(server) { perform_enqueued_jobs(only: ImapSyncJob) { post tool_mail_junk_path(@tool, message, folder: "inbox") } }
 

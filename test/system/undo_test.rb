@@ -44,7 +44,8 @@ class UndoTest < ApplicationSystemTestCase
 
   test "trashed mail comes back with Undo" do
     open_message
-    find("[title='Delete (#)']").click
+    find(".mail-detail-more button").click
+    find(".context-menu [role=menuitem]", text: "Delete", match: :first).click
     assert_no_selector ".mail-list-item", text: "Welcome to Dobase"
 
     within(".flash-toast .flash", text: "Email moved to trash.") { click_on "Undo" }

@@ -1061,6 +1061,7 @@ pl:
     "Secure your account with an authenticator app": "Zabezpiecz konto za pomocą aplikacji uwierzytelniającej"
     "Security": "Bezpieczeństwo"
     "Select a message": "Wybierz wiadomość"
+    "Select": "Zaznacz"
     "Select all conversations": "Zaznacz wszystkie wątki"
     "Select conversation: %{subject}": "Zaznacz wątek: %{subject}"
     "Select up to %{count} emails at a time.": "Wybierz maksymalnie %{count} wiadomości naraz."

@@ -1032,6 +1032,7 @@ ro:
     "Secure your account with an authenticator app": "Securizează-ți contul cu o aplicație de autentificare"
     "Security": "Securitate"
     "Select a message": "Selectează un mesaj"
+    "Select": "Selectează"
     "Select all conversations": "Selectează toate conversațiile"
     "Select conversation: %{subject}": "Selectează conversația: %{subject}"
     "Select up to %{count} emails at a time.": "Selectează cel mult %{count} e-mailuri odată."

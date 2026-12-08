@@ -1061,6 +1061,7 @@ cs:
     "Secure your account with an authenticator app": "Zabezpečte svůj účet pomocí ověřovací aplikace"
     "Security": "Zabezpečení"
     "Select a message": "Vyberte zprávu"
+    "Select": "Vybrat"
     "Select all conversations": "Vybrat všechny konverzace"
     "Select conversation: %{subject}": "Vybrat konverzaci: %{subject}"
     "Select up to %{count} emails at a time.": "Vyberte najednou maximálně %{count} e-mailů."

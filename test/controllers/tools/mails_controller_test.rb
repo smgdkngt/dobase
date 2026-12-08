@@ -111,10 +111,10 @@ module Tools
 
       assert_select "nav.mail-folder-rail a[href=?]", tool_mails_path(@tool, folder: "B&APw-ro"), text: "Büro"
       assert_select "nav.mail-folder-rail a[href=?]", tool_mails_path(@tool, folder: "Facturen &- bonnen"), text: "Facturen & bonnen"
-      assert_select "#move-to-menu form" do
-        assert_select "input[name=folder][value=?]", "B&APw-ro"
-        assert_select "button", text: "Büro"
-        assert_select "button", text: "Facturen & bonnen"
+      message = mails_messages(:inbox_read)
+      assert_select ".mail-detail-more template" do
+        assert_select "a[href=?]", tool_mail_move_path(@tool, message, folder: "B&APw-ro", current_folder: "inbox"), text: "Move to Büro"
+        assert_select "a[data-turbo-method=post]", text: "Move to Facturen & bonnen"
       end
       assert_select "#bulk-move-menu button[data-folder=?]", "B&APw-ro", text: "Büro"
       assert_not_includes response.body, ">B&amp;APw-ro<"
@@ -131,9 +131,8 @@ module Tools
       get tool_mail_path(@tool, mails_messages(:inbox_read))
 
       assert_select "nav.mail-folder-rail a[href=?]", tool_mails_path(@tool, folder: "INBOX.blorpo"), text: "blorpo"
-      assert_select "#move-to-menu form" do
-        assert_select "input[name=folder][value=?]", "INBOX.Templates"
-        assert_select "button", text: "Templates"
+      assert_select ".mail-detail-more template" do
+        assert_select "a[href=?]", tool_mail_move_path(@tool, mails_messages(:inbox_read), folder: "INBOX.Templates", current_folder: "inbox"), text: "Move to Templates"
       end
       assert_select "#bulk-move-menu button[data-folder=?]", "INBOX.blorpo", text: "blorpo"
       assert_not_includes response.body, ">INBOX.blorpo<"

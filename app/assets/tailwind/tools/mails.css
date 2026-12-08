@@ -15,7 +15,7 @@
   .mail-layout {
     @apply grid h-screen overflow-hidden;
     grid-template-rows: auto 1fr;
-    grid-template-columns: 320px 1fr;
+    grid-template-columns: 360px 1fr;
   }
 
   .mail-topbar {
@@ -331,6 +331,10 @@
   }
 
 
+  .mail-detail-actions {
+    @apply flex items-center gap-1 shrink-0;
+  }
+
   .mail-detail-crumb {
     @apply flex-1 min-w-0 truncate text-sm text-text-tertiary;
 
@@ -340,7 +344,7 @@
   }
 
   .mail-message-body {
-    @apply pb-7 ps-12;
+    @apply pb-7 ps-0;
 
     @variant narrow {
       @apply pb-5 ps-0;
@@ -360,11 +364,11 @@
      they lie under that line and are no part of it. */
   .mail-message-head {
     @apply grid -mx-3 px-3 rounded-md;
-    grid-template-columns: 3rem minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr) auto;
     container: mail-message / inline-size;
   }
 
-  .mail-message-head:has(> :is(.mail-message-face, .mail-message-toggle):hover) {
+  .mail-message-head:has(> .mail-message-toggle:hover) {
     @apply bg-background-tertiary;
   }
 
@@ -374,15 +378,6 @@
 
   .mail-message:last-child {
     @apply border-b-0;
-  }
-
-  /* (the room around the face is the face's, so the line opens and closes from its very start) */
-  .mail-message-face {
-    @apply row-span-2 self-start py-5 pe-3;
-  }
-
-  .mail-message-avatar {
-    @apply w-9 h-9 rounded-full bg-accent-light flex items-center justify-center shrink-0 text-sm font-semibold text-accent;
   }
 
   .mail-message-toggle {
@@ -426,14 +421,6 @@
 
   /* Closed, a message is a line: a smaller face on the axis of the open ones, and its
      name, how it starts and when side by side, as far as the line has room */
-  .mail-message[data-collapse-open-value="false"] .mail-message-face {
-    @apply py-3 ps-1 pe-4;
-  }
-
-  .mail-message[data-collapse-open-value="false"] :is(.mail-message-avatar, .mail-draft-avatar) {
-    @apply w-7 h-7 text-xs;
-  }
-
   .mail-message[data-collapse-open-value="false"] .mail-message-toggle {
     @apply items-center py-3;
   }
@@ -478,7 +465,7 @@
   }
 
   .mail-recipients {
-    @apply col-start-2 col-span-2 grid gap-x-2 gap-y-1 pb-5 text-xs text-text-tertiary;
+    @apply col-start-1 col-span-2 grid gap-x-2 gap-y-1 pb-5 text-xs text-text-tertiary;
     grid-template-columns: 1.75rem minmax(0, 1fr);
   }
 
@@ -522,20 +509,12 @@
      message itself, which is that narrow in a small tile too and not in every window
      the rest of mail calls narrow. */
   @container mail-message (max-width: 28rem) {
-    .mail-message-head:has(> .mail-recipients:not(.hidden)) > .mail-message-face {
-      @apply row-span-1 pb-2;
-    }
-
     .mail-recipients {
       @apply col-span-full;
     }
   }
 
   /* A draft in a conversation: not sent, with a way to finish it */
-  .mail-draft-avatar {
-    @apply w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0 text-warning border border-dashed border-warning;
-  }
-
   .mail-draft-note {
     @apply flex items-center gap-2 px-3 py-2 mb-3 rounded-md text-sm text-text-secondary;
     background: color-mix(in srgb, var(--color-warning) 10%, var(--color-surface));
@@ -607,20 +586,118 @@
     }
   }
 
-  /* Selected state with color-mix - no Tailwind equivalent */
+  .mail-list-scroll {
+    @apply px-2 pb-3;
+
+    @variant narrow {
+      @apply px-0 pb-0;
+    }
+  }
+
+  .mail-list-item {
+    @apply relative flex items-start gap-2 ps-2 pe-3 pt-2.5 pb-[0.6875rem] rounded-lg cursor-pointer;
+    -webkit-touch-callout: none;
+
+    @variant narrow {
+      @apply rounded-none ps-2.5 pe-4 py-3;
+    }
+  }
+
+  .mail-list-item + .mail-list-item {
+    box-shadow: 0 -1px 0 var(--color-hairline);
+  }
+
+  .mail-list-item:is(:hover, .selected, [data-picked]),
+  .mail-list-item:is(:hover, .selected, [data-picked]) + .mail-list-item {
+    box-shadow: none;
+  }
+
+  .mail-list-item:hover {
+    @apply bg-background-secondary;
+  }
+
   .mail-list-item.selected {
-    @apply border-s-accent;
-    background: color-mix(in srgb, var(--color-accent) 12%, var(--color-surface));
+    @apply bg-background-tertiary;
   }
 
-  /* The keyboard on a conversation (arrow_keys_controller.js): the row says so, a
-     shade stronger than a selected one. A ring around the link as well was a second
-     mark for the same thing, with a white band in it in a dark theme. */
+  .mail-list-item[data-picked] {
+    background: color-mix(in srgb, var(--color-accent) 10%, var(--color-surface));
+  }
+
   .mail-list-item:has(> a:is(:focus-visible, [data-keyboard-focus])) {
-    @apply border-s-accent;
-    background: color-mix(in srgb, var(--color-accent) 20%, var(--color-surface));
+    @apply bg-background-tertiary;
+    outline: 2px solid var(--color-accent);
+    outline-offset: -2px;
   }
 
+  .mail-list-checkbox {
+    @apply hidden w-4 h-4 mt-0.5 shrink-0 rounded accent-accent;
+  }
+
+  .mail-bulk[data-selecting] .mail-list-checkbox {
+    @apply block;
+  }
+
+  .mail-bulk-bar {
+    @apply hidden items-center gap-3 ps-4 pe-2 py-0.5 min-h-9 border-b border-border-light;
+  }
+
+  .mail-bulk[data-selecting] .mail-bulk-bar {
+    @apply flex;
+  }
+
+  .mail-bulk-all {
+    @apply w-4 h-4 shrink-0 rounded accent-accent;
+  }
+
+  .mail-list-link {
+    @apply flex-1 min-w-0 grid gap-x-1.5 no-underline text-inherit outline-none;
+    grid-template-columns: 0.75rem minmax(0, 1fr) auto;
+  }
+
+  .mail-list-dot {
+    @apply self-center justify-self-center w-1.5 h-1.5 rounded-full;
+  }
+
+  .mail-list-item.unread .mail-list-dot {
+    @apply bg-accent;
+  }
+
+  .mail-list-from {
+    @apply flex items-center gap-1.5 min-w-0 text-sm text-text-secondary;
+  }
+
+  .mail-list-item.unread .mail-list-from {
+    @apply text-text-primary;
+  }
+
+  .mail-list-count {
+    @apply shrink-0 text-xs text-text-tertiary;
+  }
+
+  .mail-list-meta {
+    @apply flex items-center gap-1 shrink-0 text-xs text-text-tertiary;
+  }
+
+  .mail-list-star {
+    fill: currentColor;
+  }
+
+  .mail-list-subject {
+    @apply col-start-2 col-span-2 flex items-center gap-1.5 min-w-0 text-sm text-text-secondary;
+  }
+
+  .mail-list-item.unread .mail-list-subject {
+    @apply text-text-primary;
+  }
+
+  .mail-list-preview {
+    @apply col-start-2 col-span-2 mt-0.5 truncate text-xs text-text-tertiary;
+  }
+
+  .mail-folder-count {
+    @apply text-sm font-semibold text-accent;
+  }
 
   /* Reading pane settles in on each message switch instead of hard-cutting */
   .mail-message-in {
@@ -711,7 +788,7 @@ rhino-editor.compose-editor .trix-content {
 /* Wide screens: the folders get their own column instead of the menu */
 .mail-layout {
   @variant folders-beside {
-    grid-template-columns: 200px 320px 1fr;
+    grid-template-columns: 200px 360px 1fr;
   }
 }
 
@@ -779,7 +856,7 @@ rhino-editor.compose-editor .trix-content {
 
 .mail-detail-header > div:last-child {
   @variant narrow {
-    @apply flex-1 min-w-0 order-2 flex-wrap justify-between;
+    @apply flex-1 min-w-0 order-2;
   }
 }
 

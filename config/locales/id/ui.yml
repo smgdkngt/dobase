@@ -974,6 +974,7 @@ id:
     "Secure your account with an authenticator app": "Amankan akun Anda dengan aplikasi autentikator"
     "Security": "Keamanan"
     "Select a message": "Pilih pesan"
+    "Select": "Pilih"
     "Select all conversations": "Pilih semua percakapan"
     "Select conversation: %{subject}": "Pilih percakapan: %{subject}"
     "Select up to %{count} emails at a time.": "Pilih hingga %{count} email sekaligus."

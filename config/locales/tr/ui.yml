@@ -1003,6 +1003,7 @@ tr:
     "Secure your account with an authenticator app": "Hesabınızı bir kimlik doğrulama uygulamasıyla koruyun"
     "Security": "Güvenlik"
     "Select a message": "Bir mesaj seçin"
+    "Select": "Seç"
     "Select all conversations": "Tüm yazışmaları seç"
     "Select conversation: %{subject}": "Yazışmayı seç: %{subject}"
     "Select up to %{count} emails at a time.": "Tek seferde en fazla %{count} e-posta seçin."

@@ -974,6 +974,7 @@ ja:
     "Secure your account with an authenticator app": "認証アプリでアカウントを保護します"
     "Security": "セキュリティ"
     "Select a message": "メッセージを選択"
+    "Select": "選択"
     "Select all conversations": "すべてのスレッドを選択"
     "Select conversation: %{subject}": "スレッドを選択：%{subject}"
     "Select up to %{count} emails at a time.": "一度に選択できるメールは最大%{count}件です。"

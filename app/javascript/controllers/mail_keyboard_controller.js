@@ -190,9 +190,7 @@ export default class extends Controller {
 
   // Remove unread indicators from a conversation item (dot, bold from/subject)
   _markItemRead(item) {
-    const dot = item.querySelector(".bg-accent.rounded-full.w-2.h-2")
-    if (dot) dot.remove()
-
+    item.classList.remove("unread")
     item.querySelectorAll(".font-semibold, .font-medium").forEach(el => {
       el.classList.remove("font-semibold", "font-medium")
     })

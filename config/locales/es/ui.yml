@@ -1003,6 +1003,7 @@ es:
     "Secure your account with an authenticator app": "Protege tu cuenta con una app de autenticación"
     "Security": "Seguridad"
     "Select a message": "Selecciona un mensaje"
+    "Select": "Seleccionar"
     "Select all conversations": "Seleccionar todas las conversaciones"
     "Select conversation: %{subject}": "Seleccionar conversación: %{subject}"
     "Select up to %{count} emails at a time.": "Selecciona hasta %{count} correos a la vez."

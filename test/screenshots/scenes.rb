@@ -299,6 +299,14 @@ class ScreenshotScenes < ApplicationSystemTestCase
     assert_selector "#{TILE} .mail-folder-picker [popover]:popover-open"
   end
 
+  scene "workspace/mail-selecting" do
+    workspace "Mail"
+    rows = all("#{TILE} .mail-list-item a", minimum: 3)
+    rows[0].click(:shift)
+    rows[2].click(:shift)
+    assert_selector "#{TILE} .mail-list-item[data-picked]", count: 3
+  end
+
   scene "phone/mail-junk-open", size: PHONE do
     one_tool page_of("Mail", "mails/#{mail("Tasting night at The Corner Pantry: you're invited").id}?folder=junk")
   end
