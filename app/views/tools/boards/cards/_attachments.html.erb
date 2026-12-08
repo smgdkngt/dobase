@@ -12,12 +12,12 @@
           class: "card-prop-file-remove",
           title: _("Remove"),
           aria: { label: _("Remove") },
-          data: { turbo_method: :delete, turbo_confirm: _("Delete this attachment?"), turbo_confirm_button: _("Delete"), turbo_frame: "card-detail-content-#{tool.id}" } do %>
+          data: { turbo_method: :delete, turbo_confirm: _("Delete this attachment?"), turbo_confirm_button: _("Delete"), turbo_frame: card_frame_id(tool) } do %>
         <%= render "shared/icon", name: "x", size: 12 %>
       <% end %>
     </div>
   <% end %>
-  <%= form_with url: tool_board_card_attachments_path(tool, card), multipart: true, class: "card-prop-file-add", data: { turbo_frame: "card-detail-content-#{tool.id}" } do %>
+  <%= form_with url: tool_board_card_attachments_path(tool, card), multipart: true, class: "card-prop-file-add", data: { turbo_frame: card_frame_id(tool) } do %>
     <label class="card-prop-value is-control">
       <% if card.attachments.any? %>
         <%= render "shared/icon", name: "plus", size: 14 %>

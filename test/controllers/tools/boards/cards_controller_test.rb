@@ -18,6 +18,40 @@ module Tools
         assert_includes response.body, @card.title
       end
 
+      test "a card asked for by a tile's frame keeps that frame's name in its frame and forms" do
+        frame = "card-detail-content-#{@tool.id}-tile-abc123"
+
+        get tool_board_card_path(@tool, @card), headers: { "Turbo-Frame" => frame }
+
+        assert_response :success
+        assert_select "turbo-frame##{frame}"
+        assert_select "form[data-turbo-frame=#{frame}]"
+        assert_select "form[data-turbo-frame=card-detail-content-#{@tool.id}]", count: 0
+      end
+
+      test "a card asked for by another tool's frame name gets its own tool's frame" do
+        get tool_board_card_path(@tool, @card), headers: { "Turbo-Frame" => "card-detail-content-#{@tool.id + 1}-tile-abc123" }
+
+        assert_response :success
+        assert_select "turbo-frame#card-detail-content-#{@tool.id}"
+      end
+
+      test "a board in a tile names its card sheet after the tile" do
+        get tool_board_path(@tool), headers: { "Turbo-Frame" => "tile-abc123" }
+
+        assert_response :success
+        assert_select "dialog#card-detail-modal-#{@tool.id}-tile-abc123"
+        assert_select "[data-board-card-frame-value=card-detail-content-#{@tool.id}-tile-abc123]"
+      end
+
+      test "a board on its own page names its card sheet after the tool" do
+        get tool_board_path(@tool)
+
+        assert_response :success
+        assert_select "dialog#card-detail-modal-#{@tool.id}"
+        assert_select "[data-board-card-frame-value=card-detail-content-#{@tool.id}]"
+      end
+
       test "the card dialog offers to delete your own comment" do
         comment = @card.comments.create!(user: users(:one), body: "<p>Mine</p>")
 

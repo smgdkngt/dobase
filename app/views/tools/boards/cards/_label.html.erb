@@ -1,4 +1,4 @@
-<% menu = "card-#{card.id}-color-menu" %>
+<% menu = card_menu_id(tool, card, "color") %>
 <dt><%= _("Label") %></dt>
 <dd>
   <button type="button" class="card-prop-value is-control" commandfor="<%= menu %>" command="toggle-popover"
@@ -10,7 +10,7 @@
       <span class="card-prop-empty"><%= _("No label") %></span>
     <% end %>
   </button>
-  <%= form_with url: tool_board_card_path(tool, card), method: :patch, data: { turbo_frame: "card-detail-content-#{tool.id}", card_prop: "label" } do %>
+  <%= form_with url: tool_board_card_path(tool, card), method: :patch, data: { turbo_frame: card_frame_id(tool), card_prop: "label" } do %>
     <div id="<%= menu %>" popover="auto" role="menu" class="popover-menu card-prop-menu" style="position-anchor: --<%= menu %>;">
       <%= tag.button type: :submit, name: "card[color]", value: "", role: "menuitem", class: "dropdown-item context-menu-item", aria: { current: ("true" unless card.color) } do %>
         <span class="card-prop-dot is-none"></span>
