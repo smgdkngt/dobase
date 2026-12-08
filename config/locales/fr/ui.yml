@@ -1789,3 +1789,7 @@ fr:
     "Pick a file to see it here.": "Choisissez un fichier pour le voir ici."
     "Pick a document to read it here.": "Choisissez un document pour le lire ici."
     "All documents": "Tous les documents"
+    "%{count} people":
+      one: "%{count} personne"
+      other: "%{count} personnes"
+    "%{count} new": "%{count} nouveaux"

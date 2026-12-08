@@ -1909,3 +1909,9 @@ cs:
     "Pick a file to see it here.": "Vyberte soubor a uvidíte ho zde."
     "Pick a document to read it here.": "Vyberte dokument a přečtěte si ho zde."
     "All documents": "Všechny dokumenty"
+    "%{count} people":
+      one: "%{count} osoba"
+      few: "%{count} osoby"
+      many: "%{count} osoby"
+      other: "%{count} osob"
+    "%{count} new": "Nové: %{count}"

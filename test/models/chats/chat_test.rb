@@ -63,6 +63,16 @@ module Chats
       assert_equal 1, @chat.unread_count_for(@user)
     end
 
+    test "unread_count_for counts messages after the last read message" do
+      @chat.messages.create!(user: @other, body: "<p>Earlier</p>", created_at: 3.minutes.ago)
+      @chat.mark_as_read_for!(@user)
+      @chat.messages.create!(user: @user, body: "<p>Mine</p>", created_at: 2.minutes.ago)
+      @chat.messages.create!(user: @other, body: "<p>Unread one</p>", created_at: 1.minute.ago)
+      @chat.messages.create!(user: @other, body: "<p>Unread two</p>")
+
+      assert_equal 2, @chat.unread_count_for(@user)
+    end
+
     test "first_unread_message_for is nil before a user has ever read the chat" do
       @chat.messages.create!(user: @other, body: "<p>Hello</p>")
 

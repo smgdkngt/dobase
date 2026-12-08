@@ -1909,3 +1909,9 @@ pl:
     "Pick a file to see it here.": "Wybierz plik, aby zobaczyć go tutaj."
     "Pick a document to read it here.": "Wybierz dokument, aby przeczytać go tutaj."
     "All documents": "Wszystkie dokumenty"
+    "%{count} people":
+      one: "%{count} osoba"
+      few: "%{count} osoby"
+      many: "%{count} osób"
+      other: "%{count} osoby"
+    "%{count} new": "Nowe: %{count}"

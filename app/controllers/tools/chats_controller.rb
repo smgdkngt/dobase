@@ -13,6 +13,8 @@ module Tools
         format.html do
           @first_unread = @chat.first_unread_message_for(current_user) unless params[:message].present?
           @first_unread_id = @first_unread&.id
+          @unread_count = @chat.unread_count_for(current_user)
+          @participants = @chat.participants.order(:first_name, :last_name).to_a
           set_page_of_messages
           @chat.mark_as_read_for!(current_user)
           current_user.read_notifications_about!(records: [ @tool ], urls: [ tool_chat_path(@tool) ],

@@ -1727,3 +1727,6 @@ id:
     "Pick a file to see it here.": "Pilih file untuk melihatnya di sini."
     "Pick a document to read it here.": "Pilih dokumen untuk membacanya di sini."
     "All documents": "Semua dokumen"
+    "%{count} people":
+      other: "%{count} orang"
+    "%{count} new": "%{count} baru"

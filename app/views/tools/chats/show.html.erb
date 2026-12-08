@@ -27,7 +27,16 @@
      <%= tag.attributes(drop_attributes(tool: @tool, url: tool_chat_messages_path(@tool), done: _("Posted in %{display_name}", display_name: @tool.display_name))) %>>
   <button data-controller="hotkey" data-hotkey="/" data-action="click->chat#focusInput" hidden><%= _("Focus input") %></button>
 
-  <%= render "components/tool_topbar", title: @tool.name, tool: @tool %>
+  <%
+    title_html = capture do
+      concat tag.h1(@tool.name, class: "tool-topbar-title", dir: "auto")
+      concat tag.span(n_("%{count} person", "%{count} people", @participants.size), class: "chat-topbar-count", title: @participants.map(&:name).join(_(", ")))
+      if @unread_count.positive?
+        concat tag.span(_("%{count} new", count: @unread_count), class: "chat-topbar-unread")
+      end
+    end
+  %>
+  <%= render "components/tool_topbar", title: @tool.name, title_html: title_html, tool: @tool %>
 
   <div class="flex flex-1 overflow-hidden min-h-0">
     <!-- Main chat area -->
@@ -142,7 +151,7 @@
                 placeholder: _("Type a message..."),
                 submit_on_enter: true,
                 buttons: %w[bold italic code],
-                mentions: @tool.users.where.not(id: current_user.id),
+                mentions: @participants.reject { |user| user.id == current_user.id },
                 data: {
                   action: "rich-text-input:input->chat#typing"
                 } do %>

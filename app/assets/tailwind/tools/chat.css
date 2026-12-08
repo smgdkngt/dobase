@@ -1,6 +1,14 @@
 /* Chat tool - only what can't be done in ERB with Tailwind */
 
 @layer components {
+  .chat-topbar-count {
+    @apply shrink-0 whitespace-nowrap text-xs tabular-nums text-text-tertiary;
+  }
+
+  .chat-topbar-unread {
+    @apply shrink-0 whitespace-nowrap text-xs font-semibold tabular-nums text-accent;
+  }
+
   /* Emoji on a message, and the picker that puts one there */
   .chat-reactions {
     @apply flex flex-wrap gap-1 mt-1.5 empty:hidden;
