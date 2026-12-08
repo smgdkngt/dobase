@@ -171,6 +171,20 @@ class CardAndTodoDialogTest < ApplicationSystemTestCase
     page.driver.browser.manage.window.resize_to(1400, 1400)
   end
 
+  test "on a phone a card's link followed twice leaves the card open over the board, as a modal sheet" do
+    page.driver.browser.manage.window.resize_to(390, 844)
+    link = tool_board_path(@board, card: @card.id)
+    visit link
+    assert_selector "dialog.card-sheet[open] h2", text: @card.title
+
+    page.execute_script("Turbo.visit(arguments[0])", link)
+    assert_selector "dialog.card-sheet[open] h2", text: @card.title
+    page.document.synchronize(10) { raise Capybara::ExpectationNotMet, "Not modal" unless page.evaluate_script("Boolean(document.querySelector('dialog.card-sheet[open]')?.matches(':modal'))") }
+    assert_no_selector "dialog.card-sheet[open][data-docked]"
+  ensure
+    page.driver.browser.manage.window.resize_to(1400, 1400)
+  end
+
   test "on a phone a todo's fields are at the top too" do
     page.driver.browser.manage.window.resize_to(390, 844)
     visit tool_todo_path(@todos)

@@ -205,6 +205,7 @@ export default class extends Controller {
     const phone = matchMedia(PHONE).matches
     sheet.classList.toggle("modal-dialog", phone)
     sheet.toggleAttribute("data-docked", !phone)
+    sheet.toggleAttribute("data-turbo-permanent", !phone)
     sheet.dataset.liveBusy = ""
     phone ? sheet.showModal() : sheet.show()
   }
@@ -220,8 +221,10 @@ export default class extends Controller {
 
     const id = this._openedCardId
     if (!id) return
+    const loaded = Boolean(sheet.querySelector("[data-controller~='board-card']"))
     const shownArchived = Boolean(sheet.querySelector("[data-card-archived]"))
-    const there = this.element.querySelector(shownArchived ? `[data-archived-card="${id}"]` : `#board-card-${id}`)
+    const where = !loaded ? `#board-card-${id}, [data-archived-card="${id}"]` : shownArchived ? `[data-archived-card="${id}"]` : `#board-card-${id}`
+    const there = this.element.querySelector(where)
     there ? this._markOpenCard(id) : sheet.close()
   }
 
@@ -230,6 +233,7 @@ export default class extends Controller {
     delete sheet.dataset.docked
     delete sheet.dataset.liveBusy
     delete sheet.dataset.openCard
+    sheet.setAttribute("data-turbo-permanent", "")
   }
 
   _closeOnLooseEscape(event) {

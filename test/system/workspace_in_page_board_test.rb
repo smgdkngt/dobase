@@ -336,6 +336,17 @@ class WorkspaceInPageBoardTest < ApplicationSystemTestCase
     assert_equal "green", theirs.reload.color
   end
 
+  test "a tile opened at an archived card keeps its sheet open while the card loads" do
+    card = cards(:second_task)
+    card.update!(archived_at: 1.day.ago)
+
+    page.execute_script("Turbo.visit(arguments[0])", tool_board_path(@board, card: card.id))
+
+    assert_selector "#{BOARD} dialog.card-sheet[open] [data-card-archived]", text: "Archived"
+    assert_no_selector "#{BOARD}[busy], #{BOARD}[aria-busy]"
+    assert_selector "#{BOARD} dialog.card-sheet[open] h2", text: card.title
+  end
+
   def open_beside(tool)
     page.execute_script("window.dispatchEvent(new CustomEvent('workspace:open', { detail: { url: arguments[0] } }))", tool_path(tool))
     assert_selector "#{TILE} > :is(iframe, turbo-frame)", count: 2
