@@ -1849,3 +1849,8 @@ ro:
     "Pick a file to see it here.": "Alegeți un fișier pentru a-l vedea aici."
     "Pick a document to read it here.": "Alegeți un document pentru a-l citi aici."
     "All documents": "Toate documentele"
+    "%{count} people":
+      one: "%{count} persoană"
+      few: "%{count} persoane"
+      other: "%{count} de persoane"
+    "%{count} new": "%{count} noi"

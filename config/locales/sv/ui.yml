@@ -1789,3 +1789,7 @@ sv:
     "Pick a file to see it here.": "Välj en fil för att se den här."
     "Pick a document to read it here.": "Välj ett dokument för att läsa det här."
     "All documents": "Alla dokument"
+    "%{count} people":
+      one: "%{count} person"
+      other: "%{count} personer"
+    "%{count} new": "%{count} nya"

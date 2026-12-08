@@ -1831,3 +1831,8 @@ he:
     "Pick a file to see it here.": "בחרו קובץ כדי לראות אותו כאן."
     "Pick a document to read it here.": "בחרו מסמך כדי לקרוא אותו כאן."
     "All documents": "כל המסמכים"
+    "%{count} people":
+      one: "משתתף %{count}"
+      two: "%{count} אנשים"
+      other: "%{count} אנשים"
+    "%{count} new": "%{count} חדשות"

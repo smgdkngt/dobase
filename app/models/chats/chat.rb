@@ -48,10 +48,14 @@ module Chats
     # Your own messages are never unread for you, your agent's are.
     def unread_count_for(user)
       from_others = messages.not_written_by(user)
-      receipt = read_receipts.find_by(user: user)
+      receipt = read_receipts.includes(:last_read_message).find_by(user: user)
       return from_others.count if receipt.nil?
 
-      from_others.where("chat_messages.created_at > ?", receipt.last_read_at).count
+      if (last_read = receipt.last_read_message)
+        from_others.after(last_read).count
+      else
+        from_others.where("chat_messages.created_at > ?", receipt.last_read_at).count
+      end
     end
 
     def first_unread_message_for(user)

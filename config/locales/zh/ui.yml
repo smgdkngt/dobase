@@ -1727,3 +1727,6 @@ zh:
     "Pick a file to see it here.": "选择一个文件即可在此查看。"
     "Pick a document to read it here.": "选择一个文档即可在此阅读。"
     "All documents": "所有文档"
+    "%{count} people":
+      other: "%{count} 人"
+    "%{count} new": "%{count} 条新消息"

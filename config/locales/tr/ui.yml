@@ -1789,3 +1789,7 @@ tr:
     "Pick a file to see it here.": "Burada görmek için bir dosya seçin."
     "Pick a document to read it here.": "Burada okumak için bir belge seçin."
     "All documents": "Tüm belgeler"
+    "%{count} people":
+      one: "%{count} kişi"
+      other: "%{count} kişi"
+    "%{count} new": "%{count} yeni"

@@ -1909,3 +1909,9 @@ uk:
     "Pick a file to see it here.": "Виберіть файл, щоб побачити його тут."
     "Pick a document to read it here.": "Виберіть документ, щоб прочитати його тут."
     "All documents": "Усі документи"
+    "%{count} people":
+      one: "%{count} особа"
+      few: "%{count} особи"
+      many: "%{count} осіб"
+      other: "%{count} особи"
+    "%{count} new": "Нові: %{count}"

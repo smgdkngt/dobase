@@ -158,5 +158,34 @@ module Tools
         assert_select "span.tool-member-more", text: "+1"
       end
     end
+
+    test "topbar shows people count and unread count when there are unread messages" do
+      @chat.messages.create!(user: @other, body: "<p>Already read</p>", created_at: 2.minutes.ago)
+      @chat.mark_as_read_for!(@user)
+      @chat.messages.create!(user: @other, body: "<p>First unread</p>", created_at: 1.minute.ago)
+      @chat.messages.create!(user: @other, body: "<p>Second unread</p>")
+
+      get tool_chat_path(@tool)
+
+      assert_response :success
+      assert_select ".tool-topbar .chat-topbar-count", text: "2 people"
+      assert_select ".tool-topbar .chat-topbar-unread", text: "2 new"
+
+      get tool_chat_path(@tool)
+
+      assert_response :success
+      assert_select ".tool-topbar .chat-topbar-count", text: "2 people"
+      assert_select ".tool-topbar .chat-topbar-unread", count: 0
+    end
+
+    test "topbar uses singular person count for a solo chat" do
+      @tool.collaborators.where(user: @other).delete_all
+
+      get tool_chat_path(@tool)
+
+      assert_response :success
+      assert_select ".tool-topbar .chat-topbar-count", text: "1 person"
+      assert_select ".tool-topbar .chat-topbar-unread", count: 0
+    end
   end
 end

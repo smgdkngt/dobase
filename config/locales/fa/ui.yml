@@ -1671,3 +1671,7 @@ fa:
     "Add a tool, a group, reorder": "افزودن ابزار، گروه، تغییر ترتیب"
     "Edited %{time} by %{name}": "ویرایش‌شده %{time} به دست %{name}"
     "Edited %{time}": "ویرایش‌شده %{time}"
+    "%{count} people":
+      one: "%{count} نفر"
+      other: "%{count} نفر"
+    "%{count} new": "%{count} جدید"

@@ -1984,3 +1984,11 @@ ar:
     "Pick a file to see it here.": "اختر ملفًا لتراه هنا."
     "Pick a document to read it here.": "اختر مستندًا لتقرأه هنا."
     "All documents": "كل المستندات"
+    "%{count} people":
+      zero: "%{count} أشخاص"
+      one: "%{count} شخص"
+      two: "%{count} شخصان"
+      few: "%{count} أشخاص"
+      many: "%{count} شخصاً"
+      other: "%{count} شخص"
+    "%{count} new": "%{count} جديد"

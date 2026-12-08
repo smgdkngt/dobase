@@ -1789,3 +1789,7 @@ fi:
     "Pick a file to see it here.": "Valitse tiedosto nähdäksesi sen tässä."
     "Pick a document to read it here.": "Valitse asiakirja lukeaksesi sen tässä."
     "All documents": "Kaikki asiakirjat"
+    "%{count} people":
+      one: "%{count} henkilö"
+      other: "%{count} henkilöä"
+    "%{count} new": "%{count} uutta"
