@@ -109,7 +109,7 @@ class WorkspaceInPageDocsTest < ApplicationSystemTestCase
     4.times { |number| @tool.documents.create!(title: "Note #{number}", created_by: users(:one), updated_by: users(:one)) }
     within(DOCS) { find("button[aria-label^='More actions for']").click }
     within(DOCS) { find(".context-menu [role=menuitem]", text: "Grid view").click }
-    assert_selector "#{DOCS}[src*='view=grid'] .tool-topbar"
+    assert_selector "#{DOCS}[src*='view=grid'] [data-document-id]:not(.docs-row-item)"
     visit workspace_path
     wait_for_stimulus "workspace"
     assert_selector "#{DOCS} [data-document-id]", minimum: 6
