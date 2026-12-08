@@ -28,59 +28,68 @@ export default class extends Controller {
     this._openAddAgain()
 
     if (this.hasCardDetailDialogTarget) {
-      this._onModalClose = () => {
-        reportPresence(null)
-        if (!this.cardDetailDialogTarget.open) {
-          this._markOpenCard(null)
-          this._returnFocus()
-          delete this.cardDetailDialogTarget.dataset.docked
-          delete this.cardDetailDialogTarget.dataset.liveBusy
-          delete this.cardDetailDialogTarget.dataset.openCard
-        }
-        // Closed because the page is going elsewhere: that visit stands
-        if ("closedForNavigation" in this.cardDetailDialogTarget.dataset) {
-          delete this.cardDetailDialogTarget.dataset.closedForNavigation
-          return
-        }
-        // The dialog's "close" event doesn't fire until its CSS closing
-        // transition finishes (allow-discrete keeps it in the top layer
-        // until then), so this flag is consumed here rather than cleared
-        // on a timer — a fixed delay would race the transition duration.
-        if (this._suppressCloseVisit) {
-          this._suppressCloseVisit = false
-          return
-        }
-        // Opened again before this close was heard (the next card clicked while the dialog
-        // was fading out): the visit would close it. Its own close brings the refresh.
-        if (this.cardDetailDialogTarget.open) return
-
-        const url = pageAddress(this.element)
-        url.searchParams.delete("card")
-        this._refreshingAfterClose = true
-        visitPage(this.element, url)
-      }
-      this.cardDetailDialogTarget.addEventListener("close", this._onModalClose)
       this._onEscape = this._closeOnEscape.bind(this)
       this.element.addEventListener("keydown", this._onEscape)
       this._onLooseEscape = this._closeOnLooseEscape.bind(this)
       document.documentElement.addEventListener("keydown", this._onLooseEscape)
-      this._onSheetMorph = this._keepSheet.bind(this)
-      this.cardDetailDialogTarget.addEventListener("turbo:before-morph-element", this._onSheetMorph)
       this._onDrawn = this._sheetAfterDrawing.bind(this)
       DRAWN.forEach((name) => document.addEventListener(name, this._onDrawn))
-      this._onRender = this._carrySheet.bind(this)
-      document.addEventListener("turbo:before-render", this._onRender)
-      document.addEventListener("turbo:before-frame-render", this._onRender)
-      this._onCardChanged = this._cardChanged.bind(this)
-      this.cardDetailDialogTarget.addEventListener("turbo:frame-load", this._onCardChanged)
-      this.cardDetailDialogTarget.addEventListener("board-card:saved", this._onCardChanged)
       this._onBeforeRender = this._keepWhatWasStarted.bind(this)
       document.addEventListener("turbo:before-render", this._onBeforeRender)
+    }
+  }
 
+  initialize() {
+    this._onCardChanged = this._cardChanged.bind(this)
+    this._onModalClose = () => {
+      reportPresence(null)
+      if (!this.cardDetailDialogTarget.open) {
+        this._markOpenCard(null)
+        this._returnFocus()
+        this._forgetSheet()
+      }
+      // Closed because the page is going elsewhere: that visit stands
+      if ("closedForNavigation" in this.cardDetailDialogTarget.dataset) {
+        delete this.cardDetailDialogTarget.dataset.closedForNavigation
+        return
+      }
+      // The dialog's "close" event doesn't fire until its CSS closing
+      // transition finishes (allow-discrete keeps it in the top layer
+      // until then), so this flag is consumed here rather than cleared
+      // on a timer — a fixed delay would race the transition duration.
+      if (this._suppressCloseVisit) {
+        this._suppressCloseVisit = false
+        return
+      }
+      // Opened again before this close was heard (the next card clicked while the dialog
+      // was fading out): the visit would close it. Its own close brings the refresh.
+      if (this.cardDetailDialogTarget.open) return
+
+      const url = pageAddress(this.element)
+      url.searchParams.delete("card")
+      this._refreshingAfterClose = true
+      visitPage(this.element, url)
+    }
+  }
+
+  cardDetailDialogTargetConnected(sheet) {
+    sheet.addEventListener("close", this._onModalClose)
+    sheet.addEventListener("turbo:frame-load", this._onCardChanged)
+    sheet.addEventListener("board-card:saved", this._onCardChanged)
+
+    setTimeout(() => {
+      if (!sheet.isConnected || !this.element.contains(sheet)) return
+      if (!sheet.open) this._forgetSheet()
       // Auto-open card if ?card=ID is in the URL
       const cardId = pageAddress(this.element).searchParams.get("card")
-      if (cardId) this.#openCardById(cardId)
-    }
+      if (cardId && !(sheet.open && this._openedCardId === cardId)) this.#openCardById(cardId)
+    })
+  }
+
+  cardDetailDialogTargetDisconnected(sheet) {
+    sheet.removeEventListener("close", this._onModalClose)
+    sheet.removeEventListener("turbo:frame-load", this._onCardChanged)
+    sheet.removeEventListener("board-card:saved", this._onCardChanged)
   }
 
   disconnect() {
@@ -88,16 +97,10 @@ export default class extends Controller {
     this.element.removeEventListener("turbo:submit-end", this._added)
     DRAWN.forEach((name) => document.removeEventListener(name, this._addAgain))
 
-    if (this.hasCardDetailDialogTarget && this._onModalClose) {
-      this.cardDetailDialogTarget.removeEventListener("close", this._onModalClose)
-      this.cardDetailDialogTarget.removeEventListener("turbo:frame-load", this._onCardChanged)
-      this.cardDetailDialogTarget.removeEventListener("board-card:saved", this._onCardChanged)
+    if (this._onEscape) {
       this.element.removeEventListener("keydown", this._onEscape)
       document.documentElement.removeEventListener("keydown", this._onLooseEscape)
-      this.cardDetailDialogTarget.removeEventListener("turbo:before-morph-element", this._onSheetMorph)
       DRAWN.forEach((name) => document.removeEventListener(name, this._onDrawn))
-      document.removeEventListener("turbo:before-render", this._onRender)
-      document.removeEventListener("turbo:before-frame-render", this._onRender)
       document.removeEventListener("turbo:before-render", this._onBeforeRender)
     }
   }
@@ -210,26 +213,23 @@ export default class extends Controller {
     return this.hasCardDetailDialogTarget ? this.cardDetailDialogTarget.dataset.openCard : null
   }
 
-  _carrySheet(event) {
-    const sheet = this.cardDetailDialogTarget
-    if (!sheet.open || !sheet.hasAttribute("data-docked") || event.detail.renderMethod === "morph") return
-    if (event.type === "turbo:before-frame-render" && !event.target.contains(this.element)) return
-
-    const fresh = (event.detail.newFrame || event.detail.newBody)?.querySelector("#card-detail-modal")
-    if (fresh?.closest("[data-board-tool-id-value]")?.dataset.boardToolIdValue === this.toolIdValue) fresh.replaceWith(sheet)
-  }
-
-  _keepSheet(event) {
-    if (event.target === this.cardDetailDialogTarget && this.cardDetailDialogTarget.open) event.preventDefault()
-  }
-
   _sheetAfterDrawing() {
+    if (!this.hasCardDetailDialogTarget) return
     const sheet = this.cardDetailDialogTarget
-    if (!sheet.open || !this._openedCardId) return
+    if (!sheet.open) return this._forgetSheet()
 
     const id = this._openedCardId
-    const there = this.element.querySelector(`#board-card-${id}, [data-archived-card="${id}"]`)
+    if (!id) return
+    const shownArchived = Boolean(sheet.querySelector("[data-card-archived]"))
+    const there = this.element.querySelector(shownArchived ? `[data-archived-card="${id}"]` : `#board-card-${id}`)
     there ? this._markOpenCard(id) : sheet.close()
+  }
+
+  _forgetSheet() {
+    const sheet = this.cardDetailDialogTarget
+    delete sheet.dataset.docked
+    delete sheet.dataset.liveBusy
+    delete sheet.dataset.openCard
   }
 
   _closeOnLooseEscape(event) {

@@ -31,7 +31,7 @@ class AssignedWorkTest < ApplicationSystemTestCase
     click_on "First task"
 
     assert_current_path tool_board_path(tools(:project_board)), ignore_query: true
-    assert_selector "dialog#card-detail-modal[open] h2", text: "First task"
+    assert_selector "dialog.card-sheet[open] h2", text: "First task"
   end
 
   test "opens My work from the command palette and filters by assigned to me and due window" do

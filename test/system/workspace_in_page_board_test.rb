@@ -54,15 +54,15 @@ class WorkspaceInPageBoardTest < ApplicationSystemTestCase
 
     within(BOARD) { find("[data-card-id='#{card.id}']").click }
 
-    assert_selector "#{BOARD} dialog#card-detail-modal[open]", text: card.title
-    sheet = page.evaluate_script("document.querySelector('dialog#card-detail-modal').getBoundingClientRect().toJSON()")
+    assert_selector "#{BOARD} dialog.card-sheet[open]", text: card.title
+    sheet = page.evaluate_script("document.querySelector('dialog.card-sheet').getBoundingClientRect().toJSON()")
     tile = page.evaluate_script("document.querySelector(#{BOARD.to_json}).getBoundingClientRect().toJSON()")
     assert_operator sheet["left"], :>=, tile["left"] - 1, "The sheet stays inside its tile"
     assert_operator sheet["right"], :<=, tile["right"] + 1, "The sheet stays inside its tile"
-    assert_equal false, page.evaluate_script("document.querySelector('dialog#card-detail-modal').matches(':modal')")
+    assert_equal false, page.evaluate_script("document.querySelector('dialog.card-sheet').matches(':modal')")
 
-    find("dialog#card-detail-modal [aria-label='Close']").click
-    assert_no_selector "dialog#card-detail-modal[open]"
+    find("dialog.card-sheet [aria-label='Close']").click
+    assert_no_selector "dialog.card-sheet[open]"
     assert_selector "#{BOARD}:not([src*='card='])"
     assert_selector "#{BOARD} [data-card-id='#{card.id}']"
   end
@@ -72,7 +72,7 @@ class WorkspaceInPageBoardTest < ApplicationSystemTestCase
     8.times { |n| card.comments.create!(user: users(:one), body: "Tile remark #{n + 1}", created_at: (10 - n).days.ago) }
 
     within(BOARD) { find("[data-card-id='#{card.id}']").click }
-    within("dialog#card-detail-modal[open]") do
+    within("dialog.card-sheet[open]") do
       assert_text "Tile remark 8"
       assert_no_text "Tile remark 3"
       assert_selector "summary", text: "Show 3 earlier"
@@ -82,12 +82,12 @@ class WorkspaceInPageBoardTest < ApplicationSystemTestCase
     end
     # Closing draws the board again: the card is opened once that is done
     page.execute_script("window.boardDrawn = false; document.querySelector(arguments[0]).addEventListener('turbo:frame-load', () => { window.boardDrawn = true }, { once: true })", BOARD)
-    find("dialog#card-detail-modal [aria-label='Close']").click
-    assert_no_selector "dialog#card-detail-modal[open]"
+    find("dialog.card-sheet [aria-label='Close']").click
+    assert_no_selector "dialog.card-sheet[open]"
     page.document.synchronize(10) { raise Capybara::ExpectationNotMet, "The board wasn't drawn again" unless page.evaluate_script("window.boardDrawn") }
 
     within(BOARD) { find("[data-card-id='#{card.id}']").click }
-    assert_selector "dialog#card-detail-modal[open] form[action$='/comments'] .ProseMirror", text: "Waiting on review"
+    assert_selector "dialog.card-sheet[open] form[action$='/comments'] .ProseMirror", text: "Waiting on review"
   end
 
   test "a card is dragged to another column" do
@@ -105,12 +105,14 @@ class WorkspaceInPageBoardTest < ApplicationSystemTestCase
   test "a card is archived from its details, and is gone from the board" do
     card = cards(:second_task)
     within(BOARD) { find("[data-card-id='#{card.id}']").click }
-    within("dialog#card-detail-modal[open]") { find("button[aria-label='More actions for #{card.title}']").click }
+    within("dialog.card-sheet[open]") { find("button[aria-label='More actions for #{card.title}']").click }
     find(".context-menu [role=menuitem]", text: "Archive card").click
 
     assert_no_selector "#{BOARD} #column-#{card.column_id}-cards > [data-card-id='#{card.id}']"
     assert_selector "#{BOARD} .tile-page h1", text: @board.name
     assert card.reload.archived?
+    assert_no_selector "dialog.card-sheet[open]"
+    assert_no_selector "dialog.card-sheet[data-live-busy], dialog.card-sheet[data-docked], dialog.card-sheet[data-open-card]"
     assert_current_path workspace_path
     assert_selector BOARD, count: 1
   end
@@ -126,7 +128,7 @@ class WorkspaceInPageBoardTest < ApplicationSystemTestCase
       find("[data-archived-card='#{card.id}'] .board-card-archived-open").click
     end
 
-    within("dialog#card-detail-modal[open]") do
+    within("dialog.card-sheet[open]") do
       assert_selector "h2", text: card.title
       assert_selector "[data-card-archived]", text: "Archived"
       assert_link "Restore card"
@@ -157,7 +159,7 @@ class WorkspaceInPageBoardTest < ApplicationSystemTestCase
 
     page.execute_script("Turbo.visit(arguments[0])", tool_board_path(@board, card: card.id))
 
-    assert_selector "dialog#card-detail-modal[open]", text: card.title
+    assert_selector "dialog.card-sheet[open]", text: card.title
     assert_selector BOARD, count: 1
     assert_current_path workspace_path
   end
@@ -261,7 +263,7 @@ class WorkspaceInPageBoardTest < ApplicationSystemTestCase
     other = "#tile-#{tile_id_of(todos)}"
 
     within(board) { find("[data-card-id='#{card.id}']").click }
-    assert_selector "#{board} dialog#card-detail-modal[open]", text: card.title
+    assert_selector "#{board} dialog.card-sheet[open]", text: card.title
 
     find(other).click
     find("#{other} .tile-page").send_keys(:arrow_down)
@@ -269,7 +271,7 @@ class WorkspaceInPageBoardTest < ApplicationSystemTestCase
     page.send_keys(:escape)
     page.send_keys(:escape)
     assert_selector "#{TILE}:focus > #{other}"
-    assert_selector "#{board} dialog#card-detail-modal[open]", text: card.title
+    assert_selector "#{board} dialog.card-sheet[open]", text: card.title
 
     token = users(:one).access_tokens.create!(name: "Terminal", permission: "write").token
     uri = URI.join(page.server_url, todo_list_items_path(todo_lists(:main)))
@@ -278,20 +280,60 @@ class WorkspaceInPageBoardTest < ApplicationSystemTestCase
     assert_operator Net::HTTP.start(uri.host, uri.port) { |http| http.request(request) }.code.to_i, :<, 300
 
     assert_selector "#{other} [data-item-id]", text: "Beside an open card"
-    assert_selector "#{board} dialog#card-detail-modal[open]", text: card.title
+    assert_selector "#{board} dialog.card-sheet[open]", text: card.title
   end
 
   test "a card stays open while a card is added in a column beside it" do
     card = cards(:first_task)
     within(BOARD) { find("[data-card-id='#{card.id}']").click }
-    assert_selector "#{BOARD} dialog#card-detail-modal[open]", text: card.title
+    assert_selector "#{BOARD} dialog.card-sheet[open]", text: card.title
 
     within("#{BOARD} #board-column-#{columns(:done).id}") do
       click_on "Add card"
       find("textarea[name='card[title]']").send_keys("Added beside", :enter)
     end
     assert_selector "#{BOARD} #board-column-#{columns(:done).id} .board-card", text: "Added beside"
-    assert_selector "#{BOARD} dialog#card-detail-modal[open]", text: card.title
+    assert_selector "#{BOARD} dialog.card-sheet[open]", text: card.title
+  end
+
+  test "a card open while its tile loads itself again keeps working, and closed it holds nothing up" do
+    card = cards(:first_task)
+    within(BOARD) { find("[data-card-id='#{card.id}']").click }
+    assert_selector "#{BOARD} dialog.card-sheet[open]", text: card.title
+
+    page.execute_script("document.querySelector(arguments[0]).reload()", BOARD)
+    assert_selector "#{BOARD} dialog.card-sheet[open]", text: card.title
+    find("#{BOARD} dialog.card-sheet[open] [aria-label='Close']").click
+    assert_no_selector "dialog.card-sheet[open]"
+    assert_no_selector "dialog.card-sheet[data-live-busy]"
+
+    token = users(:one).access_tokens.create!(name: "Terminal", permission: "write").token
+    uri = URI.join(page.server_url, column_cards_path(columns(:done)))
+    request = Net::HTTP::Post.new(uri, "Authorization" => "Bearer #{token}", "Accept" => "application/json", "Content-Type" => "application/json")
+    request.body = { card: { title: "After the reload" } }.to_json
+    assert_operator Net::HTTP.start(uri.host, uri.port) { |http| http.request(request) }.code.to_i, :<, 300
+    assert_selector "#{BOARD} .board-card", text: "After the reload"
+  end
+
+  test "a card open in each of two boards: a change in one is drawn in that one's sheet" do
+    other = tools(:shared_board)
+    theirs = boards(:shared).columns.create!(name: "Backlog", position: 0).cards.create!(title: "Their card", position: 0)
+    open_beside other
+    mine = "#tile-#{tile_id_of(@board)}"
+    beside = "#tile-#{tile_id_of(other)}"
+    card = cards(:first_task)
+
+    within(mine) { find("[data-card-id='#{card.id}']").click }
+    assert_selector "#{mine} dialog.card-sheet[open]", text: card.title
+    within(beside) { find("[data-card-id='#{theirs.id}']").click }
+    assert_selector "#{beside} dialog.card-sheet[open]", text: theirs.title
+
+    find("#{beside} dialog.card-sheet[open] button[data-card-prop='label']").click
+    find(".card-prop-menu:popover-open [role=menuitem]", text: "Green").click
+
+    assert_selector "#{beside} dialog.card-sheet[open] button[data-card-prop='label']", text: "Green"
+    assert_selector "#{mine} dialog.card-sheet[open] h2", text: card.title
+    assert_equal "green", theirs.reload.color
   end
 
   def open_beside(tool)

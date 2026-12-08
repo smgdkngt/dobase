@@ -1,6 +1,7 @@
 <%# The sheet a card's details open in, beside the board. Empty until the board fetches
     the card that is opened (board#openCard). On a phone it opens as a modal sheet. %>
-<dialog id="card-detail-modal"
+<dialog id="card-detail-modal-<%= @tool.id %>"
+        data-turbo-permanent
         aria-label="<%= _("Card details") %>"
         class="card-sheet"
         data-controller="modal"

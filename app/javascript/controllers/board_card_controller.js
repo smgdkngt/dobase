@@ -3,7 +3,7 @@ import { api } from "services/api"
 
 let changedProp = null
 
-// Controls a card's details, loaded into the sheet beside the board (card-detail-modal).
+// Controls a card's details, loaded into the sheet beside the board (card-detail-modal-<tool id>).
 // Registered as "board-card" so it scopes cleanly to each loaded card.
 export default class extends Controller {
   static values = { cardId: String, toolId: String }

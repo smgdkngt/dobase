@@ -24,7 +24,7 @@ module Tools
           @card.notify_assignee(current_user) if @card.assigned_user_id_previously_changed?
           respond_to do |format|
             format.html do
-              if request.headers["Turbo-Frame"] == "card-detail-content"
+              if request.headers["Turbo-Frame"].to_s.start_with?("card-detail-content")
                 redirect_to tool_board_card_path(@tool, @card)
               else
                 redirect_to tool_board_path(@tool)
