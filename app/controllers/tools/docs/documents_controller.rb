@@ -8,6 +8,7 @@ module Tools
 
       # Opening the editor takes the document's lock, which only the browser editor keeps alive.
       allow_access_tokens only: %i[show create update destroy]
+      LIST_SAYS_JUST_NOW = 1.minute
       before_action :set_document, only: %i[show edit update destroy]
       before_action :refuse_while_someone_else_is_editing, only: %i[update destroy]
       before_action :check_if_updated_at, only: :update
@@ -75,6 +76,7 @@ module Tools
         # a second page sending what the first one saved) is nobody's edit
         return respond_unchanged unless @document.edited?
 
+        news_for_the_list = shows_in_the_list?
         @document.updated_by = current_user
         @document.last_edited_at = Time.current
 
@@ -86,6 +88,7 @@ module Tools
             # An editor that is open (the token's own, which doesn't stop the
             # write) is told, and opens the document again with this text.
             finish_document_write
+            announce_no_change unless news_for_the_list
             format.html { redirect_to edit_tool_docs_document_path(@tool, @document) }
             format.json { render :show }
           else
@@ -108,6 +111,10 @@ module Tools
       end
 
       private
+
+      def shows_in_the_list?
+        @document.title_changed? || @document.updated_by_id != current_user.id || @document.edited_at < LIST_SAYS_JUST_NOW.ago
+      end
 
       def respond_unchanged
         announce_no_change

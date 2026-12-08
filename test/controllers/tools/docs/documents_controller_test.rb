@@ -31,7 +31,7 @@ module Tools
         @tool.documents.active.where.not(id: document.id).find_each do |other|
           assert_select ".docs-list-pane a[href='#{tool_docs_document_path(@tool, other)}']"
         end
-        assert_select ".docs-list-pane a[href='#{tool_docs_path(@tool, page: 2)}']", count: 0
+        assert_select ".docs-list-pane .docs-list-more", count: 0
       end
 
       test "an open document's list says where the rest are when there are more than a page" do
@@ -39,7 +39,7 @@ module Tools
         get tool_docs_document_path(@tool, docs_documents(:meeting_notes))
 
         assert_select ".docs-list-pane .docs-row", count: Tools::DocsController::PER_PAGE
-        assert_select ".docs-list-pane a[href='#{tool_docs_path(@tool, page: 2)}']", text: "All documents"
+        assert_select ".docs-list-pane a.docs-list-more[href='#{tool_docs_path(@tool)}']", text: "All documents"
       end
 
       test "an empty document still has somewhere for a live edit to land" do

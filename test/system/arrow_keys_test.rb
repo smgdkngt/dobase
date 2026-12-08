@@ -109,6 +109,7 @@ class ArrowKeysTest < ApplicationSystemTestCase
 
   test "docs: from document to document, into one and back out with the left arrow" do
     docs = tools(:my_docs)
+    page.current_window.resize_to(700, 900)
     visit tool_docs_path(docs)
     wait_for_stimulus "arrow-keys"
 
@@ -130,11 +131,12 @@ class ArrowKeysTest < ApplicationSystemTestCase
 
   test "docs: the place in the list is kept, wherever it was" do
     docs = tools(:my_docs)
+    page.current_window.resize_to(700, 900)
     visit tool_docs_path(docs)
     wait_for_stimulus "arrow-keys"
 
     press :arrow_down
-    press :arrow_right
+    press :arrow_down
     second = page.evaluate_script("document.activeElement.getAttribute('href')")
     press :enter
     assert_current_path second
@@ -145,6 +147,35 @@ class ArrowKeysTest < ApplicationSystemTestCase
 
     press :arrow_down
     assert_selector "a[href='#{second}']:focus"
+  end
+
+  test "docs: with the list beside the document, the left arrow goes into the list at the open one" do
+    docs = tools(:my_docs)
+    visit tool_docs_path(docs)
+    wait_for_stimulus "arrow-keys"
+
+    press :arrow_down
+    press :arrow_down
+    second = page.evaluate_script("document.activeElement.getAttribute('href')")
+    press :enter
+    assert_current_path second
+    wait_for_stimulus "docs-split"
+
+    press :arrow_left
+    assert_current_path second
+    assert_selector ".docs-list-pane a[aria-current='page'][href='#{second}']:focus"
+
+    press :arrow_right
+    assert_equal "region", page.evaluate_script("document.activeElement.getAttribute('role')")
+    press :arrow_left
+    assert_selector ".docs-list-pane a[href='#{second}']:focus"
+
+    press :arrow_up
+    first = page.evaluate_script("document.activeElement.getAttribute('href')")
+    assert_not_equal second, first
+    press :enter
+    assert_current_path first
+    assert_selector ".docs-list-pane a[aria-current='page'][href='#{first}']"
   end
 
   test "files: into a folder and back up with the left arrow" do

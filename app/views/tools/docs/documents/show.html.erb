@@ -9,6 +9,7 @@
 <div class="tool-layout docs-layout @container flex flex-col h-full"
      data-controller="document-viewer document-toc docs-index docs-split"
      data-docs-focus="document"
+     data-action="arrow-keys:edge@window->docs-split#pastTheEdge"
      data-docs-index-tool-id-value="<%= @tool.id %>"
      data-document-viewer-document-id-value="<%= @document.id %>"
      data-document-viewer-user-id-value="<%= current_user.id %>"
@@ -63,7 +64,7 @@
          data-action="keydown->docs-split#fromTheList">
       <%= render "tools/docs/list", documents: @documents, current: @document %>
       <% if @more_documents %>
-        <%= link_to _("All documents"), tool_docs_path(@tool, page: 2), class: "docs-list-more" %>
+        <%= link_to _("All documents"), tool_docs_path(@tool), class: "docs-list-more" %>
       <% end %>
     </nav>
 
