@@ -558,7 +558,6 @@ rhino-editor.document-editor .trix-content,
   .skip-link,
   .docs-toc-rail,
   .docs-toc-toggle,
-  .docs-list-pane,
   .docs-toc-popover,
   .popover-menu,
   .collaboration-carets__caret,
@@ -610,8 +609,14 @@ rhino-editor.document-editor .trix-content,
     background: transparent !important;
   }
 
-  .docs-split > .docs-list-pane {
+  [data-docs-focus="document"] .docs-list-pane,
+  [data-docs-focus="list"] .docs-reader {
     display: none !important;
+  }
+
+  [data-docs-focus="list"] .docs-list-pane {
+    width: auto !important;
+    border: none !important;
   }
 
   .docs-page {

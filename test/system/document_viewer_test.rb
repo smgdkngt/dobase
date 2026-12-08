@@ -216,6 +216,21 @@ class DocumentViewerTest < ApplicationSystemTestCase
     page.driver.browser.execute_cdp("Emulation.setEmulatedMedia", media: "")
   end
 
+  test "the printed documents list is the list, not the place to read one in" do
+    tool = docs_documents(:meeting_notes).tool
+    sign_in_as users(:one)
+    visit tool_docs_path(tool)
+    assert_selector ".docs-reader", text: "Pick a document to read it here."
+
+    page.driver.browser.execute_cdp("Emulation.setEmulatedMedia", media: "print")
+    assert page.evaluate_script("matchMedia('print').matches"), "The page isn't printing"
+    assert_equal "none", page.evaluate_script("getComputedStyle(document.querySelector('.docs-reader')).display")
+    assert_equal "block", page.evaluate_script("getComputedStyle(document.querySelector('.docs-list-pane')).display")
+    assert_selector ".docs-list-pane .docs-row", text: "Meeting Notes"
+  ensure
+    page.driver.browser.execute_cdp("Emulation.setEmulatedMedia", media: "")
+  end
+
   test "in a narrow window a document is its own page again, with the arrow back" do
     document = docs_documents(:meeting_notes)
     sign_in_as users(:one)

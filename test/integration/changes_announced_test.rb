@@ -174,6 +174,21 @@ class ChangesAnnouncedTest < ActionDispatch::IntegrationTest
     assert_empty writes_of("tools/docs") - tried, "These change a documents list and aren't tried here"
   end
 
+  test "the editor saving what is typed is no news for the list, until the list shows something new" do
+    tool = tools(:my_docs)
+    document = docs_documents(:meeting_notes)
+    document.update_columns(updated_by_id: @user.id, last_edited_at: 2.minutes.ago)
+
+    announced(tool) { patch tool_docs_document_path(tool, document), params: { docs_document: { content: "<p>First words</p>" } } }
+    assert_no_broadcasts(stream(tool)) { patch tool_docs_document_path(tool, document), params: { docs_document: { content: "<p>First words and more</p>" } } }
+    assert_redirected_to edit_tool_docs_document_path(tool, document)
+
+    announced(tool) { patch tool_docs_document_path(tool, document), params: { docs_document: { title: "Minutes", content: "<p>First words and more</p>" } } }
+
+    document.update_columns(updated_by_id: users(:two).id)
+    announced(tool) { patch tool_docs_document_path(tool, document), params: { docs_document: { content: "<p>Someone else wrote last</p>" } } }
+  end
+
   test "every way to change a calendar is heard by the pages that have it open" do
     tool = tools(:my_calendar)
     event = calendars_events(:meeting)

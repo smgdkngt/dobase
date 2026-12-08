@@ -11,6 +11,14 @@ export default class extends Controller {
     if (this.hasCurrentTarget && this.besideEachOther) this.currentTarget.scrollIntoView({ block: "nearest" })
   }
 
+  pastTheEdge(event) {
+    if (event.detail?.side !== "left" || event.defaultPrevented || !this.besideEachOther) return
+    if (!event.target.contains?.(this.element) || this.listTarget.contains(document.activeElement)) return
+
+    event.preventDefault()
+    this.backToTheList()
+  }
+
   fromTheList(event) {
     if (event.key !== "ArrowRight" || this.modified(event) || !this.besideEachOther) return
     if (!event.target.matches?.("[data-arrow-keys-target~='item']")) return
