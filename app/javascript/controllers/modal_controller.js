@@ -1,10 +1,11 @@
 import { Controller } from "@hotwired/stimulus"
+import { pageAddress } from "services/tile"
 
 export default class extends Controller {
   static targets = ["title"]
 
   connect() {
-    this.closeOnNavigate = this.close.bind(this)
+    this.closeOnNavigate = this.closeForDrawing.bind(this)
     this.closeForVisit = this.closeForNavigation.bind(this)
     this.handleBeforeRender = this.handleBeforeRender.bind(this)
     this.handleSubmitEnd = this.handleSubmitEnd.bind(this)
@@ -57,8 +58,18 @@ export default class extends Controller {
   // must not start a visit of its own (the board and todo pages go back to
   // themselves when their dialog closes), or it would win over the one that is
   // under way; data-closed-for-navigation tells them.
-  closeForNavigation() {
+  closeForDrawing() {
+    if (this.docked) return
+    this.close()
+  }
+
+  get docked() {
+    return this.element.hasAttribute("data-docked")
+  }
+
+  closeForNavigation(event) {
     if (!this.element.open) return
+    if (this.docked && event?.detail?.url && new URL(event.detail.url, window.location.origin).pathname === pageAddress(this.element).pathname) return
 
     this.element.dataset.closedForNavigation = ""
     this.element.close()
@@ -68,7 +79,7 @@ export default class extends Controller {
     // Close modal before turbo stream renders (handles refresh action)
     const stream = event.target
     if (stream.action === "refresh") {
-      this.close()
+      this.closeForDrawing()
     }
   }
 

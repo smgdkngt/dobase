@@ -50,7 +50,7 @@ export function listen(document) {
     const target = /** @type {Element} */ (event.target)
     if (!target.closest?.("main, .tile-page")) return
     if (target.closest("input, textarea, select, [contenteditable=true], rhino-editor, dialog, [popover]")) return
-    if (document.querySelector("dialog[open], .sidebar.open, [data-swiping]")) return
+    if (document.querySelector("dialog[open]:not([data-docked]), .sidebar.open, [data-swiping]")) return
     if (window.scrollY > 0 || scrolledDown(target)) return
 
     const touch = event.touches[0]

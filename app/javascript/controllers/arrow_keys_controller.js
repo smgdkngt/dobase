@@ -457,7 +457,7 @@ export default class extends Controller {
 
     // (a tile in the workspace's page is not the page: the workspace says whose the
     // keyboard is then, workspace_controller.js#keyed)
-    if (nowhere) return this.mainValue && !this.element.closest(".tile-frame") && !document.querySelector("dialog[open]")
+    if (nowhere) return this.mainValue && !this.element.closest(".tile-frame") && !document.querySelector("dialog[open]:not([data-docked])")
     return this.element.contains(active) && active.closest("[data-controller~='arrow-keys']") === this.element
   }
 

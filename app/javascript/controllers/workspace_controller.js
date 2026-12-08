@@ -1316,7 +1316,7 @@ export default class extends Controller {
   keepKeyboardInTheTool() {
     const active = document.activeElement
     const nowhere = !active || active === document.body || active === document.documentElement
-    if (!nowhere || this.held || this.menuOpen || document.querySelector("dialog[open]")) return
+    if (!nowhere || this.held || this.menuOpen || document.querySelector("dialog[open]:not([data-docked])")) return
 
     const frame = this.frameOf(this.desk.focus)
     if (inPage(frame)) focusFrame(frame)
@@ -1658,7 +1658,7 @@ export default class extends Controller {
     if (open) {
       (this.menu.querySelector("[data-command-palette-target='input']") || this.menu.querySelector("[data-sidebar-tool-link]"))?.focus()
     } else {
-      if (!document.querySelector("dialog[open]")) {
+      if (!document.querySelector("dialog[open]:not([data-docked])")) {
         this.menuReturnsToButton ? this.menuReturnsToButton.focus() : this.grabFocus()
       }
       this.menuReturnsToButton = null
@@ -1704,7 +1704,7 @@ export default class extends Controller {
   }
 
   get calm() {
-    return !document.hidden && !this.menuOpen && !document.querySelector("dialog[open], :popover-open, .tile-frame[busy], form[aria-busy]")
+    return !document.hidden && !this.menuOpen && !document.querySelector("dialog[open]:not([data-docked]), :popover-open, .tile-frame[busy], form[aria-busy]")
   }
 
   // ── What the pages in the tiles say (tile_page_controller.js) ──
@@ -1747,7 +1747,7 @@ export default class extends Controller {
         // A click that something in the tile kept to itself (a card that can be dragged
         // takes the press for the drag) moves no keyboard: the tile is lit and the keys
         // still go to the one you were in. The keyboard goes along with the click.
-        if (message.pointer && !here(this.frameOf(id)) && !this.menuOpen && !document.querySelector("dialog[open]")) this.grabFocus({ into: true })
+        if (message.pointer && !here(this.frameOf(id)) && !this.menuOpen && !document.querySelector("dialog[open]:not([data-docked])")) this.grabFocus({ into: true })
         break
       case "command":
         this.run(message.command)

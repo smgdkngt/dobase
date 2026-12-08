@@ -2,11 +2,12 @@
   menu = "card-#{card.id}-due-menu"
   today = Date.current
   choices = [ [ _("Today"), today ], [ _("Tomorrow"), today + 1 ], [ _("Next week"), today.next_week ] ]
-  soon = card.due_date.present? && card.due_date <= today + 2
+  overdue = card.due_date.present? && card.due_date < today
+  soon = card.due_date.present? && !overdue && card.due_date <= today + 2
 %>
 <dt><%= _("Due date") %></dt>
 <dd>
-  <button type="button" class="card-prop-value is-control <%= "is-soon" if soon %>" commandfor="<%= menu %>" command="toggle-popover"
+  <button type="button" class="card-prop-value is-control <%= "is-soon" if soon %> <%= "is-overdue" if overdue %>" commandfor="<%= menu %>" command="toggle-popover"
           aria-haspopup="menu" data-card-prop="due" style="anchor-name: --<%= menu %>">
     <% if card.due_date %>
       <%= format_date(card.due_date, year: true) %>

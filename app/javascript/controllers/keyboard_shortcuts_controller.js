@@ -35,7 +35,7 @@ export default class extends Controller {
       // here as well closed a second: the card under the command palette. Escape just
       // stops here, so the page's own Escape shortcuts don't fire behind a dialog (and
       // don't cancel the key, which would keep the browser from closing it).
-      if (document.querySelector("dialog[open]")) {
+      if (document.querySelector("dialog[open]:not([data-docked])")) {
         event.stopPropagation()
         return
       }

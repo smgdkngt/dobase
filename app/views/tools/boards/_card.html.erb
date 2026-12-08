@@ -3,8 +3,9 @@
   attachments_count = card.attachments.size
   color = card_color(card)
   due = card.due_date
-  due_soon = due.present? && due <= Date.current + 2
-  due_title = due && due < Date.current ? _("Overdue") : _("Due date")
+  overdue = due.present? && due < Date.current
+  due_soon = due.present? && !overdue && due <= Date.current + 2
+  due_title = overdue ? _("Overdue") : _("Due date")
 %>
 <div class="board-card"
      id="board-card-<%= card.id %>"
@@ -30,7 +31,7 @@
               aria-label="<%= _(card.color.capitalize) %>"></span>
       <% end %>
       <% if due %>
-        <span class="board-card-due <%= "is-soon" if due_soon %>" title="<%= due_title %>">
+        <span class="board-card-due <%= "is-soon" if due_soon %> <%= "is-overdue" if overdue %>" title="<%= due_title %>">
           <%= render "shared/icon", name: "calendar", size: 12 %>
           <%= format_date(due) %>
         </span>

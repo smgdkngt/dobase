@@ -253,6 +253,47 @@ class WorkspaceInPageBoardTest < ApplicationSystemTestCase
 
   private
 
+  test "a card open in the board leaves the tile beside it as it was: its Escape and its live changes" do
+    todos = tools(:my_todos)
+    card = cards(:first_task)
+    open_beside todos
+    board = "#tile-#{tile_id_of(@board)}"
+    other = "#tile-#{tile_id_of(todos)}"
+
+    within(board) { find("[data-card-id='#{card.id}']").click }
+    assert_selector "#{board} dialog#card-detail-modal[open]", text: card.title
+
+    find(other).click
+    find("#{other} .tile-page").send_keys(:arrow_down)
+    assert page.evaluate_script("Boolean(document.activeElement.closest(#{other.to_json}) && document.activeElement.closest('[data-item-id]'))"), "The arrows didn't reach a todo"
+    page.send_keys(:escape)
+    page.send_keys(:escape)
+    assert_selector "#{TILE}:focus > #{other}"
+    assert_selector "#{board} dialog#card-detail-modal[open]", text: card.title
+
+    token = users(:one).access_tokens.create!(name: "Terminal", permission: "write").token
+    uri = URI.join(page.server_url, todo_list_items_path(todo_lists(:main)))
+    request = Net::HTTP::Post.new(uri, "Authorization" => "Bearer #{token}", "Accept" => "application/json", "Content-Type" => "application/json")
+    request.body = { item: { title: "Beside an open card" } }.to_json
+    assert_operator Net::HTTP.start(uri.host, uri.port) { |http| http.request(request) }.code.to_i, :<, 300
+
+    assert_selector "#{other} [data-item-id]", text: "Beside an open card"
+    assert_selector "#{board} dialog#card-detail-modal[open]", text: card.title
+  end
+
+  test "a card stays open while a card is added in a column beside it" do
+    card = cards(:first_task)
+    within(BOARD) { find("[data-card-id='#{card.id}']").click }
+    assert_selector "#{BOARD} dialog#card-detail-modal[open]", text: card.title
+
+    within("#{BOARD} #board-column-#{columns(:done).id}") do
+      click_on "Add card"
+      find("textarea[name='card[title]']").send_keys("Added beside", :enter)
+    end
+    assert_selector "#{BOARD} #board-column-#{columns(:done).id} .board-card", text: "Added beside"
+    assert_selector "#{BOARD} dialog#card-detail-modal[open]", text: card.title
+  end
+
   def open_beside(tool)
     page.execute_script("window.dispatchEvent(new CustomEvent('workspace:open', { detail: { url: arguments[0] } }))", tool_path(tool))
     assert_selector "#{TILE} > :is(iframe, turbo-frame)", count: 2
