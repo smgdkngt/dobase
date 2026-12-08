@@ -141,7 +141,7 @@ export default class extends Controller {
   escaped(event) {
     if (event.key !== "Escape" || !this.element.contains(document.activeElement)) return
     if (event.defaultPrevented || typing(event)) return
-    if (document.querySelector("dialog[open], :popover-open")) return
+    if (document.querySelector("dialog[open]:not([data-docked]), :popover-open")) return
 
     event.preventDefault()
     document.activeElement === this.element ? this.say("escape") : this.element.focus({ preventScroll: true })

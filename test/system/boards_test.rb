@@ -172,6 +172,31 @@ class BoardsTest < ApplicationSystemTestCase
     assert_selector "#board-card-#{second.id}:focus"
   end
 
+  test "a card stays open while a card is added in a column beside it" do
+    card = cards(:first_task)
+    visit tool_board_path(@tool)
+    open_card(card)
+
+    within("#board-column-#{columns(:done).id}") do
+      click_on "Add card"
+      find("textarea[name='card[title]']").send_keys("Added beside", :enter)
+      assert_selector ".board-card", text: "Added beside"
+    end
+    assert_selector "dialog#card-detail-modal[open] h2", text: card.title
+    assert_selector "#board-card-#{card.id}[aria-current]"
+  end
+
+  test "an overdue card says so in the danger colour, a card due soon by weight" do
+    cards(:first_task).update!(due_date: Date.current - 1)
+    cards(:second_task).update!(due_date: Date.current + 1)
+    visit tool_board_path(@tool)
+
+    assert_selector "#board-card-#{cards(:first_task).id} .board-card-due.is-overdue"
+    assert_selector "#board-card-#{cards(:second_task).id} .board-card-due.is-soon:not(.is-overdue)"
+    open_card(cards(:first_task))
+    assert_selector "dialog[open] button[data-card-prop='due'].is-overdue", text: "Overdue"
+  end
+
   test "a card's assignee, due date and label change from the sheet, and the board shows them" do
     card = cards(:first_task)
     @tool.collaborators.create!(user: users(:two), role: "collaborator")

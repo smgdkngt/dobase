@@ -145,6 +145,11 @@
     @apply text-text-primary font-semibold;
   }
 
+  .board-card-due.is-overdue,
+  .card-prop-value.is-overdue {
+    @apply text-error font-semibold;
+  }
+
   .board-card-face {
     @apply ms-auto;
   }

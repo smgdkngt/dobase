@@ -3,7 +3,7 @@
 // cursor is in a field. A morph refresh closes the first three and puts back what the
 // server knows of the last.
 export function pageInUse() {
-  if (document.querySelector("dialog[open], [popover]:popover-open, [aria-modal='true']:not(dialog, [hidden])")) return true
+  if (document.querySelector("dialog[open]:not([data-docked]), [popover]:popover-open, [aria-modal='true']:not(dialog, [hidden])")) return true
 
   let field = document.activeElement
   while (field?.shadowRoot?.activeElement) field = field.shadowRoot.activeElement

@@ -33,7 +33,7 @@ export default class extends Controller {
     // (workspace_controller.js).
     this._onEscape = (event) => {
       if (event.key !== "Escape" || event.defaultPrevented || typing(event)) return
-      if (document.querySelector("dialog[open], :popover-open, [aria-modal='true']:not([hidden]):not(dialog)")) return
+      if (document.querySelector("dialog[open]:not([data-docked]), :popover-open, [aria-modal='true']:not([hidden]):not(dialog)")) return
 
       event.preventDefault()
       const on = document.activeElement

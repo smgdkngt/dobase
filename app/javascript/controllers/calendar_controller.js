@@ -233,7 +233,7 @@ export default class extends Controller {
 
   closeModal() {
     // Close any open modals
-    const modals = document.querySelectorAll("dialog[open]")
+    const modals = document.querySelectorAll("dialog[open]:not([data-docked])")
     modals.forEach(modal => modal.close())
   }
 

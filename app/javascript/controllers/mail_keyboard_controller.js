@@ -33,7 +33,7 @@ export default class extends Controller {
   // - The space bar turns the page of the message, Escape lets go of the conversation.
   _keyed(event) {
     if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return
-    if (typing(event) || document.querySelector("dialog[open], :popover-open")) return
+    if (typing(event) || document.querySelector("dialog[open]:not([data-docked]), :popover-open")) return
 
     if (event.key === "Escape" && (this.selectedItem || !this._listShows)) {
       event.preventDefault()

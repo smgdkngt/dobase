@@ -30,8 +30,13 @@ export default class extends Controller {
     if (this.hasCardDetailDialogTarget) {
       this._onModalClose = () => {
         reportPresence(null)
-        this._markOpenCard(null)
-        this._returnFocus()
+        if (!this.cardDetailDialogTarget.open) {
+          this._markOpenCard(null)
+          this._returnFocus()
+          delete this.cardDetailDialogTarget.dataset.docked
+          delete this.cardDetailDialogTarget.dataset.liveBusy
+          delete this.cardDetailDialogTarget.dataset.openCard
+        }
         // Closed because the page is going elsewhere: that visit stands
         if ("closedForNavigation" in this.cardDetailDialogTarget.dataset) {
           delete this.cardDetailDialogTarget.dataset.closedForNavigation
@@ -56,7 +61,16 @@ export default class extends Controller {
       }
       this.cardDetailDialogTarget.addEventListener("close", this._onModalClose)
       this._onEscape = this._closeOnEscape.bind(this)
-      document.documentElement.addEventListener("keydown", this._onEscape)
+      this.element.addEventListener("keydown", this._onEscape)
+      this._onLooseEscape = this._closeOnLooseEscape.bind(this)
+      document.documentElement.addEventListener("keydown", this._onLooseEscape)
+      this._onSheetMorph = this._keepSheet.bind(this)
+      this.cardDetailDialogTarget.addEventListener("turbo:before-morph-element", this._onSheetMorph)
+      this._onDrawn = this._sheetAfterDrawing.bind(this)
+      DRAWN.forEach((name) => document.addEventListener(name, this._onDrawn))
+      this._onRender = this._carrySheet.bind(this)
+      document.addEventListener("turbo:before-render", this._onRender)
+      document.addEventListener("turbo:before-frame-render", this._onRender)
       this._onCardChanged = this._cardChanged.bind(this)
       this.cardDetailDialogTarget.addEventListener("turbo:frame-load", this._onCardChanged)
       this.cardDetailDialogTarget.addEventListener("board-card:saved", this._onCardChanged)
@@ -78,7 +92,12 @@ export default class extends Controller {
       this.cardDetailDialogTarget.removeEventListener("close", this._onModalClose)
       this.cardDetailDialogTarget.removeEventListener("turbo:frame-load", this._onCardChanged)
       this.cardDetailDialogTarget.removeEventListener("board-card:saved", this._onCardChanged)
-      document.documentElement.removeEventListener("keydown", this._onEscape)
+      this.element.removeEventListener("keydown", this._onEscape)
+      document.documentElement.removeEventListener("keydown", this._onLooseEscape)
+      this.cardDetailDialogTarget.removeEventListener("turbo:before-morph-element", this._onSheetMorph)
+      DRAWN.forEach((name) => document.removeEventListener(name, this._onDrawn))
+      document.removeEventListener("turbo:before-render", this._onRender)
+      document.removeEventListener("turbo:before-frame-render", this._onRender)
       document.removeEventListener("turbo:before-render", this._onBeforeRender)
     }
   }
@@ -118,7 +137,7 @@ export default class extends Controller {
     if (this.hasCardModalTarget) {
       this.cardModalTarget.innerHTML = this._cardSkeletonHTML()
     }
-    this._openedCardId = cardId
+    if (this.hasCardDetailDialogTarget) this.cardDetailDialogTarget.dataset.openCard = cardId
     this._markOpenCard(cardId)
     if (this.hasCardDetailDialogTarget) this._showSheet()
 
@@ -182,7 +201,40 @@ export default class extends Controller {
 
     const phone = matchMedia(PHONE).matches
     sheet.classList.toggle("modal-dialog", phone)
+    sheet.toggleAttribute("data-docked", !phone)
+    sheet.dataset.liveBusy = ""
     phone ? sheet.showModal() : sheet.show()
+  }
+
+  get _openedCardId() {
+    return this.hasCardDetailDialogTarget ? this.cardDetailDialogTarget.dataset.openCard : null
+  }
+
+  _carrySheet(event) {
+    const sheet = this.cardDetailDialogTarget
+    if (!sheet.open || !sheet.hasAttribute("data-docked") || event.detail.renderMethod === "morph") return
+    if (event.type === "turbo:before-frame-render" && !event.target.contains(this.element)) return
+
+    const fresh = (event.detail.newFrame || event.detail.newBody)?.querySelector("#card-detail-modal")
+    if (fresh?.closest("[data-board-tool-id-value]")?.dataset.boardToolIdValue === this.toolIdValue) fresh.replaceWith(sheet)
+  }
+
+  _keepSheet(event) {
+    if (event.target === this.cardDetailDialogTarget && this.cardDetailDialogTarget.open) event.preventDefault()
+  }
+
+  _sheetAfterDrawing() {
+    const sheet = this.cardDetailDialogTarget
+    if (!sheet.open || !this._openedCardId) return
+
+    const id = this._openedCardId
+    const there = this.element.querySelector(`#board-card-${id}, [data-archived-card="${id}"]`)
+    there ? this._markOpenCard(id) : sheet.close()
+  }
+
+  _closeOnLooseEscape(event) {
+    if (tileOf(this.element) || document.activeElement !== document.body) return
+    this._closeOnEscape(event)
   }
 
   _closeOnEscape(event) {

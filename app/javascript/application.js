@@ -64,7 +64,7 @@ document.addEventListener("turbo:frame-missing", (event) => {
 })
 
 document.addEventListener("turbo:before-morph-element", (event) => {
-  if (event.target instanceof HTMLDialogElement && event.target.open) {
+  if (event.target instanceof HTMLDialogElement && event.target.open && !event.defaultPrevented) {
     event.target.close()
   }
   if (event.target.popover && event.target.matches(":popover-open")) {
