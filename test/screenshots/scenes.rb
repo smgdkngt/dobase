@@ -146,6 +146,23 @@ class ScreenshotScenes < ApplicationSystemTestCase
     assert_selector ".sidebar.open"
   end
 
+  scene "workspace/menu-recent-two-rows", size: [ 1240, 700 ] do
+    { "Snack Ideas" => "Marktplaats", "Team Files" => "Bestanden Sem Goedknegt", "Dev Notes" => "Personal knowledge base",
+      "Recipes" => "Recipes from grandma", "Calendar" => "Family calendar" }.each_with_index do |(name, new_name), index|
+      tool = @sophie.owned_tools.find_by!(name: name)
+      tool.update!(name: new_name)
+      tool.collaborators.find_by!(user: @sophie).update_columns(last_seen_at: NOW - index.minutes)
+    end
+    workspace "Product Launch", "Team Chat"
+    find(".workspace-bar-btn[aria-label='Menu']").click
+    assert_selector ".sidebar.open .menu-recent-item", count: 5
+  end
+
+  scene "workspace/bar-six-desktops-1240", size: [ 1240, 700 ] do
+    desktops({ "Work" => [ "Product Launch", "Team Chat" ], "Privé" => [ "Mail" ], "Digire" => [ "Launch Docs" ],
+               "Home" => [ "Recipes" ], "Notes" => [ "Dev Notes" ], "Files" => [ "Team Files" ] })
+  end
+
   scene "workspace/menu-searching" do
     workspace "Product Launch", "Team Chat"
     find(".workspace-bar-btn[aria-label='Menu']").click

@@ -15,6 +15,10 @@
     --color-logo-ink: var(--color-canvas);
   }
 
+  .workspace-bar[data-lean] {
+    grid-template-columns: minmax(0, max-content) auto minmax(min-content, 1fr);
+  }
+
   /* Left and right of the search, as wide as each other: the search is in the middle
      of the window */
   .workspace-bar-side {
@@ -59,20 +63,19 @@
     overflow-clip-margin: 0.25rem;
   }
 
-  .workspace-desks:is([data-squeeze="names"], [data-squeeze="tools"]) .workspace-desk:not([aria-current="true"]) .workspace-desk-name,
-  .workspace-desks[data-squeeze="tools"] .workspace-desk:not([aria-current="true"]) :is(.workspace-desk-tool, .workspace-desk-more),
-  .workspace-desks[data-squeeze="name"] .workspace-desk:not([aria-current="true"]) :is(.workspace-desk-tool, .workspace-desk-more),
+  .workspace-desks:is([data-squeeze="tools"], [data-squeeze="names"], [data-squeeze="name"]) .workspace-desk:not([aria-current="true"]) :is(.workspace-desk-tool, .workspace-desk-more),
+  .workspace-desks[data-squeeze="names"] .workspace-desk:not([aria-current="true"]) .workspace-desk-name,
   .workspace-desks:is([data-squeeze="name"], [data-squeeze="all"]) .workspace-desk-name,
   .workspace-desks[data-squeeze="all"] :is(.workspace-desk-tool, .workspace-desk-more) {
     @apply hidden;
   }
 
-  .workspace-desks:is([data-squeeze="tools"], [data-squeeze="name"]) .workspace-desk:not([aria-current="true"])[data-unread] .workspace-desk-number,
+  .workspace-desks:is([data-squeeze="tools"], [data-squeeze="names"], [data-squeeze="name"]) .workspace-desk:not([aria-current="true"])[data-unread] .workspace-desk-number,
   .workspace-desks[data-squeeze="all"] .workspace-desk[data-unread] .workspace-desk-number {
     @apply relative;
   }
 
-  .workspace-desks:is([data-squeeze="tools"], [data-squeeze="name"]) .workspace-desk:not([aria-current="true"])[data-unread] .workspace-desk-number::after,
+  .workspace-desks:is([data-squeeze="tools"], [data-squeeze="names"], [data-squeeze="name"]) .workspace-desk:not([aria-current="true"])[data-unread] .workspace-desk-number::after,
   .workspace-desks[data-squeeze="all"] .workspace-desk[data-unread] .workspace-desk-number::after {
     @apply absolute -top-0.5 -end-0.5 w-[0.4375rem] h-[0.4375rem] rounded-full;
     content: "";
@@ -80,7 +83,6 @@
     box-shadow: 0 0 0 1.5px var(--color-canvas);
   }
 
-  /* A desktop: its number, the tools on it, and its name */
   .workspace-desk {
     @apply inline-flex shrink-0 items-center justify-center gap-1.5 h-7 ps-1.5 pe-2 rounded-lg text-xs tabular-nums text-text-tertiary
            hover:text-text-secondary transition-colors cursor-pointer;
@@ -550,7 +552,7 @@
      nothing typed it is a field above the tools; typed into, what it finds takes the
      menu's room (the rules for that are further down, outside this layer). */
   .menu-search {
-    @apply flex flex-col min-h-0 border-b border-border-light;
+    @apply flex flex-col shrink-0 min-h-0 border-b border-border-light;
   }
 
   .menu-search-field {

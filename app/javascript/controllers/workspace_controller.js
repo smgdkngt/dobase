@@ -42,7 +42,7 @@ const FRESHEN_EVERY_MS = 3 * 60 * 1000
 const FRESHEN_AT_MOST_EVERY_MS = 30 * 1000
 // How many tools a desktop shows in the bar before it says "+2"
 const TOOLS_IN_THE_BAR = 4
-const SQUEEZES = [ "none", "names", "tools", "name", "all" ]
+const SQUEEZES = [ [ "none", false ], [ "tools", false ], [ "none", true ], [ "tools", true ], [ "names", false ], [ "name", false ], [ "all", false ] ]
 // A tool in sight is said to be seen this long after the last news of it: a busy chat
 // is one message to the server, sent after its last message
 const SEEN_AFTER_MS = 800
@@ -974,9 +974,11 @@ export default class extends Controller {
 
   fitBar() {
     const desks = this.desksTarget
-    for (const squeeze of SQUEEZES) {
+    const bar = desks.closest("header")
+    for (const [ squeeze, lean ] of SQUEEZES) {
       desks.dataset.squeeze = squeeze
-      if (desks.scrollWidth <= desks.clientWidth) return
+      bar.toggleAttribute("data-lean", lean)
+      if (desks.scrollWidth <= desks.clientWidth + 1) return
     }
   }
 
