@@ -207,7 +207,9 @@ class Theme
       "--shadow-xl" => "0 16px 48px rgba(0, 0, 0, #{strength[3]})",
       "--shadow-sheet" => dark? ? "0 1px 2px rgba(0, 0, 0, 0.3)" : "0 1px 2px rgba(20, 22, 28, 0.05)",
       "--shadow-sheet-current" => dark? ? "0 1px 2px rgba(0, 0, 0, 0.35), 0 12px 32px -8px rgba(0, 0, 0, 0.6)" :
-        "0 1px 2px rgba(20, 22, 28, 0.05), 0 10px 30px -10px rgba(20, 22, 28, 0.16)"
+        "0 1px 2px rgba(20, 22, 28, 0.05), 0 10px 30px -10px rgba(20, 22, 28, 0.16)",
+      "--shadow-sheet-held" => dark? ? "0 1px 2px rgba(0, 0, 0, 0.4), 0 16px 40px -8px rgba(0, 0, 0, 0.8)" :
+        "0 1px 2px rgba(20, 22, 28, 0.06), 0 14px 36px -10px rgba(20, 22, 28, 0.26)"
     }
   end
 end

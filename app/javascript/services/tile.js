@@ -61,7 +61,7 @@ export function forgetInAddress(element, name) {
 
 /**
  * How much smaller an element is drawn than it is laid out: a tile in the
- * workspace's page is drawn at seven eighths (workspace.css, --tile-zoom). Where an
+ * workspace's page is drawn at --tile-zoom (workspace.css). Where an
  * element is on the screen (getBoundingClientRect) is measured as drawn, how far it
  * is scrolled as laid out, so the one is divided by this before it becomes the other.
  * @param {Element} element

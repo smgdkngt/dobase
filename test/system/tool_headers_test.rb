@@ -155,6 +155,21 @@ class ToolHeadersTest < ApplicationSystemTestCase
     assert_selector ".sync-status[data-state=syncing]", text: "Syncing..."
   end
 
+  test "a header's primary action is ink text, and Share in the menu opens who the tool is with" do
+    tool = tools(:my_todos)
+    visit tool_todo_path(tool)
+
+    primary = find(".tool-topbar .btn-primary", text: "Add todo")
+    look = page.evaluate_script("(() => { const s = getComputedStyle(arguments[0]); return [s.backgroundColor, s.fontWeight] })()", primary)
+    assert_equal [ "rgba(0, 0, 0, 0)", "600" ], look
+    assert_no_selector ".tool-topbar .tool-member-face"
+
+    choose_from_the_menu tool, "Share"
+    within("dialog#edit-tool-modal[open]") do
+      assert_selector "[data-tabs-target='tab'][data-tab='collaborators'].active"
+    end
+  end
+
   private
     # The field grows and shrinks with a transition: measured once it has stopped
     def assert_search_width(operator, width)

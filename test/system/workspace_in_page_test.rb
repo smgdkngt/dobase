@@ -301,7 +301,7 @@ class WorkspaceInPageTest < ApplicationSystemTestCase
     onto = find("#{TODOS} #todo-item-#{second.id}").native
 
     find("#{TODOS} #todo-item-#{first.id}").hover
-    page.driver.browser.action.click_and_hold(dragged).move_by(0, 10).move_by(0, 20).move_to(onto, 0, 10).move_by(0, 5).release.perform
+    page.driver.browser.action.click_and_hold(dragged).move_by(0, 5).move_by(0, 10).move_to(onto, 0, (onto.size.height / 4).round).move_by(0, 2).release.perform
 
     assert_db_change -> { second.reload.position < first.reload.position }
   end

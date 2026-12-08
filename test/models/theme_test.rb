@@ -79,7 +79,7 @@ class ThemeTest < ActiveSupport::TestCase
   test "a sparse palette still gets status and code colours" do
     theme = Theme.new(name: "bare", palette: { "background" => "#fafafa", "foreground" => "#111111", "accent" => "#3264eb" })
 
-    assert_equal 53, theme.tokens.size
+    assert_equal 54, theme.tokens.size
     assert theme.tokens.values.all?(&:present?)
   end
 

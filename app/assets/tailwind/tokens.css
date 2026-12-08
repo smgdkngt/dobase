@@ -1,4 +1,20 @@
 @font-face {
+  font-family: Inter;
+  src: url("/inter.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: Inter;
+  src: url("/inter-italic.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: italic;
+  font-display: swap;
+}
+
+@font-face {
   font-family: Vazirmatn;
   src: url("/vazirmatn.woff2") format("woff2");
   font-weight: 100 900;
@@ -80,7 +96,7 @@
   /* Typography */
   /* The app's own typeface; --font-family-sans is what the interface is set in,
      which Profile → Appearance can make the monospace font */
-  --font-family-ui: Vazirmatn, -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --font-family-ui: Vazirmatn, Inter, -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
   --font-family-sans: var(--font-family-ui);
   /* Ends in the generic family and names no font a Linux desktop would have, so on
      Omarchy it is the font the desktop is set in (fontconfig's "monospace").
@@ -134,6 +150,7 @@
   /* A sheet on the canvas: at rest, and the one you work in */
   --shadow-sheet: 0 1px 2px rgba(20, 22, 28, 0.05);
   --shadow-sheet-current: 0 1px 2px rgba(20, 22, 28, 0.05), 0 10px 30px -10px rgba(20, 22, 28, 0.16);
+  --shadow-sheet-held: 0 1px 2px rgba(20, 22, 28, 0.06), 0 14px 36px -10px rgba(20, 22, 28, 0.26);
 
   /* Transitions */
   --transition-fast: 150ms ease;
@@ -200,6 +217,7 @@
     /* Native checkboxes, radios and range sliders */
     accent-color: var(--color-accent-solid);
     font-family: var(--font-family-sans);
+    font-feature-settings: "cv11";
     font-size: 16px;
     line-height: var(--line-height-normal);
     -webkit-font-smoothing: antialiased;
@@ -220,7 +238,7 @@
      draw their own; anything else — links, tiles, list rows, dropdown items,
      custom role="button" elements — gets this outline for free. */
   :is(:focus-visible, [data-keyboard-focus]) {
-    outline: 2px solid var(--color-accent);
+    outline: 2px solid var(--color-text-primary);
     outline-offset: 2px;
     border-radius: var(--radius-sm);
   }
@@ -306,6 +324,7 @@
 
       --shadow-sheet: 0 1px 2px rgba(0, 0, 0, 0.3);
       --shadow-sheet-current: 0 1px 2px rgba(0, 0, 0, 0.35), 0 12px 32px -8px rgba(0, 0, 0, 0.6);
+      --shadow-sheet-held: 0 1px 2px rgba(0, 0, 0, 0.4), 0 16px 40px -8px rgba(0, 0, 0, 0.8);
     }
   }
 
