@@ -10,7 +10,7 @@
       <span class="card-prop-empty"><%= _("Unassigned") %></span>
     <% end %>
   </button>
-  <%= form_with url: tool_board_card_path(tool, card), method: :patch, data: { turbo_frame: "card-detail-content", card_prop: "assignee" } do %>
+  <%= form_with url: tool_board_card_path(tool, card), method: :patch, data: { turbo_frame: "card-detail-content-#{tool.id}", card_prop: "assignee" } do %>
     <div id="<%= menu %>" popover="auto" role="menu" class="popover-menu card-prop-menu max-h-72 overflow-y-auto" style="position-anchor: --<%= menu %>;">
       <%= tag.button type: :submit, name: "card[assigned_user_id]", value: "", role: "menuitem", class: "dropdown-item context-menu-item", aria: { current: ("true" unless card.assigned_user) } do %>
         <%= render "shared/icon", name: "user", size: 15 %>

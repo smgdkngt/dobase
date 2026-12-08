@@ -62,7 +62,7 @@ class ArrowKeysReachTest < ApplicationSystemTestCase
 
   test "a card's details: its fields, its buttons, its comment box" do
     visit tool_board_path(tools(:project_board), card: cards(:first_task).id)
-    assert_selector "dialog#card-detail-modal[open] h2", text: "First task"
+    assert_selector "dialog.card-sheet[open] h2", text: "First task"
     assert_everything_in_reach minimum: 5
   end
 

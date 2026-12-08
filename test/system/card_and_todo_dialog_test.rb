@@ -80,7 +80,7 @@ class CardAndTodoDialogTest < ApplicationSystemTestCase
     end
     within("dialog#turbo-confirm-dialog") { find("button[value='confirm']").click }
 
-    within("dialog#card-detail-modal") { assert_no_text "Take me back" }
+    within("dialog.card-sheet") { assert_no_text "Take me back" }
     assert_not Boards::Comment.exists?(comment.id)
   end
 
@@ -155,7 +155,7 @@ class CardAndTodoDialogTest < ApplicationSystemTestCase
     visit tool_board_path(@board)
     open_card(@card)
 
-    assert page.evaluate_script("document.querySelector('dialog#card-detail-modal').matches(':modal')")
+    assert page.evaluate_script("document.querySelector('dialog.card-sheet').matches(':modal')")
     within("dialog[open]") do
       fields = find(".card-props")
       comments = find("form[action$='/comments']")

@@ -52,10 +52,10 @@ class ArrowKeysTest < ApplicationSystemTestCase
     assert_focused "#board-card-#{cards(:first_task).id}"
 
     press :enter
-    assert_selector "dialog#card-detail-modal[open] h2", text: "First task"
+    assert_selector "dialog.card-sheet[open] h2", text: "First task"
     # In the dialog the arrows are the dialog's, not the board's behind it
     press :arrow_down
-    assert_selector "dialog#card-detail-modal[open]"
+    assert_selector "dialog.card-sheet[open]"
     press :escape
     assert_focused "#board-card-#{cards(:first_task).id}"
 

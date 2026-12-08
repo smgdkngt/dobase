@@ -105,7 +105,7 @@ class BoardsTest < ApplicationSystemTestCase
     card = cards(:first_task)
     open_card(card)
 
-    within "dialog#card-detail-modal" do
+    within "dialog.card-sheet" do
       find("button[aria-label='More actions for #{card.title}']").click
     end
     find(".context-menu [role=menuitem]", text: "Delete card").click
@@ -158,8 +158,8 @@ class BoardsTest < ApplicationSystemTestCase
     visit tool_board_path(@tool)
     open_card(first)
 
-    assert_equal false, page.evaluate_script("document.querySelector('dialog#card-detail-modal').matches(':modal')")
-    sheet = page.evaluate_script("document.querySelector('dialog#card-detail-modal').getBoundingClientRect().toJSON()")
+    assert_equal false, page.evaluate_script("document.querySelector('dialog.card-sheet').matches(':modal')")
+    sheet = page.evaluate_script("document.querySelector('dialog.card-sheet').getBoundingClientRect().toJSON()")
     board = page.evaluate_script("document.querySelector('.board-columns').getBoundingClientRect().toJSON()")
     assert_operator board["right"], :<=, sheet["left"] + 1, "The columns are beside the sheet, not under it"
 
@@ -182,7 +182,7 @@ class BoardsTest < ApplicationSystemTestCase
       find("textarea[name='card[title]']").send_keys("Added beside", :enter)
       assert_selector ".board-card", text: "Added beside"
     end
-    assert_selector "dialog#card-detail-modal[open] h2", text: card.title
+    assert_selector "dialog.card-sheet[open] h2", text: card.title
     assert_selector "#board-card-#{card.id}[aria-current]"
   end
 
@@ -305,13 +305,15 @@ class BoardsTest < ApplicationSystemTestCase
       find("[data-archived-card='#{newer.id}'] .board-card-archived-open").click
     end
 
-    within("dialog#card-detail-modal[open]") do
+    within("dialog.card-sheet[open]") do
       assert_selector "h2", text: newer.title
       assert_selector "[data-card-archived]", text: "Archived"
       click_on "Restore card"
     end
 
     assert_selector "[data-card-id='#{newer.id}']", text: newer.title
+    assert_no_selector "dialog.card-sheet[open]"
+    assert_no_selector "dialog.card-sheet[data-live-busy]"
     assert_not newer.reload.archived?
   end
 

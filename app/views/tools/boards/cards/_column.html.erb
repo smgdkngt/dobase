@@ -8,7 +8,7 @@
             aria-haspopup="menu" data-card-prop="column" style="anchor-name: --<%= menu %>">
       <%= card.column.name %>
     </button>
-    <%= form_with url: tool_board_card_position_path(tool, card), method: :patch, data: { turbo_frame: "card-detail-content", card_prop: "column" } do %>
+    <%= form_with url: tool_board_card_position_path(tool, card), method: :patch, data: { turbo_frame: "card-detail-content-#{tool.id}", card_prop: "column" } do %>
       <div id="<%= menu %>" popover="auto" role="menu" class="popover-menu card-prop-menu" style="position-anchor: --<%= menu %>;">
         <% card.column.board.columns.order(:position).each do |column| %>
           <%= tag.button type: :submit, name: "column_id", value: column.id, role: "menuitem", class: "dropdown-item context-menu-item", aria: { current: ("true" if column.id == card.column_id) } do %>

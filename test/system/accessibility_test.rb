@@ -31,8 +31,8 @@ class AccessibilityTest < ApplicationSystemTestCase
 
     card.send_keys(:enter)
 
-    assert_selector "#card-detail-modal[open]"
-    assert_selector "#card-detail-modal", text: "First task"
+    assert_selector "dialog.card-sheet[open]"
+    assert_selector "dialog.card-sheet", text: "First task"
   end
 
   test "closing a dialog returns focus to what opened it" do
