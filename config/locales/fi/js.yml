@@ -1,7 +1,7 @@
 fi:
   js:
     "%{count} archived": "%{count} arkistoitu"
-    "%{count} completed": "%{count} valmis"
+    "%{count} done": "%{count} valmis"
     "%{count} selected":
       one: "%{count} valittu"
       other: "%{count} valittu"
@@ -65,7 +65,7 @@ fi:
     "Editing...": "Muokataan..."
     "Green": "Vihreä"
     "Hide %{count} archived": "Piilota %{count} arkistoitua"
-    "Hide %{count} completed": "Piilota %{count} valmista"
+    "Hide %{count} done": "Piilota %{count} valmista"
     "Message from %{name}": "Viesti käyttäjältä %{name}"
     "Microphone": "Mikrofoni"
     "Mute microphone": "Mykistä mikrofoni"
@@ -87,6 +87,7 @@ fi:
     "Red": "Punainen"
     "Rename desktop %{number}": "Nimeä työpöytä %{number} uudelleen"
     "Rename this desktop": "Nimeä tämä työpöytä uudelleen"
+    "More actions": "Lisää toimintoja"
     "Reply": "Vastaa"
     "Replying to %{name}": "Vastataan käyttäjälle %{name}"
     "Save failed": "Tallennus epäonnistui"

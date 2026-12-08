@@ -1,7 +1,7 @@
 pt:
   js:
     "%{count} archived": "%{count} arquivados"
-    "%{count} completed": "%{count} concluídas"
+    "%{count} done": "%{count} concluídas"
     "%{count} selected":
       one: "%{count} selecionado"
       other: "%{count} selecionados"
@@ -65,7 +65,7 @@ pt:
     "Editing...": "Editando..."
     "Green": "Verde"
     "Hide %{count} archived": "Ocultar %{count} arquivados"
-    "Hide %{count} completed": "Ocultar %{count} concluídas"
+    "Hide %{count} done": "Ocultar %{count} concluídas"
     "Message from %{name}": "Mensagem de %{name}"
     "Microphone": "Microfone"
     "Mute microphone": "Silenciar microfone"
@@ -87,6 +87,7 @@ pt:
     "Red": "Vermelho"
     "Rename desktop %{number}": "Renomear área de trabalho %{number}"
     "Rename this desktop": "Renomear esta área de trabalho"
+    "More actions": "Mais ações"
     "Reply": "Responder"
     "Replying to %{name}": "Respondendo a %{name}"
     "Save failed": "Falha ao salvar"

@@ -7,7 +7,8 @@ pt:
     "%{base} on %{days}": "%{base} em %{days}"
     "%{base} on day %{day}": "%{base} no dia %{day}"
     "%{client} for %{name}": "%{client} para %{name}"
-    "%{completed_hidden_count} completed": "%{completed_hidden_count} concluídas"
+    "%{count} done": "%{count} concluídas"
+    "%{count} open": "%{count} abertas"
     "%{count} attachments":
       one: "%{count} anexo"
       other: "%{count} anexos"

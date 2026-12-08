@@ -21,12 +21,12 @@
     %>
     <%# The id lets a page of older messages take over a day it now opens. %>
     <div id="<%= message.chat.part_id(:date, message_date) %>"
-         class="flex items-center gap-3 my-4 sm:my-6 px-2 sm:px-4"
+         class="chat-day-divider"
          role="separator"
          aria-label="<%= _("Messages from %{date}", date: date_label) %>">
-      <div class="flex-1 h-px bg-border-light"></div>
-      <span class="text-xs text-text-tertiary font-medium"><%= date_label %></span>
-      <div class="flex-1 h-px bg-border-light"></div>
+      <div class="chat-day-divider-line"></div>
+      <span><%= date_label %></span>
+      <div class="chat-day-divider-line"></div>
     </div>
     <% last_date = message_date %>
   <% end %>

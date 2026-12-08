@@ -33,6 +33,9 @@
     <button data-controller="hotkey" data-hotkey="n" type="button" commandfor="add-list-modal-<%= @tool.id %>" command="show-modal" hidden><%= _("Add list") %></button>
   <% end %>
   <%= render "components/tool_topbar", title: @tool.name, tool: @tool, overflow: overflow do %>
+    <% if @lists.any? && !reorder_mode %>
+      <%= render "tools/assignee_filter", collaborators: @collaborators, current: @assignee_filter, quiet: true %>
+    <% end %>
     <% if reorder_mode %>
       <%= render "components/button", text: _("Done"), size: :sm, variant: :primary, href: tool_todo_path(@tool), data: { turbo_action: "replace" } %>
     <% elsif @lists.empty? %>
@@ -42,7 +45,7 @@
     <% end %>
   <% end %>
 
-  <div class="tool-scroll-area flex-1 overflow-y-auto p-4 pt-6">
+  <div class="tool-scroll-area flex-1 overflow-y-auto todo-scroll">
     <% if @lists.empty? %>
       <div class="flex items-center justify-center h-full">
         <%= render "components/empty_state",
@@ -53,13 +56,7 @@
       </div>
     <% else %>
       <div class="max-w-4xl mx-auto">
-        <% unless reorder_mode %>
-          <div class="pb-3">
-            <%= render "tools/assignee_filter", collaborators: @collaborators, current: @assignee_filter %>
-          </div>
-        <% end %>
-
-        <div class="flex flex-col gap-4 <%= 'reorder-mode' if reorder_mode %>"
+        <div class="todo-lists <%= 'reorder-mode' if reorder_mode %>"
              <% if reorder_mode %>
              data-controller="sortable"
              data-sortable-url-value="<%= tool_todo_positions_path(@tool) %>"

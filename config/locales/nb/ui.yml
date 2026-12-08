@@ -7,7 +7,8 @@ nb:
     "%{base} on %{days}": "%{base} på %{days}"
     "%{base} on day %{day}": "%{base} på dag %{day}"
     "%{client} for %{name}": "%{client} for %{name}"
-    "%{completed_hidden_count} completed": "%{completed_hidden_count} fullført"
+    "%{count} done": "%{count} fullført"
+    "%{count} open": "%{count} åpne"
     "%{count} attachments":
       one: "%{count} vedlegg"
       other: "%{count} vedlegg"

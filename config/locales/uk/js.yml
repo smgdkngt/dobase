@@ -1,7 +1,7 @@
 uk:
   js:
     "%{count} archived": "В архіві: %{count}"
-    "%{count} completed": "Виконано: %{count}"
+    "%{count} done": "Виконано: %{count}"
     "%{count} selected":
       one: "Вибрано %{count}"
       few: "Вибрано %{count}"
@@ -67,7 +67,7 @@ uk:
     "Editing...": "Редагування..."
     "Green": "Зелений"
     "Hide %{count} archived": "Сховати архівні (%{count})"
-    "Hide %{count} completed": "Сховати виконані (%{count})"
+    "Hide %{count} done": "Сховати виконані (%{count})"
     "Message from %{name}": "Повідомлення від %{name}"
     "Microphone": "Мікрофон"
     "Mute microphone": "Вимкнути мікрофон"
@@ -89,6 +89,7 @@ uk:
     "Red": "Червоний"
     "Rename desktop %{number}": "Перейменувати робочий стіл %{number}"
     "Rename this desktop": "Перейменувати цей робочий стіл"
+    "More actions": "Інші дії"
     "Reply": "Відповісти"
     "Replying to %{name}": "Відповідь для %{name}"
     "Save failed": "Не вдалося зберегти"

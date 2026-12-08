@@ -7,7 +7,8 @@ he:
     "%{base} on %{days}": "%{base} בימים %{days}"
     "%{base} on day %{day}": "%{base} ביום %{day}"
     "%{client} for %{name}": "%{client} עבור %{name}"
-    "%{completed_hidden_count} completed": "%{completed_hidden_count} הושלמו"
+    "%{count} done": "%{count} הושלמו"
+    "%{count} open": "%{count} פתוחות"
     "%{count} attachments":
       one: "קובץ מצורף %{count}"
       two: "%{count} קבצים מצורפים"

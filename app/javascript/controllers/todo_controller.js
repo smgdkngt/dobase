@@ -253,7 +253,7 @@ export default class extends Controller {
       section.classList.toggle("flex", isHidden)
       if (label) {
         const count = label.textContent.match(/\d+/)?.[0] || ""
-        label.textContent = isHidden ? _("Hide %{count} completed", { count }) : _("%{count} completed", { count })
+        label.textContent = isHidden ? _("Hide %{count} done", { count }) : _("%{count} done", { count })
       }
     }
   }

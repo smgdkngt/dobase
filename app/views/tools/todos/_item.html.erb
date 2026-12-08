@@ -4,7 +4,7 @@
   is_completed = item.completed?
   has_description = item.description.present?
 %>
-<div class="todo-item flex items-center gap-3 px-2 py-2 rounded-md hover:bg-background-tertiary/50 transition-colors group <%= 'todo-item-completed' if is_completed %>"
+<div class="todo-item group <%= 'todo-item-completed' if is_completed %>"
      id="todo-item-<%= item.id %>"
      data-sort-id="<%= item.id %>"
      data-item-id="<%= item.id %>"
@@ -12,6 +12,10 @@
      <%= tag.attributes(drag_attributes(item, tool: tool).except(:draggable)) %>
      data-context-menu>
   <%= render "tools/todos/item_menu", item: item, tool: tool, lists: local_assigns[:lists] || tool.todo_lists %>
+
+  <div class="todo-drag-handle" aria-hidden="true">
+    <%= render "shared/icon", name: "grip-vertical", size: 14 %>
+  </div>
 
   <%# Checkbox %>
   <div class="todo-checkbox-wrapper" data-checkbox-wrapper>
@@ -34,14 +38,7 @@
        aria-label="<%= _("Open %{title}", title: item.title) %>"
        data-action="click->todo#openItem keydown->todo#openItemKey"
        data-item-id="<%= item.id %>">
-    <span class="text-[0.9375rem] text-text-primary leading-normal"><%= item.title %></span>
-    <% if item.assigned_user.present? %>
-      <span class="inline-flex shrink-0" role="img"
-            title="<%= _("Assigned to %{name}", name: item.assigned_user.name) %>"
-            aria-label="<%= _("Assigned to %{name}", name: item.assigned_user.name) %>">
-        <%= render "shared/avatar", user: item.assigned_user, size: :xs %>
-      </span>
-    <% end %>
+    <span class="todo-item-title"><%= item.title %></span>
     <% if has_description || comments_count > 0 || attachments_count > 0 || item.recurring? %>
       <span class="inline-flex items-center gap-1.5 text-text-tertiary shrink-0">
         <% if has_description %>
@@ -71,21 +68,19 @@
   <% if item.due_date.present? %>
     <%
       due_class = if item.due_date < Date.current
-        "text-error bg-error-light"
+        "todo-item-due-past"
       elsif item.due_date <= Date.current + 2
-        "text-warning bg-warning-light"
-      else
-        "text-text-tertiary bg-background-tertiary"
+        "todo-item-due-soon"
       end
     %>
-    <span class="inline-flex items-center gap-1 text-xs px-1.5 py-0.5 rounded-sm shrink-0 <%= due_class %>">
-      <%= render "shared/icon", name: "calendar", size: 10 %>
-      <%= format_date(item.due_date) %>
-    </span>
+    <%= tag.span format_date(item.due_date), class: [ "todo-item-due", due_class ] %>
   <% end %>
 
-  <%# Drag handle %>
-  <div class="todo-drag-handle" aria-hidden="true">
-    <%= render "shared/icon", name: "grip-vertical", size: 14 %>
-  </div>
+  <% if item.assigned_user.present? %>
+    <span class="inline-flex shrink-0" role="img"
+          title="<%= _("Assigned to %{name}", name: item.assigned_user.name) %>"
+          aria-label="<%= _("Assigned to %{name}", name: item.assigned_user.name) %>">
+      <%= render "shared/avatar", user: item.assigned_user, size: :xs %>
+    </span>
+  <% end %>
 </div>

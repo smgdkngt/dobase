@@ -7,7 +7,8 @@ hi:
     "%{base} on %{days}": "%{base}, %{days} को"
     "%{base} on day %{day}": "%{base}, दिन %{day} को"
     "%{client} for %{name}": "%{name} के लिए %{client}"
-    "%{completed_hidden_count} completed": "%{completed_hidden_count} पूर्ण"
+    "%{count} done": "%{count} पूर्ण"
+    "%{count} open": "%{count} खुले"
     "%{count} attachments":
       one: "%{count} अटैचमेंट"
       other: "%{count} अटैचमेंट"

@@ -7,7 +7,8 @@ zh:
     "%{base} on %{days}": "%{base}，%{days}"
     "%{base} on day %{day}": "%{base}，第 %{day} 天"
     "%{client} for %{name}": "%{name} 的 %{client}"
-    "%{completed_hidden_count} completed": "%{completed_hidden_count} 个已完成"
+    "%{count} done": "%{count} 个已完成"
+    "%{count} open": "%{count} 个未完成"
     "%{count} attachments":
       other: "%{count} 个附件"
     "%{count} cards":

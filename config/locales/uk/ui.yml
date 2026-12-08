@@ -7,7 +7,8 @@ uk:
     "%{base} on %{days}": "%{base} (%{days})"
     "%{base} on day %{day}": "%{base}, %{day}-го числа"
     "%{client} for %{name}": "%{client} для %{name}"
-    "%{completed_hidden_count} completed": "Виконано: %{completed_hidden_count}"
+    "%{count} done": "Виконано: %{count}"
+    "%{count} open": "Відкриті: %{count}"
     "%{count} attachments":
       one: "%{count} вкладення"
       few: "%{count} вкладення"

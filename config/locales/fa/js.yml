@@ -1,7 +1,7 @@
 fa:
   js:
     "%{count} archived": "%{count} بایگانی‌شده"
-    "%{count} completed": "%{count} انجام‌شده"
+    "%{count} done": "%{count} انجام‌شده"
     "%{count} selected": "%{count} انتخاب‌شده"
     "%{date}, %{time}": "%{date}، %{time}"
     "%{desktop}, nothing open": "%{desktop}، چیزی باز نیست"
@@ -63,10 +63,11 @@ fa:
     "Editing...": "در حال ویرایش..."
     "Green": "سبز"
     "Hide %{count} archived": "پنهان کردن %{count} بایگانی‌شده"
-    "Hide %{count} completed": "پنهان کردن %{count} انجام‌شده"
+    "Hide %{count} done": "پنهان کردن %{count} انجام‌شده"
     "Message from %{name}": "پیام از %{name}"
     "Microphone": "میکروفون"
     "Mute microphone": "بی‌صدا کردن میکروفون"
+    "More actions": "کارهای بیشتر"
     "Name of desktop %{number}": "نام دسکتاپ %{number}"
     "Never": "هرگز"
     "New": "جدید"

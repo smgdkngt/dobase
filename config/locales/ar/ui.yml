@@ -7,7 +7,8 @@ ar:
     "%{base} on %{days}": "%{base} أيام %{days}"
     "%{base} on day %{day}": "%{base} في اليوم %{day}"
     "%{client} for %{name}": "%{client} لـ %{name}"
-    "%{completed_hidden_count} completed": "%{completed_hidden_count} مكتمل"
+    "%{count} done": "%{count} مكتمل"
+    "%{count} open": "%{count} مفتوحة"
     "%{count} attachments":
       zero: "%{count} مرفقات"
       one: "%{count} مرفق"

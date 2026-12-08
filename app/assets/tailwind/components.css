@@ -162,6 +162,16 @@
     @apply relative inline-block;
   }
 
+  .assignee-filter-quiet {
+    @apply inline-flex items-center gap-1.5 h-8 px-1.5 rounded-md text-sm text-text-tertiary cursor-pointer
+           transition-colors hover:text-text-primary hover:bg-background-tertiary
+           focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30;
+  }
+
+  .assignee-filter-quiet.is-active {
+    @apply text-text-primary font-medium;
+  }
+
   /* Fixed-size leading slot keeps the trigger button height constant whether
      the active filter shows an avatar (img) or an icon. */
   .assignee-filter-trigger-leading {

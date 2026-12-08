@@ -107,6 +107,15 @@ class ScreenshotScenes < ApplicationSystemTestCase
     end
   end
 
+  scene "workspace/team-chat-new" do
+    chat = Chats::Chat.find_by!(tool: @sophie.owned_tools.find_by!(name: "Team Chat"))
+    before = chat.messages.order(created_at: :desc).second
+    chat.read_receipts.upsert({ user_id: @sophie.id, last_read_message_id: before.id, last_read_at: before.created_at }, unique_by: %i[chat_id user_id])
+    workspace "Team Chat"
+    assert_selector ".chat-unread-divider"
+    find("##{ActionView::RecordIdentifier.dom_id(before)}").hover
+  end
+
   scene "workspace/four-tiles" do
     workspace "Product Launch", "Team Chat", "Mail", "Launch Tasks"
   end

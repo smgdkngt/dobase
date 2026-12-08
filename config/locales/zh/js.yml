@@ -1,7 +1,7 @@
 zh:
   js:
     "%{count} archived": "%{count} 个已归档"
-    "%{count} completed": "%{count} 个已完成"
+    "%{count} done": "%{count} 个已完成"
     "%{count} selected":
       other: "已选择 %{count} 项"
     "%{date}, %{time}": "%{date} %{time}"
@@ -64,7 +64,7 @@ zh:
     "Editing...": "正在编辑..."
     "Green": "绿色"
     "Hide %{count} archived": "隐藏 %{count} 个已归档"
-    "Hide %{count} completed": "隐藏 %{count} 个已完成"
+    "Hide %{count} done": "隐藏 %{count} 个已完成"
     "Message from %{name}": "来自 %{name} 的消息"
     "Microphone": "麦克风"
     "Mute microphone": "麦克风静音"
@@ -86,6 +86,7 @@ zh:
     "Red": "红色"
     "Rename desktop %{number}": "重命名桌面 %{number}"
     "Rename this desktop": "重命名此桌面"
+    "More actions": "更多操作"
     "Reply": "回复"
     "Replying to %{name}": "正在回复 %{name}"
     "Save failed": "保存失败"

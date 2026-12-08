@@ -1,7 +1,7 @@
 da:
   js:
     "%{count} archived": "%{count} arkiveret"
-    "%{count} completed": "%{count} udført"
+    "%{count} done": "%{count} udført"
     "%{count} selected":
       one: "%{count} valgt"
       other: "%{count} valgt"
@@ -65,7 +65,7 @@ da:
     "Editing...": "Redigerer..."
     "Green": "Grøn"
     "Hide %{count} archived": "Skjul %{count} arkiverede"
-    "Hide %{count} completed": "Skjul %{count} udførte"
+    "Hide %{count} done": "Skjul %{count} udførte"
     "Message from %{name}": "Besked fra %{name}"
     "Microphone": "Mikrofon"
     "Mute microphone": "Slå mikrofon fra"
@@ -87,6 +87,7 @@ da:
     "Red": "Rød"
     "Rename desktop %{number}": "Omdøb skrivebord %{number}"
     "Rename this desktop": "Omdøb dette skrivebord"
+    "More actions": "Flere handlinger"
     "Reply": "Svar"
     "Replying to %{name}": "Svarer %{name}"
     "Save failed": "Kunne ikke gemmes"

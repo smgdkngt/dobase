@@ -7,7 +7,8 @@ fi:
     "%{base} on %{days}": "%{base} päivinä %{days}"
     "%{base} on day %{day}": "%{base}, %{day}. päivä"
     "%{client} for %{name}": "%{client} käyttäjälle %{name}"
-    "%{completed_hidden_count} completed": "%{completed_hidden_count} valmis"
+    "%{count} done": "%{count} valmis"
+    "%{count} open": "%{count} avoinna"
     "%{count} attachments":
       one: "%{count} liite"
       other: "%{count} liitettä"

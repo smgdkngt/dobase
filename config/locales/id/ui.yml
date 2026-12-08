@@ -7,7 +7,8 @@ id:
     "%{base} on %{days}": "%{base} pada %{days}"
     "%{base} on day %{day}": "%{base} pada tanggal %{day}"
     "%{client} for %{name}": "%{client} untuk %{name}"
-    "%{completed_hidden_count} completed": "%{completed_hidden_count} selesai"
+    "%{count} done": "%{count} selesai"
+    "%{count} open": "%{count} terbuka"
     "%{count} attachments":
       other: "%{count} lampiran"
     "%{count} cards":

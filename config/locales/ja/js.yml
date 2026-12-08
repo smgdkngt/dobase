@@ -1,7 +1,7 @@
 ja:
   js:
     "%{count} archived": "アーカイブ済み %{count}件"
-    "%{count} completed": "完了済み %{count}件"
+    "%{count} done": "完了済み %{count}件"
     "%{count} selected":
       other: "%{count}件選択中"
     "%{date}, %{time}": "%{date} %{time}"
@@ -64,7 +64,7 @@ ja:
     "Editing...": "編集中..."
     "Green": "緑"
     "Hide %{count} archived": "アーカイブ済み%{count}件を非表示"
-    "Hide %{count} completed": "完了済み%{count}件を非表示"
+    "Hide %{count} done": "完了済み%{count}件を非表示"
     "Message from %{name}": "%{name} からのメッセージ"
     "Microphone": "マイク"
     "Mute microphone": "マイクをミュート"
@@ -86,6 +86,7 @@ ja:
     "Red": "赤"
     "Rename desktop %{number}": "デスクトップ %{number} の名前を変更"
     "Rename this desktop": "このデスクトップの名前を変更"
+    "More actions": "その他の操作"
     "Reply": "返信"
     "Replying to %{name}": "%{name} に返信中"
     "Save failed": "保存に失敗しました"
