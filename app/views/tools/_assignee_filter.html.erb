@@ -5,6 +5,7 @@
   Locals:
     collaborators — array of User
     current       — current assignee filter param (nil / "me" / "unassigned" / id-string)
+    quiet         — a text control beside a header's title instead of a button
 %>
 <%
   current_str  = current.presence
@@ -24,9 +25,10 @@
   menu_id = "assignee-filter-menu-#{@tool&.id}"
   anchor = "--assignee-filter-#{@tool&.id}"
 %>
-<div class="assignee-filter">
+<div class="assignee-filter <%= 'assignee-filter-quiet' if local_assigns[:quiet] %>">
   <button type="button"
-          class="btn btn-secondary btn-sm <%= 'is-active' if is_filtered %>"
+          class="<%= local_assigns[:quiet] ? 'assignee-filter-text' : 'btn btn-secondary btn-sm' %> <%= 'is-active' if is_filtered %>"
+          <%= tag.attributes(title: (label if local_assigns[:quiet])) %>
           commandfor="<%= menu_id %>"
           command="toggle-popover"
           style="anchor-name: <%= anchor %>">
@@ -34,11 +36,11 @@
       <% if trigger_avatar %>
         <%= render "shared/avatar", user: trigger_avatar, size: :sm %>
       <% else %>
-        <%= render "shared/icon", name: current_str == "unassigned" ? "user" : "users", size: 14 %>
+        <%= render "shared/icon", name: local_assigns[:quiet] && !is_filtered ? "list-filter" : (current_str == "unassigned" ? "user" : "users"), size: 14 %>
       <% end %>
     </span>
-    <span><%= label %></span>
-    <%= render "shared/icon", name: "chevron-down", size: 12, class: "text-text-tertiary" %>
+    <span class="assignee-filter-label"><%= label %></span>
+    <%= render "shared/icon", name: "chevron-down", size: 12, class: "text-text-tertiary" unless local_assigns[:quiet] %>
   </button>
 
   <div id="<%= menu_id %>" popover="auto"

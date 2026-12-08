@@ -1,17 +1,39 @@
-        <%# ── Due Date ────────────────────────────────────────────────── %>
-        <div class="detail-field">
-          <p class="detail-field-label"><%= _("Due date") %></p>
-          <label class="detail-field-control">
-            <div class="w-6 h-6 rounded-md bg-background-tertiary flex items-center justify-center flex-shrink-0">
-              <%= render "shared/icon", name: "calendar", size: 13, class: "text-text-tertiary" %>
-            </div>
-            <input type="date"
-                   value="<%= card.due_date&.iso8601 %>"
-                   class="text-sm text-text-primary bg-transparent border-none outline-none cursor-pointer flex-1 min-w-0"
-                   data-action="change->board-card#setDueDate"
-                   data-board-card-target="dueDateInput">
-          </label>
-        </div>
-
-        <div class="detail-field-divider"></div>
-
+<%
+  menu = "card-#{card.id}-due-menu"
+  today = Date.current
+  choices = [ [ _("Today"), today ], [ _("Tomorrow"), today + 1 ], [ _("Next week"), today.next_week ] ]
+  soon = card.due_date.present? && card.due_date <= today + 2
+%>
+<dt><%= _("Due date") %></dt>
+<dd>
+  <button type="button" class="card-prop-value is-control <%= "is-soon" if soon %>" commandfor="<%= menu %>" command="toggle-popover"
+          aria-haspopup="menu" data-card-prop="due" style="anchor-name: --<%= menu %>">
+    <% if card.due_date %>
+      <%= format_date(card.due_date, year: true) %>
+      <% if card.due_date < today %><span class="card-prop-note"><%= _("Overdue") %></span><% end %>
+    <% else %>
+      <span class="card-prop-empty"><%= _("No due date") %></span>
+    <% end %>
+  </button>
+  <div id="<%= menu %>" popover="auto" role="menu" class="popover-menu card-prop-menu" style="position-anchor: --<%= menu %>;">
+    <%= form_with url: tool_board_card_path(tool, card), method: :patch, data: { turbo_frame: "card-detail-content", card_prop: "due" } do %>
+      <% choices.each do |label, date| %>
+        <%= tag.button type: :submit, name: "card[due_date]", value: date.iso8601, role: "menuitem", class: "dropdown-item context-menu-item", aria: { current: ("true" if card.due_date == date) } do %>
+          <span class="flex-1 min-w-0 truncate"><%= label %></span>
+          <span class="card-prop-note"><%= format_date(date) %></span>
+        <% end %>
+      <% end %>
+      <% if card.due_date %>
+        <%= tag.button type: :submit, name: "card[due_date]", value: "", role: "menuitem", class: "dropdown-item context-menu-item" do %>
+          <span class="flex-1 min-w-0 truncate"><%= _("No due date") %></span>
+        <% end %>
+      <% end %>
+    <% end %>
+    <div class="dropdown-divider"></div>
+    <%= form_with url: tool_board_card_path(tool, card), method: :patch, class: "card-prop-date", data: { turbo_frame: "card-detail-content", card_prop: "due" } do %>
+      <label for="<%= menu %>-date"><%= _("Due date") %></label>
+      <input type="date" id="<%= menu %>-date" name="card[due_date]" value="<%= card.due_date&.iso8601 %>"
+             class="input" data-action="change->board-card#setDueDate">
+    <% end %>
+  </div>
+</dd>

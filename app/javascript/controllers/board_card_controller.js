@@ -1,17 +1,15 @@
 import { Controller } from "@hotwired/stimulus"
 import { api } from "services/api"
-import { _, intlLocale } from "services/i18n"
 
-// Controls the card detail modal content loaded dynamically into card-detail-modal.
+let changedProp = null
+
+// Controls a card's details, loaded into the sheet beside the board (card-detail-modal).
 // Registered as "board-card" so it scopes cleanly to each loaded card.
 export default class extends Controller {
   static values = { cardId: String, toolId: String }
   static targets = [
     "titleDisplay", "titleInput",
     "descriptionDisplay", "descriptionEdit",
-    "dueDateLabel", "dueDateInput",
-    "colorDot", "colorLabel",
-    "assigneeLabel"
   ]
 
   // ── Title editing ──
@@ -60,61 +58,25 @@ export default class extends Controller {
     }
   }
 
-  // ── Color ──
-
-  setColor(event) {
-    const color = event.currentTarget.dataset.color
-    const hex = event.currentTarget.dataset.colorHex
-
-    if (this.hasColorLabelTarget) {
-      this.colorLabelTarget.textContent = color ? _(color.charAt(0).toUpperCase() + color.slice(1)) : _("No label")
+  connect() {
+    this._remember = (event) => {
+      const prop = event.target.closest?.("[data-card-prop]")?.dataset.cardProp
+      if (prop) changedProp = prop
     }
+    this.element.addEventListener("turbo:submit-start", this._remember)
 
-    if (this.hasColorDotTarget) {
-      this.colorDotTarget.style.cssText = hex
-        ? `background-color: ${hex};`
-        : "background-color: transparent; border: 1px dashed var(--color-border);"
-    }
-
-    this._save({ color: color || null })
+    if (!changedProp) return
+    const control = this.element.querySelector(`button[data-card-prop="${changedProp}"]`)
+    changedProp = null
+    control?.focus({ preventScroll: true })
   }
 
-  // ── Due date ──
+  disconnect() {
+    this.element.removeEventListener("turbo:submit-start", this._remember)
+  }
 
   setDueDate(event) {
-    const value = event.target.value
-    this._save({ due_date: value || null })
-
-    if (this.hasDueDateLabelTarget) {
-      if (value) {
-        const [year, month, day] = value.split("-").map(Number)
-        const date = new Date(year, month - 1, day)
-        this.dueDateLabelTarget.textContent = date.toLocaleDateString(intlLocale(), {
-          month: "short", day: "numeric", year: "numeric"
-        })
-      } else {
-        this.dueDateLabelTarget.textContent = _("No due date")
-      }
-    }
-  }
-
-  // ── Assignee ──
-
-  setAssignee(event) {
-    const userId = event.currentTarget.dataset.userId
-    const userName = event.currentTarget.dataset.userName || _("Unassigned")
-
-    if (this.hasAssigneeLabelTarget) {
-      this.assigneeLabelTarget.textContent = userName
-    }
-
-    this._save({ assigned_user_id: userId || null })
-  }
-
-  // ── Column ──
-
-  moveToColumn(event) {
-    event.target.form.requestSubmit()
+    if (event.target.value) event.target.form.requestSubmit()
   }
 
   // ── Attachment upload ──
@@ -126,7 +88,8 @@ export default class extends Controller {
 
   // ── Private ──
 
-  _save(data) {
-    api(`/tools/${this.toolIdValue}/board/cards/${this.cardIdValue}`, "PATCH", { card: data })
+  async _save(data) {
+    await api(`/tools/${this.toolIdValue}/board/cards/${this.cardIdValue}`, "PATCH", { card: data })
+    this.dispatch("saved")
   }
 }

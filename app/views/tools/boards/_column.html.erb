@@ -17,7 +17,7 @@
     _("Delete this column?")
   end
 %>
-<div class="board-column flex flex-col bg-background-secondary rounded-lg max-h-full <%= 'collapsed' if collapsed_column_ids.include?(column.id) %>"
+<div class="board-column <%= 'collapsed' if collapsed_column_ids.include?(column.id) %>"
      id="board-column-<%= column.id %>"
      data-sort-id="<%= column.id %>"
      data-column-id="<%= column.id %>">
@@ -34,16 +34,16 @@
 
   <%# Expanded content %>
   <div class="board-column-expanded">
-    <div class="flex items-center justify-between py-3 px-3 pb-2 gap-2">
-      <h2 class="flex-1 min-w-0">
-        <span class="text-sm font-semibold text-text-primary uppercase tracking-wide cursor-pointer px-1.5 py-0.5 rounded-sm border border-transparent block truncate hover:bg-background-tertiary"
+    <div class="board-column-head">
+      <h2 class="board-column-title">
+        <span class="board-column-name"
               role="button"
               tabindex="0"
               aria-label="<%= _("%{name} — rename column", name: column.name) %>"
               data-action="dblclick->board#startRenameColumn keydown->board#startRenameColumnKey"
               data-column-id="<%= column.id %>"><%= column.name %></span>
       </h2>
-      <span class="text-xs text-text-tertiary bg-background-tertiary rounded-full px-2 py-0.5 min-w-[1.25rem] text-center"
+      <span class="board-column-count"
             aria-label="<%= n_("%{count} card", "%{count} cards", active_count) %>"
             id="column-<%= column.id %>-count"><%= active_count %></span>
       <% if reorder_mode %>
@@ -57,18 +57,28 @@
             turbo_confirm: delete_confirmation,
             data: { turbo_confirm_button: _("Delete") } %>
       <% else %>
-        <button type="button"
-                class="touch-target p-1 rounded text-text-tertiary hover:text-text-primary hover:bg-background-tertiary transition-colors"
-                data-action="board#collapseColumn"
-                data-column-id="<%= column.id %>"
-                title="<%= _("Collapse column") %>"
-                aria-label="<%= _("Collapse %{name} column", name: column.name) %>">
-          <%= render "shared/icon", name: "panel-left-close", size: 14 %>
-        </button>
+        <span class="board-column-tools">
+          <button type="button"
+                  class="board-column-tool touch-target"
+                  data-action="board#collapseColumn"
+                  data-column-id="<%= column.id %>"
+                  title="<%= _("Collapse column") %>"
+                  aria-label="<%= _("Collapse %{name} column", name: column.name) %>">
+            <%= render "shared/icon", name: "panel-left-close", size: 14 %>
+          </button>
+          <button type="button"
+                  class="board-column-tool touch-target"
+                  data-action="board#showAddCard"
+                  data-column-id="<%= column.id %>"
+                  tabindex="-1"
+                  aria-label="<%= _("Add card") %>">
+            <%= render "shared/icon", name: "plus", size: 14 %>
+          </button>
+        </span>
       <% end %>
     </div>
 
-    <div class="board-column-cards flex-1 overflow-y-auto px-2 pb-2 flex flex-col gap-2 min-h-[4rem] rounded-md transition-colors"
+    <div class="board-column-cards"
          id="column-<%= column.id %>-cards"
          data-controller="sortable"
          data-sortable-group-value="board-cards-<%= column.board.tool_id %>"
@@ -80,7 +90,7 @@
 
       <% if archived_count > 0 %>
         <button type="button"
-                class="flex items-center gap-1.5 px-2 py-1.5 text-xs text-text-tertiary hover:text-text-primary transition-colors"
+                class="board-column-archived-toggle"
                 data-action="board#toggleArchived"
                 aria-expanded="false"
                 data-board-target="archivedToggle"
@@ -91,7 +101,7 @@
         <div class="hidden flex-col gap-2" data-board-target="archivedSection" data-column-id="<%= column.id %>">
           <% archived_cards.each do |card| %>
             <%# A click opens the card as any card opens, to read it and restore it from there %>
-            <div class="board-card-archived bg-surface border border-border-light rounded-md p-3 relative" data-archived-card="<%= card.id %>">
+            <div class="board-card-archived" data-archived-card="<%= card.id %>">
               <div class="flex items-start justify-between gap-2">
                 <button type="button"
                         class="board-card-archived-open"
@@ -112,31 +122,32 @@
           <% end %>
         </div>
       <% end %>
-    </div>
 
-    <div class="board-add-card p-2">
-      <button type="button" class="flex items-center gap-1.5 w-full px-2 py-1.5 rounded-md border-none bg-transparent text-text-tertiary text-sm cursor-pointer transition-all hover:bg-background-tertiary hover:text-text-primary"
-              data-board-target="addCardBtn"
-              data-arrow-keys-target="item"
-              data-action="board#showAddCard"
-              data-column-id="<%= column.id %>">
-        <%= render "shared/icon", name: "plus", size: 14 %>
-        <%= _("Add card") %>
-      </button>
-      <div class="hidden flex-col gap-2 [&.active]:flex" data-board-target="addCardForm" data-column-id="<%= column.id %>">
-        <%= form_with url: column_cards_path(column) do |f| %>
-          <textarea name="card[title]" aria-label="<%= _("Card title") %>" class="w-full px-2.5 py-2 border border-border rounded-md text-sm bg-surface text-text-primary outline-none resize-none focus:border-accent focus:ring-2 focus:ring-accent/15 [field-sizing:content] max-h-32"
-                    data-board-target="addCardInput"
-                    data-column-id="<%= column.id %>"
-                    placeholder="<%= _("Enter card title...") %>"
-                    rows="2"
-                    data-action="keydown->board#addCardKeydown"></textarea>
-          <div class="flex items-center gap-1.5">
-            <%= render "components/button", text: _("Add"), size: :sm %>
-            <%= render "components/button", text: _("Cancel"), size: :sm, variant: :ghost, type: :button, data: { action: "board#hideAddCard", "column-id": column.id } %>
-          </div>
-        <% end %>
+      <div class="board-add-card">
+        <button type="button" class="board-add-card-button"
+                data-board-target="addCardBtn"
+                data-arrow-keys-target="item"
+                data-action="board#showAddCard"
+                data-column-id="<%= column.id %>">
+          <%= render "shared/icon", name: "plus", size: 14 %>
+          <%= _("Add card") %>
+        </button>
+        <div class="hidden flex-col gap-2 [&.active]:flex" data-board-target="addCardForm" data-column-id="<%= column.id %>">
+          <%= form_with url: column_cards_path(column) do |f| %>
+            <textarea name="card[title]" aria-label="<%= _("Card title") %>" class="w-full px-2.5 py-2 border border-border rounded-md text-sm bg-surface text-text-primary outline-none resize-none focus:border-accent focus:ring-2 focus:ring-accent/15 [field-sizing:content] max-h-32"
+                      data-board-target="addCardInput"
+                      data-column-id="<%= column.id %>"
+                      placeholder="<%= _("Enter card title...") %>"
+                      rows="2"
+                      data-action="keydown->board#addCardKeydown"></textarea>
+            <div class="flex items-center gap-1.5">
+              <%= render "components/button", text: _("Add"), size: :sm %>
+              <%= render "components/button", text: _("Cancel"), size: :sm, variant: :ghost, type: :button, data: { action: "board#hideAddCard", "column-id": column.id } %>
+            </div>
+          <% end %>
+        </div>
       </div>
     </div>
+
   </div>
 </div>

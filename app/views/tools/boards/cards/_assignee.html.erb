@@ -1,54 +1,28 @@
-        <%# ── Assignee ───────────────────────────────────────────────── %>
-        <div class="detail-field">
-          <p class="detail-field-label"><%= _("Assignee") %></p>
-          <div class="relative">
-            <button type="button"
-                    class="detail-field-control group"
-                    commandfor="card-assignee-menu"
-                    command="toggle-popover"
-                    style="anchor-name: --card-assignee">
-              <% if card.assigned_user %>
-                <%= render "shared/avatar", user: card.assigned_user, size: :sm %>
-                <span class="text-sm font-medium text-text-primary flex-1 truncate text-start" data-board-card-target="assigneeLabel"><%= card.assigned_user.name %></span>
-              <% else %>
-                <div class="w-6 h-6 rounded-full bg-background-tertiary border border-dashed border-border flex items-center justify-center flex-shrink-0">
-                  <%= render "shared/icon", name: "user", size: 12, class: "text-text-tertiary" %>
-                </div>
-                <span class="text-sm text-text-tertiary flex-1 text-start" data-board-card-target="assigneeLabel"><%= _("Unassigned") %></span>
-              <% end %>
-              <%= render "shared/icon", name: "chevron-down", size: 12, class: "text-text-tertiary flex-shrink-0 opacity-0 group-hover:opacity-100 transition-opacity" %>
-            </button>
-            <div id="card-assignee-menu" popover="auto"
-                 class="popover-menu max-h-44 overflow-y-auto"
-                 style="position-anchor: --card-assignee; top: anchor(bottom); inset-inline-start: anchor(start); width: anchor-size(width);">
-              <button type="button"
-                      class="flex items-center gap-2.5 w-full px-3 py-1.5 text-sm text-start hover:bg-background-tertiary transition-colors"
-                      data-action="click->board-card#setAssignee"
-                      data-user-id=""
-                      data-user-name="Unassigned"
-                      commandfor="card-assignee-menu" command="hide-popover">
-                <div class="w-6 h-6 rounded-full bg-background-tertiary flex items-center justify-center flex-shrink-0">
-                  <%= render "shared/icon", name: "user", size: 12, class: "text-text-tertiary" %>
-                </div>
-                <span class="text-text-tertiary"><%= _("Unassigned") %></span>
-              </button>
-              <% @collaborators.each do |user| %>
-                <button type="button"
-                        class="flex items-center gap-2.5 w-full px-3 py-1.5 text-sm text-start hover:bg-background-tertiary transition-colors"
-                        data-action="click->board-card#setAssignee"
-                        data-user-id="<%= user.id %>"
-                        data-user-name="<%= user.name %>"
-                        commandfor="card-assignee-menu" command="hide-popover">
-                  <%= render "shared/avatar", user: user, size: :sm %>
-                  <span class="text-text-primary flex-1 truncate"><%= user.name %></span>
-                  <% if card.assigned_user == user %>
-                    <%= render "shared/icon", name: "check", size: 13, class: "text-accent flex-shrink-0" %>
-                  <% end %>
-                </button>
-              <% end %>
-            </div>
-          </div>
-        </div>
-
-        <div class="detail-field-divider"></div>
-
+<% menu = "card-#{card.id}-assignee-menu" %>
+<dt><%= _("Assignee") %></dt>
+<dd>
+  <button type="button" class="card-prop-value is-control" commandfor="<%= menu %>" command="toggle-popover"
+          aria-haspopup="menu" data-card-prop="assignee" style="anchor-name: --<%= menu %>">
+    <% if card.assigned_user %>
+      <%= render "shared/avatar", user: card.assigned_user, size: :xs %>
+      <span class="truncate"><%= card.assigned_user.name %></span>
+    <% else %>
+      <span class="card-prop-empty"><%= _("Unassigned") %></span>
+    <% end %>
+  </button>
+  <%= form_with url: tool_board_card_path(tool, card), method: :patch, data: { turbo_frame: "card-detail-content", card_prop: "assignee" } do %>
+    <div id="<%= menu %>" popover="auto" role="menu" class="popover-menu card-prop-menu max-h-72 overflow-y-auto" style="position-anchor: --<%= menu %>;">
+      <%= tag.button type: :submit, name: "card[assigned_user_id]", value: "", role: "menuitem", class: "dropdown-item context-menu-item", aria: { current: ("true" unless card.assigned_user) } do %>
+        <%= render "shared/icon", name: "user", size: 15 %>
+        <span class="flex-1 min-w-0 truncate"><%= _("Unassigned") %></span>
+      <% end %>
+      <% @collaborators.each do |user| %>
+        <%= tag.button type: :submit, name: "card[assigned_user_id]", value: user.id, role: "menuitem", class: "dropdown-item context-menu-item", aria: { current: ("true" if card.assigned_user == user) } do %>
+          <%= render "shared/avatar", user: user, size: :xs %>
+          <span class="flex-1 min-w-0 truncate"><%= user.name %></span>
+          <%= render "shared/icon", name: "check", size: 14, class: "text-text-secondary" if card.assigned_user == user %>
+        <% end %>
+      <% end %>
+    </div>
+  <% end %>
+</dd>

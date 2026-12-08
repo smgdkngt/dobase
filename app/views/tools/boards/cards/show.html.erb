@@ -2,64 +2,29 @@
 <div data-controller="board-card"
      data-board-card-card-id-value="<%= @card.id %>"
      data-board-card-tool-id-value="<%= @tool.id %>"
-     class="flex flex-col w-full"
-     style="max-height: calc(80vh / var(--tile-zoom, 1)); min-height: calc(60vh / var(--tile-zoom, 1));">
+     class="card-sheet-content">
 
   <%= render "tools/boards/cards/header", card: @card, tool: @tool %>
-  <%# ─── Body: two-column layout ────────────────────────────────────── %>
-  <div class="detail-modal-body">
 
-    <%# Left column: Description + Activity %>
-    <div class="detail-modal-main">
-      <div>
+  <div class="card-sheet-body">
+    <%= render "tools/boards/cards/title", card: @card %>
 
-        <%= render "tools/boards/cards/description", card: @card, tool: @tool %>
-        <%= render "tools/boards/cards/comments", card: @card, tool: @tool %>
+    <dl class="card-props">
+      <%= render "tools/boards/cards/column", card: @card, tool: @tool %>
+      <%= render "tools/boards/cards/assignee", card: @card, tool: @tool %>
+      <%= render "tools/boards/cards/due_date", card: @card, tool: @tool %>
+      <%= render "tools/boards/cards/label", card: @card, tool: @tool %>
+      <%= render "tools/boards/cards/attachments", card: @card, tool: @tool %>
+    </dl>
 
-    <%# Right column: Metadata sidebar %>
-    <div class="detail-modal-aside">
-      <div class="detail-modal-fields">
+    <%= render "tools/boards/cards/description", card: @card, tool: @tool %>
+    <%= render "tools/boards/cards/comments", card: @card, tool: @tool %>
 
-        <%= render "tools/boards/cards/column", card: @card, tool: @tool unless @card.archived? %>
-        <%= render "tools/boards/cards/assignee", card: @card, tool: @tool %>
-        <%= render "tools/boards/cards/due_date", card: @card, tool: @tool %>
-        <%= render "tools/boards/cards/label", card: @card, tool: @tool %>
-        <%= render "tools/boards/cards/attachments", card: @card, tool: @tool %>
-
-  <%# ─── Footer ──────────────────────────────────────────────────────── %>
-  <div class="flex items-center justify-between px-4 sm:px-5 py-3 border-t border-border-light bg-background-secondary/50">
-    <div class="flex items-center gap-4">
-      <% if @card.archived? %>
-        <%= link_to tool_board_card_archive_path(@tool, @card),
-            class: "inline-flex items-center gap-1.5 text-sm text-text-tertiary hover:text-accent transition-colors",
-            data: { turbo_method: :delete, turbo_frame: "_top" } do %>
-          <%= render "shared/icon", name: "archive-restore", size: 14 %>
-          <%= _("Restore card") %>
-        <% end %>
-      <% else %>
-        <%= link_to tool_board_card_archive_path(@tool, @card),
-            class: "inline-flex items-center gap-1.5 text-sm text-text-tertiary hover:text-accent transition-colors",
-            data: { turbo_method: :post, turbo_frame: "_top" } do %>
-          <%= render "shared/icon", name: "archive", size: 14 %>
-          <%= _("Archive card") %>
-        <% end %>
-      <% end %>
-      <%= link_to tool_board_card_path(@tool, @card),
-          class: "inline-flex items-center gap-1.5 text-sm text-text-tertiary hover:text-error transition-colors",
-          data: {
-            turbo_method: :delete,
-            turbo_confirm: _("Delete this card? This cannot be undone."),
-            turbo_confirm_button: _("Delete"),
-            turbo_frame: "_top"
-          } do %>
-        <%= render "shared/icon", name: "trash-2", size: 14 %>
-        <%= _("Delete card") %>
-      <% end %>
-    </div>
     <% if (text = attribution_text(@card)) %>
-      <span class="text-xs text-text-tertiary"><%= text %></span>
+      <p class="card-sheet-attribution"><%= text %></p>
     <% end %>
   </div>
 
+  <%= render "tools/boards/cards/comment_form", card: @card, tool: @tool %>
 </div>
 <% end %>

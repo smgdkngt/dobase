@@ -216,6 +216,16 @@ class ScreenshotScenes < ApplicationSystemTestCase
     assert_selector "#{TILE} > .tile-frame dialog[open]"
   end
 
+  scene "workspace/card-dark", scheme: "dark" do
+    workspace page_of("Product Launch", "board?card=#{card("Write press release for launch day").id}")
+    assert_selector "#{TILE} > .tile-frame dialog[open]"
+  end
+
+  scene "workspace/card-in-four-tiles" do
+    workspace page_of("Product Launch", "board?card=#{card("Write press release for launch day").id}"), "Team Chat", "Mail", "Launch Tasks"
+    assert_selector "#{TILE} > .tile-frame dialog[open]"
+  end
+
   scene "workspace/todo" do
     workspace page_of("Launch Tasks", "todo?item=#{todo("Write launch email newsletter").id}")
     assert_selector "#{TILE} > .tile-frame dialog[open]"
@@ -246,8 +256,8 @@ class ScreenshotScenes < ApplicationSystemTestCase
       @sophie.choose_theme(theme) if theme
       workspace page_of("Product Launch", "board?card=#{card("Write press release for launch day").id}")
       assert_selector "#{TILE} > .tile-frame dialog[open]"
-      find("[commandfor='card-color-menu']").click
-      assert_selector "#card-color-menu:popover-open"
+      find("button[data-card-prop='label']").click
+      assert_selector ".card-prop-menu:popover-open"
     end
   end
 

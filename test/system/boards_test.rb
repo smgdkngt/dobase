@@ -12,10 +12,9 @@ class BoardsTest < ApplicationSystemTestCase
   test "viewing the board shows columns and cards" do
     visit tool_board_path(@tool)
 
-    # Column names render uppercase via CSS
-    assert_text "TO DO"
-    assert_text "IN PROGRESS"
-    assert_text "DONE"
+    assert_text "To Do"
+    assert_text "In Progress"
+    assert_text "Done"
     assert_text "First task"
     assert_text "Second task"
     assert_text "Third task"
@@ -49,8 +48,7 @@ class BoardsTest < ApplicationSystemTestCase
 
     assert_no_selector "dialog[open]", wait: 5
 
-    # Column names render uppercase via CSS
-    assert_text "NEW COLUMN NAME"
+    assert_text "New Column Name"
   end
 
   test "the comment box shows its own placeholder" do
@@ -68,7 +66,8 @@ class BoardsTest < ApplicationSystemTestCase
 
     within "dialog[open]" do
       assert_text "First task"
-      assert_text "Description" # Section header
+      assert_selector "dt", text: "Column"
+      assert_selector "dt", text: "Assignee"
     end
   end
 
@@ -107,8 +106,9 @@ class BoardsTest < ApplicationSystemTestCase
     open_card(card)
 
     within "dialog#card-detail-modal" do
-      click_on "Delete card"
+      find("button[aria-label='More actions for #{card.title}']").click
     end
+    find(".context-menu [role=menuitem]", text: "Delete card").click
 
     # Custom turbo confirm dialog
     within "dialog#turbo-confirm-dialog" do
@@ -139,18 +139,62 @@ class BoardsTest < ApplicationSystemTestCase
     visit tool_board_path(@tool, card: card.id)
     assert_selector "dialog[open] h2", text: "First task"
 
-    within("dialog[open]") { select "Done", from: "Column" }
+    within("dialog[open]") { find("button[data-card-prop='column']").click }
+    find(".card-prop-menu:popover-open [role=menuitem]", text: "Done").click
 
-    # The dialog shows the card again, now in Done
     within("dialog[open]") do
-      assert_text "in Done"
+      assert_selector ".card-sheet-column", text: "Done"
       assert_selector "h2", text: "First task"
     end
     assert_equal columns(:done), card.reload.column
 
-    # And the board has caught up once the dialog closes
-    within("dialog[open]") { click_on "Close" }
     within("#board-column-#{columns(:done).id}") { assert_text "First task" }
+    assert_selector "#board-card-#{card.id}[aria-current]"
+  end
+
+  test "an open card is a sheet beside the board, which stays in use, and Escape closes it on the card" do
+    first = cards(:first_task)
+    second = cards(:second_task)
+    visit tool_board_path(@tool)
+    open_card(first)
+
+    assert_equal false, page.evaluate_script("document.querySelector('dialog#card-detail-modal').matches(':modal')")
+    sheet = page.evaluate_script("document.querySelector('dialog#card-detail-modal').getBoundingClientRect().toJSON()")
+    board = page.evaluate_script("document.querySelector('.board-columns').getBoundingClientRect().toJSON()")
+    assert_operator board["right"], :<=, sheet["left"] + 1, "The columns are beside the sheet, not under it"
+
+    find("#board-card-#{second.id}").click
+    assert_selector "dialog[open] h2", text: second.title
+    assert_selector "#board-card-#{second.id}[aria-current]"
+
+    page.driver.browser.action.send_keys(:escape).perform
+    assert_no_selector "dialog[open]"
+    assert_selector "#board-card-#{second.id}:focus"
+  end
+
+  test "a card's assignee, due date and label change from the sheet, and the board shows them" do
+    card = cards(:first_task)
+    @tool.collaborators.create!(user: users(:two), role: "collaborator")
+    visit tool_board_path(@tool, card: card.id)
+    assert_selector "dialog[open] h2", text: card.title
+
+    find("dialog[open] button[data-card-prop='label']").click
+    find(".card-prop-menu:popover-open [role=menuitem]", text: "Green").click
+    assert_selector "dialog[open] button[data-card-prop='label']", text: "Green"
+    assert_selector "dialog[open] button[data-card-prop='label']:focus"
+    assert_selector "#board-card-#{card.id} .board-card-label[title='Green']"
+
+    find("dialog[open] button[data-card-prop='due']").click
+    find(".card-prop-menu:popover-open [role=menuitem]", text: "Tomorrow").click
+    assert_selector "dialog[open] button[data-card-prop='due']", text: I18n.l(Date.tomorrow, format: :day_and_year)
+    assert_selector "#board-card-#{card.id} .board-card-due.is-soon"
+
+    find("dialog[open] button[data-card-prop='assignee']").click
+    find(".card-prop-menu:popover-open [role=menuitem]", text: users(:two).name).click
+    assert_selector "dialog[open] button[data-card-prop='assignee']", text: users(:two).name
+
+    card.reload
+    assert_equal [ "green", Date.tomorrow, users(:two) ], [ card.color, card.due_date, card.assigned_user ]
   end
 
   test "a message made on the page still shows after the one the page came with was dismissed" do
