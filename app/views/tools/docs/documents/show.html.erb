@@ -1,14 +1,21 @@
 <% content_for(:title) { "#{@document.title} - #{app_name}" } %>
 
+<% content_for :command_palette_actions do %>
+  <%= render "shared/command_palette_action", key: "e", description: _("Edit the open document"), icon: "edit" %>
+  <%= render "shared/command_palette_action", key: "n", description: _("New document"), icon: "plus" %>
+<% end %>
+
 <%# A container: what a narrow page leaves out goes by the width this page has %>
-<div class="tool-layout @container flex flex-col h-full"
-     data-controller="document-viewer document-toc"
+<div class="tool-layout docs-layout @container flex flex-col h-full"
+     data-controller="document-viewer document-toc docs-index docs-split"
+     data-docs-focus="document"
+     data-docs-index-tool-id-value="<%= @tool.id %>"
      data-document-viewer-document-id-value="<%= @document.id %>"
      data-document-viewer-user-id-value="<%= current_user.id %>"
      data-document-printable>
 
   <% title_html = capture do %>
-    <h1 class="tool-topbar-crumb" dir="auto"><span class="hidden @min-[40rem]:inline"><%= @tool.name %><span class="tool-topbar-crumb-separator" aria-hidden="true">/</span></span><span data-document-viewer-target="title"><%= @document.title %></span></h1>
+    <h1 class="tool-topbar-crumb" dir="auto"><span class="hidden @min-[40rem]:inline"><%= link_to @tool.name, tool_docs_path(@tool), class: "tool-topbar-crumb-link" %><span class="tool-topbar-crumb-separator" aria-hidden="true">/</span></span><span data-document-viewer-target="title"><%= @document.title %></span></h1>
   <% end %>
 
   <%= render "components/tool_topbar", tool: @document.tool, back_path: tool_docs_path(@document.tool), title_html: title_html do %>
@@ -38,6 +45,10 @@
         <%= _("Edit") %>
       </a>
 
+      <%= form_with url: tool_docs_documents_path(@tool), method: :post, html: { hidden: true } do %>
+        <button type="submit" tabindex="-1" data-controller="hotkey" data-hotkey="n"><%= _("New document") %></button>
+      <% end %>
+
       <%= render "tools/docs/documents/toc_popover" %>
       <%= render "tools/docs/documents/actions_menu" %>
     </div>
@@ -45,32 +56,51 @@
 
   <%# Always the same element, empty or not: edits arriving over the channel are
       written into it, and an empty document has to have somewhere to put them. %>
-  <div class="tool-scroll-area flex-1 overflow-y-auto" data-arrow-keys-target="scroller" data-document-toc-target="scroller">
-    <div class="docs-reading-shell">
-      <div class="docs-article-column docs-page">
-        <h1 class="docs-print-title" data-document-viewer-target="printTitle"><%= @document.title %></h1>
-        <article class="document-view"
-                 data-document-viewer-target="content"
-                 data-document-toc-target="content">
-          <% if @document.content.present? %>
-            <%= render "tools/docs/documents/content", document: @document %>
-          <% else %>
-            <div class="min-h-[60vh] flex items-center justify-center">
-              <%= render "components/empty_state",
-                    icon: "file-text",
-                    title: _("This document is empty"),
-                    description: _("Click Edit to start writing") %>
-            </div>
-          <% end %>
-        </article>
-      </div>
+  <div class="docs-split">
+    <nav class="docs-list-pane docs-list-area"
+         aria-label="<%= _("Docs") %>"
+         data-docs-split-target="list"
+         data-action="keydown->docs-split#fromTheList">
+      <%= render "tools/docs/list", documents: @documents, current: @document %>
+      <% if @more_documents %>
+        <%= link_to _("All documents"), tool_docs_path(@tool, page: 2), class: "docs-list-more" %>
+      <% end %>
+    </nav>
 
-      <aside class="docs-toc-rail" data-document-toc-target="rail" hidden>
-        <nav aria-label="<%= _("Table of contents") %>">
-          <div class="docs-toc-heading"><%= _("Table of contents") %></div>
-          <div class="docs-toc-list" data-document-toc-target="railList"></div>
-        </nav>
-      </aside>
+    <div class="tool-scroll-area docs-reader"
+         tabindex="-1"
+         role="region"
+         aria-label="<%= @document.title %>"
+         data-arrow-keys-target="scroller"
+         data-document-toc-target="scroller"
+         data-docs-split-target="reader"
+         data-action="keydown->docs-split#inTheReader">
+      <div class="docs-reading-shell">
+        <div class="docs-article-column docs-page">
+          <h1 class="docs-print-title" data-document-viewer-target="printTitle"><%= @document.title %></h1>
+          <article class="document-view"
+                   data-document-viewer-target="content"
+                   data-document-toc-target="content">
+            <% if @document.content.present? %>
+              <%= render "tools/docs/documents/content", document: @document %>
+            <% else %>
+              <div class="min-h-[60vh] flex items-center justify-center">
+                <%= render "components/empty_state",
+                      icon: "file-text",
+                      title: _("This document is empty"),
+                      description: _("Click Edit to start writing") %>
+              </div>
+            <% end %>
+          </article>
+        </div>
+
+        <aside class="docs-toc-rail" data-document-toc-target="rail" hidden>
+          <nav aria-label="<%= _("Table of contents") %>">
+            <div class="docs-toc-heading"><%= _("Table of contents") %></div>
+            <div class="docs-toc-list" data-document-toc-target="railList"></div>
+          </nav>
+        </aside>
+      </div>
     </div>
   </div>
 </div>

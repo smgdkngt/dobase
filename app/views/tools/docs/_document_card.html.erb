@@ -40,7 +40,8 @@
   <div class="docs-row-item" data-document-id="<%= document.id %>" data-presence-item="document:<%= document.id %>" data-context-menu <%= tag.attributes(drag_attributes(document, tool: document.tool)) %>>
     <%= render "tools/docs/document_menu", document: document %>
     <%= link_to tool_docs_document_path(document.tool, document),
-        data: { arrow_keys_target: "item" },
+        data: { arrow_keys_target: "item", docs_split_target: ("current" if local_assigns[:current]) }.compact,
+        aria: { current: ("page" if local_assigns[:current]) }.compact,
         class: "docs-row" do %>
       <span class="docs-row-head">
         <h2 class="docs-row-title" dir="auto"><%= document.title %></h2>

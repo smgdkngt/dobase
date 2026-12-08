@@ -273,8 +273,25 @@ class LiveUpdatesTest < ApplicationSystemTestCase
     assert_button "Send", disabled: false
   end
 
-  test "a document that is open, and a form, are not such pages" do
-    visit tool_docs_document_path(tools(:my_docs), docs_documents(:meeting_notes))
+  test "an open document's list shows a document that was written elsewhere, and keeps its contents" do
+    tool = tools(:my_docs)
+    document = docs_documents(:meeting_notes)
+    document.update!(content: "<h1>Introduction</h1><p>Start</p><h2>Milestones</h2><p>Middle</p>")
+    page.current_window.resize_to(1800, 1000)
+    open_live tool_docs_document_path(tool, document)
+    within("[data-document-toc-target='rail']") { assert_selector "button", text: "Milestones" }
+
+    created = through_the_api :post, tool_docs_documents_path(tool), docs_document: { title: "From a terminal" }
+    assert_selector ".docs-list-pane [data-document-id='#{created["id"]}']", text: "From a terminal"
+
+    assert_selector ".docs-list-pane a[aria-current='page']", text: document.title
+    within("[data-document-toc-target='rail']") { assert_selector "button", text: "Milestones" }
+    assert_selector ".document-view", text: "Middle"
+    assert_same_page
+  end
+
+  test "a document's editor, and a form, are not such pages" do
+    visit edit_tool_docs_document_path(tools(:my_docs), docs_documents(:meeting_notes))
     wait_for_stimulus "presence", "main"
     assert_no_selector "main[data-controller~='live']"
 

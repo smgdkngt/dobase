@@ -205,6 +205,14 @@ class ScreenshotScenes < ApplicationSystemTestCase
     workspace page_of("Launch Docs", "docs/documents/#{document("Brand Guidelines").id}")
   end
 
+  scene "workspace/document-1100", size: [ 1100, 800 ] do
+    workspace page_of("Launch Docs", "docs/documents/#{document("Brand Guidelines").id}")
+  end
+
+  scene "workspace/document-two-tiles" do
+    workspace "Team Files", page_of("Launch Docs", "docs/documents/#{document("Brand Guidelines").id}")
+  end
+
   scene "workspace/mail-conversation" do
     workspace page_of("Mail", "mails/#{mail("Seed Round Follow-up").id}")
   end
