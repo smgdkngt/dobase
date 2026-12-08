@@ -328,20 +328,16 @@
 
   .workspace-tile:has(> iframe:focus),
   .workspace-tile:has(> .tile-frame:focus-within) {
-    box-shadow: var(--shadow-sheet-current);
-  }
-
-  .workspace-tile:has(> iframe:focus)::before,
-  .workspace-tile:has(> .tile-frame:focus-within)::before {
-    content: "";
-    @apply absolute inset-x-0 top-0 z-20 pointer-events-none;
-    height: 2px;
-    background: var(--color-accent);
+    box-shadow: var(--shadow-sheet-held);
   }
 
   .workspace-tile:focus {
     @apply z-1 outline-none;
     box-shadow: var(--shadow-sheet-current);
+  }
+
+  .workspace-tile:focus[data-keyboard-focus] {
+    box-shadow: 0 0 0 1.5px var(--color-text-primary), var(--shadow-sheet-current);
   }
 
   .workspace-tile:focus[data-keyboard-focus] > :is(iframe, .tile-frame) {
@@ -393,13 +389,14 @@
   }
 
   .workspace-tile:hover .workspace-tile-controls,
+  .workspace-tile:focus .workspace-tile-controls,
   .workspace-tile[data-menu-open] .workspace-tile-controls,
   .workspace-tile-controls:focus-within {
     @apply opacity-100;
   }
 
   /* A finger doesn't hover */
-  @media (hover: none) {
+  @media (pointer: coarse) {
     .workspace-tile-controls {
       @apply opacity-100;
     }
@@ -432,8 +429,7 @@
   }
 
   .workspace-tile[data-drop-target] {
-    border-color: var(--color-accent);
-    box-shadow: 0 0 0 2px var(--color-accent);
+    box-shadow: 0 0 0 2px var(--color-text-primary);
   }
 
   /* The gaps between tiles, to drag */
@@ -481,12 +477,12 @@
   .workspace-split:hover,
   .workspace-split[data-active],
   .workspace-tiles[data-resizing] .workspace-split:active {
-    background: var(--color-accent);
+    background: var(--color-text-tertiary);
   }
 
   .workspace-split:hover::after,
   .workspace-split[data-active]::after {
-    background: var(--color-text-inverse);
+    background: var(--color-canvas);
   }
 
   /* While dragging, the frames would take the pointer */
@@ -661,7 +657,7 @@
 
 :root {
   /* As high as a tool's top bar is inside a tile */
-  --workspace-topbar-height: 40px;
+  --workspace-topbar-height: 48px;
   --workspace-controls-width: 6rem;
 }
 
@@ -759,11 +755,10 @@ body[data-workspace] .main-content {
 }
 
 /* ── A tile that is part of this page (workspace_controller.js#inThisPage) ──
-   The same size smaller as a tile with a document of its own (below): that one has
-   a smaller root to measure by, which a part of a page can't have, so this one is
-   drawn at seven eighths. Icons are sized in pixels and keep their size there, so
-   they keep it here. What is measured by the window (a dialog's height in vh) is
-   divided by --tile-zoom where it is set, or it would come out an eighth smaller. */
+   Drawn at --tile-zoom, which is 1: a tile is the size a page is. A part of a page
+   can't have a root of its own to measure by, so a smaller tile would be a zoom.
+   Icons are sized in pixels and keep their size there. What is measured by the
+   window (a dialog's height in vh) is divided by --tile-zoom where it is set. */
 
 .tile-frame {
   overflow: hidden;
@@ -774,11 +769,10 @@ body[data-workspace] .main-content {
 }
 
 .tile-page {
-  --tile-zoom: 0.875;
+  --tile-zoom: 1;
   zoom: var(--tile-zoom);
   height: 100%;
   outline: none;
-  --spacing: 0.22rem;
   --mobile-bar-clearance: 0px;
 }
 
@@ -791,6 +785,7 @@ body[data-workspace] .main-content {
 }
 
 .tile-page :is(.tool-topbar, .mail-topbar) {
+  border-bottom-color: transparent;
   min-height: calc(var(--workspace-topbar-height) / var(--tile-zoom));
   padding-inline-end: calc(var(--workspace-controls-width) / var(--tile-zoom));
 }
@@ -816,14 +811,10 @@ body[data-workspace] .main-content {
   max-width: calc(var(--board-column-width) / var(--tile-zoom));
 }
 
-/* ── A page that is a tile: the tool alone, a size smaller (there are many of them) ── */
+/* ── A page that is a tile: the tool alone ── */
 
 :root[data-in-tile] {
   --sidebar-width: 0px;
-  /* Type a step down, and the space around it a step further: Tailwind measures every
-     padding, gap and size in --spacing */
-  font-size: 14px;
-  --spacing: 0.22rem;
 }
 
 /* Should the server have drawn them (application.js asks again without) */
@@ -841,6 +832,7 @@ body[data-workspace] .main-content {
 
 /* The top bar is lower, and keeps room for the tile's controls, which lie over it */
 :root[data-in-tile] :is(.tool-topbar, .mail-topbar) {
+  border-bottom-color: transparent;
   min-height: var(--workspace-topbar-height);
   padding-inline-end: var(--workspace-controls-width);
 }
@@ -911,9 +903,9 @@ body[data-workspace] .main-content {
   padding: 0.4rem 0.5rem;
 }
 
-/* The box you write in keeps its toolbar until you are in it */
-:is(:root[data-in-tile], .tile-page) .rich-text-input:not(:focus-within) rhino-editor [role="toolbar"],
-:is(:root[data-in-tile], .tile-page) .rich-text-input:not(:focus-within) rhino-editor::part(toolbar) {
+/* The box you write in keeps its toolbar until you are in it, and while it holds what you wrote */
+:is(:root[data-in-tile], .tile-page) .rich-text-input:not(:focus-within):has(.is-editor-empty) rhino-editor [role="toolbar"],
+:is(:root[data-in-tile], .tile-page) .rich-text-input:not(:focus-within):has(.is-editor-empty) rhino-editor::part(toolbar) {
   display: none;
 }
 

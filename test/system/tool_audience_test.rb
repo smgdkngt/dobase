@@ -17,8 +17,9 @@ class ToolAudienceTest < ApplicationSystemTestCase
     assert_selector "[data-tool-id='#{@shared_board.id}'] .sidebar-tool-shared"
     assert_no_selector "[data-tool-id='#{@private_board.id}'] .sidebar-tool-shared"
 
-    assert_selector ".tool-topbar .tool-audience-private", text: "Private"
-    find(".tool-topbar .tool-audience-private").click
+    assert_selector ".tool-topbar .tool-audience-private", visible: :hidden
+    assert_no_selector ".tool-topbar .tool-audience-private"
+    share_from_the_menu(@private_board)
 
     within("dialog#edit-tool-modal[open]") do
       assert_selector "#edit-tool-modal-title", text: @private_board.name
@@ -32,8 +33,9 @@ class ToolAudienceTest < ApplicationSystemTestCase
     visit tool_board_path(@shared_board)
     wait_for_stimulus "presence"
 
-    assert_selector ".tool-member-face[data-presence-user-id='#{@collaborator.id}']:not(.presence-face)"
-    assert_selector ".tool-topbar .tool-audience-shared[aria-label='Shared with 1 other']"
+    assert_selector ".tool-member-face[data-presence-user-id='#{@collaborator.id}']:not(.presence-face)", visible: :hidden
+    assert_no_selector ".tool-topbar .tool-audience"
+    assert_selector ".tool-topbar .tool-audience-shared[aria-label='Shared with 1 other']", visible: :hidden
     assert_no_selector ".tool-topbar .presence-facepile[aria-live]"
 
     using_session("colleague") do
@@ -61,7 +63,8 @@ class ToolAudienceTest < ApplicationSystemTestCase
     JS
     assert kept, "expected turbo:before-morph-attribute to preserve static face class"
 
-    find(".tool-topbar .tool-audience-shared").click
+    assert_selector ".tool-topbar .tool-audience-shared .tool-member-face.presence-face"
+    share_from_the_menu(@shared_board)
     within("dialog#edit-tool-modal[open]") do
       assert_selector "#edit-tool-modal-title", text: @shared_board.name
       assert_selector "[data-tabs-target='tab'][data-tab='collaborators'].active"
@@ -79,8 +82,8 @@ class ToolAudienceTest < ApplicationSystemTestCase
     visit tool_board_path(@shared_board)
     wait_for_stimulus "presence"
 
-    assert_selector ".tool-member-face", count: 4
-    assert_selector ".tool-member-more", text: "+1"
+    assert_selector ".tool-member-face", count: 4, visible: :hidden
+    assert_selector ".tool-member-more", text: "+1", visible: :hidden
 
     using_session("colleague") do
       sign_in_as(@collaborator)
@@ -91,7 +94,7 @@ class ToolAudienceTest < ApplicationSystemTestCase
     end
 
     assert_selector ".presence-face[data-presence-dynamic][aria-label='#{@collaborator.name} is here']"
-    assert_no_selector ".tool-member-more"
+    assert_selector ".tool-member-more.hidden", visible: :hidden
     assert_selector ".tool-topbar .tool-audience-shared[aria-label='Shared with 5 others. Others here now: #{@collaborator.name}']"
   end
 
@@ -100,7 +103,7 @@ class ToolAudienceTest < ApplicationSystemTestCase
     sign_in_as(@collaborator)
     visit tool_board_path(@shared_board)
 
-    find(".tool-topbar .tool-audience-shared").click
+    share_from_the_menu(@shared_board)
 
     within("dialog#edit-tool-modal[open]") do
       assert_selector "#edit-tool-modal-title", text: @shared_board.name
@@ -118,5 +121,12 @@ class ToolAudienceTest < ApplicationSystemTestCase
     end
   ensure
     page.driver.browser.manage.window.resize_to(1400, 1400)
+  end
+
+  private
+
+  def share_from_the_menu(tool)
+    find(".tool-topbar button[aria-label='More actions for #{tool.name}']").click
+    find("[role=menuitem]", text: "Share").click
   end
 end

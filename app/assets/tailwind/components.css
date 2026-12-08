@@ -6,15 +6,15 @@
   }
 
   .btn-primary {
-    @apply bg-accent-solid text-text-inverse hover:bg-accent-solid-hover active:bg-accent-solid-hover focus-visible:ring-accent;
+    @apply bg-text-primary text-background hover:bg-text-primary/85 active:bg-text-primary/85 focus-visible:ring-text-primary;
   }
 
   .btn-secondary {
-    @apply bg-background-secondary text-text-primary border border-border hover:bg-background-tertiary active:bg-background-tertiary focus-visible:ring-accent;
+    @apply bg-background-secondary text-text-primary border border-border hover:bg-background-tertiary active:bg-background-tertiary focus-visible:ring-text-primary;
   }
 
   .btn-ghost {
-    @apply bg-transparent text-text-secondary hover:bg-background-tertiary hover:text-text-primary active:bg-background-tertiary active:text-text-primary focus-visible:ring-accent;
+    @apply bg-transparent text-text-secondary hover:bg-background-tertiary hover:text-text-primary active:bg-background-tertiary active:text-text-primary focus-visible:ring-text-primary;
   }
 
   .btn-danger {
@@ -31,7 +31,7 @@
 
   /* Icon Button - for toolbar actions */
   .icon-btn {
-    @apply inline-flex items-center justify-center w-8 h-8 rounded-lg text-text-secondary hover:bg-background-tertiary hover:text-text-primary active:bg-background-tertiary active:text-text-primary transition-all duration-150 active:scale-90 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-background;
+    @apply inline-flex items-center justify-center w-8 h-8 rounded-lg text-text-secondary hover:bg-background-tertiary hover:text-text-primary active:bg-background-tertiary active:text-text-primary transition-all duration-150 active:scale-90 focus:outline-none focus-visible:ring-2 focus-visible:ring-text-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background;
   }
 
   .icon-btn-sm {
@@ -43,7 +43,7 @@
   }
 
   .icon-btn-accent {
-    @apply bg-accent-solid text-text-inverse hover:bg-accent-solid-hover hover:text-text-inverse;
+    @apply bg-text-primary text-background hover:bg-text-primary/85 hover:text-background;
   }
 
   /* A finger needs more room than a mouse: on a touch screen a button is a target of
@@ -96,7 +96,7 @@
 
   /* Form inputs */
   .input {
-    @apply block w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm text-text-primary placeholder:text-text-tertiary focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/20 transition-colors;
+    @apply block w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm text-text-primary placeholder:text-text-tertiary focus:border-text-tertiary focus:outline-none focus:ring-2 focus:ring-text-primary/10 transition-colors;
   }
 
   .input-error {
@@ -196,7 +196,7 @@
   }
 
   .search-form:focus-within {
-    @apply border-accent ring-2 ring-accent/20;
+    @apply border-text-tertiary ring-2 ring-text-primary/10;
   }
 
   .search-form-icon {
@@ -224,7 +224,7 @@
   }
 
   .tool-topbar-title {
-    @apply min-w-0 truncate text-base leading-6 font-semibold tracking-[-0.01em] text-text-primary;
+    @apply min-w-0 truncate text-[0.9375rem] leading-6 font-semibold tracking-[-0.01em] text-text-primary;
   }
 
   /* A reading page carries its title large in its column: the bar only says where it is */
@@ -267,11 +267,27 @@
   }
 
   .tool-topbar-more {
-    @apply flex;
+    @apply flex items-center gap-1;
+  }
+
+  .tool-topbar-here {
+    @apply contents;
+  }
+
+  .tool-topbar-here .tool-audience:not(:has(.presence-face)) {
+    @apply hidden;
+  }
+
+  .tool-topbar-here .tool-audience :is(.tool-audience-private-label, .tool-member-face:not(.presence-face), .tool-member-more) {
+    @apply hidden;
+  }
+
+  .tool-topbar-here .tool-audience .presence-face {
+    @apply w-5 h-5 text-[0.5625rem] ring-surface;
   }
 
   .tool-topbar-actions .btn-primary {
-    @apply shrink-0;
+    @apply shrink-0 bg-transparent px-2.5 text-sm font-semibold text-text-primary hover:bg-background-tertiary active:bg-background-tertiary;
   }
 
   /* A search in a tool's header is a quiet magnifier until it is used: focused, or
@@ -295,7 +311,7 @@
   }
 
   .tool-topbar-search.search-form:focus-within {
-    @apply border-accent;
+    @apply border-text-tertiary;
   }
 
   .tool-topbar-search:is(:focus-within, :has(.search-form-input:not(:placeholder-shown))) .search-form-input {
@@ -366,7 +382,7 @@
   }
 
   .card-row:has(a:is(:focus-visible, [data-keyboard-focus])) {
-    @apply outline-2 outline-accent -outline-offset-2;
+    @apply outline-2 outline-text-primary -outline-offset-2;
   }
 
   /* Skeleton placeholder — quiet shimmer while content loads */
@@ -808,7 +824,7 @@
   }
 
   .invite-field:focus-within {
-    @apply border-accent ring-2 ring-accent/20;
+    @apply border-text-tertiary ring-2 ring-text-primary/10;
   }
 
   .invite-entry {
@@ -855,7 +871,7 @@
   }
 
   .invite-option[aria-selected="true"] {
-    @apply bg-accent-solid text-text-inverse;
+    @apply bg-background-tertiary text-text-primary;
   }
 
   .invite-option[aria-selected="true"] :is(.invite-option-name, .invite-option-address) {
@@ -964,7 +980,7 @@
   }
 
   .rich-text-input:focus-within {
-    @apply border-accent ring-2 ring-accent/20;
+    @apply border-text-tertiary ring-2 ring-text-primary/10;
   }
 
   .rich-text-input rhino-editor {
@@ -1070,7 +1086,7 @@
   .zoom-level {
     @apply h-7 min-w-12 px-1.5 rounded-full text-xs font-medium tabular-nums text-text-secondary
            transition-colors hover:bg-background-tertiary hover:text-text-primary
-           focus:outline-none focus-visible:ring-2 focus-visible:ring-accent;
+           focus:outline-none focus-visible:ring-2 focus-visible:ring-text-primary;
   }
 
   /* Not `disabled`: a button that is switched off under the keyboard would lose it */
@@ -1147,7 +1163,7 @@
 
   .tool-audience {
     @apply inline-flex items-center shrink-0 rounded-full cursor-pointer transition-colors
-           focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent;
+           focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-text-primary;
   }
 
   .tool-audience-private-label {
@@ -1393,7 +1409,7 @@
   }
 
   button.tool-type-card:hover {
-    @apply border-accent/50 bg-accent/5;
+    @apply border-border bg-background-secondary;
   }
 
   button.tool-type-card:active {
@@ -1401,7 +1417,7 @@
   }
 
   button.tool-type-card:is(:focus-visible, [data-keyboard-focus]) {
-    @apply outline-2 outline-accent outline-offset-2;
+    @apply outline-2 outline-text-primary outline-offset-2;
   }
 
   .tool-type-card-icon {
@@ -1622,7 +1638,7 @@ rhino-editor .trix-content a[href] {
 
   .theme-option-selected,
   .theme-option-selected:hover {
-    @apply border-accent ring-2 ring-accent/25;
+    @apply border-text-primary ring-1 ring-text-primary;
   }
 
   /* One theme, or one for light and one for dark: two buttons that read as one control */
@@ -1654,7 +1670,7 @@ rhino-editor .trix-content a[href] {
 
   .theme-slot-on,
   .theme-slot-on:hover {
-    @apply border-accent ring-2 ring-accent/25 text-text-primary;
+    @apply border-text-primary ring-1 ring-text-primary text-text-primary;
   }
 
   .theme-slot-text {
@@ -1671,7 +1687,7 @@ rhino-editor .trix-content a[href] {
 
   /* The mark of the one that is on: in every option, shown in that one */
   .theme-option-check {
-    @apply hidden text-accent shrink-0;
+    @apply hidden text-text-primary shrink-0;
   }
 
   .theme-option-selected .theme-option-check {
@@ -1766,7 +1782,7 @@ rhino-editor .trix-content a[href] {
   }
 
   .context-menu-item[aria-current="true"] {
-    @apply font-medium text-accent;
+    @apply font-semibold text-text-primary;
   }
 
   .context-menu-shortcut {

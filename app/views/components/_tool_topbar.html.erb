@@ -43,15 +43,25 @@
       <h1 class="tool-topbar-title" dir="auto"><%= title %></h1>
     <% end %>
   </div>
+  <% share = local_assigns[:tool] && (local_assigns[:title] || local_assigns[:overflow].present?) %>
   <div class="tool-topbar-actions">
-    <% if local_assigns[:tool] %>
-      <%= render "components/tool_members", tool: tool %>
+    <% if local_assigns[:tool] && !share %>
+      <span class="tool-topbar-here"><%= render "components/tool_members", tool: tool %></span>
     <% end %>
     <%= yield if block_given? %>
-    <% if local_assigns[:overflow].present? %>
+    <% if share || local_assigns[:overflow].present? %>
       <%= tag.div class: "tool-topbar-more", data: { context_menu: true } do %>
+        <% if share %>
+          <span class="tool-topbar-here"><%= render "components/tool_members", tool: tool %></span>
+        <% end %>
         <%= render "components/icon_button", icon: "more-horizontal", title: overflow_label, aria: { haspopup: "menu", expanded: "false" }, data: { action: "context-menu#show" } %>
-        <%= render("components/context_menu", label: overflow_label) { overflow } %>
+        <%= render("components/context_menu", label: overflow_label) do %>
+          <%= overflow if local_assigns[:overflow].present? %>
+          <% if share %>
+            <%= render "components/menu_divider" if local_assigns[:overflow].present? %>
+            <%= render "components/menu_item", text: _("Share"), icon: "users", data: { context_menu_press: "people" } %>
+          <% end %>
+        <% end %>
       <% end %>
     <% end %>
   </div>

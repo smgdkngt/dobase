@@ -645,7 +645,7 @@ class ChatTest < ApplicationSystemTestCase
     assert_selector "[data-filename]", text: "second.txt"
   end
 
-  test "topbar participant faces stay circular and aligned on a phone" do
+  test "the header on a phone shows no faces of members who aren't here" do
     4.times do |i|
       member = User.create!(first_name: "Team", last_name: "M#{i}", email_address: "phone-member-#{i}@example.com", password: "password123")
       @tool.collaborators.create!(user: member, role: "collaborator")
@@ -656,20 +656,9 @@ class ChatTest < ApplicationSystemTestCase
     wait_for_turbo
     wait_for_stimulus "chat"
 
-    rects = page.evaluate_script(<<~JS)
-      Array.from(document.querySelectorAll(".tool-member-face")).map((el) => {
-        const r = el.getBoundingClientRect()
-        return { width: r.width, height: r.height, left: r.left, right: r.right }
-      })
-    JS
-    assert_equal 4, rects.size
-    rects.each do |rect|
-      assert_in_delta rect["width"], rect["height"], 1, "expected circular participant face wrapper"
-    end
-    rects.each_cons(2) do |left_face, right_face|
-      assert_operator right_face["left"], :>, left_face["left"]
-      assert_operator right_face["left"], :<, left_face["right"]
-    end
+    assert_selector ".tool-topbar .tool-member-face", visible: :hidden, count: 4
+    assert_no_selector ".tool-topbar .tool-member-face"
+    assert_no_selector ".tool-topbar .tool-member-more"
   ensure
     page.driver.browser.manage.window.resize_to(1400, 1400)
   end

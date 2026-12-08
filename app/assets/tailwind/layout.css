@@ -309,6 +309,8 @@
   /* The menu has a dot when a tool in it has something new */
   .mobile-bottom-bar-menu {
     @apply relative;
+    --color-logo: var(--color-text-primary);
+    --color-logo-ink: var(--color-sidebar-bg);
   }
 
   .mobile-bottom-bar-menu::after {
@@ -443,10 +445,6 @@ body[data-workspace] {
     @apply px-3 gap-2 flex-wrap;
   }
 
-  .tool-topbar-title {
-    @apply text-base;
-  }
-
   .tool-topbar-actions {
     @apply gap-1;
   }
@@ -490,6 +488,10 @@ body[data-workspace] {
 @media (max-width: 767px) {
   :root {
     --mobile-bar-clearance: calc(var(--mobile-bottom-bar-height) + 1.5rem + env(safe-area-inset-bottom) + var(--demo-banner-height));
+  }
+
+  :root:not([data-in-tile]) .tool-topbar-title {
+    @apply text-xl leading-7;
   }
 
   /* The time zone offer too, the width of the page */
