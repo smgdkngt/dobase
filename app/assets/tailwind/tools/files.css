@@ -35,8 +35,105 @@
     @apply truncate;
   }
 
+  .files-body {
+    @apply flex flex-1 min-h-0;
+  }
+
+  .files-list-area {
+    @apply flex-1 min-w-0 relative overflow-y-auto;
+  }
+
+  .files-list-area-rows {
+    @apply px-2 pb-4;
+  }
+
+  .files-list-header,
+  .files-row {
+    @apply flex items-center gap-4 px-3;
+  }
+
   .files-list-header {
-    @apply flex items-center gap-3 px-4 py-2 border-b border-border-light text-xs font-medium text-text-tertiary uppercase tracking-wider select-none;
+    @apply sticky top-0 z-[1] h-8 bg-background text-xs text-text-tertiary select-none;
+  }
+
+  .files-row {
+    @apply h-11 rounded-lg border-t border-hairline hover:bg-background-secondary hover:border-transparent;
+  }
+
+  .files-row:hover + .files-row,
+  .files-row.ring-accent + .files-row {
+    border-top-color: transparent;
+  }
+
+  .files-row.ring-accent {
+    background: var(--color-background-tertiary) !important;
+    box-shadow: none !important;
+    border-top-color: transparent;
+  }
+
+  .files-row-icon {
+    @apply flex items-center justify-center w-5 h-5 shrink-0 overflow-hidden rounded-sm text-text-tertiary;
+  }
+
+  .files-row-name {
+    @apply flex flex-col justify-center flex-1 min-w-0 text-sm text-text-primary;
+  }
+
+  .files-col {
+    @apply hidden shrink-0 truncate text-xs text-text-tertiary;
+  }
+
+  .files-col-by {
+    width: 9rem;
+  }
+
+  .files-col-date {
+    width: 6.5rem;
+  }
+
+  .files-col-size {
+    width: 5.5rem;
+    text-align: end;
+  }
+
+  .files-list-header .files-col-size .files-sort-link {
+    @apply justify-end;
+  }
+
+  .files-row-actions {
+    @apply flex items-center justify-end gap-1 shrink-0 w-14;
+  }
+
+  .files-row-action {
+    @apply opacity-0;
+  }
+
+  .files-row:is(:hover, :focus-visible, :focus-within, [data-keyboard-focus], .ring-accent) .files-row-action {
+    @apply opacity-100;
+  }
+
+  @media (pointer: coarse) {
+    .files-row-action {
+      @apply opacity-100;
+    }
+  }
+
+  @container list (min-width: 26rem) {
+    .files-col-size {
+      @apply block;
+    }
+  }
+
+  @container list (min-width: 34rem) {
+    .files-col-date {
+      @apply block;
+    }
+  }
+
+  @container list (min-width: 44rem) {
+    .files-col-by {
+      @apply block;
+    }
   }
 
   .files-sort-link {
@@ -44,7 +141,86 @@
   }
 
   .files-sort-link[aria-current="true"] {
-    @apply text-text-primary font-semibold;
+    @apply text-text-secondary font-semibold;
+  }
+
+  .files-pane {
+    @apply hidden shrink-0 min-h-0 overflow-y-auto border-s border-hairline;
+    width: 26rem;
+  }
+
+  @container (min-width: 56rem) {
+    .files-pane {
+      @apply flex flex-col;
+    }
+  }
+
+  .files-pane-frame {
+    @apply block px-7 pt-2 pb-7;
+  }
+
+  .files-pane-header {
+    @apply pt-3 pb-4;
+  }
+
+  .files-pane-title {
+    @apply text-xl font-semibold text-text-primary leading-7 wrap-anywhere;
+  }
+
+  .files-pane-meta {
+    @apply mt-0.5 text-xs text-text-tertiary;
+  }
+
+  .files-pane-empty {
+    @apply pt-6 text-sm text-text-tertiary;
+  }
+
+  .files-pane-nothing {
+    @apply flex flex-col items-center gap-3 py-12 rounded-lg bg-background-secondary text-sm text-text-tertiary;
+  }
+
+  .files-pane-entries {
+    @apply flex flex-col;
+  }
+
+  .files-pane-entry {
+    @apply flex items-center gap-2.5 h-9 border-t border-hairline text-sm text-text-primary;
+  }
+
+  .files-pane-entry-icon {
+    @apply shrink-0 text-text-tertiary;
+  }
+
+  .files-pane-entry-name {
+    @apply flex-1 min-w-0 truncate;
+  }
+
+  .files-pane-entry-size {
+    @apply shrink-0 text-xs text-text-tertiary;
+  }
+
+  .files-pane-body .file-text-preview {
+    @apply max-h-none overflow-x-auto bg-transparent p-0 border-0 rounded-none;
+  }
+
+  .files-pane-body .sheet-preview {
+    @apply p-0;
+  }
+
+  .files-pane-body .cell-table {
+    @apply min-w-full text-xs text-text-secondary;
+
+    td {
+      @apply px-2 py-1.5 border-0 border-t border-hairline whitespace-nowrap first:ps-0 last:pe-0;
+    }
+
+    tr:first-child td {
+      @apply border-t-0 bg-transparent font-semibold text-text-secondary;
+    }
+  }
+
+  .files-pane-body .file-text-preview-plain {
+    @apply p-0 text-xs leading-5 text-text-secondary;
   }
 
   /* A file's page reads as a page: its name large over what it is, and a text or a

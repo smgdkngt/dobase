@@ -116,6 +116,22 @@ class ScreenshotScenes < ApplicationSystemTestCase
     find("##{ActionView::RecordIdentifier.dom_id(before)}").hover
   end
 
+  scene "workspace/team-files-preview" do
+    workspace "Team Files"
+    find(".files-row", text: "launch-checklist.csv").click
+    assert_selector ".files-pane .files-pane-title", text: "launch-checklist.csv"
+  end
+
+  scene "workspace/team-files-preview-dark", scheme: "dark" do
+    workspace "Team Files"
+    find(".files-row", text: "team-contacts.txt").click
+    assert_selector ".files-pane .files-pane-title", text: "team-contacts.txt"
+  end
+
+  scene "workspace/team-files-two-tiles" do
+    workspace "Team Files", "Launch Docs"
+  end
+
   scene "workspace/four-tiles" do
     workspace "Product Launch", "Team Chat", "Mail", "Launch Tasks"
   end
@@ -150,6 +166,12 @@ class ScreenshotScenes < ApplicationSystemTestCase
   end
 
   scene "workspace/menu" do
+    workspace "Product Launch", "Team Chat"
+    find(".workspace-bar-btn[aria-label='Menu']").click
+    assert_selector ".sidebar.open"
+  end
+
+  scene "workspace/menu-dark", scheme: "dark" do
     workspace "Product Launch", "Team Chat"
     find(".workspace-bar-btn[aria-label='Menu']").click
     assert_selector ".sidebar.open"

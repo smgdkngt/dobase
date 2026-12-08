@@ -17,6 +17,35 @@ class FilesTest < ApplicationSystemTestCase
     assert_text "readme.txt"
   end
 
+  test "the file or folder you are on shows beside the list, and Enter still opens its page" do
+    file = @tool.file_items.create!(name: "list.csv", created_by: @user,
+      file: { io: StringIO.new("Task,Owner\nShip it,Sem\n"), filename: "list.csv", content_type: "text/csv" })
+    visit tool_files_path(@tool)
+
+    find(".files-row", text: "list.csv").click
+    within(".files-pane") do
+      assert_selector "h2", text: "list.csv"
+      assert_selector "td", text: "Ship it"
+    end
+
+    find(".files-row", text: "Documents").click
+    within(".files-pane") do
+      assert_selector "h2", text: "Documents"
+      assert_selector ".files-pane-entry", text: "report.pdf"
+    end
+
+    find(".files-row", text: "list.csv").send_keys(:enter)
+    assert_current_path tool_files_item_path(@tool, file)
+  end
+
+  test "a narrow window has the list without the pane" do
+    page.driver.browser.manage.window.resize_to(390, 844)
+    visit tool_files_path(@tool)
+
+    find(".files-row", text: "readme.txt")
+    assert_no_selector ".files-pane"
+  end
+
   test "switching between grid and list view" do
     visit tool_files_path(@tool)
 
@@ -24,15 +53,15 @@ class FilesTest < ApplicationSystemTestCase
     assert_text "readme.txt"
 
     find("button[aria-label='More actions for #{@tool.name}']").click
-    find(".context-menu [role=menuitem]", text: "List view").click
-    assert_current_path(/view=list/)
+    find(".context-menu [role=menuitem]", text: "Grid view").click
+    assert_current_path(/view=grid/)
 
     assert_text "Documents"
     assert_text "readme.txt"
 
     find("button[aria-label='More actions for #{@tool.name}']").click
-    find(".context-menu [role=menuitem]", text: "Grid view").click
-    assert_current_path(/view=grid/)
+    find(".context-menu [role=menuitem]", text: "List view").click
+    assert_current_path(/view=list/)
 
     assert_text "Documents"
     assert_text "readme.txt"

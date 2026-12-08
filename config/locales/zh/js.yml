@@ -170,3 +170,4 @@ zh:
     "Saved %{count} attachments to %{tool}":
       other: "已将 %{count} 个附件保存到 %{tool}"
     "Syncing...": "正在同步..."
+    "Desktop %{numbers}": "桌面 %{numbers}"

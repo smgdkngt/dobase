@@ -88,18 +88,21 @@ class WorkspaceInPageDocsTest < ApplicationSystemTestCase
 
   test "grid and list are switched in the tile, and the window keeps its address" do
     within(DOCS) { find("button[aria-label^='More actions for']").click }
-    within(DOCS) { find(".context-menu [role=menuitem]", text: "List view").click }
-    assert_selector "#{DOCS}[src*='view=list'] .tool-topbar"
+    within(DOCS) { find(".context-menu [role=menuitem]", text: "Grid view").click }
+    assert_selector "#{DOCS}[src*='view=grid'] .tool-topbar"
     assert_current_path workspace_path
 
     within(DOCS) { find("button[aria-label^='More actions for']").click }
-    within(DOCS) { find(".context-menu [role=menuitem]", text: "Grid view").click }
-    assert_selector "#{DOCS}[src*='view=grid'] .tool-topbar"
+    within(DOCS) { find(".context-menu [role=menuitem]", text: "List view").click }
+    assert_selector "#{DOCS}[src*='view=list'] .tool-topbar"
     assert_current_path workspace_path
   end
 
   test "a narrow tile has fewer documents beside each other than a wide one" do
     4.times { |number| @tool.documents.create!(title: "Note #{number}", created_by: users(:one), updated_by: users(:one)) }
+    within(DOCS) { find("button[aria-label^='More actions for']").click }
+    within(DOCS) { find(".context-menu [role=menuitem]", text: "Grid view").click }
+    assert_selector "#{DOCS}[src*='view=grid'] .tool-topbar"
     visit workspace_path
     wait_for_stimulus "workspace"
     assert_selector "#{DOCS} [data-document-id]", minimum: 6

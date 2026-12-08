@@ -565,7 +565,7 @@
   }
 
   .menu-recent-label {
-    @apply block px-1 mb-1 text-[0.6875rem] font-semibold uppercase tracking-wider text-text-tertiary;
+    @apply block px-1 mb-1 text-xs text-text-tertiary;
   }
 
   .menu-recent-row {
@@ -601,16 +601,42 @@
     @apply flex;
   }
 
-  /* In the menu, a tool that is open says on which desktop: an outlined square, so it
-     isn't taken for a count of what is new */
-  .sidebar-tool-link[data-workspace-desk]::after {
-    @apply inline-flex items-center justify-center w-4 h-4 shrink-0 rounded-sm text-[0.625rem] font-medium tabular-nums
-           border border-border text-text-tertiary;
-    content: attr(data-workspace-desk) / "";
+  /* In the menu, a tool that is open says on which desktops, in words at the row's end */
+  .sidebar-tool-link[data-workspace-where]::before {
+    @apply shrink-0 text-xs text-text-tertiary whitespace-nowrap;
+    content: attr(data-workspace-where);
+    order: 2;
   }
 
-  .sidebar-tool-link[data-workspace-desk][data-unread]::after {
-    @apply border-transparent bg-accent-solid text-text-inverse;
+  .menu-foot {
+    @apply flex items-center gap-3 shrink-0 px-5 py-2.5 border-t border-border-light text-xs text-text-tertiary;
+  }
+
+  .menu-foot-keys {
+    @apply flex flex-wrap items-center gap-x-5 gap-y-1 flex-1 min-w-0;
+  }
+
+  .menu-foot-keys kbd {
+    @apply font-semibold text-text-secondary me-1;
+    font-family: inherit;
+  }
+
+  .menu-foot-btn {
+    @apply flex items-center justify-center gap-1.5 shrink-0 h-7 min-w-7 px-1.5 -me-1.5 rounded-md text-text-tertiary
+           hover:text-text-primary hover:bg-sidebar-hover transition-colors cursor-pointer;
+  }
+
+  .menu-foot-done {
+    @apply text-text-primary;
+  }
+
+  .menu-foot .sidebar-reorder-show,
+  .sidebar.reorder-mode .menu-foot .sidebar-reorder-hide {
+    @apply hidden;
+  }
+
+  .sidebar.reorder-mode .menu-foot .sidebar-reorder-show {
+    @apply flex;
   }
 }
 
@@ -698,13 +724,79 @@ body[data-workspace] .main-content {
      where it is while the list under the search changes. Out of sight it is out of
      reach of the Tab key too. */
   body[data-workspace] .sidebar {
-    @apply z-50 shadow-xl rounded-xl border border-border-light overflow-hidden;
-    inset: 12vh 0 auto;
+    @apply z-50 shadow-xl rounded-xl border border-border-light overflow-hidden bg-surface;
+    inset: 4rem 0 auto;
     margin-inline: auto;
-    width: min(30rem, calc(100vw - 2rem));
-    max-height: min(76vh, 46rem);
+    width: min(37.5rem, calc(100vw - 2rem));
+    max-height: min(calc(100vh - 7rem), 46rem);
     padding: 0;
     visibility: hidden;
+  }
+
+  /* The menu starts at its search: what the logo's row held is under the dots at its foot */
+  body[data-workspace] .sidebar-head {
+    display: none;
+  }
+
+  body[data-workspace] .sidebar-add-popover {
+    position-area: block-start span-inline-start;
+    margin: 0 0 0.25rem;
+  }
+
+  body[data-workspace] .menu-search-field {
+    @apply flex items-center gap-3 shrink-0 h-15 px-5 py-0;
+  }
+
+  /* The names over what is found are quiet words, as the groups are */
+  body[data-workspace] .menu-search-results .uppercase {
+    text-transform: none !important;
+    letter-spacing: normal !important;
+    font-weight: 400 !important;
+  }
+
+  body[data-workspace] .menu-search-icon {
+    @apply text-text-secondary;
+  }
+
+  body[data-workspace] .menu-search-field .input {
+    @apply h-full p-0 border-0 rounded-none bg-transparent text-xl shadow-none outline-none ring-0;
+  }
+
+  body[data-workspace] .menu-search-field .input::placeholder {
+    @apply text-text-tertiary;
+  }
+
+  body[data-workspace] .menu-recent {
+    @apply px-4.5;
+  }
+
+  body[data-workspace] .sidebar [data-sidebar-target="nav"] {
+    @apply px-2 py-1;
+  }
+
+  body[data-workspace] .sidebar :is(.sidebar-item, .sidebar-group-header) {
+    @apply mx-0;
+  }
+
+  body[data-workspace] .sidebar .sidebar-item {
+    @apply ps-3 pe-2 text-text-primary hover:bg-sidebar-hover;
+  }
+
+  body[data-workspace] .sidebar .sidebar-group-header {
+    @apply mt-1 hover:bg-transparent;
+  }
+
+  body[data-workspace] .sidebar .sidebar-tool-link > :is(svg, .tool-emoji) {
+    @apply text-text-secondary;
+  }
+
+  body[data-workspace] .sidebar .sidebar-tool-shared {
+    display: none;
+  }
+
+  /* Something happened that wasn't for you: the dot is dimmed. What is for you is counted */
+  body[data-workspace] .sidebar .sidebar-tool-link[data-unread]::after {
+    background: color-mix(in srgb, var(--color-accent) 45%, var(--color-surface));
   }
 
   /* It comes in with a short fade and is gone at once. Not faded by its own opacity

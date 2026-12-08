@@ -97,8 +97,8 @@ class WorkspaceInPageFilesTest < ApplicationSystemTestCase
 
   test "grid and list are switched in the tile" do
     within(FILES) { find("button[aria-label^='More actions for']").click }
-    within(FILES) { find(".context-menu [role=menuitem]", text: "List view").click }
-    assert_selector "#{FILES}[src*='view=list'] .tool-topbar"
+    within(FILES) { find(".context-menu [role=menuitem]", text: "Grid view").click }
+    assert_selector "#{FILES}[src*='view=grid'] .tool-topbar"
     assert_current_path workspace_path
   end
 

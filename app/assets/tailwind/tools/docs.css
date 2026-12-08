@@ -5,6 +5,39 @@
     @apply truncate;
   }
 
+  .docs-list-area {
+    @apply px-2 py-2;
+  }
+
+  .docs-list {
+    @apply flex flex-col;
+  }
+
+  .docs-row {
+    @apply flex flex-col gap-0.5 px-3 py-2.5 rounded-lg text-text-primary no-underline
+           hover:bg-background-secondary transition-colors;
+  }
+
+  .docs-row-head {
+    @apply flex items-center gap-2 min-w-0;
+  }
+
+  .docs-row-title {
+    @apply min-w-0 truncate text-sm font-normal;
+  }
+
+  .docs-row-editing {
+    @apply w-1.5 h-1.5 shrink-0 rounded-full bg-warning animate-pulse;
+  }
+
+  .docs-row-editing-label {
+    @apply shrink-0 text-xs text-text-tertiary;
+  }
+
+  .docs-row-meta {
+    @apply truncate text-xs text-text-tertiary;
+  }
+
   .docs-print-title {
     display: none;
   }

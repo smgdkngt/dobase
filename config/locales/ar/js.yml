@@ -190,3 +190,4 @@ ar:
       many: "تم حفظ %{count} مرفقاً في %{tool}"
       other: "تم حفظ %{count} مرفق في %{tool}"
     "Syncing...": "جارٍ المزامنة..."
+    "Desktop %{numbers}": "سطح المكتب %{numbers}"

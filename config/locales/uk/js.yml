@@ -183,3 +183,4 @@ uk:
       many: "Збережено %{count} вкладень у %{tool}"
       other: "Збережено %{count} вкладення у %{tool}"
     "Syncing...": "Синхронізація..."
+    "Desktop %{numbers}": "Робочий стіл %{numbers}"

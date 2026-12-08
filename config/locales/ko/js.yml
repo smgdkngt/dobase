@@ -170,3 +170,4 @@ ko:
     "Saved %{count} attachments to %{tool}":
       other: "첨부파일 %{count}개를 %{tool}에 저장했습니다"
     "Syncing...": "동기화 중..."
+    "Desktop %{numbers}": "데스크톱 %{numbers}"

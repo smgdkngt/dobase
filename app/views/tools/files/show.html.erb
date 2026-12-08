@@ -25,13 +25,13 @@
 <%# A container: what a narrow page leaves out goes by the width this page has (a
     tile's, in the workspace), not by the window's %>
 <div class="tool-layout files-layout @container flex flex-col h-full"
-     data-controller="files file-selection file-upload file-drag gallery"
+     data-controller="files file-selection file-upload file-drag gallery file-pane"
      data-files-tool-id-value="<%= @tool.id %>"
      data-files-current-folder-id-value="<%= @folder&.id %>"
      data-file-drag-tool-id-value="<%= @tool.id %>"
      <%= "data-files-searching" if @query.present? %>
      <%= tag.attributes(drop_attributes(tool: @tool, url: tool_files_uploads_path(@tool, folder_id: @folder&.id), done: _("Saved in %{display_name}", display_name: @folder&.name || @tool.display_name))) %>
-     data-action="file-selection:changed->file-drag#selectionChanged turbo:morph@document->file-selection#clear keydown.esc@document->file-selection#escape">
+     data-action="file-selection:changed->file-drag#selectionChanged file-selection:changed->file-pane#selectionChanged focusin->file-pane#focused turbo:morph@document->file-selection#clear turbo:morph@document->file-pane#redraw keydown.esc@document->file-selection#escape">
   <% title_html = capture do %>
     <h1 class="tool-topbar-title"><%= @tool.name %></h1>
     <%# Selection toolbar (hidden by default) %>
@@ -92,6 +92,7 @@
     <% end %>
   <% end %>
 
+  <% display_mode = @query.present? && params[:view].blank? ? "list" : @view_mode %>
   <% if @query.present? %>
     <% result_count = @folders.size + @files.size %>
     <div class="flex flex-wrap items-center gap-x-2 gap-y-1 px-4 py-1.5 bg-accent-light border-b border-accent/20">
@@ -132,8 +133,9 @@
         class: "flex items-center gap-2 px-3 @min-[40rem]:px-6 py-3 text-sm border-b border-border-light" %>
   <% end %>
 
+  <div class="files-body">
   <%# Drop zone %>
-  <div class="tool-scroll-area group/dropzone flex-1 relative overflow-y-auto p-3 @min-[40rem]:p-6"
+  <div class="tool-scroll-area files-list-area @container/list group/dropzone <%= display_mode == "grid" ? "p-3 @min-[40rem]:p-6" : "files-list-area-rows" %>"
        data-file-upload-target="dropzone"
        data-action="click->file-selection#deselectOutside dragover->file-upload#dragOver dragenter->file-upload#dragEnter dragleave->file-upload#dragLeave drop->file-upload#drop">
     <div class="hidden group-[.drag-active]/dropzone:flex absolute inset-4 flex-col items-center justify-center gap-4 bg-accent-light border-2 border-dashed border-accent rounded-lg text-accent z-10 pointer-events-none">
@@ -142,7 +144,6 @@
     </div>
 
     <%# File grid/list %>
-    <% display_mode = @query.present? && params[:view].blank? ? "list" : @view_mode %>
     <% search_words = @query.present? ? file_search_words(@query) : [] %>
     <div class="<%= display_mode == 'grid' ? 'flex flex-wrap gap-2 @min-[40rem]:gap-4 content-start min-h-full' : 'flex flex-col' %>">
       <% if @folders.empty? && @files.empty? %>
@@ -164,48 +165,46 @@
       <% else %>
         <% if display_mode == "list" %>
           <div class="files-list-header">
-            <span class="w-7 shrink-0" aria-hidden="true"></span>
-            <div class="flex items-center gap-4 @min-[40rem]:gap-8 flex-1 min-w-0">
-              <div class="flex-1 min-w-0">
-                <%= link_to tool_files_path(@tool, folder_id: @folder&.id, q: @query, sort: "name", dir: file_sort_next_dir("name", @sort, @dir)),
-                    class: "files-sort-link",
-                    "aria-current": (@sort == "name" ? "true" : nil),
-                    data: { turbo_action: "replace" } do %>
-                  <span><%= _("Name") %></span>
-                  <% if @sort == "name" %>
-                    <%= render "shared/icon", name: (@dir == "asc" ? "arrow-up" : "arrow-down"), size: 12 %>
-                  <% end %>
+            <span class="files-row-icon" aria-hidden="true"></span>
+            <div class="files-row-name">
+              <%= link_to tool_files_path(@tool, folder_id: @folder&.id, q: @query, sort: "name", dir: file_sort_next_dir("name", @sort, @dir)),
+                  class: "files-sort-link",
+                  "aria-current": (@sort == "name" ? "true" : nil),
+                  data: { turbo_action: "replace" } do %>
+                <span><%= _("Name") %></span>
+                <% if @sort == "name" %>
+                  <%= render "shared/icon", name: (@dir == "asc" ? "arrow-up" : "arrow-down"), size: 12 %>
                 <% end %>
-              </div>
-              <span class="w-5 shrink-0 hidden @min-[40rem]:block" aria-hidden="true"></span>
-              <div class="w-[100px] text-end shrink-0 hidden @3xl:block">
-                <%= link_to tool_files_path(@tool, folder_id: @folder&.id, q: @query, sort: "size", dir: file_sort_next_dir("size", @sort, @dir)),
-                    class: "files-sort-link justify-end",
-                    "aria-current": (@sort == "size" ? "true" : nil),
-                    data: { turbo_action: "replace" } do %>
-                  <span><%= _("Size") %></span>
-                  <% if @sort == "size" %>
-                    <%= render "shared/icon", name: (@dir == "asc" ? "arrow-up" : "arrow-down"), size: 12 %>
-                  <% end %>
-                <% end %>
-              </div>
-              <div class="w-[100px] text-end shrink-0 hidden @5xl:block">
-                <%= link_to tool_files_path(@tool, folder_id: @folder&.id, q: @query, sort: "date", dir: file_sort_next_dir("date", @sort, @dir)),
-                    class: "files-sort-link justify-end",
-                    "aria-current": (@sort == "date" ? "true" : nil),
-                    data: { turbo_action: "replace" } do %>
-                  <span><%= _("Date") %></span>
-                  <% if @sort == "date" %>
-                    <%= render "shared/icon", name: (@dir == "asc" ? "arrow-up" : "arrow-down"), size: 12 %>
-                  <% end %>
-                <% end %>
-              </div>
+              <% end %>
             </div>
-            <span class="w-7 shrink-0" aria-hidden="true"></span>
+            <span class="files-col files-col-by"><%= _("Added by") %></span>
+            <span class="files-col files-col-date">
+              <%= link_to tool_files_path(@tool, folder_id: @folder&.id, q: @query, sort: "date", dir: file_sort_next_dir("date", @sort, @dir)),
+                  class: "files-sort-link",
+                  "aria-current": (@sort == "date" ? "true" : nil),
+                  data: { turbo_action: "replace" } do %>
+                <span><%= _("Added") %></span>
+                <% if @sort == "date" %>
+                  <%= render "shared/icon", name: (@dir == "asc" ? "arrow-up" : "arrow-down"), size: 12 %>
+                <% end %>
+              <% end %>
+            </span>
+            <span class="files-col files-col-size">
+              <%= link_to tool_files_path(@tool, folder_id: @folder&.id, q: @query, sort: "size", dir: file_sort_next_dir("size", @sort, @dir)),
+                  class: "files-sort-link",
+                  "aria-current": (@sort == "size" ? "true" : nil),
+                  data: { turbo_action: "replace" } do %>
+                <span><%= _("Size") %></span>
+                <% if @sort == "size" %>
+                  <%= render "shared/icon", name: (@dir == "asc" ? "arrow-up" : "arrow-down"), size: 12 %>
+                <% end %>
+              <% end %>
+            </span>
+            <span class="files-row-actions" aria-hidden="true"></span>
           </div>
         <% end %>
         <% @folders.each do |folder| %>
-          <%= render "tools/files/folder_item", folder: folder, tool: @tool, view_mode: display_mode %>
+          <%= render "tools/files/folder_item", folder: folder, tool: @tool, view_mode: display_mode, file_count: @folder_file_counts[folder.id].to_i %>
         <% end %>
         <% image_indices = @images.each_with_index.to_h { |file, index| [ file.id, index ] } %>
         <% @files.each do |file| %>
@@ -213,6 +212,14 @@
         <% end %>
       <% end %>
     </div>
+  </div>
+  <% if display_mode == "list" %>
+    <aside class="files-pane" aria-label="<%= _("Preview") %>">
+      <%= turbo_frame_tag "files_pane_#{@tool.id}", class: "files-pane-frame", data: { file_pane_target: "frame", empty_text: _("Pick a file to see it here.") } do %>
+        <p class="files-pane-empty"><%= _("Pick a file to see it here.") %></p>
+      <% end %>
+    </aside>
+  <% end %>
   </div>
 
   <%# Rename dialog %>

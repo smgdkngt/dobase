@@ -56,7 +56,7 @@
     </div>
   <% end %>
 
-  <div class="tool-scroll-area flex-1 overflow-y-auto p-3 @min-[40rem]:p-6">
+  <div class="tool-scroll-area flex-1 overflow-y-auto <%= @view_mode == "grid" ? "p-3 @min-[40rem]:p-6" : "docs-list-area" %>">
     <% if @documents.empty? %>
       <% if @query.present? %>
         <%= render "components/empty_state",
@@ -72,7 +72,7 @@
             size: :md %>
       <% end %>
     <% else %>
-      <div class="<%= @view_mode == 'grid' ? 'grid grid-cols-1 @min-[40rem]:grid-cols-2 @3xl:grid-cols-3 @5xl:grid-cols-4 @7xl:grid-cols-5 gap-3 @min-[40rem]:gap-4' : 'flex flex-col' %>">
+      <div class="<%= @view_mode == 'grid' ? 'grid grid-cols-1 @min-[40rem]:grid-cols-2 @3xl:grid-cols-3 @5xl:grid-cols-4 @7xl:grid-cols-5 gap-3 @min-[40rem]:gap-4' : 'docs-list' %>">
         <% @documents.each do |document| %>
           <%= render "tools/docs/document_card", document: document, view_mode: @view_mode %>
         <% end %>

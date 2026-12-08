@@ -175,3 +175,4 @@ sv:
       one: "Sparade %{count} bilaga i %{tool}"
       other: "Sparade %{count} bilagor i %{tool}"
     "Syncing...": "Synkroniserar..."
+    "Desktop %{numbers}": "Skrivbord %{numbers}"

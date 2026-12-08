@@ -175,3 +175,4 @@ tr:
       one: "%{count} ek %{tool} aracına kaydedildi"
       other: "%{count} ek %{tool} aracına kaydedildi"
     "Syncing...": "Senkronize ediliyor..."
+    "Desktop %{numbers}": "Masaüstü %{numbers}"

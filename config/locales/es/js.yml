@@ -175,3 +175,4 @@ es:
       one: "Se guardó %{count} adjunto en %{tool}"
       other: "Se guardaron %{count} adjuntos en %{tool}"
     "Syncing...": "Sincronizando..."
+    "Desktop %{numbers}": "Escritorio %{numbers}"

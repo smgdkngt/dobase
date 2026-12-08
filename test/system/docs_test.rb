@@ -381,8 +381,8 @@ class DocsTest < ApplicationSystemTestCase
     assert_text "Results for “budget”"
 
     find("button[aria-label='More actions for #{@tool.name}']").click
-    find(".context-menu [role=menuitem]", text: "List view").click
-    assert_current_path(/view=list/)
+    find(".context-menu [role=menuitem]", text: "Grid view").click
+    assert_current_path(/view=grid/)
     assert_selector "[data-document-id='#{@document.id}']"
     assert_no_selector "[data-document-id='#{docs_documents(:project_plan).id}']"
 
@@ -410,7 +410,7 @@ class DocsTest < ApplicationSystemTestCase
     assert_selector "nav[aria-label='Pages']", text: "1 / 2"
   end
 
-  test "list view places the edited time below the title on narrow viewports" do
+  test "list view places the edited time below the title, narrow and wide" do
     @document.update!(title: "A long meeting title that should stay readable on a phone", content: "<p>Notes</p>")
     original_size = page.current_window.size
 
@@ -435,10 +435,10 @@ class DocsTest < ApplicationSystemTestCase
           const row = document.querySelector("[data-document-id='#{@document.id}']")
           const title = row.querySelector("h2").getBoundingClientRect()
           const time = row.querySelector("[data-document-edited-at]").getBoundingClientRect()
-          return { titleRight: title.right, timeLeft: time.left }
+          return { titleBottom: title.bottom, timeTop: time.top }
         })()
       JS
-      assert_operator wide["timeLeft"], :>=, wide["titleRight"] - 1
+      assert_operator wide["timeTop"], :>=, wide["titleBottom"] - 1
     ensure
       page.current_window.resize_to(*original_size)
     end

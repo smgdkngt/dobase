@@ -28,7 +28,7 @@
   }
 
   .sidebar-group-name {
-    @apply text-xs font-semibold uppercase tracking-wider cursor-default;
+    @apply text-xs cursor-default;
   }
 
   .sidebar-group-actions {
@@ -39,14 +39,12 @@
     @apply opacity-0 transition-opacity;
   }
 
-  @media (hover: hover) {
-    .sidebar-group-header:hover .sidebar-group-actions .sidebar-context-btn {
-      @apply opacity-100;
-    }
+  .sidebar-group-header:is(:hover, :focus-within, [data-keyboard-focus]) .sidebar-group-actions .sidebar-context-btn {
+    @apply opacity-100;
   }
 
   /* Always show group actions on touch devices */
-  @media (hover: none) {
+  @media (pointer: coarse) {
     .sidebar-group-actions .sidebar-context-btn {
       @apply opacity-100;
     }
@@ -107,6 +105,12 @@
   .sidebar-tool-link[data-unread]::after {
     @apply w-1.5 h-1.5 rounded-full bg-accent shrink-0;
     content: "";
+    order: 1;
+  }
+
+  /* What is new for you, counted: in the accent, without a fill */
+  .sidebar-tool-count {
+    @apply shrink-0 min-w-4 text-end text-xs font-semibold tabular-nums text-accent;
   }
 
   .sidebar-tool-menu-btn {
@@ -118,17 +122,15 @@
     transition: opacity 150ms ease, transform 150ms ease;
   }
 
-  /* Only reveal gear on hover for pointer devices */
-  @media (hover: hover) {
-    .sidebar-tool-item:hover .sidebar-tool-menu-btn,
-    .sidebar-tool-item:focus-within .sidebar-tool-menu-btn {
-      opacity: 1;
-      transform: translateX(0);
-    }
+  .sidebar-tool-item:hover .sidebar-tool-menu-btn,
+  .sidebar-tool-item:focus-within .sidebar-tool-menu-btn,
+  .sidebar-tool-item:has([data-keyboard-focus]) .sidebar-tool-menu-btn {
+    opacity: 1;
+    transform: translateX(0);
   }
 
   /* Always show gear on touch devices */
-  @media (hover: none) {
+  @media (pointer: coarse) {
     .sidebar-tool-menu-btn {
       opacity: 1;
       transform: translateX(0);
@@ -137,8 +139,8 @@
 
   /* Sidebar inline rename */
   .sidebar-rename-input {
-    @apply bg-surface border border-accent rounded px-1 py-0 text-xs font-semibold
-           uppercase tracking-wider text-sidebar-text w-full
+    @apply bg-surface border border-accent rounded px-1 py-0 text-xs
+           text-sidebar-text w-full
            focus:outline-none focus:ring-1 focus:ring-accent;
   }
 

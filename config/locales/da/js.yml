@@ -175,3 +175,4 @@ da:
       one: "Gemte %{count} vedhæftning i %{tool}"
       other: "Gemte %{count} vedhæftninger i %{tool}"
     "Syncing...": "Synkroniserer..."
+    "Desktop %{numbers}": "Skrivebord %{numbers}"

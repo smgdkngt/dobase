@@ -175,3 +175,4 @@ nl:
       one: "%{count} bijlage bewaard in %{tool}"
       other: "%{count} bijlagen bewaard in %{tool}"
     "Syncing...": "Synchroniseren..."
+    "Desktop %{numbers}": "Bureaublad %{numbers}"

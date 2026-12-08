@@ -175,3 +175,4 @@ fr:
       one: "%{count} pièce jointe enregistrée dans %{tool}"
       other: "%{count} pièces jointes enregistrées dans %{tool}"
     "Syncing...": "Synchronisation..."
+    "Desktop %{numbers}": "Bureau %{numbers}"
