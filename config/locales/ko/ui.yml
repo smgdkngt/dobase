@@ -7,7 +7,8 @@ ko:
     "%{base} on %{days}": "%{base} (%{days})"
     "%{base} on day %{day}": "%{base} (매월 %{day}일)"
     "%{client} for %{name}": "%{name}의 %{client}"
-    "%{completed_hidden_count} completed": "완료됨 %{completed_hidden_count}개"
+    "%{count} done": "완료됨 %{count}개"
+    "%{count} open": "미완료 %{count}개"
     "%{count} attachments":
       other: "첨부 파일 %{count}개"
     "%{count} cards":

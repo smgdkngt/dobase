@@ -1,7 +1,7 @@
 es:
   js:
     "%{count} archived": "%{count} archivadas"
-    "%{count} completed": "%{count} completadas"
+    "%{count} done": "%{count} completadas"
     "%{count} selected":
       one: "%{count} seleccionado"
       other: "%{count} seleccionados"
@@ -65,7 +65,7 @@ es:
     "Editing...": "Editando..."
     "Green": "Verde"
     "Hide %{count} archived": "Ocultar %{count} archivadas"
-    "Hide %{count} completed": "Ocultar %{count} completadas"
+    "Hide %{count} done": "Ocultar %{count} completadas"
     "Message from %{name}": "Mensaje de %{name}"
     "Microphone": "Micrófono"
     "Mute microphone": "Silenciar micrófono"
@@ -87,6 +87,7 @@ es:
     "Red": "Rojo"
     "Rename desktop %{number}": "Renombrar escritorio %{number}"
     "Rename this desktop": "Renombrar este escritorio"
+    "More actions": "Más acciones"
     "Reply": "Responder"
     "Replying to %{name}": "Respondiendo a %{name}"
     "Save failed": "Error al guardar"

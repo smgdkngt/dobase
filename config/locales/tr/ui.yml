@@ -7,7 +7,8 @@ tr:
     "%{base} on %{days}": "%{days} günlerinde %{base}"
     "%{base} on day %{day}": "Ayın %{day}. gününde %{base}"
     "%{client} for %{name}": "%{name} için %{client}"
-    "%{completed_hidden_count} completed": "%{completed_hidden_count} tamamlandı"
+    "%{count} done": "%{count} tamamlandı"
+    "%{count} open": "%{count} açık"
     "%{count} attachments":
       one: "%{count} ek"
       other: "%{count} ek"

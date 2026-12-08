@@ -1,7 +1,7 @@
 ko:
   js:
     "%{count} archived": "보관됨 %{count}개"
-    "%{count} completed": "완료됨 %{count}개"
+    "%{count} done": "완료됨 %{count}개"
     "%{count} selected":
       other: "%{count}개 선택됨"
     "%{date}, %{time}": "%{date} %{time}"
@@ -64,7 +64,7 @@ ko:
     "Editing...": "편집 중..."
     "Green": "초록색"
     "Hide %{count} archived": "보관된 항목 %{count}개 숨기기"
-    "Hide %{count} completed": "완료된 항목 %{count}개 숨기기"
+    "Hide %{count} done": "완료된 항목 %{count}개 숨기기"
     "Message from %{name}": "%{name}님의 메시지"
     "Microphone": "마이크"
     "Mute microphone": "마이크 음소거"
@@ -86,6 +86,7 @@ ko:
     "Red": "빨간색"
     "Rename desktop %{number}": "데스크톱 %{number} 이름 변경"
     "Rename this desktop": "이 데스크톱 이름 변경"
+    "More actions": "더 많은 작업"
     "Reply": "답장"
     "Replying to %{name}": "%{name}님에게 답장 중"
     "Save failed": "저장 실패"

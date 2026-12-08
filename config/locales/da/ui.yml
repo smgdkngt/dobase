@@ -7,7 +7,8 @@ da:
     "%{base} on %{days}": "%{base} om %{days}"
     "%{base} on day %{day}": "%{base} på dag %{day}"
     "%{client} for %{name}": "%{client} for %{name}"
-    "%{completed_hidden_count} completed": "%{completed_hidden_count} udført"
+    "%{count} done": "%{count} udført"
+    "%{count} open": "%{count} åbne"
     "%{count} attachments":
       one: "%{count} vedhæftning"
       other: "%{count} vedhæftninger"

@@ -162,6 +162,38 @@
     @apply relative inline-block;
   }
 
+  .assignee-filter-quiet {
+    @apply ms-2;
+  }
+
+  .assignee-filter-text {
+    @apply inline-flex items-center gap-1.5 h-7 px-2 rounded-md text-text-tertiary transition-colors;
+    font-size: var(--font-size-base);
+  }
+
+  .assignee-filter-text:hover,
+  .assignee-filter-text.is-active {
+    @apply text-text-primary;
+  }
+
+  .assignee-filter-text:hover {
+    @apply bg-background-tertiary;
+  }
+
+  .assignee-filter-text .assignee-filter-trigger-leading {
+    @apply inline-flex;
+  }
+
+  .assignee-filter-text .assignee-filter-label {
+    @apply whitespace-nowrap;
+  }
+
+  .assignee-filter-text:not(.is-active) .assignee-filter-label {
+    @variant narrow {
+      @apply sr-only;
+    }
+  }
+
   /* Fixed-size leading slot keeps the trigger button height constant whether
      the active filter shows an avatar (img) or an icon. */
   .assignee-filter-trigger-leading {

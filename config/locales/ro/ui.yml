@@ -7,7 +7,8 @@ ro:
     "%{base} on %{days}": "%{base}, %{days}"
     "%{base} on day %{day}": "%{base}, în ziua %{day}"
     "%{client} for %{name}": "%{client} pentru %{name}"
-    "%{completed_hidden_count} completed": "%{completed_hidden_count} finalizate"
+    "%{count} done": "%{count} finalizate"
+    "%{count} open": "%{count} deschise"
     "%{count} attachments":
       one: "%{count} atașament"
       few: "%{count} atașamente"

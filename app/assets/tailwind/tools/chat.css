@@ -56,11 +56,54 @@
   }
 
   .chat-unread-divider-line {
-    @apply flex-1 h-px bg-accent/40;
+    @apply flex-1 h-px bg-accent/50;
   }
 
   .chat-unread-divider-label {
-    @apply text-xs font-semibold text-accent uppercase tracking-wide;
+    @apply text-xs font-semibold text-accent;
+  }
+
+  .chat-day-divider {
+    @apply flex items-center gap-3 my-4 sm:my-5 px-2 sm:px-4 text-xs text-text-tertiary;
+  }
+
+  .chat-day-divider-line {
+    @apply flex-1 h-px bg-hairline;
+  }
+
+  .chat-scroll {
+    @apply flex-1 overflow-y-auto py-4;
+    padding-inline: max(var(--chat-edge), calc((100% - 47.5rem) / 2));
+  }
+
+  .chat-composer {
+    @apply flex flex-col pt-1 pb-2 sm:pb-4;
+    padding-inline: max(var(--chat-edge), calc((100% - 47.5rem) / 2 + 1rem));
+  }
+
+  .chat-scroll,
+  .chat-composer {
+    --chat-edge: 0.5rem;
+
+    @variant sm {
+      --chat-edge: 1rem;
+    }
+  }
+
+  .chat-composer .rich-text-input {
+    @apply rounded-lg border-transparent bg-background-secondary;
+  }
+
+  .chat-composer .rich-text-input:focus-within {
+    @apply border-accent bg-surface;
+  }
+
+  .chat-message-strip {
+    @apply flex items-center rounded-lg border border-hairline bg-surface-elevated shadow-md;
+  }
+
+  .chat-message-pressables {
+    display: none;
   }
 
   .chat-reply-quote {
@@ -139,7 +182,7 @@
 
 /* A message on its way, where it will show once the server has it (chat_controller.js) */
 .chat-sending {
-  @apply flex items-baseline gap-2 py-1 pe-4 ps-14 text-sm text-text-secondary whitespace-pre-wrap break-words opacity-70;
+  @apply flex items-baseline gap-2 py-1 pe-4 ps-15 text-sm text-text-secondary whitespace-pre-wrap break-words opacity-70;
 }
 
 .chat-sending-label {

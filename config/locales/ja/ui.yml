@@ -7,7 +7,8 @@ ja:
     "%{base} on %{days}": "%{base}（%{days}）"
     "%{base} on day %{day}": "%{base}（%{day}日）"
     "%{client} for %{name}": "%{name} の %{client}"
-    "%{completed_hidden_count} completed": "完了済み %{completed_hidden_count}件"
+    "%{count} done": "完了済み %{count}件"
+    "%{count} open": "未完了 %{count}件"
     "%{count} attachments":
       other: "%{count}件の添付ファイル"
     "%{count} cards":

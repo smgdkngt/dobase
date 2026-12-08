@@ -1,7 +1,7 @@
 tr:
   js:
     "%{count} archived": "%{count} arşivlendi"
-    "%{count} completed": "%{count} tamamlandı"
+    "%{count} done": "%{count} tamamlandı"
     "%{count} selected":
       one: "%{count} seçildi"
       other: "%{count} seçildi"
@@ -65,7 +65,7 @@ tr:
     "Editing...": "Düzenleniyor..."
     "Green": "Yeşil"
     "Hide %{count} archived": "%{count} arşivleneni gizle"
-    "Hide %{count} completed": "%{count} tamamlananı gizle"
+    "Hide %{count} done": "%{count} tamamlananı gizle"
     "Message from %{name}": "%{name} adlı kişiden mesaj"
     "Microphone": "Mikrofon"
     "Mute microphone": "Mikrofonu sessize al"
@@ -87,6 +87,7 @@ tr:
     "Red": "Kırmızı"
     "Rename desktop %{number}": "Masaüstü %{number} adını değiştir"
     "Rename this desktop": "Bu masaüstünü yeniden adlandır"
+    "More actions": "Diğer işlemler"
     "Reply": "Yanıtla"
     "Replying to %{name}": "Yanıtlanan: %{name}"
     "Save failed": "Kaydedilemedi"

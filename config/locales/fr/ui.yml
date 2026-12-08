@@ -7,7 +7,8 @@ fr:
     "%{base} on %{days}": "%{base} les %{days}"
     "%{base} on day %{day}": "%{base} le %{day}"
     "%{client} for %{name}": "%{client} pour %{name}"
-    "%{completed_hidden_count} completed": "%{completed_hidden_count} terminées"
+    "%{count} done": "%{count} terminées"
+    "%{count} open": "%{count} ouvertes"
     "%{count} attachments":
       one: "%{count} pièce jointe"
       other: "%{count} pièces jointes"

@@ -38,9 +38,9 @@
   <% end %>
 
   <!-- Avatar column -->
-  <div class="chat-message-avatar flex-shrink-0 w-9 sm:w-11">
+  <div class="chat-message-avatar flex-shrink-0 w-8">
     <% unless is_continuation %>
-      <%= render "shared/avatar", user: message.user, agent: message.agent?, size: :md, class: "sm:hidden" %><%= render "shared/avatar", user: message.user, agent: message.agent?, size: :xl, class: "hidden sm:inline-flex" %>
+      <%= render "shared/avatar", user: message.user, agent: message.agent?, size: :md %>
     <% else %>
       <!-- Hover timestamp for continuation messages -->
       <span class="hidden group-hover/message:block text-xs text-text-tertiary text-end leading-relaxed pt-[5px]">
@@ -109,7 +109,7 @@
 
   <%# Actions float over the top right corner on hover or tap, so they take no width from the text %>
   <div class="chat-message-actions">
-    <div class="flex items-center bg-surface border border-border-light rounded-lg shadow-sm">
+    <div class="chat-message-strip">
       <button type="button"
               class="icon-btn icon-btn-group-left"
               title="<%= _("Add a reaction") %>"
@@ -126,11 +126,18 @@
             group: :middle,
             data: { action: "click->chat#startReply", message_id: message.id, context_menu_action: "reply",
                     words: words(title: "Reply", "aria-label": "Reply") } %>
+      <%= render "components/icon_button",
+            icon: "more-horizontal",
+            title: _("More actions"),
+            group: :right,
+            aria: { haspopup: "menu" },
+            data: { action: "context-menu#show", words: words(title: "More actions", "aria-label": "More actions") } %>
+    </div>
+    <div class="chat-message-pressables">
       <div class="hidden" data-message-edit>
         <%= render "components/icon_button",
               icon: "edit-2",
               title: _("Edit"),
-              group: :middle,
               href: edit_tool_chat_message_path(tool, message),
               data: { turbo_frame: dom_id(message, :body), context_menu_action: "edit",
                       words: words(title: "Edit", "aria-label": "Edit") } %>
@@ -140,7 +147,6 @@
               icon: "trash-2",
               title: _("Delete"),
               variant: :danger,
-              group: :right,
               href: tool_chat_message_path(tool, message),
               method: :delete,
               turbo_confirm: _("Delete this message?"),

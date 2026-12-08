@@ -1,7 +1,7 @@
 ro:
   js:
     "%{count} archived": "%{count} arhivate"
-    "%{count} completed": "%{count} finalizate"
+    "%{count} done": "%{count} finalizate"
     "%{count} selected":
       one: "%{count} selectat"
       few: "%{count} selectate"
@@ -66,7 +66,7 @@ ro:
     "Editing...": "Se editează..."
     "Green": "Verde"
     "Hide %{count} archived": "Ascunde %{count} arhivate"
-    "Hide %{count} completed": "Ascunde %{count} finalizate"
+    "Hide %{count} done": "Ascunde %{count} finalizate"
     "Message from %{name}": "Mesaj de la %{name}"
     "Microphone": "Microfon"
     "Mute microphone": "Dezactivează microfonul"
@@ -88,6 +88,7 @@ ro:
     "Red": "Roșu"
     "Rename desktop %{number}": "Redenumește desktopul %{number}"
     "Rename this desktop": "Redenumește acest desktop"
+    "More actions": "Mai multe acțiuni"
     "Reply": "Răspunde"
     "Replying to %{name}": "Răspuns la %{name}"
     "Save failed": "Salvarea a eșuat"

@@ -7,7 +7,8 @@ nl:
     "%{base} on %{days}": "%{base} op %{days}"
     "%{base} on day %{day}": "%{base} op dag %{day}"
     "%{client} for %{name}": "%{client} voor %{name}"
-    "%{completed_hidden_count} completed": "%{completed_hidden_count} voltooid"
+    "%{count} done": "%{count} voltooid"
+    "%{count} open": "%{count} open"
     "%{count} attachments":
       one: "%{count} bijlage"
       other: "%{count} bijlagen"

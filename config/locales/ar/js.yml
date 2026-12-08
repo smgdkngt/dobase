@@ -1,7 +1,7 @@
 ar:
   js:
     "%{count} archived": "%{count} مؤرشف"
-    "%{count} completed": "%{count} مكتمل"
+    "%{count} done": "%{count} مكتمل"
     "%{count} selected":
       zero: "%{count} محدد"
       one: "%{count} محدد"
@@ -69,7 +69,7 @@ ar:
     "Editing...": "جارٍ التعديل..."
     "Green": "أخضر"
     "Hide %{count} archived": "إخفاء %{count} مؤرشف"
-    "Hide %{count} completed": "إخفاء %{count} مكتمل"
+    "Hide %{count} done": "إخفاء %{count} مكتمل"
     "Message from %{name}": "رسالة من %{name}"
     "Microphone": "الميكروفون"
     "Mute microphone": "كتم الميكروفون"
@@ -91,6 +91,7 @@ ar:
     "Red": "أحمر"
     "Rename desktop %{number}": "إعادة تسمية سطح المكتب %{number}"
     "Rename this desktop": "إعادة تسمية سطح المكتب هذا"
+    "More actions": "المزيد من الإجراءات"
     "Reply": "رد"
     "Replying to %{name}": "الرد على %{name}"
     "Save failed": "فشل الحفظ"

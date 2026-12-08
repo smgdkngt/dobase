@@ -7,7 +7,8 @@ de:
     "%{base} on %{days}": "%{base} am %{days}"
     "%{base} on day %{day}": "%{base} am %{day}. Tag"
     "%{client} for %{name}": "%{client} für %{name}"
-    "%{completed_hidden_count} completed": "%{completed_hidden_count} erledigt"
+    "%{count} done": "%{count} erledigt"
+    "%{count} open": "%{count} offen"
     "%{count} attachments":
       one: "%{count} Anhang"
       other: "%{count} Anhänge"

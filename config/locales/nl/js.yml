@@ -1,7 +1,7 @@
 nl:
   js:
     "%{count} archived": "%{count} gearchiveerd"
-    "%{count} completed": "%{count} voltooid"
+    "%{count} done": "%{count} voltooid"
     "%{count} selected":
       one: "%{count} geselecteerd"
       other: "%{count} geselecteerd"
@@ -65,7 +65,7 @@ nl:
     "Editing...": "Bewerken..."
     "Green": "Groen"
     "Hide %{count} archived": "%{count} gearchiveerde verbergen"
-    "Hide %{count} completed": "%{count} voltooide verbergen"
+    "Hide %{count} done": "%{count} voltooide verbergen"
     "Message from %{name}": "Bericht van %{name}"
     "Microphone": "Microfoon"
     "Mute microphone": "Microfoon dempen"
@@ -87,6 +87,7 @@ nl:
     "Red": "Rood"
     "Rename desktop %{number}": "Bureaublad %{number} hernoemen"
     "Rename this desktop": "Dit bureaublad hernoemen"
+    "More actions": "Meer acties"
     "Reply": "Beantwoorden"
     "Replying to %{name}": "Antwoord op %{name}"
     "Save failed": "Opslaan mislukt"

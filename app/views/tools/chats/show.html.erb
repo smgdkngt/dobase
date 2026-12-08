@@ -36,7 +36,7 @@
       <%= turbo_stream_from @chat %>
       <div class="relative flex-1 flex flex-col overflow-hidden min-h-0">
         <%# The arrow keys start from the newest message (arrow_keys_controller.js) %>
-        <div class="flex-1 overflow-y-auto px-2 sm:px-4 py-4"
+        <div class="chat-scroll"
              data-arrow-keys-from="end"
              data-chat-target="messages">
           <%= render "tools/chats/older_messages", tool: @tool, messages: @messages, has_more: @has_more, first_unread_id: @first_unread_id %>
@@ -59,7 +59,7 @@
           <div
                class="hidden flex gap-3 px-4 py-2"
                data-chat-target="typingIndicator">
-            <div class="w-9 sm:w-11 flex-shrink-0"></div>
+            <div class="w-8 flex-shrink-0"></div>
             <div class="flex-1 flex items-center gap-2">
               <div class="flex gap-1 flex-shrink-0">
                 <span class="w-1.5 h-1.5 bg-text-tertiary rounded-full animate-bounce" style="animation-delay: 0ms"></span>
@@ -92,7 +92,7 @@
       <% end %>
 
       <!-- Message input -->
-      <div class="flex flex-col border-t border-border-light bg-surface px-2 sm:px-4 py-2 sm:py-3">
+      <div class="chat-composer">
         <!-- Reply preview -->
         <div
              class="hidden mb-2"
@@ -150,14 +150,11 @@
                     icon: "paperclip",
                     title: _("Attach files"),
                     size: :sm,
-                    class: "bg-background-secondary rounded",
                     data: { action: "click->chat#openFilePicker" } %>
               <%= render "components/icon_button",
                     icon: "send",
                     title: _("Send message"),
-                    variant: :accent,
                     size: :sm,
-                    class: "rounded",
                     type: :submit %>
           <% end %>
         <% end %>

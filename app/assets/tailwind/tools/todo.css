@@ -59,18 +59,87 @@
   .reorder-mode .todo-list-items { @apply pointer-events-none opacity-50; }
   .reorder-mode .todo-add-item { @apply hidden; }
 
-  /* Drag handle */
+  .todo-scroll {
+    @apply px-5 pt-2 pb-6 max-lg:px-4;
+  }
+
+  .todo-lists {
+    @apply flex flex-col gap-5;
+  }
+
+  .todo-list-header {
+    @apply flex items-baseline gap-2 pt-2.5 pb-1.5;
+  }
+
+  .todo-list-title {
+    @apply min-w-0 text-[0.9375rem] font-semibold text-text-primary cursor-pointer truncate;
+  }
+
+  .todo-list-count {
+    @apply shrink-0 text-xs text-text-tertiary tabular-nums;
+  }
+
+  .todo-list-description {
+    @apply pb-2 text-sm text-text-secondary;
+  }
+
+  .todo-list-items {
+    @apply flex flex-col min-h-8 transition-colors;
+  }
+
+  .todo-item {
+    @apply relative flex items-center gap-2.5 min-h-9 py-1.5 border-t border-hairline transition-colors;
+  }
+
+  .todo-item-title {
+    @apply text-[0.9375rem] text-text-primary leading-normal;
+  }
+
+  .todo-item-due {
+    @apply shrink-0 text-xs text-text-tertiary tabular-nums whitespace-nowrap;
+  }
+
+  .todo-item-due-soon {
+    @apply font-semibold text-text-secondary;
+  }
+
+  .todo-item-due-past {
+    @apply font-semibold text-error;
+  }
+
   .todo-drag-handle {
-    @apply flex items-center justify-center w-6 h-6 shrink-0 cursor-grab active:cursor-grabbing
-           text-text-tertiary opacity-0 group-hover:opacity-100 transition-opacity;
+    @apply absolute -start-5 top-1/2 -translate-y-1/2 flex items-center justify-center w-5 h-6
+           cursor-grab active:cursor-grabbing text-text-tertiary opacity-0 transition-opacity;
     touch-action: none;
+  }
+
+  .todo-item:is(:hover, :focus-within) > .todo-drag-handle {
+    @apply opacity-100;
+  }
+
+  .todo-completed-toggle {
+    @apply flex items-center gap-1.5 min-h-8 py-1.5 border-t border-hairline text-xs text-text-tertiary
+           hover:text-text-primary transition-colors;
+  }
+
+  .todo-add-item {
+    @apply border-t border-hairline;
+  }
+
+  .todo-add-item-button {
+    @apply flex items-center gap-1.5 w-full py-2 border-none bg-transparent text-text-tertiary text-sm
+           cursor-pointer transition-colors hover:text-text-primary;
+  }
+
+  .todo-add-item form {
+    @apply flex flex-col gap-2 py-2;
   }
 
   /* Completed item */
   .todo-item-completed {
     @apply opacity-50;
   }
-  .todo-item-completed .text-text-primary {
+  .todo-item-completed .todo-item-title {
     @apply line-through;
   }
 
@@ -98,8 +167,8 @@
 }
 
 /* Always show drag handle on touch devices */
-@media (hover: none) {
+@media (pointer: coarse) {
   .todo-drag-handle {
-    @apply opacity-100;
+    @apply static translate-y-0 shrink-0 opacity-100;
   }
 }

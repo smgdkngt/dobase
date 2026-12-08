@@ -1,7 +1,7 @@
 hi:
   js:
     "%{count} archived": "%{count} आर्काइव किए गए"
-    "%{count} completed": "%{count} पूर्ण"
+    "%{count} done": "%{count} पूर्ण"
     "%{count} selected":
       one: "%{count} चयनित"
       other: "%{count} चयनित"
@@ -65,7 +65,7 @@ hi:
     "Editing...": "संपादित किया जा रहा है..."
     "Green": "हरा"
     "Hide %{count} archived": "%{count} आर्काइव किए गए छिपाएँ"
-    "Hide %{count} completed": "%{count} पूर्ण छिपाएँ"
+    "Hide %{count} done": "%{count} पूर्ण छिपाएँ"
     "Message from %{name}": "%{name} से संदेश"
     "Microphone": "माइक्रोफ़ोन"
     "Mute microphone": "माइक्रोफ़ोन म्यूट करें"
@@ -87,6 +87,7 @@ hi:
     "Red": "लाल"
     "Rename desktop %{number}": "डेस्कटॉप %{number} का नाम बदलें"
     "Rename this desktop": "इस डेस्कटॉप का नाम बदलें"
+    "More actions": "अधिक क्रियाएँ"
     "Reply": "जवाब दें"
     "Replying to %{name}": "%{name} को जवाब दे रहे हैं"
     "Save failed": "सहेजना विफल रहा"

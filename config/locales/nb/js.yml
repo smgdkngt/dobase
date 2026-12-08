@@ -1,7 +1,7 @@
 nb:
   js:
     "%{count} archived": "%{count} arkivert"
-    "%{count} completed": "%{count} fullført"
+    "%{count} done": "%{count} fullført"
     "%{count} selected":
       one: "%{count} valgt"
       other: "%{count} valgt"
@@ -65,7 +65,7 @@ nb:
     "Editing...": "Redigerer..."
     "Green": "Grønn"
     "Hide %{count} archived": "Skjul %{count} arkiverte"
-    "Hide %{count} completed": "Skjul %{count} fullførte"
+    "Hide %{count} done": "Skjul %{count} fullførte"
     "Message from %{name}": "Melding fra %{name}"
     "Microphone": "Mikrofon"
     "Mute microphone": "Demp mikrofon"
@@ -87,6 +87,7 @@ nb:
     "Red": "Rød"
     "Rename desktop %{number}": "Gi skrivebord %{number} nytt navn"
     "Rename this desktop": "Gi dette skrivebordet nytt navn"
+    "More actions": "Flere handlinger"
     "Reply": "Svar"
     "Replying to %{name}": "Svarer til %{name}"
     "Save failed": "Lagring mislyktes"

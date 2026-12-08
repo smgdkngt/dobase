@@ -1,7 +1,7 @@
 sv:
   js:
     "%{count} archived": "%{count} arkiverade"
-    "%{count} completed": "%{count} slutförda"
+    "%{count} done": "%{count} slutförda"
     "%{count} selected":
       one: "%{count} vald"
       other: "%{count} valda"
@@ -65,7 +65,7 @@ sv:
     "Editing...": "Redigerar..."
     "Green": "Grön"
     "Hide %{count} archived": "Dölj %{count} arkiverade"
-    "Hide %{count} completed": "Dölj %{count} slutförda"
+    "Hide %{count} done": "Dölj %{count} slutförda"
     "Message from %{name}": "Meddelande från %{name}"
     "Microphone": "Mikrofon"
     "Mute microphone": "Stäng av mikrofon"
@@ -87,6 +87,7 @@ sv:
     "Red": "Röd"
     "Rename desktop %{number}": "Byt namn på skrivbord %{number}"
     "Rename this desktop": "Byt namn på det här skrivbordet"
+    "More actions": "Fler åtgärder"
     "Reply": "Svara"
     "Replying to %{name}": "Svarar %{name}"
     "Save failed": "Kunde inte spara"

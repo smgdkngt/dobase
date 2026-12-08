@@ -1,7 +1,7 @@
 pl:
   js:
     "%{count} archived": "Zarchiwizowane: %{count}"
-    "%{count} completed": "Ukończone: %{count}"
+    "%{count} done": "Ukończone: %{count}"
     "%{count} selected":
       one: "Zaznaczono: %{count}"
       few: "Zaznaczono: %{count}"
@@ -67,7 +67,7 @@ pl:
     "Editing...": "Edytowanie..."
     "Green": "Zielony"
     "Hide %{count} archived": "Ukryj zarchiwizowane (%{count})"
-    "Hide %{count} completed": "Ukryj ukończone (%{count})"
+    "Hide %{count} done": "Ukryj ukończone (%{count})"
     "Message from %{name}": "Wiadomość od %{name}"
     "Microphone": "Mikrofon"
     "Mute microphone": "Wycisz mikrofon"
@@ -89,6 +89,7 @@ pl:
     "Red": "Czerwony"
     "Rename desktop %{number}": "Zmień nazwę pulpitu %{number}"
     "Rename this desktop": "Zmień nazwę tego pulpitu"
+    "More actions": "Więcej działań"
     "Reply": "Odpowiedz"
     "Replying to %{name}": "Odpowiedź do %{name}"
     "Save failed": "Zapisywanie nie powiodło się"

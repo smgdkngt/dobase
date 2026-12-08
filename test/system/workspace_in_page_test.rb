@@ -262,7 +262,7 @@ class WorkspaceInPageTest < ApplicationSystemTestCase
     find(TODOS).click
     find("#{TODOS} .tile-page").send_keys(:arrow_down)
     reached = 6.times.map { page.send_keys(:arrow_up); where_the_keyboard_is }
-    assert reached.any? { |where| where.include?("btn") }, "Up from the first todo never got to the top bar's buttons: #{reached.uniq}"
+    assert reached.any? { |where| where.match?(/btn|assignee-filter/) }, "Up from the first todo never got to the top bar's buttons: #{reached.uniq}"
 
     within(TODOS) { find("[aria-label='Open #{todo_items(:pending_one).title}']").click }
     assert_selector "dialog#item-detail-modal[open] [aria-label='Close']:focus"

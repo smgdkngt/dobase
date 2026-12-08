@@ -1,7 +1,7 @@
 cs:
   js:
     "%{count} archived": "%{count} archivováno"
-    "%{count} completed": "%{count} dokončeno"
+    "%{count} done": "%{count} dokončeno"
     "%{count} selected":
       one: "%{count} vybráno"
       few: "%{count} vybráno"
@@ -67,7 +67,7 @@ cs:
     "Editing...": "Úpravy..."
     "Green": "Zelená"
     "Hide %{count} archived": "Skrýt %{count} archivovaných"
-    "Hide %{count} completed": "Skrýt %{count} dokončených"
+    "Hide %{count} done": "Skrýt %{count} dokončených"
     "Message from %{name}": "Zpráva od %{name}"
     "Microphone": "Mikrofon"
     "Mute microphone": "Ztlumit mikrofon"
@@ -89,6 +89,7 @@ cs:
     "Red": "Červená"
     "Rename desktop %{number}": "Přejmenovat plochu %{number}"
     "Rename this desktop": "Přejmenovat tuto plochu"
+    "More actions": "Další akce"
     "Reply": "Odpovědět"
     "Replying to %{name}": "Odpověď pro %{name}"
     "Save failed": "Uložení se nezdařilo"
