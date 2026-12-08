@@ -31,7 +31,7 @@
      data-file-drag-tool-id-value="<%= @tool.id %>"
      <%= "data-files-searching" if @query.present? %>
      <%= tag.attributes(drop_attributes(tool: @tool, url: tool_files_uploads_path(@tool, folder_id: @folder&.id), done: _("Saved in %{display_name}", display_name: @folder&.name || @tool.display_name))) %>
-     data-action="file-selection:changed->file-drag#selectionChanged file-selection:changed->file-pane#selectionChanged focusin->file-pane#focused turbo:morph@document->file-selection#clear turbo:morph@document->file-pane#redraw keydown.esc@document->file-selection#escape">
+     data-action="file-selection:changed->file-drag#selectionChanged file-selection:changed->file-pane#selectionChanged focusin->file-pane#focused turbo:morph@document->file-selection#clear turbo:morph@document->file-pane#redraw turbo:frame-render@document->file-pane#redraw keydown.esc@document->file-selection#escape">
   <% title_html = capture do %>
     <h1 class="tool-topbar-title"><%= @tool.name %></h1>
     <%# Selection toolbar (hidden by default) %>

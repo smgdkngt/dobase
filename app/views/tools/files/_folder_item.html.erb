@@ -15,6 +15,7 @@
      data-item-id="<%= folder.id %>"
      data-item-url="<%= tool_files_path(tool, folder_id: folder.id) %>"
      data-pane-url="<%= tool_files_pane_path(tool, folder_id: folder.id) %>"
+     data-pane-version="<%= folder.updated_at.to_f %>-<%= file_count %>"
      draggable="true"
      role="button"
      tabindex="0"
