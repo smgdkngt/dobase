@@ -42,6 +42,7 @@ const FRESHEN_EVERY_MS = 3 * 60 * 1000
 const FRESHEN_AT_MOST_EVERY_MS = 30 * 1000
 // How many tools a desktop shows in the bar before it says "+2"
 const TOOLS_IN_THE_BAR = 4
+const SQUEEZES = [ "none", "names", "tools", "name", "all" ]
 // A tool in sight is said to be seen this long after the last news of it: a busy chat
 // is one message to the server, sent after its last message
 const SEEN_AFTER_MS = 800
@@ -220,6 +221,8 @@ export default class extends Controller {
 
     this.sizes = new ResizeObserver(() => this.arrange())
     this.sizes.observe(this.tilesTarget)
+    this.barSize = new ResizeObserver(() => this.fitBar())
+    this.barSize.observe(this.desksTarget.closest("header"))
     this.menuWatch = new MutationObserver(() => this.menuChanged())
     // What is new in a tool, and a call that is on in a room, are marked in the menu
     // by whoever hears of them (notifications_controller.js); the bar shows it too
@@ -286,6 +289,7 @@ export default class extends Controller {
     if (this.unsent) this.keep({ leaving: true })
     this.listening.abort()
     this.sizes.disconnect()
+    this.barSize.disconnect()
     this.menuWatch.disconnect()
     this.newsWatch.disconnect()
     clearTimeout(this.cardTimer)
@@ -957,6 +961,7 @@ export default class extends Controller {
     })
 
     if (this.hasNewDeskTarget) this.newDeskTarget.hidden = !free
+    this.fitBar()
     this.markMenu()
 
     // A tile says its own name; among several, the bar says which one you are on
@@ -965,6 +970,14 @@ export default class extends Controller {
     const title = this.state.tiles[desk.focus]?.title || ""
     this.titleTarget.textContent = count < 2 ? "" : desk.alone ? _("%{title} · %{count} more behind it", { title, count: count - 1 }) : title
     setPageTitle(title ? `${title} - ${this.appNameValue}` : this.appNameValue)
+  }
+
+  fitBar() {
+    const desks = this.desksTarget
+    for (const squeeze of SQUEEZES) {
+      desks.dataset.squeeze = squeeze
+      if (desks.scrollWidth <= desks.clientWidth) return
+    }
   }
 
   // What the bar and the card about a desktop say of a tile

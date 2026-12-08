@@ -54,12 +54,35 @@
   }
 
   .workspace-desks {
-    @apply flex items-center gap-0.5 ms-1;
+    @apply flex items-center gap-0.5 ms-1 min-w-0;
+    overflow: clip;
+    overflow-clip-margin: 0.25rem;
+  }
+
+  .workspace-desks:is([data-squeeze="names"], [data-squeeze="tools"]) .workspace-desk:not([aria-current="true"]) .workspace-desk-name,
+  .workspace-desks[data-squeeze="tools"] .workspace-desk:not([aria-current="true"]) :is(.workspace-desk-tool, .workspace-desk-more),
+  .workspace-desks[data-squeeze="name"] .workspace-desk:not([aria-current="true"]) :is(.workspace-desk-tool, .workspace-desk-more),
+  .workspace-desks:is([data-squeeze="name"], [data-squeeze="all"]) .workspace-desk-name,
+  .workspace-desks[data-squeeze="all"] :is(.workspace-desk-tool, .workspace-desk-more) {
+    @apply hidden;
+  }
+
+  .workspace-desks:is([data-squeeze="tools"], [data-squeeze="name"]) .workspace-desk:not([aria-current="true"])[data-unread] .workspace-desk-number,
+  .workspace-desks[data-squeeze="all"] .workspace-desk[data-unread] .workspace-desk-number {
+    @apply relative;
+  }
+
+  .workspace-desks:is([data-squeeze="tools"], [data-squeeze="name"]) .workspace-desk:not([aria-current="true"])[data-unread] .workspace-desk-number::after,
+  .workspace-desks[data-squeeze="all"] .workspace-desk[data-unread] .workspace-desk-number::after {
+    @apply absolute -top-0.5 -end-0.5 w-[0.4375rem] h-[0.4375rem] rounded-full;
+    content: "";
+    background: var(--color-accent);
+    box-shadow: 0 0 0 1.5px var(--color-canvas);
   }
 
   /* A desktop: its number, the tools on it, and its name */
   .workspace-desk {
-    @apply inline-flex items-center justify-center gap-1.5 h-7 ps-1.5 pe-2 rounded-lg text-xs tabular-nums text-text-tertiary
+    @apply inline-flex shrink-0 items-center justify-center gap-1.5 h-7 ps-1.5 pe-2 rounded-lg text-xs tabular-nums text-text-tertiary
            hover:text-text-secondary transition-colors cursor-pointer;
   }
 
@@ -121,6 +144,10 @@
 
   .workspace-desk-icon {
     @apply w-3.5 h-3.5 shrink-0 text-[0.6875rem] leading-none;
+  }
+
+  span.workspace-desk-icon {
+    @apply inline-grid place-items-center overflow-hidden;
   }
 
   /* Something new in it that you aren't looking at: a dot on its corner, with a ring

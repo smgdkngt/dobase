@@ -111,6 +111,16 @@ class ScreenshotScenes < ApplicationSystemTestCase
     workspace "Product Launch", "Team Chat", "Mail", "Launch Tasks"
   end
 
+  [ 1024, 1240, 1440 ].each do |width|
+    scene "workspace/bar-four-desktops-#{width}", size: [ width, 700 ] do
+      @sophie.owned_tools.find_by!(name: "Snack Ideas").update!(name: "🛒 Snack Ideas")
+      desktops({ "Work" => [ "Product Launch", "Team Chat" ],
+                 "Privé" => [ "🛒 Snack Ideas", "Mail", "Recipes" ],
+                 "Digire" => [ "Launch Docs", "Team Files", "Calendar" ],
+                 "Clients" => [ "Dev Notes", "Personal Notes", "Launch Tasks", "Team Chat", "Mail" ] })
+    end
+  end
+
   scene "workspace/four-more-tiles" do
     workspace "Calendar", "Team Files", "Launch Docs", "Standup Room"
   end
@@ -382,6 +392,23 @@ class ScreenshotScenes < ApplicationSystemTestCase
     frames.first.each { |frame, _| within(frame) { assert_selector ".tile-page" } }
     ROOMS.set
     frames.last.each { |frame, index| within_frame(frame) { assert_selector there[index] || "main" } }
+  end
+
+  def desktops(named)
+    tiles = {}
+    desks = named.each_with_index.to_h do |(name, tools), index|
+      ids = tools.each_index.map { |tile| "d#{index + 1}t#{tile + 1}" }
+      ids.zip(tools) { |id, tool| tiles[id] = { url: page_of(tool), title: "" } }
+      tree = ids.drop(1).reduce({ tile: ids.first }) { |tree, id| split("row", tree, id) }
+      [ (index + 1).to_s, { tree: tree, focus: ids.first, alone: false, name: name } ]
+    end
+    @sophie.create_workspace_layout!(state: { desk: 1, desks: desks, tiles: tiles }, revision: 1)
+
+    sign_in
+    assert_selector "[data-controller~='workspace']"
+    wait_for_stimulus "workspace"
+    assert_selector "#{TILE} > .tile-frame .tile-page", count: named.values.first.size
+    assert_selector ".workspace-desk", count: named.size
   end
 
   # A page with nothing around it but the bar at the bottom, as a narrow window has it
