@@ -4,7 +4,7 @@
     <title><%= content_for(:title) || _("Shared File - %{app_name}", app_name: app_name) %></title>
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <meta name="robots" content="noindex, nofollow">
-    <% if current_theme %><meta name="theme-color" content="<%= current_theme.chrome_color %>"><% end %>
+    <% if (chrome_color = current_theme_payload[:chrome_color]) %><meta name="theme-color" content="<%= chrome_color %>"><% end %>
     <%= csrf_meta_tags %>
     <%= csp_meta_tag %>
     <%# Share downloads are counted: no prefetch on hover %>

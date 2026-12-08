@@ -143,4 +143,56 @@ class AppearancesApiTest < ActionDispatch::IntegrationTest
     assert_nil response.parsed_body["dark"]
     assert_equal "gruvbox", @user.reload.theme("dark").name
   end
+
+  test "color_scheme sets light, dark, or system and refuses unknown values" do
+    get appearance_path, headers: @headers
+    assert_equal "system", response.parsed_body["color_scheme"]
+    assert_nil response.parsed_body["mode"]
+
+    patch appearance_path, params: { color_scheme: "dark" }, headers: @headers, as: :json
+    assert_response :success
+    body = response.parsed_body
+    assert_equal "dark", body["color_scheme"]
+    assert_equal "dark", body["mode"]
+    assert_equal "default-dark", body["version"]
+    assert_equal "#2c2c2e", body["chrome_color"]
+    assert_equal "dark", @user.reload.color_scheme
+
+    patch appearance_path, params: { color_scheme: "light" }, headers: @headers, as: :json
+    assert_response :success
+    assert_equal "light", response.parsed_body["color_scheme"]
+    assert_equal "light", response.parsed_body["mode"]
+    assert_equal "default-light", response.parsed_body["version"]
+
+    patch appearance_path, params: { color_scheme: "system" }, headers: @headers, as: :json
+    assert_response :success
+    assert_equal "system", response.parsed_body["color_scheme"]
+    assert_nil response.parsed_body["mode"]
+    assert_equal "default", response.parsed_body["version"]
+    assert_nil @user.reload.color_scheme
+
+    patch appearance_path, params: { color_scheme: "sepia" }, headers: @headers, as: :json
+    assert_response :unprocessable_entity
+  end
+
+  test "a forced color_scheme picks the matching theme of a pair and leaves a single theme alone" do
+    @user.choose_theme("catppuccin-latte", scheme: "light")
+    @user.choose_theme("tokyo-night", scheme: "dark")
+
+    patch appearance_path, params: { color_scheme: "dark" }, headers: @headers, as: :json
+    assert_response :success
+    assert_equal "dark", response.parsed_body["color_scheme"]
+    assert_equal "tokyo-night", response.parsed_body["name"]
+    assert_equal "dark", response.parsed_body["mode"]
+
+    get appearance_path, headers: @headers
+    assert_equal "tokyo-night", response.parsed_body["name"]
+
+    @user.choose_theme("nord")
+    patch appearance_path, params: { color_scheme: "light" }, headers: @headers, as: :json
+    assert_response :success
+    assert_equal "light", response.parsed_body["color_scheme"]
+    assert_equal "nord", response.parsed_body["name"]
+    assert_equal "dark", response.parsed_body["mode"]
+  end
 end

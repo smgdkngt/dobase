@@ -62,7 +62,7 @@ export function applyTheme(theme, { fade = true } = {}) {
   if (!theme?.version) return
   // Said even when the colours stay as they are: whether the system going light or
   // dark brings another theme
-  setData("themeFollowsSystem", theme.follows_system ? "true" : null)
+  setData("themeFollowsSystem", theme.follows_system && (!theme.color_scheme || theme.color_scheme === "system") ? "true" : null)
   if (theme.version === themeVersion()) return
   // Set at once: the same theme arrives more than once (each notification
   // subscription hears of it), and only the first should do anything

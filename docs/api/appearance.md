@@ -15,6 +15,7 @@ light or dark with the system. The built-in themes are the ones
   "mode": "dark",
   "custom": false,
   "typeface": null,
+  "color_scheme": "system",
   "colors": { "background": "#1a1b26", "foreground": "#a9b1d6", "accent": "#7aa2f7", "red": "#f7768e" },
   "version": "tokyo-night-5b0c2a91",
   "style": "color-scheme: dark; --color-background: #1a1b26; …",
@@ -26,9 +27,11 @@ light or dark with the system. The built-in themes are the ones
 }
 ```
 
-- `name`, `label` and `mode` are `null` on the app's own look.
+- `name` and `label` are `null` on the app's own look; `mode` is the forced
+  `color_scheme` (`"light"` or `"dark"`) or `null` when following the system.
 - `typeface` is `"mono"` when the whole interface is set in the monospace font,
   `null` for the app's own typeface.
+- `color_scheme` is `"system"`, `"light"`, or `"dark"`.
 - `custom` says the colours are your own rather than a built-in theme's.
 - `colors` is the palette the theme is made from (`null` on the app's own
   look), for a client that draws itself.
@@ -91,6 +94,19 @@ An unknown name without colours, or colours that don't make a palette, is a
 { "error": "Unknown theme. Pick one of the built-in themes, or send its colors." }
 ```
 
+## Pick a color scheme
+
+`PATCH /appearance` with `{ "color_scheme": "dark" }` or `{ "color_scheme": "light" }`
+forces the app's own look — or picks the matching half of a light/dark theme
+pair — regardless of the system preference. `{ "color_scheme": "system" }` (or
+`null`) follows the system again. A single fixed theme is unaffected.
+
+An unknown value is a `422`:
+
+```json
+{ "error": "Unknown color scheme. Pick system, light or dark." }
+```
+
 ## Pick a typeface
 
 `PATCH /appearance` with `{ "typeface": "mono" }` sets the whole interface in
@@ -134,7 +150,7 @@ one, the light theme:
 
 `follows_system` is `false`, and `light` and `dark` are left out, with one theme.
 
-A request changes what it names: `theme`, `typeface`, `follow_system`, or several.
+A request changes what it names: `theme`, `color_scheme`, `typeface`, `follow_system`, or several.
 
 ## Following an Omarchy desktop
 

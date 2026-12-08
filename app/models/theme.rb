@@ -25,6 +25,10 @@ class Theme
   # on an Omarchy desktop is the font the desktop is set in (fontconfig's "monospace")
   TYPEFACES = %w[mono].freeze
 
+  SCHEMES = %w[light dark].freeze
+
+  CHROME = { "light" => "#f5f5f7", "dark" => "#2c2c2e" }.freeze
+
   # Text has to carry WCAG AA against whatever it sits on
   READABLE = 4.5
 
@@ -61,13 +65,15 @@ class Theme
     end
 
     # What a page needs to put a theme and a typeface on, or to take them off (nil)
-    # (follows_system: there is another theme for the other of light and dark)
-    def payload(theme, typeface = nil, follows_system: false)
+    # (follows_system: there is another theme for the other of light and dark; scheme:
+    # light or dark set by the person, which the app's own look is drawn in)
+    def payload(theme, typeface = nil, follows_system: false, scheme: nil)
       typeface = nil unless typeface.in?(TYPEFACES)
+      scheme = nil unless scheme.in?(SCHEMES)
 
       {
-        version: [ theme&.version || "default", typeface ].compact.join("+"), typeface: typeface,
-        name: theme&.name, mode: theme&.mode, style: theme&.style, chrome_color: theme&.chrome_color,
+        version: [ theme&.version || [ "default", scheme ].compact.join("-"), typeface ].compact.join("+"), typeface: typeface,
+        name: theme&.name, mode: theme ? theme.mode : scheme, style: theme&.style, chrome_color: theme ? theme.chrome_color : CHROME[scheme],
         follows_system: follows_system || nil
       }.compact
     end

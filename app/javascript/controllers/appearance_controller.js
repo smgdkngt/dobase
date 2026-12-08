@@ -10,14 +10,21 @@ import { applyTheme, scheme } from "services/theme"
 // dark. Then the grid picks for one of the two at a time (the slot): the one this
 // browser is in to begin with, so what you pick is what you see.
 export default class extends Controller {
-  static targets = ["option", "mode", "slots", "slot", "scheme"]
+  static targets = ["option", "mode", "slots", "slot", "scheme", "colorScheme"]
+  static values = { colorScheme: String }
 
   connect() {
-    if (this.following) this.show(scheme())
+    if (this.following) this.show(this.activeScheme())
   }
 
   get following() {
     return this.hasSlotsTarget && !this.slotsTarget.hidden
+  }
+
+  activeScheme(appearance = null) {
+    const forced = appearance?.color_scheme || this.colorSchemeValue
+    if (forced === "light" || forced === "dark") return forced
+    return scheme()
   }
 
   async pick(event) {
@@ -25,16 +32,38 @@ export default class extends Controller {
     if (!picked?.name) return
 
     event.preventDefault()
+    const wasFocused = document.activeElement === picked
     const change = { [picked.name]: picked.value || null }
     // Going to two themes or back to one keeps what this browser shows right now
-    if (picked.name === "follow_system") Object.assign(change, { follow_system: picked.value === "1", scheme: scheme() })
+    if (picked.name === "follow_system") Object.assign(change, { follow_system: picked.value === "1", scheme: this.activeScheme() })
     if (picked.name === "theme" && this.following) change.scheme = this.slot
 
     const appearance = await apiPatch("/appearance", change)
     if (!appearance) return
 
-    applyTheme(appearance)
-    picked.name === "typeface" ? this.mark((option) => option === picked) : this.draw(appearance)
+    if (appearance.color_scheme) this.colorSchemeValue = appearance.color_scheme
+    if (!(picked.name === "theme" && this.following && this.slot !== this.activeScheme(appearance))) applyTheme(appearance)
+    if (picked.name === "typeface") {
+      this.mark((option) => option === picked)
+    } else if (picked.name === "color_scheme") {
+      this.drawColorScheme(appearance.color_scheme)
+      if (wasFocused && picked.offsetParent === null) {
+        Array.from(this.element.querySelectorAll("button[name='color_scheme']")).find((button) => button.offsetParent !== null)?.focus()
+      }
+    } else {
+      this.draw(appearance)
+    }
+  }
+
+  sync(event) {
+    const chosen = event.detail?.color_scheme
+    if (!chosen) return
+    this.colorSchemeValue = chosen
+    this.drawColorScheme(chosen)
+  }
+
+  drawColorScheme(chosen) {
+    for (const button of this.colorSchemeTargets) press(button, button.value === chosen, "theme-mode-on")
   }
 
   // The other of the two themes: the grid shows which one that is, and picks for it
@@ -65,7 +94,7 @@ export default class extends Controller {
       button.dataset.theme = worn?.name || ""
       button.querySelector("[data-slot-label]").textContent = worn?.label || ""
     }
-    this.show(this.slot || scheme())
+    this.show(this.slot || this.activeScheme(appearance))
   }
 
   // A palette of one's own has a button that can't be pressed, beside the built-in ones

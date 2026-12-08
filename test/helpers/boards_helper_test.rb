@@ -91,7 +91,7 @@ class BoardsHelperTest < ActionView::TestCase
 
   # The app's own surfaces: light first, dark second
   def own_surfaces
-    SURFACES.index_with { |surface| STYLES.scan(/#{surface}: (#\h{6});/).flatten }
+    SURFACES.index_with { |surface| STYLES[/#{surface}: ([^;]+);/, 1].scan(/#\h{6}/) }
   end
 
   # A palette of someone's own, with every colour a palette may hold

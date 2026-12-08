@@ -22,7 +22,7 @@
 <%= content_tag(menu ? :div : :dialog, **wrapper) do %>
   <div class="<%= menu ? "menu-search-field" : "p-3" %>">
     <%= render "shared/icon", name: "search", size: 18, class: "menu-search-icon" if menu %>
-    <input type="text" placeholder="<%= menu ? _("Open a tool, or search everything…") : _("Jump to a tool, or search everything...") %>"
+    <input type="text" placeholder="<%= menu ? _("Search or jump to…") : _("Jump to a tool, or search everything...") %>"
            class="input w-full"
            aria-label="<%= _("Jump to a tool or action, or search your tools") %>"
            autocomplete="off"

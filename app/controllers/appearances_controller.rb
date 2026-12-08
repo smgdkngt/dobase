@@ -13,8 +13,9 @@ class AppearancesController < ApplicationController
     end
   end
 
-  # Changes what the request names: the theme, the typeface, whether there is a theme
-  # for light and one for dark, or several of those. A theme with a scheme ("light"
+  # Changes what the request names: the theme, the typeface, light or dark whatever
+  # the system is (color_scheme), whether there is a theme for light and one for
+  # dark, or several of those. A theme with a scheme ("light"
   # or "dark") is the one for that; without, it is the one theme for both.
   def update
     name = params[:theme].to_s.strip
@@ -26,6 +27,14 @@ class AppearancesController < ApplicationController
       end
     end
 
+    if params.key?(:color_scheme) && !params[:color_scheme].to_s.presence_in([ "", "system", *Theme::SCHEMES ])
+      return respond_to do |format|
+        format.html { redirect_to edit_profile_path(tab: "appearance"), status: :see_other }
+        format.json { render json: { error: "Unknown color scheme. Pick system, light or dark." }, status: :unprocessable_entity }
+      end
+    end
+
+    current_user.choose_color_scheme(params[:color_scheme]) if params.key?(:color_scheme)
     if params.key?(:follow_system)
       current_user.follow_system(ActiveModel::Type::Boolean.new.cast(params[:follow_system]) || false, seen_in: scheme)
     end
@@ -40,10 +49,11 @@ class AppearancesController < ApplicationController
 
   private
 
-  # Light or dark: what the request says, or what this browser said it is. It picks
-  # between someone's two themes; a client that says neither gets the light one.
+  # Light or dark: what the request says, what the person set the app to be, or what
+  # this browser said it is. It picks between someone's two themes; a client that
+  # says none of those gets the light one.
   def scheme
-    params[:scheme].to_s.presence_in(%w[light dark]) || browser_scheme
+    params[:scheme].to_s.presence_in(Theme::SCHEMES) || current_user.color_scheme || browser_scheme
   end
   helper_method :scheme
 

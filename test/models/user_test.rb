@@ -121,6 +121,43 @@ class UserTest < ActiveSupport::TestCase
     assert_equal "catppuccin-latte", user.theme("dark").name
   end
 
+  test "color_scheme accepts light, dark, or nil and rejects anything else" do
+    user = users(:one)
+    user.color_scheme = "dark"
+    assert user.valid?
+    user.color_scheme = "light"
+    assert user.valid?
+    user.color_scheme = nil
+    assert user.valid?
+    user.color_scheme = "sepia"
+    assert_not user.valid?
+  end
+
+  test "color_scheme picks the matching theme of a pair and leaves a single theme alone" do
+    user = users(:one)
+    user.choose_theme("catppuccin-latte", scheme: "light")
+    user.choose_theme("tokyo-night", scheme: "dark")
+
+    assert_equal "catppuccin-latte", user.worn_theme("light").name
+    assert_equal "tokyo-night", user.worn_theme("dark").name
+
+    user.choose_color_scheme("dark")
+    assert_equal "dark", user.reload.color_scheme
+    assert_equal "tokyo-night", user.worn_theme("light").name
+
+    user.choose_color_scheme("light")
+    assert_equal "catppuccin-latte", user.worn_theme("dark").name
+
+    user.choose_color_scheme("system")
+    assert_nil user.reload.color_scheme
+    assert_equal "tokyo-night", user.worn_theme("dark").name
+
+    user.choose_theme("nord")
+    user.choose_color_scheme("light")
+    assert_equal "nord", user.worn_theme("light").name
+    assert_equal "nord", user.worn_theme("dark").name
+  end
+
   test "a zone a browser names is the app's zone that keeps the same time" do
     assert_equal "Amsterdam", User.time_zone_for("Europe/Amsterdam")
     assert_equal "London", User.time_zone_for("Europe/London")

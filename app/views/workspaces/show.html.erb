@@ -55,12 +55,24 @@
             data-workspace-target="search"
             data-action="click->mobile-sidebar#toggle click->workspace#menuAsked">
       <%= render "shared/icon", name: "search", size: 14 %>
-      <span class="workspace-bar-search-text"><%= _("Open a tool, or search everything…") %></span>
+      <span class="workspace-bar-search-text"><%= _("Search or jump to…") %></span>
       <kbd class="workspace-bar-search-key" aria-hidden="true"><%= launcher_key %></kbd>
     </button>
 
     <div class="workspace-bar-side justify-end">
       <p class="workspace-bar-title" data-workspace-target="title"></p>
+
+      <%= form_with url: appearance_path, method: :patch, class: "workspace-scheme-toggle",
+            data: { turbo_frame: "_top", controller: "appearance", action: "submit->appearance#pick" } do %>
+        <%= render "components/icon_button", icon: "moon", type: :submit,
+              name: "color_scheme", value: "dark",
+              title: _("Switch to dark (return to System in Appearance)"),
+              class: "workspace-bar-btn workspace-scheme-dark" %>
+        <%= render "components/icon_button", icon: "sun", type: :submit,
+              name: "color_scheme", value: "light",
+              title: _("Switch to light (return to System in Appearance)"),
+              class: "workspace-bar-btn workspace-scheme-light" %>
+      <% end %>
 
       <% unread_count = current_user.notifications.unread.count %>
       <div class="relative flex"

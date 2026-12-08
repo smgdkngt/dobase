@@ -26,42 +26,42 @@
 /* Design Tokens - macOS-inspired design system */
 @theme {
   /* Colors - Light Mode */
-  --color-background: #ffffff;
-  --color-background-secondary: #f5f5f7;
-  --color-background-tertiary: #e8e8ed;
-  --color-surface: #ffffff;
-  --color-surface-elevated: #ffffff;
+  --color-background: light-dark(#ffffff, #1c1c1e);
+  --color-background-secondary: light-dark(#f5f5f7, #2c2c2e);
+  --color-background-tertiary: light-dark(#e8e8ed, #3a3a3c);
+  --color-surface: light-dark(#ffffff, #2c2c2e);
+  --color-surface-elevated: light-dark(#ffffff, #3a3a3c);
 
-  --color-text-primary: #1d1d1f;
-  --color-text-secondary: #57575c;
-  --color-text-tertiary: #646469;
+  --color-text-primary: light-dark(#1d1d1f, #f5f5f7);
+  --color-text-secondary: light-dark(#57575c, #c7c7cc);
+  --color-text-tertiary: light-dark(#646469, #aaaaaf);
   --color-text-inverse: #ffffff;
 
-  --color-border: #d2d2d7;
-  --color-border-light: #e8e8ed;
-  --color-divider: #d2d2d7;
+  --color-border: light-dark(#d2d2d7, #48484a);
+  --color-border-light: light-dark(#e8e8ed, #3a3a3c);
+  --color-divider: light-dark(#d2d2d7, #48484a);
 
   /* What the workspace's tiles lie on, and the finest line between things on a sheet */
-  --color-canvas: #efeff1;
-  --color-hairline: #e9e9ed;
+  --color-canvas: light-dark(#efeff1, #121214);
+  --color-hairline: light-dark(#e9e9ed, #2e2e31);
 
   /* --color-accent is the accent as *text and outline*, so it has to carry
      4.5:1 against the page. --color-accent-solid is the accent as a *filled
      background* with white on top, which pulls the other way — in dark mode
      one value cannot do both, so they part company there. */
-  --color-accent: #0064d2;
-  --color-accent-hover: #0071e3;
+  --color-accent: light-dark(#0064d2, #4aa3ff);
+  --color-accent-hover: light-dark(#0071e3, #6fb6ff);
   --color-accent-solid: #0064d2;
   --color-accent-solid-hover: #0071e3;
-  --color-accent-light: #e8f4fd;
+  --color-accent-light: light-dark(#e8f4fd, rgba(10, 132, 255, 0.15));
 
-  --color-success: #1e7a34;
-  --color-success-light: #e8f8ed;
-  --color-warning: #a35a00;
-  --color-warning-light: #fff4e6;
-  --color-error: #d70015;
-  --color-error-solid: #d70015;
-  --color-error-light: #ffebea;
+  --color-success: light-dark(#1e7a34, #30d158);
+  --color-success-light: light-dark(#e8f8ed, rgba(48, 209, 88, 0.15));
+  --color-warning: light-dark(#a35a00, #ff9f0a);
+  --color-warning-light: light-dark(#fff4e6, rgba(255, 159, 10, 0.15));
+  --color-error: light-dark(#d70015, #ff6961);
+  --color-error-solid: light-dark(#d70015, #c9231c);
+  --color-error-light: light-dark(#ffebea, rgba(255, 69, 58, 0.15));
 
   /* Hues for what the app tells apart by colour itself: the tool types, faces without
      a picture. A theme brings its own. (Not a card's colour: see --color-card-*.) */
@@ -79,19 +79,19 @@
   --color-logo-ink: #ffffff;
 
   /* Code, as a file preview highlights it */
-  --color-code-comment: #6e7781;
-  --color-code-keyword: #ad3da4;
-  --color-code-string: #c41a16;
-  --color-code-number: #1c00cf;
-  --color-code-name: #0b6a78;
-  --color-code-constant: #4b21b0;
+  --color-code-comment: light-dark(#6e7781, #7e8c99);
+  --color-code-keyword: light-dark(#ad3da4, #ff7ab2);
+  --color-code-string: light-dark(#c41a16, #ff8170);
+  --color-code-number: light-dark(#1c00cf, #d9c97c);
+  --color-code-name: light-dark(#0b6a78, #4eb0cc);
+  --color-code-constant: light-dark(#4b21b0, #b281eb);
 
   /* Sidebar */
-  --color-sidebar-bg: #f5f5f7;
-  --color-sidebar-hover: #e8e8ed;
-  --color-sidebar-active: #d2d2d7;
-  --color-sidebar-text: #1d1d1f;
-  --color-sidebar-text-muted: #57575c;
+  --color-sidebar-bg: light-dark(#f5f5f7, #2c2c2e);
+  --color-sidebar-hover: light-dark(#e8e8ed, #3a3a3c);
+  --color-sidebar-active: light-dark(#d2d2d7, #48484a);
+  --color-sidebar-text: light-dark(#1d1d1f, #f5f5f7);
+  --color-sidebar-text-muted: light-dark(#57575c, #c7c7cc);
 
   /* Typography */
   /* The app's own typeface; --font-family-sans is what the interface is set in,
@@ -142,15 +142,15 @@
   --radius-full: 9999px;
 
   /* Shadows */
-  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.04);
-  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.08);
-  --shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.12);
-  --shadow-xl: 0 16px 48px rgba(0, 0, 0, 0.16);
+  --shadow-sm: 0 1px 2px light-dark(rgba(0, 0, 0, 0.04), rgba(0, 0, 0, 0.3));
+  --shadow-md: 0 4px 12px light-dark(rgba(0, 0, 0, 0.08), rgba(0, 0, 0, 0.4));
+  --shadow-lg: 0 8px 24px light-dark(rgba(0, 0, 0, 0.12), rgba(0, 0, 0, 0.5));
+  --shadow-xl: 0 16px 48px light-dark(rgba(0, 0, 0, 0.16), rgba(0, 0, 0, 0.6));
 
   /* A sheet on the canvas: at rest, and the one you work in */
-  --shadow-sheet: 0 1px 2px rgba(20, 22, 28, 0.05);
-  --shadow-sheet-current: 0 1px 2px rgba(20, 22, 28, 0.05), 0 10px 30px -10px rgba(20, 22, 28, 0.16);
-  --shadow-sheet-held: 0 1px 2px rgba(20, 22, 28, 0.06), 0 14px 36px -10px rgba(20, 22, 28, 0.26);
+  --shadow-sheet: 0 1px 2px light-dark(rgba(20, 22, 28, 0.05), rgba(0, 0, 0, 0.3));
+  --shadow-sheet-current: 0 1px 2px light-dark(rgba(20, 22, 28, 0.05), rgba(0, 0, 0, 0.35)), 0 10px 30px -10px light-dark(rgba(20, 22, 28, 0.16), transparent), 0 12px 32px -8px light-dark(transparent, rgba(0, 0, 0, 0.6));
+  --shadow-sheet-held: 0 1px 2px light-dark(rgba(20, 22, 28, 0.06), rgba(0, 0, 0, 0.4)), 0 14px 36px -10px light-dark(rgba(20, 22, 28, 0.26), transparent), 0 16px 40px -8px light-dark(transparent, rgba(0, 0, 0, 0.8));
 
   /* Transitions */
   --transition-fast: 150ms ease;
@@ -270,62 +270,12 @@
   }
 
   /* Dark Mode Overrides */
-  @media (prefers-color-scheme: dark) {
-    :root {
-      --color-background: #1c1c1e;
-      --color-background-secondary: #2c2c2e;
-      --color-background-tertiary: #3a3a3c;
-      --color-surface: #2c2c2e;
-      --color-surface-elevated: #3a3a3c;
+  :root[data-theme-mode="light"] {
+    color-scheme: light;
+  }
 
-      --color-text-primary: #f5f5f7;
-      --color-text-secondary: #c7c7cc;
-      --color-text-tertiary: #aaaaaf;
-      --color-text-inverse: #ffffff;
-
-      --color-border: #48484a;
-      --color-border-light: #3a3a3c;
-      --color-divider: #48484a;
-
-      --color-canvas: #121214;
-      --color-hairline: #2e2e31;
-
-      --color-accent: #4aa3ff;
-      --color-accent-hover: #6fb6ff;
-      --color-accent-solid: #0064d2;
-      --color-accent-solid-hover: #0071e3;
-      --color-accent-light: rgba(10, 132, 255, 0.15);
-
-      --color-success: #30d158;
-      --color-success-light: rgba(48, 209, 88, 0.15);
-      --color-warning: #ff9f0a;
-      --color-warning-light: rgba(255, 159, 10, 0.15);
-      --color-error: #ff6961;
-      --color-error-solid: #c9231c;
-      --color-error-light: rgba(255, 69, 58, 0.15);
-
-      --color-code-comment: #7e8c99;
-      --color-code-keyword: #ff7ab2;
-      --color-code-string: #ff8170;
-      --color-code-number: #d9c97c;
-      --color-code-name: #4eb0cc;
-      --color-code-constant: #b281eb;
-
-      --color-sidebar-bg: #2c2c2e;
-      --color-sidebar-hover: #3a3a3c;
-      --color-sidebar-active: #48484a;
-      --color-sidebar-text: #f5f5f7;
-      --color-sidebar-text-muted: #c7c7cc;
-
-      --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
-      --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.4);
-      --shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.5);
-      --shadow-xl: 0 16px 48px rgba(0, 0, 0, 0.6);
-
-      --shadow-sheet: 0 1px 2px rgba(0, 0, 0, 0.3);
-      --shadow-sheet-current: 0 1px 2px rgba(0, 0, 0, 0.35), 0 12px 32px -8px rgba(0, 0, 0, 0.6);
-      --shadow-sheet-held: 0 1px 2px rgba(0, 0, 0, 0.4), 0 16px 40px -8px rgba(0, 0, 0, 0.8);
-    }
+  :root[data-theme-mode="dark"] {
+    color-scheme: dark;
   }
 
   /* Respect the user's motion preference everywhere at once: collapse

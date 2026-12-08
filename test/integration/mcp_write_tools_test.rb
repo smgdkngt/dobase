@@ -428,6 +428,10 @@ class McpWriteToolsTest < ActionDispatch::IntegrationTest
     assert_equal "gruvbox", @user.reload.theme_name
     call!("appearance_update", theme: nil)
     assert_nil @user.reload.theme_name
+    call!("appearance_update", color_scheme: "dark")
+    assert_equal "dark", @user.reload.color_scheme
+    call!("appearance_update", color_scheme: "system")
+    assert_nil @user.reload.color_scheme
   end
 
   test "sync status and share links" do

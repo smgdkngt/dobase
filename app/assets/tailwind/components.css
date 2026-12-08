@@ -1683,7 +1683,7 @@ rhino-editor .trix-content a[href] {
   }
 
   .theme-mode {
-    @apply px-3 py-1 rounded-md text-xs font-medium text-text-secondary cursor-pointer transition-colors;
+    @apply inline-flex items-center gap-1.5 px-3 py-1 rounded-md text-xs font-medium text-text-secondary cursor-pointer transition-colors;
   }
 
   .theme-mode-on {

@@ -42,6 +42,7 @@ class User < ApplicationRecord
   validates :email_address, presence: true, uniqueness: true, format: { with: URI::MailTo::EMAIL_REGEXP }
   validates :first_name, :last_name, presence: true
   validates :locale, inclusion: { in: Translation.locales }, allow_nil: true
+  validates :color_scheme, inclusion: { in: Theme::SCHEMES }, allow_nil: true
 
   def name = "#{first_name} #{last_name}".strip
 
@@ -77,6 +78,13 @@ class User < ApplicationRecord
     return Theme.find(dark_theme_name) if theme_follows_system? && scheme.to_s == "dark"
 
     Theme.for(theme_name, theme_colors)
+  end
+
+  def worn_theme(browser_scheme = nil) = theme(color_scheme || browser_scheme)
+
+  def choose_color_scheme(scheme)
+    update!(color_scheme: scheme.to_s.presence_in(Theme::SCHEMES))
+    broadcast_theme
   end
 
   # Takes a built-in theme's name, or a name with a palette. Anything else (nil, an
@@ -238,7 +246,7 @@ class User < ApplicationRecord
   # (with a theme for light and one for dark, each page asks for its own: only the
   # browser knows which of the two it is)
   def broadcast_theme
-    payload = Theme.payload(theme, typeface) unless theme_follows_system?
+    payload = Theme.payload(worn_theme, typeface, scheme: color_scheme) unless theme_follows_system? && color_scheme.nil?
     ActionCable.server.broadcast("notifications:#{id}", { type: "theme", theme: payload }.compact)
   end
 

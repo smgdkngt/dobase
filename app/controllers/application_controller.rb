@@ -155,10 +155,10 @@ class ApplicationController < ActionController::Base
   def remember_theme
     return unless current_user && Current.session && request.format.html?
 
-    worn = current_user.theme(browser_scheme)
-    if worn || current_user.typeface.present?
+    worn = current_user.worn_theme(browser_scheme)
+    if worn || current_user.typeface.present? || current_user.color_scheme.present?
       colors = current_user.theme_colors if worn && worn.name == current_user.theme_name
-      theme = { name: worn&.name, colors: colors, typeface: current_user.typeface }.compact.to_json
+      theme = { name: worn&.name, colors: colors, typeface: current_user.typeface, scheme: current_user.color_scheme }.compact.to_json
     end
     return if cookies.signed[:theme] == theme
 

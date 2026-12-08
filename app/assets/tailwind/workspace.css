@@ -38,6 +38,14 @@
     @apply w-5 h-5 text-[0.5625rem];
   }
 
+  .workspace-scheme-toggle {
+    @apply flex;
+  }
+
+  .workspace-scheme-toggle .workspace-scheme-light {
+    display: none;
+  }
+
   /* The menu as a field: what it is for, and its key */
   .workspace-bar-search {
     @apply flex items-center gap-2 w-[22.5rem] max-w-[34vw] h-7 px-2.5 rounded-lg bg-background text-[0.8125rem] text-text-tertiary
@@ -703,9 +711,25 @@
   --workspace-dim: 0.7;
 }
 
+:root[data-theme-mode="dark"] .workspace-scheme-toggle .workspace-scheme-dark {
+  display: none;
+}
+
+:root[data-theme-mode="dark"] .workspace-scheme-toggle .workspace-scheme-light {
+  display: inline-flex;
+}
+
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme-mode="light"]) {
     --workspace-dim: 0.7;
+  }
+
+  :root:not([data-theme-mode="light"]) .workspace-scheme-toggle .workspace-scheme-dark {
+    display: none;
+  }
+
+  :root:not([data-theme-mode="light"]) .workspace-scheme-toggle .workspace-scheme-light {
+    display: inline-flex;
   }
 }
 

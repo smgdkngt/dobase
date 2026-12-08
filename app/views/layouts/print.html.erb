@@ -4,7 +4,7 @@
     <title><%= content_for(:title) || app_name %></title>
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <meta name="robots" content="noindex, nofollow">
-    <% unless current_theme %><meta name="color-scheme" content="light dark"><% end %>
+    <% unless current_theme %><meta name="color-scheme" content="<%= current_color_scheme || "light dark" %>"><% end %>
     <%= csrf_meta_tags %>
     <%= csp_meta_tag %>
     <meta name="turbo-prefetch" content="false">

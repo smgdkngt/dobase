@@ -184,4 +184,60 @@ class AppearancesControllerTest < ActionDispatch::IntegrationTest
     assert_select "dialog[data-controller=command-palette] button[data-type=theme]", Theme.all.size + 1
     assert_select "button[data-type=theme][data-theme=tokyo-night][data-when-typed].hidden", text: /Tokyo Night/
   end
+
+  test "setting a color scheme puts data-theme-mode on html, broadcasts it, and keeps it for the sign-in page" do
+    get edit_profile_path(tab: "appearance")
+    assert_select "button.theme-mode.theme-mode-on[name=color_scheme][value=system]"
+    assert_select "meta[name='color-scheme'][content='light dark']"
+
+    assert_broadcast_on("notifications:#{@user.id}", type: "theme", theme: Theme.payload(nil, scheme: "dark")) do
+      patch appearance_path, params: { color_scheme: "dark" }
+    end
+    assert_redirected_to edit_profile_path(tab: "appearance")
+    follow_redirect!
+
+    assert_select "html[data-theme-mode=dark][data-theme-version='default-dark']:not([style]):not([data-theme])"
+    assert_select "meta[name='color-scheme'][content='dark']"
+    assert_select "meta[name=theme-color][data-theme-chrome][content='#2c2c2e']"
+    assert_select "button.theme-mode.theme-mode-on[name=color_scheme][value=dark]"
+
+    get pwa_manifest_path(format: :json)
+    assert_equal "#2c2c2e", response.parsed_body["theme_color"]
+    assert_equal "#2c2c2e", response.parsed_body["background_color"]
+
+    delete session_path
+    get new_session_path
+    assert_select "html[data-theme-mode=dark][data-theme-version='default-dark']:not([style])"
+
+    sign_in_as @user
+    assert_broadcast_on("notifications:#{@user.id}", type: "theme", theme: { version: "default" }) do
+      patch appearance_path, params: { color_scheme: "system" }
+    end
+    assert_nil @user.reload.color_scheme
+    follow_redirect!
+
+    assert_select "html[data-theme-version=default]:not([data-theme-mode])"
+    assert_select "meta[name='color-scheme'][content='light dark']"
+    assert_select "button.theme-mode.theme-mode-on[name=color_scheme][value=system]"
+  end
+
+  test "a forced color scheme picks between a light and dark theme pair and leaves a single theme alone" do
+    @user.choose_theme("catppuccin-latte", scheme: "light")
+    @user.choose_theme("tokyo-night", scheme: "dark")
+    cookies[:scheme] = "light"
+
+    get edit_profile_path(tab: "appearance")
+    assert_select "html[data-theme=catppuccin-latte][data-theme-follows-system]"
+
+    assert_broadcast_on("notifications:#{@user.id}", type: "theme", theme: Theme.payload(Theme.find("tokyo-night"), scheme: "dark")) do
+      patch appearance_path, params: { color_scheme: "dark" }
+    end
+    follow_redirect!
+    assert_select "html[data-theme=tokyo-night][data-theme-mode=dark]:not([data-theme-follows-system])"
+
+    @user.choose_theme("nord")
+    patch appearance_path, params: { color_scheme: "light" }
+    follow_redirect!
+    assert_select "html[data-theme=nord][data-theme-mode=dark]"
+  end
 end

@@ -4,7 +4,7 @@
     <title><%= content_for(:title) || app_name %></title>
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <meta name="robots" content="noindex, nofollow">
-    <% unless current_theme %><meta name="color-scheme" content="light dark"><% end %>
+    <% unless current_theme %><meta name="color-scheme" content="<%= current_color_scheme || "light dark" %>"><% end %>
     <%= csp_meta_tag %>
     <link rel="icon" href="/favicon.ico" sizes="32x32">
     <link rel="icon" href="/icon.svg" type="image/svg+xml">

@@ -5,18 +5,38 @@
   # One theme, or one for when the system is light and one for when it is dark. With
   # two, the grid picks for one of them at a time: the one this browser is in first.
   follows = user.theme_follows_system?
-  slot = browser_scheme || "light"
+  slot = user.color_scheme || browser_scheme || "light"
   current = user.theme(slot)
   # A palette of their own (sent by `dobase theme sync`) is shown next to the built-in ones
   custom = current if user.theme_colors.present? && !(follows && slot == "dark")
 %>
-<h3 class="text-sm font-semibold text-text-primary mb-1"><%= _("Typeface") %></h3>
+<h3 class="text-sm font-semibold text-text-primary mb-1"><%= _("Color scheme") %></h3>
+<p class="text-xs text-text-tertiary mb-3"><%= _("Follow your system, or always use light or dark.") %></p>
+
+<%= form_with url: appearance_path, method: :patch,
+      data: { turbo_frame: "_top", controller: "appearance", action: "submit->appearance#pick theme:change@window->appearance#sync" } do %>
+  <div class="theme-modes" role="group" aria-label="<%= _("Color scheme") %>">
+    <% scheme_choice = user.color_scheme || "system" %>
+    <% [ [ "system", "monitor", _("System") ], [ "light", "sun", _("Light") ], [ "dark", "moon", _("Dark") ] ].each do |value, icon, label| %>
+      <% selected = scheme_choice == value %>
+      <%= tag.button type: "submit", name: "color_scheme", value: value,
+            class: [ "theme-mode", ("theme-mode-on" if selected) ],
+            aria: { pressed: selected },
+            data: { appearance_target: "colorScheme" } do %>
+        <%= render "shared/icon", name: icon, size: 14 %>
+        <span><%= label %></span>
+      <% end %>
+    <% end %>
+  </div>
+<% end %>
+
+<h3 class="text-sm font-semibold text-text-primary mt-6 mb-1"><%= _("Typeface") %></h3>
 <p class="text-xs text-text-tertiary mb-4"><%= _("What everything is set in. Monospace is your system's monospace font: on Omarchy, the font the desktop is in.") %></p>
 
 <%# A pick is put on where you are (appearance_controller.js); without scripts the
     form goes to the profile page with it on %>
 <%= form_with url: appearance_path, method: :patch,
-      data: { turbo_frame: "_top", controller: "appearance", action: "submit->appearance#pick" } do %>
+      data: { turbo_frame: "_top", controller: "appearance", appearance_color_scheme_value: user.color_scheme || "system", action: "submit->appearance#pick theme:change@window->appearance#sync" } do %>
   <div class="theme-grid">
     <% [ [ nil, app_name, _("The system's own font") ], [ "mono", _("Monospace"), _("Like a terminal") ] ].each do |typeface, label, hint| %>
       <% selected = user.typeface.presence_in(Theme::TYPEFACES) == typeface %>
@@ -39,7 +59,7 @@
 <p class="text-xs text-text-tertiary mb-4"><%= _("The colours you see %{app_name} in, on every device you're signed in on.", app_name: app_name) %></p>
 
 <%= form_with url: appearance_path, method: :patch,
-      data: { turbo_frame: "_top", controller: "appearance", action: "submit->appearance#pick" } do %>
+      data: { turbo_frame: "_top", controller: "appearance", appearance_color_scheme_value: user.color_scheme || "system", action: "submit->appearance#pick theme:change@window->appearance#sync" } do %>
   <div class="theme-modes" role="group" aria-label="<%= _("One theme, or one for light and one for dark") %>">
     <%= tag.button _("One theme"), type: "submit", name: "follow_system", value: "0",
           class: [ "theme-mode", ("theme-mode-on" unless follows) ], aria: { pressed: !follows }, data: { appearance_target: "mode" } %>

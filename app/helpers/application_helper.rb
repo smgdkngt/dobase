@@ -26,8 +26,14 @@ module ApplicationHelper
   def current_theme
     return @current_theme if defined?(@current_theme)
 
-    @current_theme = Current.user ? Current.user.theme(browser_scheme) : Theme.for(remembered_appearance["name"], remembered_appearance["colors"])
+    @current_theme = Current.user ? Current.user.worn_theme(browser_scheme) : Theme.for(remembered_appearance["name"], remembered_appearance["colors"])
   end
+
+  def current_color_scheme
+    (Current.user ? Current.user.color_scheme : remembered_appearance["scheme"]).presence_in(Theme::SCHEMES)
+  end
+
+  def current_theme_payload = Theme.payload(current_theme, current_typeface, scheme: current_color_scheme)
 
   # "mono" when the interface is set in the monospace font, by the same rule
   def current_typeface
@@ -44,7 +50,7 @@ module ApplicationHelper
   end
 
   # Says which theme and typeface a page is in; services/theme.js compares it
-  def theme_version = Theme.payload(current_theme, current_typeface)[:version]
+  def theme_version = current_theme_payload[:version]
 
   def language_attributes = { lang: I18n.locale, dir: Translation.direction }
 
@@ -56,8 +62,9 @@ module ApplicationHelper
   def theme_attributes
     theme = current_theme
     # (follows the system: services/theme.js asks again when that goes light or dark)
-    data = { theme_version: theme_version, typeface: current_typeface, theme_follows_system: Current.user&.theme_follows_system? || nil }.compact
-    return { data: data } unless theme
+    follows = Current.user&.theme_follows_system? && current_color_scheme.nil?
+    data = { theme_version: theme_version, typeface: current_typeface, theme_follows_system: follows || nil }.compact
+    return { data: data.merge(theme_mode: current_color_scheme).compact } unless theme
 
     { style: theme.style, data: data.merge(theme: theme.name, theme_mode: theme.mode) }
   end

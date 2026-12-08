@@ -8,7 +8,9 @@ json.custom current_user.theme_colors.present? && theme&.name == current_user.th
 json.colors theme&.palette&.transform_values(&:to_s)
 # What a page puts on <html>: see services/theme.js
 json.typeface current_user.typeface
-json.merge! Theme.payload(theme, current_user.typeface).slice(:version, :style, :chrome_color)
+json.color_scheme current_user.color_scheme || "system"
+json.merge! Theme.payload(theme, current_user.typeface, scheme: current_user.color_scheme).slice(:version, :style, :chrome_color)
+json.mode current_user.color_scheme if theme.nil?
 
 # One theme for when the system is light and one for when it is dark, and which
 json.follows_system current_user.theme_follows_system?

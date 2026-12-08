@@ -142,6 +142,50 @@ class ThemesTest < ApplicationSystemTestCase
     assert_equal "#faf4ed", page.evaluate_script("JSON.parse(localStorage.getItem('dobase:theme')).background")
   end
 
+  test "the workspace bar toggle switches between dark and light, and Appearance returns to System" do
+    emulate_scheme "light"
+    page.driver.browser.manage.delete_cookie("workspace")
+    visit workspace_path
+    wait_for_stimulus "workspace"
+    wait_for_stimulus "appearance", ".workspace-scheme-toggle"
+
+    assert_selector "html[data-theme-version='default']:not([data-theme-mode])"
+    assert_selector ".workspace-scheme-toggle .workspace-scheme-dark", visible: true
+    assert_no_selector ".workspace-scheme-toggle .workspace-scheme-light", visible: true
+
+    find(".workspace-scheme-toggle .workspace-scheme-dark").click
+
+    assert_selector "html[data-theme-mode='dark'][data-theme-version='default-dark']"
+    assert_equal "dark", @user.reload.color_scheme
+    assert_equal "dark", page.evaluate_script("getComputedStyle(document.documentElement).colorScheme")
+    assert_selector ".workspace-scheme-toggle .workspace-scheme-light", visible: true
+    assert_no_selector ".workspace-scheme-toggle .workspace-scheme-dark", visible: true
+
+    find(".workspace-scheme-toggle .workspace-scheme-light").click
+
+    assert_selector "html[data-theme-mode='light'][data-theme-version='default-light']"
+    assert_equal "light", @user.reload.color_scheme
+    assert_equal "light", page.evaluate_script("getComputedStyle(document.documentElement).colorScheme")
+    assert_selector ".workspace-scheme-toggle .workspace-scheme-dark", visible: true
+    assert_no_selector ".workspace-scheme-toggle .workspace-scheme-light", visible: true
+
+    find(".workspace-bar-btn[popovertarget='sidebar-user-menu']").click
+    click_on "Profile"
+
+    within "dialog#profile-modal[open]" do
+      find("[data-tabs-target='tab'][data-tab='appearance']").click
+      assert_selector "button.theme-mode.theme-mode-on[name='color_scheme'][value='light']"
+      find("button.theme-mode[name='color_scheme'][value='system']").click
+      assert_selector "button.theme-mode.theme-mode-on[name='color_scheme'][value='system']"
+    end
+
+    assert_selector "html[data-theme-version='default']:not([data-theme-mode])"
+    assert_nil @user.reload.color_scheme
+    assert_equal "light dark", page.evaluate_script("getComputedStyle(document.documentElement).colorScheme")
+  ensure
+    emulate_scheme nil
+  end
+
   private
 
   def css_variable(name)

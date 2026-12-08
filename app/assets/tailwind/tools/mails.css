@@ -546,12 +546,12 @@
   }
 
   @media (prefers-color-scheme: dark) {
-    .email-frame {
+    :root:not([data-theme-mode="light"]) .email-frame {
       @apply bg-white p-4 overflow-hidden;
     }
   }
 
-  :root[data-theme] .email-frame {
+  :root:is([data-theme], [data-theme-mode="dark"]) .email-frame {
     @apply bg-white p-4 overflow-hidden;
   }
 

@@ -10,9 +10,9 @@
     <%# Before the stylesheet is there the page is the colour the browser gives it: with
         this, dark where the system is dark, instead of a moment of white (a theme says
         its own on <html>) %>
-    <% unless current_theme %><meta name="color-scheme" content="light dark"><% end %>
+    <% unless current_theme %><meta name="color-scheme" content="<%= current_color_scheme || "light dark" %>"><% end %>
     <%# A theme's own chrome colour goes first, so it wins over the two below %>
-    <% if current_theme %><meta name="theme-color" content="<%= current_theme.chrome_color %>" data-theme-chrome><% end %>
+    <% if (chrome_color = current_theme_payload[:chrome_color]) %><meta name="theme-color" content="<%= chrome_color %>" data-theme-chrome><% end %>
     <meta name="theme-color" content="#f5f5f7" media="(prefers-color-scheme: light)">
     <meta name="theme-color" content="#2c2c2e" media="(prefers-color-scheme: dark)">
     <meta name="locale" content="<%= I18n.locale %>" data-turbo-track="reload">

@@ -61,6 +61,19 @@ class ThemeTest < ActiveSupport::TestCase
     assert_not_equal one.version, two.version
   end
 
+  test "payload carries a forced color scheme without a theme and keeps a fixed theme's mode" do
+    assert_equal({ version: "default" }, Theme.payload(nil))
+    assert_equal({ version: "default-dark", mode: "dark", chrome_color: "#2c2c2e" }, Theme.payload(nil, scheme: "dark"))
+    assert_equal({ version: "default-light", mode: "light", chrome_color: "#f5f5f7" }, Theme.payload(nil, scheme: "light"))
+    assert_equal({ version: "default-dark+mono", typeface: "mono", mode: "dark", chrome_color: "#2c2c2e" }, Theme.payload(nil, "mono", scheme: "dark"))
+
+    nord = Theme.find("nord")
+    payload = Theme.payload(nord, scheme: "light")
+    assert_equal nord.version, payload[:version]
+    assert_equal "dark", payload[:mode]
+    assert_equal nord.chrome_color, payload[:chrome_color]
+  end
+
   test "a palette needs a background, a foreground and an accent, all hex" do
     assert_nil Theme.clean_palette(nil)
     assert_nil Theme.clean_palette("background" => "#101010", "foreground" => "#eeeeee")

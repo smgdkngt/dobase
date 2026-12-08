@@ -340,8 +340,10 @@ class ArrowKeysTest < ApplicationSystemTestCase
       press :enter
       assert_selector ".theme-option", minimum: 3
 
-      # Into the grid of themes and through it
+      # Past light, dark or the system's, into the grid of themes and through it
       press :arrow_right
+      assert_selector ".theme-mode:focus"
+      3.times { press :arrow_down unless page.has_selector?(".theme-option:focus", wait: 0) }
       assert_selector ".theme-option:focus"
       first = page.evaluate_script("document.activeElement.value")
       press :arrow_right
