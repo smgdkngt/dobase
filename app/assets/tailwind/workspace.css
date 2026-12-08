@@ -812,8 +812,8 @@ body[data-workspace] .main-content {
 /* A board's columns are as wide as they are in a tile with a document of its own:
    their width is in pixels, which the zoom would take an eighth off */
 .tile-page .board-column:not(.collapsed) {
-  min-width: calc(300px / var(--tile-zoom));
-  max-width: calc(300px / var(--tile-zoom));
+  min-width: calc(var(--board-column-width) / var(--tile-zoom));
+  max-width: calc(var(--board-column-width) / var(--tile-zoom));
 }
 
 /* ── A page that is a tile: the tool alone, a size smaller (there are many of them) ── */

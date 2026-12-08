@@ -1,19 +1,152 @@
 /* Board tool - only what can't be done in ERB with Tailwind */
 
 @layer components {
+  .board-layout {
+    --board-column-width: 272px;
+    --board-sheet-width: 28rem;
+  }
+
   /* Reorder mode - board-specific overrides (base in components.css) */
   .reorder-mode .board-column-cards { @apply pointer-events-none opacity-50; }
   .reorder-mode .board-add-card { @apply hidden; }
+
+  .board-body {
+    @apply relative flex flex-1 min-h-0;
+    container: board / inline-size;
+  }
+
+  .board-columns {
+    @apply flex flex-1 min-w-0 items-stretch overflow-x-auto overflow-y-hidden;
+    gap: 1.5rem;
+    padding: 0.25rem 1.25rem 1.25rem;
+  }
 
   /* Scrollbar styling */
   .board-column-cards {
     scrollbar-width: thin;
   }
 
-  /* Column sizing */
   .board-column {
-    @apply min-w-[300px] max-w-[300px];
+    @apply flex flex-col max-h-full shrink-0;
+    min-width: var(--board-column-width);
+    max-width: var(--board-column-width);
     transition: min-width 200ms var(--ease-out), max-width 200ms var(--ease-out);
+  }
+
+  .board-column-head {
+    @apply flex items-center gap-2 h-8 px-1 mb-1;
+  }
+
+  .board-column-title {
+    @apply min-w-0;
+  }
+
+  .board-column-name {
+    @apply block truncate rounded-sm px-1 -mx-1 cursor-pointer text-text-primary;
+    font-size: var(--font-size-base);
+    font-weight: var(--font-weight-semibold);
+  }
+
+  .board-column-name:hover {
+    @apply bg-background-tertiary;
+  }
+
+  .board-column-name-input {
+    @apply w-full rounded-sm border border-border bg-surface px-1 text-text-primary outline-none;
+    font-size: var(--font-size-base);
+    font-weight: var(--font-weight-semibold);
+  }
+
+  .board-column-count {
+    @apply text-xs text-text-tertiary tabular-nums;
+  }
+
+  .board-column-tools {
+    @apply ms-auto flex items-center gap-0.5;
+  }
+
+  .board-column-tool {
+    @apply inline-grid place-items-center size-7 rounded-md text-transparent transition-colors;
+  }
+
+  .board-column:hover .board-column-tool,
+  .board-column-tools:focus-within .board-column-tool,
+  .board-column-tools:has([data-keyboard-focus]) .board-column-tool {
+    @apply text-text-tertiary;
+  }
+
+  .board-column .board-column-tool:hover {
+    @apply bg-background-tertiary text-text-primary;
+  }
+
+  .board-column-cards {
+    @apply flex flex-col flex-1 gap-2 min-h-16 overflow-y-auto rounded-md;
+    padding: 0.125rem;
+    margin: -0.125rem;
+  }
+
+  .board-column-archived-toggle {
+    @apply flex items-center gap-1.5 px-2 py-1.5 text-xs text-text-tertiary transition-colors;
+  }
+
+  .board-column-archived-toggle:hover {
+    @apply text-text-primary;
+  }
+
+  .board-add-card-button {
+    @apply flex items-center gap-1.5 w-full h-8 px-2 rounded-md text-text-tertiary transition-colors cursor-pointer;
+    font-size: var(--font-size-base);
+  }
+
+  .board-column:hover .board-add-card-button {
+    @apply text-text-secondary;
+  }
+
+  .board-add-card-button:hover {
+    @apply bg-background-tertiary text-text-primary;
+  }
+
+  .board-card {
+    @apply relative flex flex-col gap-1.5 rounded-lg px-3 py-2.5 text-text-primary cursor-grab;
+    background: var(--color-background-secondary);
+  }
+
+  .board-card:active {
+    @apply cursor-grabbing;
+  }
+
+  .board-card:hover {
+    background: var(--color-background-tertiary);
+  }
+
+  .board-card-title {
+    font-size: var(--font-size-base);
+    font-weight: var(--font-weight-normal);
+    line-height: 1.43;
+  }
+
+  .board-card-description {
+    @apply text-xs text-text-secondary line-clamp-2;
+  }
+
+  .board-card-meta {
+    @apply flex items-center gap-2.5 min-h-5 text-xs text-text-tertiary;
+  }
+
+  .board-card-meta > span {
+    @apply inline-flex items-center gap-1;
+  }
+
+  .board-card-label {
+    @apply size-2 shrink-0 rounded-full;
+  }
+
+  .board-card-due.is-soon {
+    @apply text-text-primary font-semibold;
+  }
+
+  .board-card-face {
+    @apply ms-auto;
   }
 
   /* A phone shows one column at a time: a swipe comes to rest on the next one */
@@ -21,6 +154,7 @@
     .board-columns {
       scroll-snap-type: x proximity;
       scroll-padding-inline: 1rem;
+      padding-inline: 1rem;
     }
 
     .board-column {
@@ -42,7 +176,11 @@
   }
 
   .board-column.collapsed .board-column-collapsed-strip {
-    @apply flex flex-col items-center py-3 gap-2 w-full h-full;
+    @apply flex flex-col items-center py-2 gap-2 w-full h-full rounded-lg transition-colors;
+  }
+
+  .board-column.collapsed .board-column-collapsed-strip:hover {
+    @apply bg-background-secondary;
   }
 
   .board-column.collapsed .board-column-expanded {
@@ -50,17 +188,20 @@
   }
 
   .board-column-collapsed-name {
-    @apply text-[0.8125rem] font-semibold uppercase tracking-wide whitespace-nowrap text-text-primary;
+    @apply whitespace-nowrap text-text-primary;
+    font-size: var(--font-size-base);
+    font-weight: var(--font-weight-semibold);
     writing-mode: vertical-rl;
   }
 
   .board-column-collapsed-count {
-    @apply text-xs text-text-tertiary bg-background-tertiary rounded-full px-2 py-0.5 min-w-5 text-center;
+    @apply text-xs text-text-tertiary tabular-nums;
   }
 
   /* Archived cards */
   .board-card-archived {
-    @apply opacity-60 transition-opacity;
+    @apply relative rounded-lg px-3 py-2.5 opacity-60 transition-opacity;
+    background: var(--color-background-secondary);
   }
   .board-card-archived:hover, .board-card-archived:focus-within {
     @apply opacity-100;
@@ -73,15 +214,13 @@
   [data-card-id] {
     opacity: 1;
     transform: translateY(0);
-    transition: transform 150ms ease, box-shadow 150ms ease, border-color 150ms ease, opacity 200ms ease;
+    transition: transform 150ms ease, background-color 150ms ease, box-shadow 150ms ease, opacity 200ms ease;
   }
   [data-card-id]:hover {
     transform: translateY(-1px);
-    @apply shadow-md;
   }
   [data-card-id]:active {
     transform: translateY(0);
-    @apply shadow-sm;
   }
 
   /* New cards ease into place instead of popping in, whether added inline
@@ -90,6 +229,278 @@
     [data-card-id] {
       opacity: 0;
       transform: translateY(4px);
+    }
+  }
+
+  .card-sheet {
+    @apply hidden p-0 m-0 border-0 text-text-primary bg-surface;
+  }
+
+  .card-sheet:not(.modal-dialog)[open] {
+    @apply static flex flex-col shrink-0 min-h-0 h-auto max-h-none overflow-hidden;
+    width: var(--board-sheet-width);
+    max-width: none;
+    border-start-start-radius: var(--radius-lg);
+    border-end-start-radius: var(--radius-lg);
+    box-shadow: var(--shadow-xl), 0 0 0 1px var(--color-hairline);
+    margin-block: 0 0.5rem;
+  }
+
+  .card-sheet.modal-dialog[open] {
+    @apply flex;
+  }
+
+  .board-body:has(> .card-sheet:not(.modal-dialog)[open]) .board-columns {
+    @apply flex-wrap content-start overflow-x-hidden overflow-y-auto;
+    row-gap: 2rem;
+  }
+
+  .board-body:has(> .card-sheet:not(.modal-dialog)[open]) .board-column {
+    @apply max-h-none;
+  }
+
+  .board-body:has(> .card-sheet:not(.modal-dialog)[open]) .board-column-cards {
+    @apply overflow-visible;
+  }
+
+  .board-body:has(> .card-sheet[open]) .board-card:not([aria-current]) {
+    opacity: 0.74;
+  }
+
+  .board-body:has(> .card-sheet[open]) .board-card:not([aria-current]):is(:hover, :focus-visible, [data-keyboard-focus]) {
+    opacity: 1;
+  }
+
+  .board-card[aria-current] {
+    background: var(--color-surface);
+    box-shadow: var(--shadow-sheet-current);
+  }
+
+  @container board (width < 54rem) {
+    .card-sheet:not(.modal-dialog)[open] {
+      @apply absolute inset-0 z-10 w-auto m-0 rounded-none;
+      box-shadow: none;
+    }
+  }
+
+  .card-sheet-frame {
+    @apply flex flex-col flex-1 min-h-0 w-full;
+  }
+
+  .card-sheet-content {
+    @apply flex flex-col flex-1 min-h-0 w-full;
+  }
+
+  .card-sheet.modal-dialog .card-sheet-content {
+    max-height: 92dvh;
+    min-height: 60dvh;
+  }
+
+  .card-sheet-top {
+    @apply flex items-center gap-1.5 h-12 shrink-0 ps-6 pe-2.5;
+  }
+
+  .card-sheet-column {
+    @apply truncate text-text-tertiary;
+    font-size: var(--font-size-base);
+  }
+
+  .card-sheet-archived {
+    @apply inline-flex items-center gap-1 text-xs text-text-tertiary;
+  }
+
+  .card-sheet-grow {
+    @apply flex-1;
+  }
+
+  .card-sheet-body {
+    @apply flex-1 min-h-0 overflow-y-auto px-6 pt-1 pb-6;
+  }
+
+  .card-sheet-title {
+    @apply cursor-text text-text-primary;
+    font-size: var(--font-size-2xl);
+    font-weight: var(--font-weight-semibold);
+    line-height: 1.3;
+  }
+
+  .card-sheet-title-input {
+    @apply w-full;
+    font-size: var(--font-size-2xl);
+    font-weight: var(--font-weight-semibold);
+  }
+
+  .card-props {
+    @apply grid mt-5 mb-2;
+    grid-template-columns: 6rem minmax(0, 1fr);
+    font-size: var(--font-size-base);
+  }
+
+  .card-props > dt,
+  .card-props > dd {
+    @apply flex items-center min-h-10 py-1 border-t;
+    border-color: var(--color-hairline);
+  }
+
+  .card-props > dt {
+    @apply text-text-tertiary;
+  }
+
+  .card-props > dd {
+    @apply min-w-0 gap-2;
+  }
+
+  .card-prop-value {
+    @apply inline-flex items-center gap-2 min-w-0 max-w-full min-h-7 px-2 -mx-2 rounded-md text-text-primary text-start;
+  }
+
+  .card-prop-value.is-control {
+    @apply cursor-pointer transition-colors;
+  }
+
+  .card-prop-value.is-control:hover {
+    @apply bg-background-tertiary;
+  }
+
+  .card-prop-value.is-soon {
+    @apply font-semibold;
+  }
+
+  .card-prop-empty {
+    @apply text-text-tertiary font-normal;
+  }
+
+  .card-prop-note {
+    @apply text-xs text-text-tertiary font-normal;
+  }
+
+  .card-prop-add-hint {
+    @apply text-xs text-text-tertiary opacity-0 transition-opacity;
+  }
+
+  .card-prop-value:is(:hover, :focus-within) .card-prop-add-hint {
+    @apply opacity-100;
+  }
+
+  .card-prop-dot {
+    @apply size-2 shrink-0 rounded-full;
+  }
+
+  .card-prop-dot.is-none {
+    @apply border border-dashed border-border;
+  }
+
+  .card-prop-menu {
+    position-area: block-end span-inline-end;
+    position-try-fallbacks: flip-block, flip-inline;
+  }
+
+  .card-prop-date {
+    @apply flex flex-col gap-1 px-3 py-2 text-xs text-text-tertiary;
+  }
+
+  .card-prop-files {
+    @apply flex-col items-stretch! py-1.5!;
+  }
+
+  .card-prop-file {
+    @apply flex items-center gap-2 min-h-7 min-w-0;
+  }
+
+  .card-prop-file-name {
+    @apply flex-1 min-w-0 truncate text-text-primary transition-colors;
+  }
+
+  .card-prop-file-name:hover {
+    @apply text-accent;
+  }
+
+  .card-prop-file-remove {
+    @apply p-0.5 rounded text-text-tertiary opacity-0 transition-all;
+  }
+
+  .card-prop-file:hover .card-prop-file-remove,
+  .card-prop-file-remove:is(:focus-visible, [data-keyboard-focus]) {
+    @apply opacity-100;
+  }
+
+  .card-prop-file-remove:hover {
+    @apply text-error;
+  }
+
+  .card-sheet-description {
+    @apply mt-4;
+    font-size: var(--font-size-base);
+  }
+
+  .card-sheet-description-text {
+    @apply cursor-text rounded-md px-2 py-1.5 -mx-2 text-text-primary transition-colors;
+    line-height: 1.57;
+  }
+
+  .card-sheet-description-text:hover {
+    @apply bg-background-secondary;
+  }
+
+  .card-sheet-description-text.is-empty {
+    @apply text-text-tertiary;
+  }
+
+  .card-sheet-comments {
+    @apply mt-7;
+    font-size: var(--font-size-base);
+  }
+
+  .card-sheet-section-title {
+    @apply flex items-baseline gap-2 mb-3 text-text-primary;
+    font-weight: var(--font-weight-semibold);
+  }
+
+  .card-sheet-count {
+    @apply text-xs text-text-tertiary font-normal tabular-nums;
+  }
+
+  .card-sheet-attribution {
+    @apply mt-6 text-xs text-text-tertiary;
+  }
+
+  .card-sheet-foot {
+    @apply shrink-0 px-6 pb-5 pt-2;
+  }
+
+  .card-sheet-foot .presence-typing {
+    @apply mb-1;
+  }
+
+  .assignee-filter-quiet {
+    @apply ms-2;
+  }
+
+  .assignee-filter-text {
+    @apply inline-flex items-center gap-1.5 h-7 px-2 rounded-md text-text-tertiary transition-colors;
+    font-size: var(--font-size-base);
+  }
+
+  .assignee-filter-text:hover,
+  .assignee-filter-text.is-active {
+    @apply text-text-primary;
+  }
+
+  .assignee-filter-text:hover {
+    @apply bg-background-tertiary;
+  }
+
+  .assignee-filter-text .assignee-filter-trigger-leading {
+    @apply inline-flex;
+  }
+
+  .assignee-filter-text .assignee-filter-label {
+    @apply whitespace-nowrap;
+  }
+
+  .assignee-filter-text:not(.is-active) .assignee-filter-label {
+    @variant narrow {
+      @apply sr-only;
     }
   }
 }

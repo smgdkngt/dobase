@@ -86,9 +86,10 @@ class CommentEditingAndCardActivityTest < ApplicationSystemTestCase
 
     within("dialog[open]") do
       assert_selector "[data-card-activity]", text: /moved this to In Progress/
-      select "Done", from: "Column"
-      assert_selector "[data-card-activity]", text: /moved this to Done/
+      find("button[data-card-prop='column']").click
     end
+    find(".card-prop-menu:popover-open [role=menuitem]", text: "Done").click
+    within("dialog[open]") { assert_selector "[data-card-activity]", text: /moved this to Done/ }
   end
 
   test "a card folds history lines together with comments above five entries" do

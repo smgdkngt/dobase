@@ -1,47 +1,33 @@
-        <%# ── Attachments ─────────────────────────────────────────────── %>
-        <div class="detail-field detail-field-wide">
-          <div class="flex items-center justify-between px-1 mb-1">
-            <p class="text-xs font-medium text-text-tertiary">
-              <%= _("Attachments") %>
-              <% if card.attachments.any? %>
-                <span class="font-normal normal-case tracking-normal ms-0.5 text-text-tertiary">(<%= card.attachments.count %>)</span>
-              <% end %>
-            </p>
-            <%= form_with url: tool_board_card_attachments_path(tool, card), multipart: true, class: "inline", data: { turbo_frame: "card-detail-content" } do %>
-              <label class="text-xs font-medium text-accent hover:text-accent-hover cursor-pointer transition-colors">
-                <%= _("+ Add") %>
-                <input type="file" name="files[]" multiple class="hidden"
-                       data-action="change->board-card#submitAttachment">
-              </label>
-            <% end %>
-          </div>
-
-          <div class="space-y-1">
-            <% if card.attachments.any? %>
-              <% card.attachments.each do |attachment| %>
-                <div class="flex items-center gap-2 px-2 py-1.5 rounded-md hover:bg-background-tertiary group transition-colors">
-                  <div class="w-6 h-6 rounded bg-background-tertiary flex items-center justify-center flex-shrink-0">
-                    <%= render "shared/icon", name: "paperclip", size: 12, class: "text-text-tertiary" %>
-                  </div>
-                  <%= link_to_file_preview tool, attachment.file,
-                        class: "text-sm text-text-primary hover:text-accent truncate flex-1 min-w-0 transition-colors" do %>
-                    <%= attachment.file.filename %>
-                  <% end %>
-                  <span class="text-xs text-text-tertiary shrink-0"><%= human_file_size(attachment.file.byte_size) %></span>
-                  <%= render "components/file_download_link", tool: tool, file: attachment.file %>
-                  <%= link_to tool_board_card_attachment_path(tool, card, attachment),
-                      class: "opacity-0 group-hover:opacity-100 focus-visible:opacity-100 p-0.5 rounded hover:text-error text-text-tertiary transition-all",
-                      data: { turbo_method: :delete, turbo_confirm: _("Delete this attachment?"), turbo_confirm_button: _("Delete"), turbo_frame: "card-detail-content" } do %>
-                    <%= render "shared/icon", name: "x", size: 12 %>
-                  <% end %>
-                </div>
-              <% end %>
-            <% else %>
-              <p class="detail-field-empty text-sm text-text-tertiary px-2 py-1"><%= _("No attachments yet") %></p>
-            <% end %>
-          </div>
-        </div>
-
-      </div>
+<dt><%= _("Files") %></dt>
+<dd class="card-prop-files">
+  <% card.attachments.each do |attachment| %>
+    <div class="card-prop-file">
+      <%= render "shared/icon", name: "paperclip", size: 14, class: "text-text-tertiary shrink-0" %>
+      <%= link_to_file_preview tool, attachment.file, class: "card-prop-file-name" do %>
+        <%= attachment.file.filename %>
+      <% end %>
+      <span class="card-prop-note"><%= human_file_size(attachment.file.byte_size) %></span>
+      <%= render "components/file_download_link", tool: tool, file: attachment.file %>
+      <%= link_to tool_board_card_attachment_path(tool, card, attachment),
+          class: "card-prop-file-remove",
+          title: _("Remove"),
+          aria: { label: _("Remove") },
+          data: { turbo_method: :delete, turbo_confirm: _("Delete this attachment?"), turbo_confirm_button: _("Delete"), turbo_frame: "card-detail-content" } do %>
+        <%= render "shared/icon", name: "x", size: 12 %>
+      <% end %>
     </div>
-  </div>
+  <% end %>
+  <%= form_with url: tool_board_card_attachments_path(tool, card), multipart: true, class: "card-prop-file-add", data: { turbo_frame: "card-detail-content" } do %>
+    <label class="card-prop-value is-control">
+      <% if card.attachments.any? %>
+        <%= render "shared/icon", name: "plus", size: 14 %>
+        <%= _("Attach files") %>
+      <% else %>
+        <span class="card-prop-empty"><%= _("No attachments yet") %></span>
+        <span class="card-prop-add-hint"><%= _("Attach files") %></span>
+      <% end %>
+      <input type="file" name="files[]" multiple class="sr-only"
+             data-action="change->board-card#submitAttachment">
+    </label>
+  <% end %>
+</dd>

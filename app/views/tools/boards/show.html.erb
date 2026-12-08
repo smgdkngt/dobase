@@ -20,7 +20,7 @@
   </div>
 <% end %>
 
-<div class="tool-layout flex flex-col h-screen overflow-hidden" data-controller="board" data-board-tool-id-value="<%= @tool.id %>">
+<div class="tool-layout board-layout flex flex-col h-screen overflow-hidden" data-controller="board" data-board-tool-id-value="<%= @tool.id %>">
   <%
     add_column = { text: _("Add column"), icon: "layout", commandfor: "add-column-modal-#{@tool.id}", command: "show-modal" }
     overflow = capture do
@@ -31,7 +31,13 @@
   <% if @columns.any? %>
     <button data-controller="hotkey" data-hotkey="n" type="button" commandfor="add-column-modal-<%= @tool.id %>" command="show-modal" hidden><%= _("Add column") %></button>
   <% end %>
-  <%= render "components/tool_topbar", title: @tool.name, tool: @tool, overflow: overflow do %>
+  <%
+    title_html = capture do
+      concat tag.h1(@tool.name, class: "tool-topbar-title", dir: "auto")
+      concat render("tools/assignee_filter", collaborators: @collaborators, current: @assignee_filter, quiet: true) unless reorder_mode
+    end
+  %>
+  <%= render "components/tool_topbar", title: @tool.name, title_html: title_html, tool: @tool, overflow: overflow do %>
     <% if reorder_mode %>
       <%= render "components/button", text: _("Done"), size: :sm, variant: :primary, href: tool_board_path(@tool), data: { turbo_action: "replace" } %>
     <% elsif @columns.empty? %>
@@ -41,24 +47,22 @@
     <% end %>
   <% end %>
 
-  <% unless reorder_mode %>
-    <div class="px-4 pt-3 pb-1">
-      <%= render "tools/assignee_filter", collaborators: @collaborators, current: @assignee_filter %>
+  <div class="board-body">
+    <div class="board-columns tool-scroll-area <%= 'reorder-mode' if reorder_mode %>"
+         id="board-columns-<%= @tool.id %>"
+         data-board-target="columns"
+         <% if reorder_mode %>
+         data-controller="sortable"
+         data-sortable-url-value="<%= tool_board_positions_path(@tool) %>"
+         data-sortable-param-name-value="column_ids"
+         <% end %>>
+      <%= render partial: "tools/boards/column",
+            collection: @columns, as: :column,
+            locals: { tool: @tool, columns: @columns, reorder_mode: reorder_mode, assignee_filter: @assignee_filter, collapsed_column_ids: @collapsed_column_ids } %>
     </div>
-  <% end %>
 
-  <div class="board-columns tool-scroll-area flex gap-4 flex-1 overflow-x-auto overflow-y-hidden p-4 items-stretch <%= 'reorder-mode' if reorder_mode %>"
-       <% if reorder_mode %>
-       data-controller="sortable"
-       data-sortable-url-value="<%= tool_board_positions_path(@tool) %>"
-       data-sortable-param-name-value="column_ids"
-       <% end %>>
-    <%= render partial: "tools/boards/column",
-          collection: @columns, as: :column,
-          locals: { tool: @tool, columns: @columns, reorder_mode: reorder_mode, assignee_filter: @assignee_filter, collapsed_column_ids: @collapsed_column_ids } %>
+    <%= render "tools/boards/card_dialog" %>
   </div>
-
-  <%= render "tools/boards/card_dialog" %>
 
   <%# Add column dialog %>
   <%= render "shared/modal", id: "add-column-modal-#{@tool.id}", title: _("Add Column"), size: :sm do %>

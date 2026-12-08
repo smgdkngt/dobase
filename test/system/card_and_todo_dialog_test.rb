@@ -150,22 +150,22 @@ class CardAndTodoDialogTest < ApplicationSystemTestCase
     within("dialog[open]") { assert_no_selector "[data-todo-item-target='descriptionEdit']", visible: true }
   end
 
-  test "on a phone a card's fields are a row of chips under its title, before the discussion" do
+  test "on a phone a card opens as a sheet over the board, its fields under its title, before the discussion" do
     page.driver.browser.manage.window.resize_to(390, 844)
     visit tool_board_path(@board)
     open_card(@card)
 
+    assert page.evaluate_script("document.querySelector('dialog#card-detail-modal').matches(':modal')")
     within("dialog[open]") do
-      fields = find(".detail-modal-fields")
+      fields = find(".card-props")
       comments = find("form[action$='/comments']")
       assert_operator fields.rect.y, :<, comments.rect.y, "The fields come before the discussion"
-      assert_operator fields.rect.y, :<, find("h3", text: "Description").rect.y
+      assert_operator fields.rect.y, :<, find(".card-sheet-description").rect.y
 
-      # Their names are for a screen reader only: the chip says what it is
-      assert_operator find(".detail-field-label", text: "Column", visible: :all).rect.width, :<=, 1
-      select "Done", from: "Column"
-      assert_text "in Done"
+      find("button[data-card-prop='column']").click
     end
+    find(".card-prop-menu:popover-open [role=menuitem]", text: "Done").click
+    within("dialog[open]") { assert_selector ".card-sheet-column", text: "Done" }
     assert_equal columns(:done), @card.reload.column
   ensure
     page.driver.browser.manage.window.resize_to(1400, 1400)

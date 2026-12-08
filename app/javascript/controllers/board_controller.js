@@ -2,7 +2,7 @@ import { Controller } from "@hotwired/stimulus"
 import { api } from "services/api"
 import { showFlash } from "services/flash"
 import { reportPresence } from "services/presence"
-import { pageInUse } from "services/page_in_use"
+import { pageInUse, unsentText } from "services/page_in_use"
 import { pageAddress, visitPage, tileOf } from "services/tile"
 import { addAgainLater, forgetAddAgain, takeAddAgain } from "services/add_again"
 import { _ } from "services/i18n"
@@ -10,8 +10,10 @@ import { _ } from "services/i18n"
 // What a drawing of the page after adding a card ends with, whichever way it came
 const DRAWN = [ "turbo:load", "turbo:morph", "turbo:frame-render" ]
 
+const PHONE = "(max-width: 639px)"
+
 export default class extends Controller {
-  static targets = ["cardModal", "cardDetailDialog", "addCardForm", "addCardInput", "addCardBtn", "archivedSection", "archivedToggle", "archivedToggleLabel"]
+  static targets = ["columns", "cardModal", "cardDetailDialog", "addCardForm", "addCardInput", "addCardBtn", "archivedSection", "archivedToggle", "archivedToggleLabel"]
   static values = { toolId: String }
 
   // ── Card detail modal ──
@@ -28,6 +30,8 @@ export default class extends Controller {
     if (this.hasCardDetailDialogTarget) {
       this._onModalClose = () => {
         reportPresence(null)
+        this._markOpenCard(null)
+        this._returnFocus()
         // Closed because the page is going elsewhere: that visit stands
         if ("closedForNavigation" in this.cardDetailDialogTarget.dataset) {
           delete this.cardDetailDialogTarget.dataset.closedForNavigation
@@ -51,6 +55,11 @@ export default class extends Controller {
         visitPage(this.element, url)
       }
       this.cardDetailDialogTarget.addEventListener("close", this._onModalClose)
+      this._onEscape = this._closeOnEscape.bind(this)
+      document.documentElement.addEventListener("keydown", this._onEscape)
+      this._onCardChanged = this._cardChanged.bind(this)
+      this.cardDetailDialogTarget.addEventListener("turbo:frame-load", this._onCardChanged)
+      this.cardDetailDialogTarget.addEventListener("board-card:saved", this._onCardChanged)
       this._onBeforeRender = this._keepWhatWasStarted.bind(this)
       document.addEventListener("turbo:before-render", this._onBeforeRender)
 
@@ -67,6 +76,9 @@ export default class extends Controller {
 
     if (this.hasCardDetailDialogTarget && this._onModalClose) {
       this.cardDetailDialogTarget.removeEventListener("close", this._onModalClose)
+      this.cardDetailDialogTarget.removeEventListener("turbo:frame-load", this._onCardChanged)
+      this.cardDetailDialogTarget.removeEventListener("board-card:saved", this._onCardChanged)
+      document.documentElement.removeEventListener("keydown", this._onEscape)
       document.removeEventListener("turbo:before-render", this._onBeforeRender)
     }
   }
@@ -106,7 +118,9 @@ export default class extends Controller {
     if (this.hasCardModalTarget) {
       this.cardModalTarget.innerHTML = this._cardSkeletonHTML()
     }
-    if (this.hasCardDetailDialogTarget) this.cardDetailDialogTarget.showModal()
+    this._openedCardId = cardId
+    this._markOpenCard(cardId)
+    if (this.hasCardDetailDialogTarget) this._showSheet()
 
     fetch(url, {
       headers: {
@@ -149,28 +163,63 @@ export default class extends Controller {
 
   _cardSkeletonHTML() {
     return `
-      <div class="flex flex-col w-full" style="max-height: calc(80vh / var(--tile-zoom, 1)); min-height: calc(60vh / var(--tile-zoom, 1));">
-        <div class="flex items-start gap-3 px-4 sm:px-5 py-3 sm:py-4 border-b border-border-light">
-          <div class="flex-1 min-w-0 flex flex-col gap-2">
-            <div class="skeleton h-4 w-24"></div>
-            <div class="skeleton h-6 w-2/3"></div>
-          </div>
-        </div>
-        <div class="detail-modal-body">
-          <div class="detail-modal-main p-5 flex flex-col gap-3">
-            <div class="skeleton h-4 w-full"></div>
-            <div class="skeleton h-4 w-5/6"></div>
-            <div class="skeleton h-4 w-1/2"></div>
-          </div>
-          <div class="detail-modal-aside p-4 flex flex-col gap-3">
-            <div class="skeleton h-3 w-16"></div>
-            <div class="skeleton h-8 w-full"></div>
-            <div class="skeleton h-3 w-16"></div>
-            <div class="skeleton h-8 w-full"></div>
-          </div>
+      <div class="card-sheet-content">
+        <div class="card-sheet-top"><div class="skeleton h-4 w-24"></div></div>
+        <div class="card-sheet-body flex flex-col gap-3">
+          <div class="skeleton h-6 w-2/3"></div>
+          <div class="skeleton h-4 w-full mt-4"></div>
+          <div class="skeleton h-4 w-full"></div>
+          <div class="skeleton h-4 w-5/6"></div>
+          <div class="skeleton h-4 w-1/2"></div>
         </div>
       </div>
     `
+  }
+
+  _showSheet() {
+    const sheet = this.cardDetailDialogTarget
+    if (sheet.open) return
+
+    const phone = matchMedia(PHONE).matches
+    sheet.classList.toggle("modal-dialog", phone)
+    phone ? sheet.showModal() : sheet.show()
+  }
+
+  _closeOnEscape(event) {
+    const sheet = this.cardDetailDialogTarget
+    if (event.key !== "Escape" || event.defaultPrevented || !sheet.open || sheet.matches(":modal")) return
+    if (document.querySelector("dialog:modal, :popover-open")) return
+
+    const field = event.composedPath()[0] || event.target
+    const typing = field.isContentEditable || field.matches?.("input, textarea, select")
+    if (typing && !sheet.contains(field) && !sheet.contains(document.activeElement)) return
+
+    event.preventDefault()
+    sheet.close()
+  }
+
+  _markOpenCard(cardId) {
+    this.element.querySelectorAll(".board-card[aria-current]").forEach((card) => card.removeAttribute("aria-current"))
+    if (cardId) this.element.querySelector(`#board-card-${cardId}`)?.setAttribute("aria-current", "true")
+  }
+
+  _returnFocus() {
+    const active = document.activeElement
+    const lost = !active || active === document.body || this.cardDetailDialogTarget.contains(active) || active.matches(".board-card")
+    const card = this._openedCardId && this.element.querySelector(`#board-card-${this._openedCardId}`)
+    if (lost && card) card.focus({ preventScroll: true })
+  }
+
+  async _cardChanged() {
+    if (!this.hasColumnsTarget) return
+
+    const response = await fetch(pageAddress(this.element), { headers: { "Accept": "text/html", "X-Tile": "1" } })
+    if (!response.ok) return
+    const fresh = new DOMParser().parseFromString(await response.text(), "text/html").getElementById(this.columnsTarget.id)
+    if (!fresh || !this.columnsTarget.isConnected || unsentText(this.columnsTarget) || this.columnsTarget.querySelector(".board-column-name-input")) return
+
+    Turbo.morphElements(this.columnsTarget, fresh)
+    this._markOpenCard(this.cardDetailDialogTarget.open ? this._openedCardId : null)
   }
 
   _clearCardParam() {
@@ -277,8 +326,9 @@ export default class extends Controller {
     const columnId = event.currentTarget.dataset.columnId
     const form = this.addCardFormTargets.find(f => f.dataset.columnId === columnId)
     const input = this.addCardInputTargets.find(i => i.dataset.columnId === columnId)
+    const button = this.addCardBtnTargets.find(b => b.dataset.columnId === columnId)
     if (form) {
-      event.currentTarget.classList.add("hidden")
+      button?.classList.add("hidden")
       form.classList.add("active")
       input?.focus()
     }

@@ -1,8 +1,12 @@
 <%
   comments_count = card.comments.size
   attachments_count = card.attachments.size
+  color = card_color(card)
+  due = card.due_date
+  due_soon = due.present? && due <= Date.current + 2
+  due_title = due && due < Date.current ? _("Overdue") : _("Due date")
 %>
-<div class="board-card bg-surface border border-border-light rounded-md p-3 cursor-grab relative transition-shadow hover:border-border hover:shadow-sm active:cursor-grabbing"
+<div class="board-card"
      id="board-card-<%= card.id %>"
      data-sort-id="<%= card.id %>"
      data-card-id="<%= card.id %>"
@@ -14,44 +18,37 @@
      <%= tag.attributes(drag_attributes(card, tool: local_assigns[:tool]).except(:draggable)) %>
      data-action="click->board#openCard keydown->board#openCardKey">
   <%= render "tools/boards/card_menu", card: card, tool: local_assigns[:tool] || card.column.board.tool, columns: local_assigns[:columns] || card.column.board.columns %>
-  <% if card_color(card) %>
-    <div class="h-[3px] rounded-sm mb-2" style="background-color: <%= card_color(card)[:fill] %>;"></div>
-  <% end %>
-  <div class="text-sm font-medium text-text-primary leading-normal" dir="auto"><%= card.title %></div>
+  <div class="board-card-title" dir="auto"><%= card.title %></div>
   <% if card.description.present? %>
-    <div class="text-xs text-text-secondary mt-1 line-clamp-2" dir="auto"><%= card.description %></div>
+    <div class="board-card-description" dir="auto"><%= card.description.to_plain_text.gsub(/^\s*(?:•|\d+\.)\s+/, "").squish %></div>
   <% end %>
-  <% if card.due_date.present? || card.assigned_user.present? || comments_count > 0 || attachments_count > 0 %>
-    <div class="flex items-center gap-2 mt-2 flex-wrap">
-      <% if card.due_date.present? %>
-        <%
-          due_class = if card.due_date < Date.current
-            "text-error bg-error-light"
-          elsif card.due_date <= Date.current + 2
-            "text-warning bg-warning-light"
-          else
-            "text-text-tertiary bg-background-secondary"
-          end
-        %>
-        <span class="inline-flex items-center gap-1 text-xs px-1.5 py-0.5 rounded-sm <%= due_class %>">
-          <%= render "shared/icon", name: "calendar", size: 10 %>
-          <%= format_date(card.due_date) %>
+  <% if color || due || card.assigned_user.present? || comments_count > 0 || attachments_count > 0 %>
+    <div class="board-card-meta">
+      <% if color %>
+        <span class="board-card-label" role="img" style="background-color: <%= color[:fill] %>;"
+              title="<%= _(card.color.capitalize) %>"
+              aria-label="<%= _(card.color.capitalize) %>"></span>
+      <% end %>
+      <% if due %>
+        <span class="board-card-due <%= "is-soon" if due_soon %>" title="<%= due_title %>">
+          <%= render "shared/icon", name: "calendar", size: 12 %>
+          <%= format_date(due) %>
         </span>
       <% end %>
       <% if comments_count > 0 %>
-        <span class="inline-flex items-center gap-[0.1875rem] text-xs text-text-tertiary">
-          <%= render "shared/icon", name: "message-square-text", size: 10 %>
+        <span class="board-card-count">
+          <%= render "shared/icon", name: "message-square-text", size: 12 %>
           <%= comments_count %>
         </span>
       <% end %>
       <% if attachments_count > 0 %>
-        <span class="inline-flex items-center gap-[0.1875rem] text-xs text-text-tertiary">
-          <%= render "shared/icon", name: "paperclip", size: 10 %>
+        <span class="board-card-count" title="<%= n_("%{count} attachment", "%{count} attachments", attachments_count) %>">
+          <%= render "shared/icon", name: "paperclip", size: 12 %>
           <%= attachments_count %>
         </span>
       <% end %>
       <% if card.assigned_user.present? %>
-        <span class="inline-flex ms-auto" role="img"
+        <span class="board-card-face" role="img"
               title="<%= _("Assigned to %{name}", name: card.assigned_user.name) %>"
               aria-label="<%= _("Assigned to %{name}", name: card.assigned_user.name) %>">
           <%= render "shared/avatar", user: card.assigned_user, size: :xs %>

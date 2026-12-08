@@ -21,7 +21,7 @@ class WorkspaceInPageBoardTest < ApplicationSystemTestCase
 
   test "the board is part of the workspace's page, with its columns and cards" do
     within(BOARD) do
-      assert_text "TO DO"
+      assert_text "To Do"
       assert_text cards(:first_task).title
       assert_no_selector ".sidebar", visible: :all
     end
@@ -48,16 +48,18 @@ class WorkspaceInPageBoardTest < ApplicationSystemTestCase
     end
   end
 
-  test "a card's details open over the whole window, and closing leaves the board as it was" do
+  test "a card's details open in a sheet inside its tile, and closing leaves the board as it was" do
     card = cards(:first_task)
     open_beside @room
 
     within(BOARD) { find("[data-card-id='#{card.id}']").click }
 
-    assert_selector "dialog#card-detail-modal[open]", text: card.title
-    width = page.evaluate_script("document.querySelector('dialog#card-detail-modal').getBoundingClientRect().width")
-    tile = page.evaluate_script("document.querySelector(#{BOARD.to_json}).getBoundingClientRect().width")
-    assert_operator width, :>, tile, "The dialog is held inside its tile"
+    assert_selector "#{BOARD} dialog#card-detail-modal[open]", text: card.title
+    sheet = page.evaluate_script("document.querySelector('dialog#card-detail-modal').getBoundingClientRect().toJSON()")
+    tile = page.evaluate_script("document.querySelector(#{BOARD.to_json}).getBoundingClientRect().toJSON()")
+    assert_operator sheet["left"], :>=, tile["left"] - 1, "The sheet stays inside its tile"
+    assert_operator sheet["right"], :<=, tile["right"] + 1, "The sheet stays inside its tile"
+    assert_equal false, page.evaluate_script("document.querySelector('dialog#card-detail-modal').matches(':modal')")
 
     find("dialog#card-detail-modal [aria-label='Close']").click
     assert_no_selector "dialog#card-detail-modal[open]"
@@ -103,7 +105,8 @@ class WorkspaceInPageBoardTest < ApplicationSystemTestCase
   test "a card is archived from its details, and is gone from the board" do
     card = cards(:second_task)
     within(BOARD) { find("[data-card-id='#{card.id}']").click }
-    within("dialog#card-detail-modal[open]") { click_on "Archive card" }
+    within("dialog#card-detail-modal[open]") { find("button[aria-label='More actions for #{card.title}']").click }
+    find(".context-menu [role=menuitem]", text: "Archive card").click
 
     assert_no_selector "#{BOARD} #column-#{card.column_id}-cards > [data-card-id='#{card.id}']"
     assert_selector "#{BOARD} .tile-page h1", text: @board.name
@@ -138,7 +141,7 @@ class WorkspaceInPageBoardTest < ApplicationSystemTestCase
       fill_in "Column name", with: "Later"
       click_on "Add Column"
     end
-    assert_selector "#{BOARD} .board-column", text: "LATER"
+    assert_selector "#{BOARD} .board-column", text: "Later"
     assert_no_selector "dialog[open]"
     assert_current_path workspace_path
 

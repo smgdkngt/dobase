@@ -1,0 +1,9 @@
+<h2 class="card-sheet-title" dir="auto"
+    data-board-card-target="titleDisplay"
+    data-action="click->board-card#editTitle"><%= card.title %></h2>
+<input type="text"
+       value="<%= card.title %>"
+       aria-label="<%= _("Card title") %>"
+       class="input card-sheet-title-input hidden"
+       data-board-card-target="titleInput"
+       data-action="blur->board-card#saveTitle keydown->board-card#titleKeydown">
