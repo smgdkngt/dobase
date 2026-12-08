@@ -182,3 +182,4 @@ pl:
       many: "Zapisano %{count} załączników w %{tool}"
       other: "Zapisano %{count} załącznika w %{tool}"
     "Syncing...": "Synchronizowanie..."
+    "Desktop %{numbers}": "Pulpit %{numbers}"

@@ -15,9 +15,9 @@ module Tools
         @folders = search_folders
         @files = search_files
       else
-        @folders = current_folders.sorted(@sort, @dir).includes(:share)
+        @folders = current_folders.sorted(@sort, @dir).includes(:share, :created_by)
         # Thumbnails need the attachment, the blob and the variant record of each file
-        @files = current_files.sorted(@sort, @dir).includes(:share, file_attachment: { blob: :variant_records })
+        @files = current_files.sorted(@sort, @dir).includes(:share, :created_by, file_attachment: { blob: :variant_records })
       end
 
       respond_to do |format|
@@ -25,9 +25,10 @@ module Tools
           @trash_count = @tool.file_folders.trashed_roots.count + @tool.file_items.trashed_roots.count
           @ancestors = @folder&.breadcrumbs || []
           @folder_tree = ::Files::Folder.tree_for(@tool)
-          @view_mode = params[:view].presence_in(%w[grid list]) || cookies[:files_view] || "grid"
+          @view_mode = params[:view].presence_in(%w[grid list]) || cookies[:files_view] || "list"
           # The gallery's large view / slideshow steps through these, in the same order as the grid
           @images = @files.select(&:image?)
+          @folder_file_counts = @tool.file_items.active.where(folder_id: @folders.map(&:id)).group(:folder_id).count
 
           # Save preference to cookie if changed via URL param
           if params[:view].present? && params[:view] != cookies[:files_view]
@@ -79,7 +80,7 @@ module Tools
         "(#{likes.join(" OR ")})"
       end
 
-      scope.where(conditions.join(" AND "), binds).sorted(@sort, @dir).includes(:share)
+      scope.where(conditions.join(" AND "), binds).sorted(@sort, @dir).includes(:share, :created_by)
     end
 
     def search_files
@@ -87,7 +88,7 @@ module Tools
       scope = scope.where(folder_id: [ @folder.id ] + @folder.descendant_ids) if @folder
       scope = scope.select("file_items.*, file_hits.hit_score, file_hits.hit_folder_path, file_hits.hit_snippet")
       scope = params[:sort].present? ? scope.sorted(@sort, @dir) : scope.order(Arel.sql("file_hits.hit_score"), updated_at: :desc)
-      scope.includes(:share, file_attachment: { blob: :variant_records })
+      scope.includes(:share, :created_by, file_attachment: { blob: :variant_records })
     end
   end
 end

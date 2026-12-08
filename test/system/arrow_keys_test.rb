@@ -169,7 +169,7 @@ class ArrowKeysTest < ApplicationSystemTestCase
     press :arrow_right
     press :space
     assert_selector "[data-file-selection-target='item'].ring-accent", count: 1
-    press :arrow_right
+    press :arrow_down
     press :space
     assert_selector "[data-file-selection-target='item'].ring-accent", count: 2
     press :space

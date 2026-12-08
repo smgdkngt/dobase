@@ -17,11 +17,11 @@ module Tools
       assert_includes response.body, "Project Plan"
     end
 
-    test "show defaults to grid view" do
+    test "show defaults to the list" do
       get tool_docs_path(@tool)
 
       assert_response :success
-      assert_includes response.body, "grid"
+      assert_select "[data-document-edited-at]"
     end
 
     test "show can switch to list view" do
@@ -67,7 +67,7 @@ module Tools
       assert_select "[data-document-id]", 1
       assert_includes response.body, "Architecture"
       assert_not_includes response.body, "Retrospective"
-      assert_select ".tool-topbar-more a[href*='view=list'][href*='q=sqlite']", text: "List view"
+      assert_select ".tool-topbar-more a[href*='view=grid'][href*='q=sqlite']", text: "Grid view"
       assert_select "a", text: "Clear"
 
       get tool_docs_path(@tool, q: "nonexistent-term-xyz")

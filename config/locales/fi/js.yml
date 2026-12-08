@@ -174,3 +174,4 @@ fi:
       one: "Tallennettiin %{count} liite työkaluun %{tool}"
       other: "Tallennettiin %{count} liitettä työkaluun %{tool}"
     "Syncing...": "Synkronoidaan..."
+    "Desktop %{numbers}": "Työpöytä %{numbers}"

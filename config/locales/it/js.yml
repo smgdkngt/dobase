@@ -174,3 +174,4 @@ it:
       one: "%{count} allegato salvato in %{tool}"
       other: "%{count} allegati salvati in %{tool}"
     "Syncing...": "Sincronizzazione..."
+    "Desktop %{numbers}": "Desktop %{numbers}"

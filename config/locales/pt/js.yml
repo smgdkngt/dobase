@@ -174,3 +174,4 @@ pt:
       one: "%{count} anexo salvo em %{tool}"
       other: "%{count} anexos salvos em %{tool}"
     "Syncing...": "Sincronizando..."
+    "Desktop %{numbers}": "Área de trabalho %{numbers}"

@@ -169,3 +169,4 @@ id:
     "Saved %{count} attachments to %{tool}":
       other: "Menyimpan %{count} lampiran ke %{tool}"
     "Syncing...": "Menyinkronkan..."
+    "Desktop %{numbers}": "Desktop %{numbers}"

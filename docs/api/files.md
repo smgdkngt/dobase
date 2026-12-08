@@ -151,6 +151,13 @@ address in every tool, with that tool's id.
   read from its start.
 - An `id` that is not a file of this tool is `404`.
 
+### Beside the list
+
+`GET /tools/:tool_id/files/pane?file_id=12` is what the page shows beside the list
+for one file: `{"file": {...}}`, the file as above. `?folder_id=3` is a folder with
+what is in it: `{"folder": {...}, "file_count": 4, "folder_count": 1, "folders": [...],
+"files": [...]}`, the first 50 of each by name. A read token may ask.
+
 ### Rename and move
 
 `PATCH /tools/:tool_id/files/items/:id` with `{"name": "contacts.txt"}` renames

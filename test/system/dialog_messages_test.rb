@@ -21,7 +21,7 @@ class DialogMessagesTest < ApplicationSystemTestCase
   test "a tool added without a type says so in the dialog, and the workspace stays" do
     page.execute_script("window.stillTheSamePage = true")
     open_menu
-    find(".sidebar-logo-btn", match: :first).click
+    find(".sidebar.open .menu-foot button[popovertarget='sidebar-add-menu']").click
     click_on "Add Tool"
 
     within "dialog#new-tool-modal[open]" do

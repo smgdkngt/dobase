@@ -174,3 +174,4 @@ nb:
       one: "Lagret %{count} vedlegg i %{tool}"
       other: "Lagret %{count} vedlegg i %{tool}"
     "Syncing...": "Synkroniserer..."
+    "Desktop %{numbers}": "Skrivebord %{numbers}"

@@ -1217,18 +1217,24 @@ export default class extends Controller {
   markMenu() {
     document.querySelectorAll("[data-sidebar-tool-link][data-workspace-desk]").forEach((link) => {
       link.removeAttribute("data-workspace-desk")
+      link.removeAttribute("data-workspace-where")
       link.removeAttribute("data-in-sight")
       link.removeAttribute("title")
     })
 
     const open = new Set()
+    const desks = new Map()
     for (const [ id, tile ] of Object.entries(this.state.tiles)) {
       const link = this.menuLinkFor(tile.url)
       if (!link) continue
 
       open.add(link)
-      link.dataset.workspaceDesk = this.deskNumberOf(id)
-      link.title = `Open on ${this.deskSaid(this.deskNumberOf(id))}`
+      const number = this.deskNumberOf(id)
+      if (!desks.has(link)) desks.set(link, new Set())
+      if (number) desks.get(link).add(Number(number))
+      link.dataset.workspaceDesk = [ ...desks.get(link) ].sort((a, b) => a - b).join(",")
+      link.dataset.workspaceWhere = _("Desktop %{numbers}", { numbers: [ ...desks.get(link) ].sort((a, b) => a - b).join(", ") })
+      link.title = `Open on ${this.deskSaid(number)}`
       // What you are looking at: a notification about it makes no sound of its own
       // (notifications_controller.js#lookingAt; the tile makes its own, if any)
       if (this.inSight(id)) link.dataset.inSight = ""

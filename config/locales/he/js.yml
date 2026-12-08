@@ -178,3 +178,4 @@ he:
       two: "שני קבצים מצורפים נשמרו ב-%{tool}"
       other: "%{count} קבצים מצורפים נשמרו ב-%{tool}"
     "Syncing...": "מסנכרן..."
+    "Desktop %{numbers}": "שולחן עבודה %{numbers}"

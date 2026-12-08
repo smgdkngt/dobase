@@ -160,6 +160,7 @@ Rails.application.routes.draw do
             end
           end
           resources :uploads, only: :create
+          resource :pane, only: :show
           resource :download, only: :create
           resource :deletion, only: :create
           resource :restoration, only: :create

@@ -169,3 +169,4 @@ ja:
     "Saved %{count} attachments to %{tool}":
       other: "%{count}件の添付ファイルを%{tool}に保存しました"
     "Syncing...": "同期中..."
+    "Desktop %{numbers}": "デスクトップ %{numbers}"

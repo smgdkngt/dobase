@@ -221,11 +221,11 @@ class WorkspaceTest < ApplicationSystemTestCase
 
     # The tool is open, so the launcher would go to it; with Shift it opens beside it
     find(".workspace-bar-btn[aria-label='Menu']").click
+    assert_selector ".sidebar.open .menu-foot", text: "In a new tile"
     within MENU_SEARCH do
       input = find("input[data-command-palette-target='input']")
       input.set(docs.name)
       assert_selector ".command-palette-item.selected", text: docs.name
-      assert_text "In a new tile"
       input.send_keys([ :shift, :enter ])
     end
     assert_selector ".workspace-tile:not([hidden], [data-leaving])", count: 3
@@ -1047,7 +1047,7 @@ class WorkspaceTest < ApplicationSystemTestCase
 
   test "a tool made here opens as a tile, and the menu and the launcher know it at once" do
     find(".workspace-bar-btn[aria-label='Menu']").click
-    find(".sidebar-logo-btn", match: :first).click
+    find(".sidebar.open .menu-foot button[popovertarget='sidebar-add-menu']").click
     click_on "Add Tool"
     within "dialog#new-tool-modal[open]" do
       find("label", text: "Todos").click

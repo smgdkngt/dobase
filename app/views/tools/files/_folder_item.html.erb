@@ -1,8 +1,8 @@
-<%# locals: (folder:, tool:, view_mode:) %>
+<%# locals: (folder:, tool:, view_mode:, file_count: nil) %>
 <%
   base_classes = "group relative cursor-pointer select-none transition-colors duration-150"
   grid_classes = "w-[calc(110px/var(--tile-zoom,1))] @min-[40rem]:w-[calc(140px/var(--tile-zoom,1))] p-3 @min-[40rem]:p-4 rounded-lg flex flex-col items-center gap-2 hover:bg-background-tertiary"
-  list_classes = "flex items-center gap-3 px-4 py-3 border-b border-border-light hover:bg-background-tertiary"
+  list_classes = "files-row"
   item_classes = view_mode == "grid" ? "#{base_classes} #{grid_classes}" : "#{base_classes} #{list_classes}"
 
   icon_base = "flex items-center justify-center shrink-0 rounded-xl folder-icon transition-transform duration-150 group-hover:scale-105"
@@ -14,6 +14,7 @@
      data-item-type="folder"
      data-item-id="<%= folder.id %>"
      data-item-url="<%= tool_files_path(tool, folder_id: folder.id) %>"
+     data-pane-url="<%= tool_files_pane_path(tool, folder_id: folder.id) %>"
      draggable="true"
      role="button"
      tabindex="0"
@@ -22,30 +23,35 @@
      aria-label="<%= _("Folder %{name}", name: folder.name) %>"
      data-action="keydown->files#openItemKey click->file-selection#select click->file-drag#recordClick dblclick->files#openItem context-menu:opened->file-selection#selectForMenu dragstart->file-drag#dragStart dragend->file-drag#dragEnd dragover->file-drag#dragOverFolder dragenter->file-drag#dragEnterFolder dragleave->file-drag#dragLeaveFolder drop->file-drag#dropOnFolder">
   <%= render "tools/files/folder_menu", folder: folder, tool: tool %>
-  <div class="<%= icon_base %> <%= icon_size %>">
-    <%= render "shared/icon", name: "folder", size: view_mode == "grid" ? 32 : 16 %>
-  </div>
+  <% if view_mode == "grid" %>
+    <div class="<%= icon_base %> <%= icon_size %>">
+      <%= render "shared/icon", name: "folder", size: 32 %>
+    </div>
+  <% else %>
+    <span class="files-row-icon"><%= render "shared/icon", name: "folder", size: 16 %></span>
+  <% end %>
   <% if view_mode == "grid" %>
     <span data-item-name dir="auto" class="w-full text-sm text-center line-clamp-2 wrap-anywhere"><%= folder.name %></span>
   <% else %>
-    <div class="flex items-center gap-4 @min-[40rem]:gap-8 flex-1 min-w-0">
-      <span data-item-name dir="auto" class=" flex-1 min-w-0 truncate text-sm @min-[40rem]:text-base"><%= folder.name %></span>
-      <span class="w-5 shrink-0 text-center hidden @min-[40rem]:block">
+    <div class="files-row-name">
+      <span class="flex items-center gap-2 min-w-0">
+        <span data-item-name dir="auto" class="truncate"><%= folder.name %></span>
         <% if folder.share %>
-          <span class="text-accent"><%= render "shared/icon", name: "link", size: 14, label: _("Shared") %></span>
+          <span class="text-accent shrink-0"><%= render "shared/icon", name: "link", size: 13, label: _("Shared") %></span>
         <% end %>
       </span>
-      <span class="text-sm text-text-secondary w-[100px] text-end shrink-0 hidden @3xl:block"><%= _("Folder") %></span>
-      <span class="text-sm text-text-secondary w-[100px] text-end shrink-0 hidden @5xl:block"><%= format_date(folder.created_at) %></span>
     </div>
+    <span class="files-col files-col-by" dir="auto"><%= folder.created_by&.name %></span>
+    <span class="files-col files-col-date"><%= format_date(folder.created_at) %></span>
+    <span class="files-col files-col-size"><%= n_("%{count} file", "%{count} files", file_count) if file_count %></span>
   <% end %>
-  <div class="<%= view_mode == 'grid' ? 'absolute top-2 end-2 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity' : '' %> flex items-center gap-2">
+  <div class="<%= view_mode == 'grid' ? 'absolute top-2 end-2 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity' : 'files-row-actions' %> flex items-center gap-2">
     <% if view_mode == "grid" && folder.share %>
       <span class="text-accent">
         <%= render "shared/icon", name: "link", size: 14, label: _("Shared") %>
       </span>
     <% end %>
-    <button type="button" class="<%= view_mode == 'grid' ? 'file-grid-more' : 'touch-target' %> p-1 rounded text-text-tertiary hover:bg-background-tertiary hover:text-text-primary transition-all <%= 'opacity-0 group-hover:opacity-100 group-focus-within:opacity-100' if view_mode == 'grid' %>"
+    <button type="button" class="<%= view_mode == 'grid' ? 'file-grid-more opacity-0 group-hover:opacity-100 group-focus-within:opacity-100' : 'touch-target files-row-action' %> p-1 rounded text-text-tertiary hover:bg-background-tertiary hover:text-text-primary transition-all"
             aria-label="<%= _("More actions for %{name}", name: folder.name) %>"
             aria-haspopup="menu"
             data-action="click->context-menu#show:stop">

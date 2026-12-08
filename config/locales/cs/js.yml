@@ -182,3 +182,4 @@ cs:
       many: "Uloženo %{count} přílohy do %{tool}"
       other: "Uloženo %{count} příloh do %{tool}"
     "Syncing...": "Synchronizuji..."
+    "Desktop %{numbers}": "Plocha %{numbers}"

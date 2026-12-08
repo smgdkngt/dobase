@@ -174,3 +174,4 @@ hi:
       one: "%{count} अटैचमेंट %{tool} में सहेजा गया"
       other: "%{count} अटैचमेंट %{tool} में सहेजे गए"
     "Syncing...": "सिंक हो रहा है..."
+    "Desktop %{numbers}": "डेस्कटॉप %{numbers}"

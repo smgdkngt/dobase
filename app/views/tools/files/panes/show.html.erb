@@ -1,0 +1,57 @@
+<%= turbo_frame_tag "files_pane_#{@tool.id}", class: "files-pane-frame" do %>
+  <% if @file %>
+    <header class="files-pane-header">
+      <h2 class="files-pane-title" dir="auto"><%= @file.name %></h2>
+      <p class="files-pane-meta">
+        <% if @file.created_by %>
+          <%= _("%{size} · added %{date} by %{name}", size: @file.human_file_size, date: format_date(@file.created_at), name: @file.created_by.name) %>
+        <% else %>
+          <%= _("%{size} · added %{date}", size: @file.human_file_size, date: format_date(@file.created_at)) %>
+        <% end %>
+      </p>
+    </header>
+    <div class="files-pane-body">
+      <% if !@file.file.attached? || @file.pdf? %>
+        <div class="files-pane-nothing">
+          <%= render "shared/icon", name: @file.icon_name, size: 32 %>
+          <p><%= _("Open it to see it") %></p>
+        </div>
+      <% else %>
+        <%= render "components/media_preview", file: @file, fill: true, shadow: false, rounded: :md,
+              max_height: "max-h-[60vh]", download_path: tool_files_item_download_path(@tool, @file) %>
+      <% end %>
+    </div>
+  <% else %>
+    <header class="files-pane-header">
+      <h2 class="files-pane-title" dir="auto"><%= @folder.name %></h2>
+      <p class="files-pane-meta">
+        <% if @folder_count.positive? %>
+          <%= _("%{files}, %{folders}", files: n_("%{count} file", "%{count} files", @file_count), folders: n_("%{count} folder", "%{count} folders", @folder_count)) %>
+        <% else %>
+          <%= n_("%{count} file", "%{count} files", @file_count) %>
+        <% end %>
+      </p>
+    </header>
+    <div class="files-pane-body">
+      <% if @children.empty? && @files.empty? %>
+        <p class="files-pane-empty"><%= _("This folder is empty.") %></p>
+      <% else %>
+        <ul class="files-pane-entries">
+          <% @children.each do |child| %>
+            <li class="files-pane-entry">
+              <%= render "shared/icon", name: "folder", size: 16, class: "files-pane-entry-icon" %>
+              <span class="files-pane-entry-name" dir="auto"><%= child.name %></span>
+            </li>
+          <% end %>
+          <% @files.each do |file| %>
+            <li class="files-pane-entry">
+              <%= render "shared/icon", name: file.icon_name, size: 16, class: "files-pane-entry-icon" %>
+              <span class="files-pane-entry-name" dir="auto"><%= file.name %></span>
+              <span class="files-pane-entry-size"><%= file.human_file_size %></span>
+            </li>
+          <% end %>
+        </ul>
+      <% end %>
+    </div>
+  <% end %>
+<% end %>

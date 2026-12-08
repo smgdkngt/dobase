@@ -174,3 +174,4 @@ de:
       one: "%{count} Anhang in %{tool} gespeichert"
       other: "%{count} Anhänge in %{tool} gespeichert"
     "Syncing...": "Synchronisiere..."
+    "Desktop %{numbers}": "Desktop %{numbers}"

@@ -4,7 +4,7 @@
        data-action="sortable:move->sidebar#handleToolMove"
        data-mobile-sidebar-target="sidebar">
   <%# ── Logo ── %>
-  <div class="px-2 py-2 border-b border-border-light flex items-center gap-1">
+  <div class="sidebar-head px-2 py-2 border-b border-border-light flex items-center gap-1">
     <button type="button"
             class="sidebar-logo-btn sidebar-reorder-hide"
             aria-label="<%= _("%{app_name} menu", app_name: app_name) %>"
@@ -177,6 +177,32 @@
       </div>
     <% end %>
   </nav>
+
+  <% if @workspace %>
+    <div class="menu-foot">
+      <p class="menu-foot-keys">
+        <span><kbd>↵</kbd> <%= _("Open") %></span>
+        <span><kbd>⇧↵</kbd> <%= _("In a new tile") %></span>
+        <span><kbd>↑↓</kbd> <%= _("Move") %></span>
+        <span><kbd>Esc</kbd> <%= _("Back to the tiles") %></span>
+      </p>
+      <button type="button"
+              class="menu-foot-btn sidebar-reorder-hide"
+              aria-label="<%= _("%{app_name} menu", app_name: app_name) %>"
+              title="<%= _("Add a tool, a group, reorder") %>"
+              aria-haspopup="menu"
+              popovertarget="sidebar-add-menu"
+              style="anchor-name: --sidebar-add-btn">
+        <%= render "shared/icon", name: "more-horizontal", size: 16 %>
+      </button>
+      <button type="button"
+              class="menu-foot-btn menu-foot-done sidebar-reorder-show"
+              data-action="click->sidebar#toggleReorder">
+        <%= render "shared/icon", name: "check", size: 14, class: "text-accent" %>
+        <span><%= _("Done reordering") %></span>
+      </button>
+    </div>
+  <% end %>
 
   <%# ── Bottom bar ── %>
   <% sidebar_unread_count = current_user.notifications.unread.count %>
