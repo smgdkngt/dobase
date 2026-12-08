@@ -1003,6 +1003,7 @@ sv:
     "Secure your account with an authenticator app": "Skydda ditt konto med en autentiseringsapp"
     "Security": "Säkerhet"
     "Select a message": "Välj ett meddelande"
+    "Select": "Markera"
     "Select all conversations": "Markera alla konversationer"
     "Select conversation: %{subject}": "Markera konversation: %{subject}"
     "Select up to %{count} emails at a time.": "Välj högst %{count} mejl åt gången."

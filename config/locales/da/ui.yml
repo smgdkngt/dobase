@@ -1003,6 +1003,7 @@ da:
     "Secure your account with an authenticator app": "Beskyt din konto med en autentificeringsapp"
     "Security": "Sikkerhed"
     "Select a message": "Vælg en besked"
+    "Select": "Vælg"
     "Select all conversations": "Vælg alle samtaler"
     "Select conversation: %{subject}": "Vælg samtale: %{subject}"
     "Select up to %{count} emails at a time.": "Vælg op til %{count} e-mails ad gangen."

@@ -1119,6 +1119,7 @@ ar:
     "Secure your account with an authenticator app": "أمّن حسابك باستخدام تطبيق مصادقة"
     "Security": "الأمان"
     "Select a message": "اختر رسالة"
+    "Select": "تحديد"
     "Select all conversations": "تحديد جميع المحادثات"
     "Select conversation: %{subject}": "تحديد المحادثة: %{subject}"
     "Select up to %{count} emails at a time.": "حدّد ما يصل إلى %{count} رسالة بريد إلكتروني في المرة الواحدة."

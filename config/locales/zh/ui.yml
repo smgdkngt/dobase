@@ -974,6 +974,7 @@ zh:
     "Secure your account with an authenticator app": "使用身份验证器应用保护你的账号"
     "Security": "安全"
     "Select a message": "选择一封邮件"
+    "Select": "选择"
     "Select all conversations": "全选所有会话"
     "Select conversation: %{subject}": "选择会话：%{subject}"
     "Select up to %{count} emails at a time.": "一次最多只能选择 %{count} 封邮件。"

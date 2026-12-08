@@ -194,13 +194,14 @@ class MailsTest < ApplicationSystemTestCase
     # Pressed once each time: the star shows its new state at once, so a press tried
     # again (click_with_retry) would take back the first
     wait_for_stimulus "pressed"
-    find("[title='Star (s)']").click
-    assert_selector "[title='Star (s)'][aria-pressed='true']"
+    wait_for_stimulus "hotkey", "[data-controller~='hotkey'][title='Star (s)']"
+    find("body").send_keys("s")
+    assert_selector "[title='Star (s)'][aria-pressed='true']", visible: :all
     assert_db_change(-> { message.reload.starred? }, timeout: 10)
+    assert_selector "#conversation-#{message.id} .mail-list-star"
 
-    # Unstarred again, and drawn so at once
-    find("[title='Star (s)']").click
-    assert_selector "[title='Star (s)'][aria-pressed='false']"
+    # Unstarred again, from the conversation's ⋯ menu
+    choose_from_more("Unstar")
     assert_db_change(-> { !message.reload.starred? }, timeout: 10)
   end
 
@@ -211,14 +212,14 @@ class MailsTest < ApplicationSystemTestCase
     wait_for_stimulus "pressed"
 
     # The second press while the first is still on its way: neither is lost or drawn over the other
-    star = find("[title='Star (s)']")
+    star = find("[title='Star (s)']", visible: :all)
     execute_script(<<~JS, star)
       addEventListener("turbo:render", () => document.documentElement.dataset.drawn = "", { once: true })
       arguments[0].click(); arguments[0].click()
     JS
 
     assert_selector "html[data-drawn]", visible: :all, wait: 10
-    assert_selector "[title='Star (s)'][aria-pressed='false']"
+    assert_selector "[title='Star (s)'][aria-pressed='false']", visible: :all
     assert_not message.reload.starred?
   end
 
@@ -227,11 +228,10 @@ class MailsTest < ApplicationSystemTestCase
     visit tool_mail_path(@tool, message)
 
     assert_selector("iframe[data-email-frame-target=frame]") { |frame| frame.evaluate_script("this.offsetHeight") > 0 }
-    wait_for_stimulus "pressed"
-    find("[title='Star (s)']").click
+    choose_from_more("Star")
     assert_db_change(-> { message.reload.starred? }, timeout: 10)
 
-    assert_selector "[title='Star (s)'][aria-pressed='true']"
+    assert_selector "[title='Star (s)'][aria-pressed='true']", visible: :all
     assert_selector("iframe[data-email-frame-target=frame]") { |frame| frame.evaluate_script("this.offsetHeight") > 0 }
   end
 
@@ -261,13 +261,15 @@ class MailsTest < ApplicationSystemTestCase
 
     assert_text "Welcome to Dobase! We hope you enjoy the platform.", wait: 5
 
-    click_with_retry("[title='Delete (#)']") { message.reload.trashed? }
+    wait_for_turbo
+    choose_from_more("Delete")
+    assert_db_change(-> { message.reload.trashed? }, timeout: 5)
   end
 
   test "a trashed conversation makes way for the next one in the list" do
     open_message(mails_messages(:inbox_unread), folder: "inbox")
 
-    find("[title='Delete (#)']").click
+    choose_from_more("Delete")
 
     assert_selector ".mail-subject", text: "Your weekly report"
     assert_no_selector ".mail-list-item", text: "Welcome to Dobase"
@@ -280,7 +282,7 @@ class MailsTest < ApplicationSystemTestCase
     assert_selector ".mail-subject", text: "Welcome to Dobase"
     wait_for_turbo
 
-    find("[title='Delete (#)']").click
+    choose_from_more("Delete")
 
     assert_selector ".mail-subject", text: "Your weekly report"
     assert_no_selector ".mail-list-item", text: "Your weekly report", visible: true
@@ -1169,10 +1171,11 @@ class MailsTest < ApplicationSystemTestCase
     wait_for_stimulus "mail-refresh"
     wait_for_stimulus "mail-bulk"
 
-    first(".mail-list-checkbox").click
+    first(".mail-list-item a").click(:shift)
     auto_refresh_mail
     assert first(".mail-list-checkbox").checked?, "the refresh unticked the conversation"
     first(".mail-list-checkbox").click
+    assert_no_selector "#bulk-form[data-selecting]"
 
     find("input[type=search]").send_keys("week")
     auto_refresh_mail
@@ -1340,11 +1343,11 @@ class MailsTest < ApplicationSystemTestCase
 
     assert_no_selector "button.mail-recipients-more"
     assert_selector ".mail-recipients .mail-recipient", count: 11
-    face, people, reader = [ ".mail-message-face", ".mail-recipients", "[data-mail-keyboard-target=reader]" ].map do |part|
+    sender, people, reader = [ ".mail-message-toggle", ".mail-recipients", "[data-mail-keyboard-target=reader]" ].map do |part|
       all(part).last.evaluate_script("(({ left, right, top, bottom }) => ({ left, right, top, bottom }))(this.getBoundingClientRect())")
     end
-    assert_in_delta face["left"], people["left"], 1, "the people stand beside the face, not under it"
-    assert_operator people["top"], :>=, face["bottom"] - 1
+    assert_in_delta sender["left"], people["left"], 1, "the people stand under the sender"
+    assert_operator people["top"], :>=, sender["bottom"] - 1
     assert_operator people["right"], :<=, reader["right"], "the people run out of the window"
     assert all(".mail-recipient").all? { |person| person.evaluate_script("this.getBoundingClientRect().right") <= people["right"] }, "an address runs out of the window"
     # The closed message keeps to one line
@@ -1511,6 +1514,11 @@ class MailsTest < ApplicationSystemTestCase
 
   # Click an element and retry if the expected condition isn't met.
   # Turbo method links sometimes fail to fire in headless Chrome.
+  def choose_from_more(entry)
+    find(".mail-detail-more button", visible: true).click
+    find(".context-menu [role=menuitem]", text: /\A#{Regexp.escape(entry)}/, match: :first).click
+  end
+
   def click_with_retry(selector, retries: 3, &condition)
     wait_for_turbo
     (retries + 1).times do |attempt|

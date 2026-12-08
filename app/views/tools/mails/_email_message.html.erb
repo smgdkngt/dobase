@@ -15,19 +15,7 @@
       data: { controller: [ "collapse", ("mail-sending" if email_message.sending?) ].compact.join(" "),
               collapse_open_value: open, collapse_keep_value: true, mail_conversation_target: "message",
               context_menu: true } do %>
-  <%# The sender's face beside the line that opens and closes the message and, once it is open,
-      everyone it went to. Those are text to read and to copy, so they are no part of the button. %>
   <div class="mail-message-head">
-    <%# (cursor-pointer here, not in the stylesheet: an installed app's window gives what has that class the arrow) %>
-    <div class="mail-message-face cursor-pointer" aria-hidden="true" data-action="click->collapse#toggle">
-      <% if email_message.draft? %>
-        <div class="mail-draft-avatar">
-          <%= render "shared/icon", name: "file-pen", size: 16 %>
-        </div>
-      <% else %>
-        <div class="mail-message-avatar"><%= email_message.display_from.to_s[0]&.upcase %></div>
-      <% end %>
-    </div>
     <button type="button" class="mail-message-toggle" aria-expanded="<%= open ? "true" : "false" %>" data-collapse-target="trigger" data-action="click->collapse#toggle">
       <span class="mail-message-line">
         <span class="mail-message-from"><%= email_message.display_from %></span>

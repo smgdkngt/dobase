@@ -134,10 +134,10 @@ class LiveUpdatesTest < ApplicationSystemTestCase
     unread, read = mails_messages(:inbox_unread), mails_messages(:inbox_read)
     open_live tool_mails_path(tool)
     assert_selector "#conversation-#{unread.id} .font-semibold"
-    assert_no_selector "#conversation-#{read.id} svg.fill-warning"
+    assert_no_selector "#conversation-#{read.id} .mail-list-star"
 
     through_the_api :post, tool_mail_star_path(tool, read)
-    assert_selector "#conversation-#{read.id} svg.fill-warning"
+    assert_selector "#conversation-#{read.id} .mail-list-star"
 
     through_the_api :post, tool_mail_read_path(tool, unread)
     assert_no_selector "#conversation-#{unread.id} .font-semibold"
@@ -156,14 +156,14 @@ class LiveUpdatesTest < ApplicationSystemTestCase
     unread, read = mails_messages(:inbox_unread), mails_messages(:inbox_read)
     open_live tool_mails_path(tool)
 
-    find("#conversation-#{unread.id} input[type='checkbox']", visible: :all).click
+    find("#conversation-#{unread.id} a").click(:shift)
     find("button[name='action_type'][value='archive']").click
     assert_selector ".flash-toast", text: "archived"
     wait_until_listening
     page.execute_script("window.sameWindow = true")
 
     through_the_api :post, tool_mail_star_path(tool, read)
-    assert_selector "#conversation-#{read.id} svg.fill-warning"
+    assert_selector "#conversation-#{read.id} .mail-list-star"
     assert_same_page
 
     within(".flash-toast") { click_button "Undo" }
@@ -179,10 +179,10 @@ class LiveUpdatesTest < ApplicationSystemTestCase
     page.execute_script("document.querySelector('main form').setAttribute('aria-busy', 'true')")
     through_the_api :post, tool_mail_star_path(tool, read)
     assert_waiting
-    assert_no_selector "#conversation-#{read.id} svg.fill-warning"
+    assert_no_selector "#conversation-#{read.id} .mail-list-star"
 
     page.execute_script("document.querySelector('main form[aria-busy]').removeAttribute('aria-busy')")
-    assert_selector "#conversation-#{read.id} svg.fill-warning"
+    assert_selector "#conversation-#{read.id} .mail-list-star"
     assert_same_page
   end
 
@@ -193,7 +193,7 @@ class LiveUpdatesTest < ApplicationSystemTestCase
     assert_selector "turbo-frame.mail-content", text: read.subject
 
     through_the_api :post, tool_mail_star_path(tool, mails_messages(:inbox_unread))
-    assert_selector "#conversation-#{mails_messages(:inbox_unread).id} svg.fill-warning"
+    assert_selector "#conversation-#{mails_messages(:inbox_unread).id} .mail-list-star"
 
     assert_selector "turbo-frame.mail-content", text: read.subject
     assert_current_path tool_mail_path(tool, read)
@@ -205,17 +205,17 @@ class LiveUpdatesTest < ApplicationSystemTestCase
     read = mails_messages(:inbox_read)
     open_live tool_mails_path(tool)
 
-    tick = find("#conversation-#{read.id} input[type='checkbox']", visible: :all)
-    tick.click
-    assert tick.checked?
+    find("#conversation-#{read.id} a").click(:shift)
+    assert find("#conversation-#{read.id} input[type='checkbox']").checked?
 
     through_the_api :post, tool_mail_star_path(tool, read)
     assert_waiting
     assert find("#conversation-#{read.id} input[type='checkbox']", visible: :all).checked?
-    assert_no_selector "#conversation-#{read.id} svg.fill-warning"
+    assert_no_selector "#conversation-#{read.id} .mail-list-star"
 
-    find("#conversation-#{read.id} input[type='checkbox']", visible: :all).click
-    assert_selector "#conversation-#{read.id} svg.fill-warning"
+    find("#conversation-#{read.id} input[type='checkbox']").click
+    assert_no_selector "#bulk-form[data-selecting]"
+    assert_selector "#conversation-#{read.id} .mail-list-star"
     assert_same_page
   end
 

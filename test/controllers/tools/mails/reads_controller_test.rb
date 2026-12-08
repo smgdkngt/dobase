@@ -43,7 +43,7 @@ module Tools
 
         get tool_mail_path(@tool, msg, folder: "inbox")
 
-        assert_select "a[title='Mark unread (u)'][data-turbo-method=delete][href=?]", tool_mail_read_path(@tool, msg, folder: "inbox")
+        assert_select "a[data-hotkey=u][data-turbo-method=delete][href=?]", tool_mail_read_path(@tool, msg, folder: "inbox"), text: "Mark unread (u)"
       end
 
       test "marking read stays on the page" do

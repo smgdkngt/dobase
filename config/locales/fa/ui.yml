@@ -948,6 +948,7 @@ fa:
     "Secure your account with an authenticator app": "حساب خود را با یک برنامهٔ احراز هویت امن کنید"
     "Security": "امنیت"
     "Select a message": "یک پیام را انتخاب کنید"
+    "Select": "انتخاب"
     "Select all conversations": "انتخاب همهٔ گفتگوها"
     "Select conversation: %{subject}": "انتخاب گفتگو: %{subject}"
     "Select up to %{count} emails at a time.": "هر بار حداکثر %{count} ایمیل را انتخاب کنید."

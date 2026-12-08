@@ -28,6 +28,7 @@ class MailBulkSelectAllTest < ApplicationSystemTestCase
     assert_selector ".mail-list-item", count: 30
     assert_no_selector ".mail-bulk-banner"
 
+    start_selecting
     find("input[aria-label='Select all conversations']").check
 
     assert_selector ".mail-bulk-banner", text: "All 30 on this page are selected."
@@ -51,6 +52,7 @@ class MailBulkSelectAllTest < ApplicationSystemTestCase
     visit tool_mails_path(@tool, q: "from:billing@stripe.com")
     assert_selector ".mail-list-item", count: 30
 
+    start_selecting
     find("input[aria-label='Select all conversations']").check
     click_button "Select all 35 messages matching this search"
     assert_selector ".mail-bulk-banner", text: "All 35 messages matching this search are selected."
@@ -65,6 +67,7 @@ class MailBulkSelectAllTest < ApplicationSystemTestCase
 
   test "selecting all to trash on an account without server trash asks for confirmation" do
     visit tool_mails_path(@tool, folder: "Receipts")
+    start_selecting
     find("input[aria-label='Select all conversations']").check
     click_button "Select all 35 messages in Receipts"
 
@@ -76,5 +79,43 @@ class MailBulkSelectAllTest < ApplicationSystemTestCase
     end
 
     assert_equal 0, @account.messages_in("Receipts").count
+  end
+
+  test "conversations are picked with Shift or Ctrl and a click, the space bar or Select, and Escape lets go" do
+    visit tool_mails_path(@tool, folder: "Receipts")
+    wait_for_stimulus "mail-bulk"
+    assert_no_selector ".mail-list-checkbox", visible: true
+
+    rows = all(".mail-list-item a", minimum: 4)
+    rows[0].click(:shift)
+    rows[2].click(:shift)
+    assert_selector ".mail-list-item[data-picked]", count: 3
+    assert_selector "button[name='action_type'][value='archive']", visible: true
+    rows[3].click(:control)
+    assert_selector ".mail-list-item[data-picked]", count: 4
+    assert_no_selector ".mail-subject"
+
+    find("body").send_keys(:escape)
+    assert_no_selector "#bulk-form[data-selecting]"
+    assert_no_selector ".mail-list-item[data-picked]"
+
+    link = all(".mail-list-item a", minimum: 4)[1]
+    link.send_keys(" ")
+    assert_selector ".mail-list-item[data-picked]", count: 1
+    link.send_keys(" ")
+    assert_no_selector "#bulk-form[data-selecting]"
+
+    start_selecting
+    assert_selector ".mail-list-checkbox", visible: true, minimum: 30
+    within(".mail-bulk-bar") { click_button "Done" }
+    assert_no_selector "#bulk-form[data-selecting]"
+  end
+
+  private
+
+  def start_selecting
+    find(".mail-topbar .tool-topbar-more button").click
+    find("[role=menuitem]", exact_text: "Select").click
+    assert_selector "#bulk-form[data-selecting]"
   end
 end

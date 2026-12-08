@@ -212,7 +212,7 @@ class MailRecipientsTest < ApplicationSystemTestCase
     find("#mail-message-#{second.id} .mail-message-toggle").click
     assert_selector "#mail-message-#{second.id} .mail-message-toggle[aria-expanded='false']"
 
-    find("#mail-message-#{second.id} .mail-message-face").click
+    find("#mail-message-#{second.id} .mail-message-toggle").click
     assert_selector "#mail-message-#{second.id} .mail-message-toggle[aria-expanded='true']"
   end
 

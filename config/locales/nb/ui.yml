@@ -1003,6 +1003,7 @@ nb:
     "Secure your account with an authenticator app": "Sikre kontoen din med en autentiseringsapp"
     "Security": "Sikkerhet"
     "Select a message": "Velg en melding"
+    "Select": "Velg"
     "Select all conversations": "Velg alle samtaler"
     "Select conversation: %{subject}": "Velg samtale: %{subject}"
     "Select up to %{count} emails at a time.": "Velg opptil %{count} e-poster om gangen."
