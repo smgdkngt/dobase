@@ -66,7 +66,7 @@ class WelcomeEmptyStateTest < ApplicationSystemTestCase
     visit tool_board_path(tools(:project_board))
     wait_for_stimulus "sidebar"
 
-    find(".sidebar-logo-btn", match: :first).click
+    find(".sidebar .menu-foot-more", match: :first).click
     click_on "Add Tool"
 
     within "dialog#new-tool-modal[open]" do

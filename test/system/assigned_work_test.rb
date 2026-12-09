@@ -38,7 +38,7 @@ class AssignedWorkTest < ApplicationSystemTestCase
     visit tool_mails_path(tools(:my_mail))
     wait_for_turbo
 
-    find(".sidebar-jump-pill").click
+    find(".menu-search-trigger").click
     within("dialog[data-controller='command-palette']") do
       fill_in "Jump to a tool, or search everything...", with: "My work"
       assert_selector "a.command-palette-item.selected", text: "My work"

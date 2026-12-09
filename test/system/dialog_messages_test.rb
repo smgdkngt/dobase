@@ -148,7 +148,7 @@ class DialogMessagesOnAPageTest < ApplicationSystemTestCase
     sign_in_as users(:one)
     visit tool_board_path(tools(:project_board))
     page.execute_script("window.stillTheSamePage = true")
-    find(".sidebar-logo-btn", match: :first).click
+    find(".sidebar .menu-foot-more", match: :first).click
     click_on "Add Tool"
 
     within "dialog#new-tool-modal[open]" do
