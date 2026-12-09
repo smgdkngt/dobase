@@ -3,13 +3,18 @@
   /* Sidebar */
   .sidebar {
     @apply fixed start-0 top-0 bottom-0 w-[var(--sidebar-width)] bg-sidebar-bg border-e border-border-light flex flex-col;
+    --sidebar-surface: var(--color-sidebar-bg);
     padding-top: var(--inset-top);
     padding-inline-start: env(safe-area-inset-left);
     padding-bottom: env(safe-area-inset-bottom);
   }
 
+  .sidebar-nav {
+    @apply flex-1 px-2 py-1 overflow-y-auto;
+  }
+
   .sidebar-item {
-    @apply flex items-center gap-3 px-3 py-2 mx-2 rounded-lg text-sm text-sidebar-text hover:bg-sidebar-hover active:bg-sidebar-active transition-colors cursor-pointer;
+    @apply flex items-center gap-3 ps-3 pe-2 py-2 rounded-lg text-sm text-text-primary hover:bg-sidebar-hover active:bg-sidebar-active transition-colors cursor-pointer;
   }
 
   .sidebar-item-active {
@@ -18,8 +23,8 @@
 
   /* Sidebar groups */
   .sidebar-group-header {
-    @apply flex items-center gap-1.5 px-3 py-1.5 mx-2 rounded-md cursor-pointer select-none
-           hover:bg-sidebar-hover active:bg-sidebar-active transition-colors text-sidebar-text-muted;
+    @apply flex items-center gap-1.5 px-3 py-1.5 mt-1 rounded-md cursor-pointer select-none
+           hover:bg-transparent active:bg-sidebar-active transition-colors text-sidebar-text-muted;
   }
 
   .sidebar-group-chevron {
@@ -80,11 +85,15 @@
     @apply flex items-center justify-center shrink-0 w-4.5 h-4.5 text-[0.9375rem] leading-none;
   }
 
-  .sidebar-tool-shared {
-    @apply inline-flex items-center shrink-0 text-text-tertiary opacity-65;
+  .sidebar-tool-link > :is(svg, .tool-emoji) {
+    @apply text-text-secondary;
   }
 
-  .sidebar-tool-link:has(.sidebar-presence:not([hidden])) .sidebar-tool-shared {
+  .sidebar-item-active .sidebar-tool-link > :is(svg, .tool-emoji) {
+    @apply text-text-primary;
+  }
+
+  .sidebar-tool-shared {
     @apply hidden;
   }
 
@@ -102,8 +111,10 @@
   }
 
   /* Unread activity dot */
+  /* Something happened that wasn't for you: the dot is dimmed. What is for you is counted */
   .sidebar-tool-link[data-unread]::after {
-    @apply w-1.5 h-1.5 rounded-full bg-accent shrink-0;
+    @apply w-1.5 h-1.5 rounded-full shrink-0;
+    background: color-mix(in srgb, var(--color-accent) 45%, var(--sidebar-surface));
     content: "";
     order: 1;
   }
@@ -152,55 +163,164 @@
     position-try-fallbacks: flip-inline, flip-block;
   }
 
-  /* Sidebar logo button — clickable logo bar that opens actions menu */
-  .sidebar-logo-btn {
-    @apply flex items-center gap-2 flex-1 min-w-0 px-3 py-1 rounded-lg
-           hover:bg-sidebar-hover active:bg-sidebar-active transition-colors cursor-pointer;
-  }
-
   /* Done button hidden by default, shown during reorder mode */
   .sidebar-reorder-show { @apply hidden; }
   .sidebar.reorder-mode .sidebar-reorder-show { @apply flex; }
 
-  /* Sidebar icon button — used in logo bar and bottom bar */
-  .sidebar-add-btn {
-    @apply flex items-center justify-center w-8 h-8 rounded-lg
-           text-text-tertiary hover:text-text-primary hover:bg-sidebar-hover
-           active:bg-sidebar-active transition-colors cursor-pointer flex-shrink-0;
+  /* The search at the top of the menu (shared/command_palette with menu: true). With
+     nothing typed it is a field above the tools; typed into, what it finds takes the
+     menu's room (the rules for that are further down, outside this layer). */
+  .menu-search {
+    @apply flex flex-col shrink-0 min-h-0 border-b border-border-light;
   }
 
-  /* Quick jump pill — full-width search-like trigger that opens the command palette */
-  .sidebar-jump-pill {
-    @apply flex items-center gap-2 w-full px-3 py-1.5 rounded-lg
-           bg-surface border border-border
-           text-sm text-text-secondary
-           hover:border-text-tertiary hover:text-text-primary
-           active:bg-background-tertiary transition-colors cursor-pointer;
+  .menu-search-field {
+    @apply flex items-center gap-3 shrink-0 h-12 px-5 py-0;
   }
 
-  .sidebar-jump-pill-label {
-    @apply flex-1 text-start truncate;
+  .menu-search-icon {
+    @apply shrink-0 text-text-secondary;
   }
 
-  .sidebar-jump-pill-kbd {
-    @apply flex-shrink-0;
+  .menu-search-field .input {
+    @apply h-full p-0 border-0 rounded-none bg-transparent text-xl shadow-none outline-none ring-0;
   }
 
-  /* Bottom bar — avatar + name left, bell right */
-  .sidebar-bottom-bar {
-    @apply border-t border-border-light px-2 py-2 flex items-center gap-1;
+  .menu-search-field .input::placeholder {
+    @apply text-text-tertiary;
+  }
+
+  .menu-search-trigger {
+    @apply flex items-center gap-3 flex-1 min-w-0 h-full text-start text-base text-text-tertiary
+           hover:text-text-secondary transition-colors cursor-pointer;
+  }
+
+  .menu-search-trigger:hover .menu-search-icon {
+    @apply text-text-primary;
+  }
+
+  .menu-search-trigger:is(:focus-visible, [data-keyboard-focus]) {
+    outline-offset: -2px;
+  }
+
+  .menu-search-placeholder {
+    @apply flex-1 min-w-0 truncate;
+  }
+
+  .menu-recent {
+    @apply px-2.5 pb-2;
+  }
+
+  .menu-recent[hidden],
+  .menu-search[data-searching] .menu-recent {
+    @apply hidden;
+  }
+
+  .menu-recent-label {
+    @apply block px-1 mb-1 text-xs text-text-tertiary;
+  }
+
+  .menu-recent-row {
+    @apply flex flex-wrap items-center gap-1;
+  }
+
+  .menu-recent-item {
+    @apply inline-flex items-center gap-1.5 max-w-full px-2 py-1 rounded-md text-xs text-text-primary
+           bg-background-secondary border border-border-light hover:bg-background-tertiary transition-colors no-underline;
+  }
+
+  .menu-recent-item:is(:focus-visible, [data-keyboard-focus]) {
+    @apply outline-2 outline-accent outline-offset-1;
+  }
+
+  .menu-search-results {
+    @apply hidden flex-1 min-h-0 overflow-y-auto pb-2;
+  }
+
+  .menu-search .command-palette-hint {
+    @apply hidden;
+  }
+
+  .menu-search[data-searching] {
+    @apply flex-1 border-b-0;
+  }
+
+  .menu-search[data-searching] .menu-search-results {
+    @apply block;
+  }
+
+  .menu-search[data-searching] .command-palette-hint {
+    @apply flex;
+  }
+
+  .menu-foot {
+    @apply flex items-center gap-3 shrink-0 px-5 py-2.5 border-t border-border-light text-xs text-text-tertiary;
+  }
+
+  .menu-foot-keys {
+    @apply flex flex-wrap items-center gap-x-5 gap-y-1 flex-1 min-w-0;
+  }
+
+  .menu-foot-keys kbd {
+    @apply font-semibold text-text-secondary me-1;
+    font-family: inherit;
+  }
+
+  .menu-foot-btn {
+    @apply flex items-center justify-center gap-1.5 shrink-0 h-7 min-w-7 px-1.5 rounded-md text-text-tertiary
+           hover:text-text-primary hover:bg-sidebar-hover transition-colors cursor-pointer;
+  }
+
+  .menu-foot > .menu-foot-btn {
+    @apply ms-auto;
+  }
+
+  .menu-foot-more,
+  .menu-foot-done {
+    @apply -me-1.5;
+  }
+
+  .menu-foot-done {
+    @apply text-text-primary;
+  }
+
+  .menu-foot .sidebar-reorder-show,
+  .sidebar.reorder-mode .menu-foot .sidebar-reorder-hide {
+    @apply hidden;
+  }
+
+  .sidebar.reorder-mode .menu-foot .sidebar-reorder-show {
+    @apply flex;
+  }
+
+  .sidebar-foot {
+    @apply flex-col items-stretch gap-1.5 py-2;
+  }
+
+  .sidebar-foot .menu-foot-keys {
+    @apply flex-none gap-x-3 gap-y-0.5;
+  }
+
+  .sidebar-foot-controls {
+    @apply flex items-center gap-1 w-full min-w-0;
+  }
+
+  .sidebar.reorder-mode .sidebar-foot-controls {
+    @apply justify-end;
+  }
+
+  .sidebar-foot-notifications {
+    @apply relative shrink-0;
   }
 
   /* User button: avatar + name, takes remaining space */
   .sidebar-user-btn {
-    @apply flex items-center gap-2 flex-1 min-w-0 px-1.5 py-1 rounded-lg
-           hover:bg-sidebar-hover active:bg-sidebar-active transition-colors cursor-pointer;
+    @apply flex items-center gap-2 flex-1 min-w-0 h-7 px-1.5 -ms-1.5 rounded-md text-text-secondary
+           hover:text-text-primary hover:bg-sidebar-hover active:bg-sidebar-active transition-colors cursor-pointer;
   }
 
   .sidebar-user-name {
-    @apply text-sm font-medium text-text-primary truncate text-start leading-none;
-    /* Max-width: 240px sidebar - 16px padding×2 - 28px avatar - 8px gap - 32px bell - 4px gap = ~136px */
-    max-width: 136px;
+    @apply min-w-0 text-xs font-medium text-current truncate text-start leading-none;
   }
 
   /* User popover (opens upward, left-aligned to trigger) — CSS Anchor Positioning */
@@ -214,6 +334,7 @@
   .sidebar-notifications-popover {
     position-anchor: --sidebar-notifications-btn;
     position-area: block-start span-inline-end;
+    position-try-fallbacks: flip-inline;
     @apply mb-1;
   }
 
@@ -226,8 +347,10 @@
   /* Add popover (opens downward, left-aligned to trigger in logo bar) — CSS Anchor Positioning */
   .sidebar-add-popover {
     position-anchor: --sidebar-add-btn;
-    position-area: block-end span-inline-end;
-    @apply mt-1;
+    position-area: block-start span-inline-start;
+    position-try-fallbacks: flip-inline;
+    margin-block: 0 0.25rem;
+    margin-inline: 0;
   }
 
   /* Main content */
@@ -276,6 +399,14 @@
 
     .sidebar-context-btn {
       @apply p-2.5 -m-2;
+    }
+
+    .menu-foot-btn {
+      @apply min-w-10 h-10;
+    }
+
+    .sidebar-user-btn {
+      @apply min-h-10;
     }
   }
 
@@ -544,21 +675,34 @@ body[data-workspace] {
     @apply flex!;
   }
 
-  /* The search is in the bottom bar; the sheet starts with where you were last */
-  .sidebar-jump {
-    @apply hidden;
+  .menu-search-field {
+    @apply h-13 ps-5 pe-2;
+  }
+
+  .menu-search-trigger {
+    @apply text-lg;
   }
 
   .sidebar-recent:not([hidden]) {
-    @apply block pt-2 border-b border-border-light;
+    @apply block px-4.5 pb-2.5;
   }
 
   .sidebar-recent .menu-recent-item {
     @apply px-3 py-2 text-sm;
   }
 
+  .sidebar-foot {
+    @apply py-1.5;
+  }
+
+  .sidebar-foot-controls {
+    @apply justify-end;
+  }
+
   /* Hide sidebar bottom bar on mobile — avatar & notifications are in the mobile bottom bar */
-  .sidebar-bottom-bar {
+  .sidebar-foot .menu-foot-keys,
+  .sidebar-foot-controls > .sidebar-user-btn,
+  .sidebar-foot-notifications {
     @apply hidden!;
   }
 

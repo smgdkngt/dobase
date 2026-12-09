@@ -89,12 +89,79 @@ class NarrowWindowTest < ApplicationSystemTestCase
     assert_equal 240, main["left"]
 
     within ".sidebar" do
-      assert_selector ".sidebar-jump-pill", text: "Jump to…"
-      assert_selector "button[popovertarget='sidebar-notifications']"
+      assert_no_selector ".sidebar-head"
+      assert_selector ".menu-search-trigger", text: "Search or jump to…"
+      assert_selector ".menu-foot button[popovertarget='sidebar-user-menu']"
+      assert_selector ".menu-foot button[popovertarget='sidebar-notifications']"
+      assert_selector ".menu-foot button[popovertarget='sidebar-add-menu']"
+      assert_selector ".menu-foot .menu-foot-keys.keyboard-hint"
       click_on "My Documents"
     end
     assert_current_path tool_path(tools(:my_docs)), ignore_query: true
     assert_equal 240, rect(".main-content")["left"]
+  end
+
+  test "on a tablet the sidebar search opens the command palette and the foot menus open inside the screen" do
+    window 900, 800
+    visit tool_path(tools(:my_todos))
+    wait_for_stimulus "mobile-sidebar"
+    wait_for_stimulus "sidebar"
+
+    find(".sidebar .menu-search-trigger").click
+    assert_selector "dialog[open] input[data-command-palette-target='input']"
+    find("dialog[open] input[data-command-palette-target='input']").send_keys(:escape)
+    assert_no_selector "dialog[open]"
+
+    find(".sidebar .menu-foot button[popovertarget='sidebar-add-menu']").click
+    assert_selector "#sidebar-add-menu:popover-open", text: "Add Tool"
+    assert_selector "#sidebar-add-menu", text: "New Group"
+    assert_selector "#sidebar-add-menu", text: "Reorder"
+    assert_selector "#sidebar-add-menu", text: "Trash"
+    assert_within_screen "#sidebar-add-menu"
+
+    find("#sidebar-add-menu button", text: "Reorder").click
+    assert_selector ".sidebar.reorder-mode .menu-foot-done", text: "Done reordering"
+    find(".sidebar .menu-foot-done").click
+    assert_no_selector ".sidebar.reorder-mode"
+
+    find(".sidebar .menu-foot button[popovertarget='sidebar-user-menu']").click
+    assert_selector "#sidebar-user-menu:popover-open", text: "Sign Out"
+    assert_within_screen "#sidebar-user-menu"
+
+    find(".sidebar .menu-foot button[popovertarget='sidebar-notifications']").click
+    assert_selector "#sidebar-notifications:popover-open"
+    assert_within_screen "#sidebar-notifications"
+  end
+
+  test "on a phone the menu sheet has the search line and foot menu" do
+    window 390, 844
+    visit tool_path(tools(:my_todos))
+    wait_for_stimulus "mobile-sidebar"
+    wait_for_stimulus "sidebar"
+
+    find(".mobile-bottom-bar button[aria-label='Menu']").click
+    assert_selector ".sidebar.open"
+
+    within ".sidebar.open" do
+      assert_no_selector ".sidebar-head"
+      assert_selector ".menu-search-trigger", text: "Search or jump to…"
+      assert_no_selector ".menu-foot-keys"
+      assert_no_selector ".menu-foot button[popovertarget='sidebar-user-menu']"
+      assert_no_selector ".menu-foot button[popovertarget='sidebar-notifications']"
+      find(".menu-foot button[popovertarget='sidebar-add-menu']").click
+    end
+
+    assert_selector "#sidebar-add-menu:popover-open", text: "Add Tool"
+    assert_within_screen "#sidebar-add-menu"
+
+    find("#sidebar-add-menu button", text: "Reorder").click
+    assert_selector ".sidebar.open.reorder-mode .menu-foot-done", text: "Done reordering"
+    find(".sidebar.open .menu-foot-done").click
+    assert_no_selector ".sidebar.reorder-mode"
+
+    find(".sidebar.open .menu-search-trigger").click
+    assert_selector "dialog[open] input[data-command-palette-target='input']"
+    assert_no_selector ".sidebar.open"
   end
 
   private

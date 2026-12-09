@@ -12,7 +12,7 @@ class CommandPaletteTest < ApplicationSystemTestCase
     visit tool_mails_path(tools(:my_mail))
     wait_for_turbo
 
-    find(".sidebar-jump-pill").click
+    find(".menu-search-trigger").click
     within("dialog[data-controller='command-palette']") { find("button[data-hotkey-trigger='/']").click }
     sleep 0.3
 
@@ -24,7 +24,7 @@ class CommandPaletteTest < ApplicationSystemTestCase
     visit tool_mails_path(tools(:my_mail))
     wait_for_turbo
 
-    find(".sidebar-jump-pill").click
+    find(".menu-search-trigger").click
     within("dialog[data-controller='command-palette']") do
       assert_selector "[data-section='action']", text: /actions/i
       fill_in "Jump to a tool, or search everything...", with: "files"
@@ -37,7 +37,7 @@ class CommandPaletteTest < ApplicationSystemTestCase
     visit tool_mails_path(tools(:my_mail))
     wait_for_turbo
 
-    find(".sidebar-jump-pill").click
+    find(".menu-search-trigger").click
     within("dialog[data-controller='command-palette']") do
       fill_in "Jump to a tool, or search everything...", with: "First task"
       assert_selector "[data-search-result]", text: "First task"
@@ -53,7 +53,7 @@ class CommandPaletteTest < ApplicationSystemTestCase
     visit tool_mails_path(tools(:my_mail))
     wait_for_turbo
 
-    find(".sidebar-jump-pill").click
+    find(".menu-search-trigger").click
     within("dialog[data-controller='command-palette']") do
       fill_in "Jump to a tool, or search everything...", with: "lemur"
       assert_selector "a[data-search-result]", count: 5
@@ -78,7 +78,7 @@ class CommandPaletteTest < ApplicationSystemTestCase
     visit tool_mails_path(tools(:my_mail))
     wait_for_turbo
 
-    find(".sidebar-jump-pill").click
+    find(".menu-search-trigger").click
     within("dialog[data-controller='command-palette']") do
       unfiltered = all("a.command-palette-item[data-palette-tool-id]:not([data-when-empty])").map { |el| el["data-palette-tool-id"].to_i }
       assert_equal @user.accessible_tools.order(:name).pluck(:id), unfiltered

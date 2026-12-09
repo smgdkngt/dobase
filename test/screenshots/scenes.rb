@@ -415,6 +415,10 @@ class ScreenshotScenes < ApplicationSystemTestCase
     one_tool page_of("Product Launch")
   end
 
+  scene "tablet-landscape/mail", size: [ 900, 800 ] do
+    one_tool page_of("Mail")
+  end
+
   # ── Nobody signed in ──
 
   scene "signed-out/sign-in" do

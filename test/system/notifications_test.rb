@@ -36,7 +36,7 @@ class NotificationsTest < ApplicationSystemTestCase
     # Open the popover for real so the list target actually exists, and wait
     # for the frame to actually finish loading its content (not just for the
     # frame element to appear) before poking at the controller.
-    find("button.sidebar-add-btn[data-notifications-target='trigger']", visible: :all).click
+    find("aside.sidebar button[data-notifications-target='trigger']", visible: :all).click
     assert_selector "[data-notifications-target='list']", text: "sent a message", visible: :all, wait: 5
 
     # Two elements on the page host a "notifications" controller instance —
@@ -72,7 +72,7 @@ class NotificationsTest < ApplicationSystemTestCase
     sign_in_as(users(:one))
     visit tools_path
     wait_for_stimulus "notifications", "[data-controller~='notifications']"
-    find("button.sidebar-add-btn[data-notifications-target='trigger']", visible: :all).click
+    find("aside.sidebar button[data-notifications-target='trigger']", visible: :all).click
 
     within("#sidebar-notifications") do
       assert_selector ".notification-row", count: 2
