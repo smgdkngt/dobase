@@ -1737,3 +1737,9 @@ zh:
     "%{count} people":
       other: "%{count} 人"
     "%{count} new": "%{count} 条新消息"
+    "Date and time format": "日期和时间格式"
+    "Clock": "时钟"
+    "Dates": "日期"
+    "Automatic (%{example})": "自动（%{example}）"
+    "12-hour (%{example})": "12 小时制（%{example}）"
+    "24-hour (%{example})": "24 小时制（%{example}）"

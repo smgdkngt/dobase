@@ -118,6 +118,20 @@
             class: "input #{user.errors[:locale].any? ? 'input-error' : ''}" %>
         </div>
 
+        <h3 class="text-sm font-semibold text-text-primary mt-6 mb-3"><%= _("Date and time format") %></h3>
+        <div class="form-field">
+          <label for="user_clock" class="label"><%= _("Clock") %></label>
+          <%= f.select :clock, clock_choices(date_time_format), { selected: user.clock.to_s },
+            class: "input #{user.errors[:clock].any? ? 'input-error' : ''}" %>
+        </div>
+        <% if (date_orders = date_order_choices(date_time_format)).any? %>
+          <div class="form-field">
+            <label for="user_date_order" class="label"><%= _("Dates") %></label>
+            <%= f.select :date_order, date_orders, { selected: user.date_order.to_s },
+              class: "input #{user.errors[:date_order].any? ? 'input-error' : ''}" %>
+          </div>
+        <% end %>
+
         <div class="flex justify-end mt-6">
           <%= render "components/button", text: _("Save changes") %>
         </div>

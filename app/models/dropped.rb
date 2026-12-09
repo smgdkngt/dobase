@@ -94,9 +94,13 @@ class Dropped
   # Who it is from and when, where that says something
   def byline
     case record
-    when Mails::Message then [ record.from_name.presence || record.from_address, record.sent_at&.to_date&.to_fs(:long) ].compact.join(", ")
+    when Mails::Message then [ record.from_name.presence || record.from_address, (Translation.localize(record.sent_at.in_time_zone.to_date, :day_and_year) if record.sent_at) ].compact.join(", ")
     when Chats::Message then record.user&.name
-    when Calendars::Event then record.starts_at&.to_fs(:long)
+    when Calendars::Event
+      if record.starts_at
+        start = record.starts_at.in_time_zone
+        Translation.translate("%{date}, %{time}", date: Translation.localize(start.to_date, :day_and_year), time: Translation.localize(start, :clock))
+      end
     end.presence
   end
 

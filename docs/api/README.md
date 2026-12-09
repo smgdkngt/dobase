@@ -18,7 +18,7 @@ built on it, and Dobase is an [MCP server](mcp.md) for Claude and other MCP clie
 - [Mail](mail.md): conversations, flags, drafts and sending
 - [Calendar](calendar.md): events
 - [Files](files.md): folders, files, uploads and downloads
-- [Appearance](appearance.md): the theme you see the app in
+- [Appearance](appearance.md): the theme you see the app in, and how dates and times are written
 
 ## Authentication
 

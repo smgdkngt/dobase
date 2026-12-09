@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_08_140000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_09_120000) do
   create_table "access_tokens", force: :cascade do |t|
     t.datetime "created_at", null: false
     t.datetime "last_used_at"
@@ -848,6 +848,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_140000) do
     t.datetime "deactivated_at"
     t.datetime "workspace_hint_dismissed_at"
     t.string "color_scheme"
+    t.string "clock"
+    t.string "date_order"
     t.index ["email_address"], name: "index_users_on_email_address", unique: true
   end
 

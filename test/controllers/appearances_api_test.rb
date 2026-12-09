@@ -195,4 +195,36 @@ class AppearancesApiTest < ActionDispatch::IntegrationTest
     assert_equal "nord", response.parsed_body["name"]
     assert_equal "dark", response.parsed_body["mode"]
   end
+
+  test "show says the clock and the order of dates, automatic when nothing was chosen" do
+    get appearance_path, headers: @headers
+
+    body = response.parsed_body
+    assert_nil body["clock"]
+    assert_nil body["date_order"]
+    assert_equal "24", body["clock_in_use"]
+    assert_equal "day_month", body["date_order_in_use"]
+  end
+
+  test "update chooses the clock and the order of dates" do
+    patch appearance_path, params: { clock: "12", date_order: "month_day" }, headers: @headers, as: :json
+
+    assert_response :success
+    assert_equal [ "12", "month_day" ], response.parsed_body.values_at("clock", "date_order")
+    assert_equal [ "12", "month_day" ], [ @user.reload.clock, @user.date_order ]
+
+    patch appearance_path, params: { clock: nil }, headers: @headers, as: :json
+
+    assert_nil response.parsed_body["clock"]
+    assert_nil @user.reload.clock
+    assert_equal "month_day", @user.date_order
+  end
+
+  test "update refuses a clock there isn't" do
+    patch appearance_path, params: { clock: "13" }, headers: @headers, as: :json
+
+    assert_response :unprocessable_entity
+    assert_equal [ "Clock is not included in the list" ], response.parsed_body["errors"]
+    assert_nil @user.reload.clock
+  end
 end

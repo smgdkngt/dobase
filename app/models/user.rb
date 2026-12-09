@@ -43,6 +43,9 @@ class User < ApplicationRecord
   validates :first_name, :last_name, presence: true
   validates :locale, inclusion: { in: Translation.locales }, allow_nil: true
   validates :color_scheme, inclusion: { in: Theme::SCHEMES }, allow_nil: true
+  validates :clock, inclusion: { in: DateTimeFormat::CLOCKS }, allow_nil: true
+  validates :date_order, inclusion: { in: DateTimeFormat::DATE_ORDERS }, allow_nil: true
+  normalizes :clock, :date_order, with: ->(value) { value.to_s.strip.presence }
 
   def name = "#{first_name} #{last_name}".strip
 

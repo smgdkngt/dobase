@@ -1737,3 +1737,9 @@ ko:
     "%{count} people":
       other: "%{count}명"
     "%{count} new": "새 메시지 %{count}"
+    "Date and time format": "날짜 및 시간 형식"
+    "Clock": "시계"
+    "Dates": "날짜"
+    "Automatic (%{example})": "자동(%{example})"
+    "12-hour (%{example})": "12시간제(%{example})"
+    "24-hour (%{example})": "24시간제(%{example})"

@@ -24,3 +24,8 @@ end
 json.themes Theme.all do |built_in|
   json.(built_in, :name, :label, :mode)
 end
+
+json.clock current_user.clock
+json.date_order current_user.date_order
+json.clock_in_use date_time_format.clock
+json.date_order_in_use date_time_format.date_order

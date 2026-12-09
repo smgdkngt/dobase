@@ -1737,3 +1737,9 @@ id:
     "%{count} people":
       other: "%{count} orang"
     "%{count} new": "%{count} baru"
+    "Date and time format": "Format tanggal dan waktu"
+    "Clock": "Jam"
+    "Dates": "Tanggal"
+    "Automatic (%{example})": "Otomatis (%{example})"
+    "12-hour (%{example})": "12 jam (%{example})"
+    "24-hour (%{example})": "24 jam (%{example})"

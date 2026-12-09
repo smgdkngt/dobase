@@ -106,6 +106,28 @@ module FormattingHelper
     tag.time(text, datetime: time.utc.iso8601, title: format_datetime(time, year: true), **options)
   end
 
+  def date_time_format_meta
+    tag.meta name: "date-time-format", content: Translation.formats.compact.to_json
+  end
+
+  def clock_choices(format, at: Time.zone.now.change(hour: 19, min: 46))
+    automatic = Translation.with_formats(clock: format.automatic_clock) { format_time(at) }
+    [ [ _("Automatic (%{example})", example: automatic), "" ] ] + DateTimeFormat::CLOCKS.map do |clock|
+      example = Translation.with_formats(clock: clock) { format_time(at) }
+      [ clock == "12" ? _("12-hour (%{example})", example: example) : _("24-hour (%{example})", example: example), clock ]
+    end
+  end
+
+  def date_order_choices(format, on: Time.zone.today)
+    examples = DateTimeFormat::DATE_ORDERS.to_h do |order|
+      [ order, Translation.with_formats(date_order: order) { format_date(on, year: true) } ]
+    end
+    return [] if examples.values.uniq.one?
+
+    automatic = examples[format.automatic_date_order] || format_date(on, year: true)
+    [ [ _("Automatic (%{example})", example: automatic), "" ] ] + examples.map { |order, example| [ example, order ] }
+  end
+
   private
 
   def with_day(time, text)

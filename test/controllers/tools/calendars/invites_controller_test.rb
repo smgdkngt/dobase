@@ -179,7 +179,7 @@ module Tools
           headers: { "HTTP_REFERER" => workspace_url, "X-Tile" => "1", "X-Tile-Address" => tool_mail_path(tools(:my_mail), mails_messages(:inbox_unread)) }
 
         assert_redirected_to tool_mail_url(tools(:my_mail), mails_messages(:inbox_unread))
-        assert_match(/\AAdded to Personal: \w{3} \w{3} \d+, \d+:\d\d [AP]M\.\z/, flash[:notice])
+        assert_match(/\AAdded to Personal: \w{3} \d+ \w{3}, \d\d:\d\d\.\z/, flash[:notice])
         assert flash[:undo].present?
       end
 

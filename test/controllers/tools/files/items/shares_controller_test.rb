@@ -41,11 +41,11 @@ module Tools
           file_shares(:readme_share).update!(expires_at: Time.zone.local(2030, 9, 16, 12))
 
           get tool_files_item_share_path(@tool, @file_with_share)
-          assert_includes response.body, "Expires Sep 16, 2030"
+          assert_includes response.body, "Expires 16 Sep 2030"
 
           get tool_files_item_path(@tool, @file_with_share)
           assert_response :success
-          assert_includes response.body, "Expires Sep 16, 2030"
+          assert_includes response.body, "Expires 16 Sep 2030"
           assert_not_includes response.body, "September"
         end
 
