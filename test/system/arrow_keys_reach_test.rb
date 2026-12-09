@@ -129,6 +129,14 @@ class ArrowKeysReachTest < ApplicationSystemTestCase
     assert_everything_in_reach minimum: 4, within: ".workspace-bar"
   end
 
+  test "the sidebar: the search, the tools, their settings, the foot" do
+    visit tool_board_path(tools(:project_board))
+    wait_for_stimulus "arrow-keys", ".sidebar"
+    page.execute_script("document.querySelector('.sidebar .menu-search-trigger').focus()")
+
+    assert_everything_in_reach minimum: 10, within: ".sidebar"
+  end
+
   test "the menu of the workspace: the search, the tools, their settings, the buttons" do
     page.driver.browser.manage.delete_cookie("workspace")
     visit workspace_path

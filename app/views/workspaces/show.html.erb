@@ -85,6 +85,8 @@
                 aria-label="<%= _("Notifications") %>"
                 popovertarget="sidebar-notifications"
                 style="anchor-name: --workspace-notifications-btn"
+                data-controller="hotkey"
+                data-hotkey="b"
                 data-notifications-target="trigger"
                 data-action="click->notifications#togglePopover">
           <%= render "shared/icon", name: "bell", size: 16 %>

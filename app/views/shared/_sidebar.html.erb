@@ -3,55 +3,32 @@
 <aside class="sidebar" id="sidebar" aria-label="<%= _("Workspace") %>" data-controller="sidebar arrow-keys"
        data-action="sortable:move->sidebar#handleToolMove"
        data-mobile-sidebar-target="sidebar">
-  <%# ── Logo ── %>
-  <div class="sidebar-head px-2 py-2 border-b border-border-light flex items-center gap-1">
-    <button type="button"
-            class="sidebar-logo-btn sidebar-reorder-hide"
-            aria-label="<%= _("%{app_name} menu", app_name: app_name) %>"
-            aria-haspopup="menu"
-            popovertarget="sidebar-add-menu"
-            style="anchor-name: --sidebar-add-btn">
-      <%= render "shared/logo", class: "w-7 h-7 flex-shrink-0" %>
-      <span class="font-semibold text-base text-text-primary truncate"><%= app_name %></span>
-      <%= render "shared/icon", name: "settings", size: 14, class: "text-text-tertiary flex-shrink-0 ms-auto" %>
-    </button>
-
-    <button type="button"
-            class="sidebar-logo-btn sidebar-reorder-show"
-            data-action="click->sidebar#toggleReorder"
-            title="<%= _("Done reordering") %>">
-      <%= render "shared/logo", class: "w-7 h-7 flex-shrink-0" %>
-      <span class="font-semibold text-base text-text-primary truncate"><%= app_name %></span>
-      <%= render "shared/icon", name: "check", size: 14, class: "text-accent flex-shrink-0 ms-auto" %>
-    </button>
-
-    <button type="button" class="sidebar-close-btn flex-shrink-0" aria-label="<%= _("Close sidebar") %>" data-action="click->mobile-sidebar#close">
-      <%= render "shared/icon", name: "x", size: 20 %>
-    </button>
-  </div>
-
   <%# ── Search: in the workspace right here in the menu, elsewhere a pill that opens it ── %>
   <% if @workspace %>
     <%= render "shared/command_palette", menu: true %>
   <% else %>
-  <div class="sidebar-jump px-2 py-2 border-b border-border-light">
-    <button type="button"
-            class="sidebar-jump-pill"
-            data-action="click->keyboard-shortcuts#openCommandPalette"
-            title="<%= _("Jump to a tool or action (%{key})", key: launcher_key) %>">
-      <%= render "shared/icon", name: "search", size: 14, class: "text-text-tertiary flex-shrink-0" %>
-      <span class="sidebar-jump-pill-label"><%= _("Jump to…") %></span>
-      <kbd class="shortcut-key sidebar-jump-pill-kbd keyboard-hint"><%= launcher_key %></kbd>
-    </button>
-  </div>
-  <%= render "shared/recent_tools",
-        tools: recently_visited_tools(4, except: (@tool if @tool.is_a?(Tool))),
-        duplicates: duplicate_tool_names,
-        class: "sidebar-recent" %>
+    <div class="menu-search">
+      <div class="menu-search-field">
+        <button type="button"
+                class="menu-search-trigger"
+                data-action="click->mobile-sidebar#close click->keyboard-shortcuts#openCommandPalette"
+                title="<%= _("Jump to a tool or action (%{key})", key: launcher_key) %>">
+          <%= render "shared/icon", name: "search", size: 18, class: "menu-search-icon" %>
+          <span class="menu-search-placeholder"><%= _("Search or jump to…") %></span>
+        </button>
+        <button type="button" class="sidebar-close-btn flex-shrink-0" aria-label="<%= _("Close sidebar") %>" data-action="click->mobile-sidebar#close">
+          <%= render "shared/icon", name: "x", size: 20 %>
+        </button>
+      </div>
+      <%= render "shared/recent_tools",
+            tools: recently_visited_tools(4, except: (@tool if @tool.is_a?(Tool))),
+            duplicates: duplicate_tool_names,
+            class: "sidebar-recent" %>
+    </div>
   <% end %>
 
   <%# ── Navigation ── %>
-  <nav class="flex-1 py-2 overflow-y-auto scrollbar-thin" aria-label="<%= _("Tools") %>" data-sidebar-target="nav"
+  <nav class="sidebar-nav scrollbar-thin" aria-label="<%= _("Tools") %>" data-sidebar-target="nav"
        <%= tag.attributes(data: { controller: "sidebar-presence", sidebar_presence_user_id_value: current_user.id }) if defined?(current_user) && current_user %>>
     <% if defined?(current_user) && current_user %>
       <% unread_tool_ids = Tool.unread_tool_ids_for(current_user) %>
@@ -178,76 +155,98 @@
     <% end %>
   </nav>
 
-  <% if @workspace %>
-    <div class="menu-foot">
-      <p class="menu-foot-keys">
-        <span><kbd>↵</kbd> <%= _("Open") %></span>
-        <span><kbd>⇧↵</kbd> <%= _("In a new tile") %></span>
-        <span><kbd>↑↓</kbd> <%= _("Move") %></span>
-        <span><kbd>Esc</kbd> <%= _("Back to the tiles") %></span>
-      </p>
-      <button type="button"
-              class="menu-foot-btn sidebar-reorder-hide"
-              aria-label="<%= _("%{app_name} menu", app_name: app_name) %>"
-              title="<%= _("Add a tool, a group, reorder") %>"
-              aria-haspopup="menu"
-              popovertarget="sidebar-add-menu"
-              style="anchor-name: --sidebar-add-btn">
-        <%= render "shared/icon", name: "more-horizontal", size: 16 %>
-      </button>
-      <button type="button"
-              class="menu-foot-btn menu-foot-done sidebar-reorder-show"
-              data-action="click->sidebar#toggleReorder">
-        <%= render "shared/icon", name: "check", size: 14, class: "text-accent" %>
-        <span><%= _("Done reordering") %></span>
-      </button>
-    </div>
-  <% end %>
-
   <%# ── Bottom bar ── %>
   <% sidebar_unread_count = current_user.notifications.unread.count %>
-  <div data-controller="notifications"
+  <div class="shrink-0"
+       data-controller="notifications"
        data-notifications-user-id-value="<%= current_user.id %>"
        data-notifications-app-name-value="<%= app_name %>"
        data-notifications-unread-count-value="<%= sidebar_unread_count %>"
        data-notifications-unread-mail-count-value="<%= current_user.unread_mail_count %>">
-    <div class="sidebar-bottom-bar">
-      <%# User menu trigger — avatar with name %>
-      <button type="button"
-              class="sidebar-user-btn"
-              aria-label="<%= _("Account menu for %{name}", name: current_user.name) %>"
-              aria-haspopup="menu"
-              popovertarget="sidebar-user-menu"
-              style="anchor-name: --sidebar-user-btn">
-        <%= render "shared/avatar", user: current_user, size: :sm %>
-        <span class="sidebar-user-name"><%= current_user.first_name %></span>
-      </button>
-
-      <%# Notifications %>
-      <div class="relative flex-shrink-0">
+    <div class="menu-foot<%= " sidebar-foot" unless @workspace %>">
+      <% if @workspace %>
+        <p class="menu-foot-keys keyboard-hint">
+          <span><kbd>↵</kbd> <%= _("Open") %></span>
+          <span><kbd>⇧↵</kbd> <%= _("In a new tile") %></span>
+          <span><kbd>↑↓</kbd> <%= _("Move") %></span>
+          <span><kbd>Esc</kbd> <%= _("Back to the tiles") %></span>
+        </p>
         <button type="button"
-                class="sidebar-add-btn relative"
-                popovertarget="sidebar-notifications"
-                style="anchor-name: --sidebar-notifications-btn"
-                data-controller="hotkey"
-                data-hotkey="b"
-                data-notifications-target="trigger"
-                data-action="click->notifications#togglePopover"
-                title="<%= _("Notifications (b)") %>">
-          <%= render "shared/icon", name: "bell", size: 16 %>
-          <%# Rendered server-side (not just toggled by JS) so a Turbo morph
-              refresh — which restores whatever class the server sends —
-              keeps showing an accurate badge instead of resetting to hidden. %>
-          <span class="absolute -top-0.5 -end-0.5 badge badge-sm <%= "hidden" if sidebar_unread_count.zero? %>"
-                aria-hidden="true"
-                data-notifications-target="badge">
-            <%= sidebar_unread_count %>
-          </span>
-          <span class="sr-only" role="status" data-notifications-target="badgeStatus">
-            <%= sidebar_unread_count.zero? ? _("No unread notifications") : n_("%{count} unread notification", "%{count} unread notifications", sidebar_unread_count) %>
-          </span>
+                class="menu-foot-btn menu-foot-more sidebar-reorder-hide"
+                aria-label="<%= _("%{app_name} menu", app_name: app_name) %>"
+                title="<%= _("Add a tool, a group, reorder") %>"
+                aria-haspopup="menu"
+                popovertarget="sidebar-add-menu"
+                style="anchor-name: --sidebar-add-btn">
+          <%= render "shared/icon", name: "more-horizontal", size: 16 %>
         </button>
-      </div>
+        <button type="button"
+                class="menu-foot-btn menu-foot-done sidebar-reorder-show"
+                data-action="click->sidebar#toggleReorder">
+          <%= render "shared/icon", name: "check", size: 14, class: "text-accent" %>
+          <span><%= _("Done reordering") %></span>
+        </button>
+      <% else %>
+        <p class="menu-foot-keys keyboard-hint sidebar-reorder-hide">
+          <span><kbd><%= launcher_key %></kbd> <%= _("Search") %></span>
+          <span><kbd>↑↓</kbd> <%= _("Move") %></span>
+        </p>
+        <div class="sidebar-foot-controls">
+          <%# User menu trigger — avatar with name %>
+          <button type="button"
+                  class="sidebar-user-btn sidebar-reorder-hide"
+                  aria-label="<%= _("Account menu for %{name}", name: current_user.name) %>"
+                  aria-haspopup="menu"
+                  popovertarget="sidebar-user-menu"
+                  style="anchor-name: --sidebar-user-btn">
+            <%= render "shared/avatar", user: current_user, size: :sm %>
+            <span class="sidebar-user-name"><%= current_user.first_name %></span>
+          </button>
+
+          <%# Notifications %>
+          <div class="sidebar-foot-notifications sidebar-reorder-hide">
+            <button type="button"
+                    class="menu-foot-btn relative"
+                    popovertarget="sidebar-notifications"
+                    style="anchor-name: --sidebar-notifications-btn"
+                    data-controller="hotkey"
+                    data-hotkey="b"
+                    data-notifications-target="trigger"
+                    data-action="click->notifications#togglePopover"
+                    title="<%= _("Notifications (b)") %>">
+              <%= render "shared/icon", name: "bell", size: 16 %>
+              <%# Rendered server-side (not just toggled by JS) so a Turbo morph
+                  refresh — which restores whatever class the server sends —
+                  keeps showing an accurate badge instead of resetting to hidden. %>
+              <span class="absolute -top-0.5 -end-0.5 badge badge-sm <%= "hidden" if sidebar_unread_count.zero? %>"
+                    aria-hidden="true"
+                    data-notifications-target="badge">
+                <%= sidebar_unread_count %>
+              </span>
+              <span class="sr-only" role="status" data-notifications-target="badgeStatus">
+                <%= sidebar_unread_count.zero? ? _("No unread notifications") : n_("%{count} unread notification", "%{count} unread notifications", sidebar_unread_count) %>
+              </span>
+            </button>
+          </div>
+
+          <button type="button"
+                  class="menu-foot-btn menu-foot-more sidebar-reorder-hide"
+                  aria-label="<%= _("%{app_name} menu", app_name: app_name) %>"
+                  title="<%= _("Add a tool, a group, reorder") %>"
+                  aria-haspopup="menu"
+                  popovertarget="sidebar-add-menu"
+                  style="anchor-name: --sidebar-add-btn">
+            <%= render "shared/icon", name: "more-horizontal", size: 16 %>
+          </button>
+
+          <button type="button"
+                  class="menu-foot-btn menu-foot-done sidebar-reorder-show"
+                  data-action="click->sidebar#toggleReorder">
+            <%= render "shared/icon", name: "check", size: 14, class: "text-accent" %>
+            <span><%= _("Done reordering") %></span>
+          </button>
+        </div>
+      <% end %>
     </div>
 
     <%# Popovers — outside bottom bar so they work when it's hidden on mobile %>
