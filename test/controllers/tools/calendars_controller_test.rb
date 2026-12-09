@@ -55,7 +55,7 @@ module Tools
       create.("Conference", Time.utc(2030, 1, 9, 9), Time.utc(2030, 1, 11, 17))
       create.("Late", Time.utc(2030, 1, 10, 22), Time.utc(2030, 1, 11))
 
-      get tool_calendar_path(@tool, week_start: "2030-01-07")
+      get tool_calendar_path(@tool, week_start: "2030-01-07"), headers: { "Accept-Language" => "en-US" }
 
       # (without the menu a right click shows, which is a template)
       blocks = css_select(".week-column [data-event-id]").to_h { |block| block.css("template").remove; [ block.text.squish, block["style"] ] }
@@ -67,6 +67,15 @@ module Tools
         assert_match "grid-column: 3 / span 3", spans.sole["style"]
       end
       assert_equal [ "12 AM", "1 AM", "11 AM", "12 PM", "11 PM" ], css_select(".time-label").map { |label| label.text.strip }.values_at(0, 1, 11, 12, 23)
+    end
+
+    test "on the 24-hour clock the week's hours and events go by it" do
+      @personal.events.create!(uid: "late@dobase", summary: "Late", starts_at: Time.utc(2030, 1, 10, 22), ends_at: Time.utc(2030, 1, 11))
+
+      get tool_calendar_path(@tool, week_start: "2030-01-07"), headers: { "Accept-Language" => "en-GB" }
+
+      assert_equal [ "00:00", "01:00", "11:00", "12:00", "23:00" ], css_select(".time-label").map { |label| label.text.strip }.values_at(0, 1, 11, 12, 23)
+      assert_select ".week-column [data-event-id]", text: /22:00\s+Late/
     end
 
     test "the new event form repeats on the start's weekday and never ends, until told otherwise" do

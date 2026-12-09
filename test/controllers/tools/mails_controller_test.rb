@@ -36,7 +36,7 @@ module Tools
       end
 
       assert_select ".mail-sync-problem[role='alert']" do
-        assert_select ".mail-sync-problem-text", text: "Not updated since 9:41 AM: the mail server didn't accept the username or password."
+        assert_select ".mail-sync-problem-text", text: "Not updated since 09:41: the mail server didn't accept the username or password."
         assert_select "a[href='#{tool_sync_path(@tool)}'][data-turbo-method='post']", text: "Try again"
         assert_select "a[href='#{edit_tool_path(@tool, tab: "email")}']", text: "Settings"
       end
@@ -521,7 +521,7 @@ module Tools
 
       get tool_mail_path(@tool, msg)
 
-      assert_select ".invite-added", text: /In\s+Personal: Thu Oct 1(, 2026)?, 9:00 AM/
+      assert_select ".invite-added", text: /In\s+Personal: Thu 1 Oct( 2026)?, 09:00/
       assert_select "a[href=?]", tool_calendar_event_path(tools(:my_calendar), calendars_events(:meeting)), text: "Open in Calendar"
       assert_select "select[name=calendar_id]", count: 0
     end
@@ -535,9 +535,10 @@ module Tools
 
       get tool_mail_path(@tool, msg)
 
-      assert_select "p", text: /Thursday, October 1, 2026\s+– Friday, October 2, 2026/
+      assert_select "p", text: /Thursday 1 October 2026\s+– Friday 2 October 2026/
       assert_not_includes response.body, "September 30"
-      assert_select ".invite-added", text: /Thu Oct 1(, 2026)?, all day/
+      assert_not_includes response.body, "30 September"
+      assert_select ".invite-added", text: /Thu 1 Oct( 2026)?, all day/
     end
 
     test "show still renders a message whose invite has no title or times" do

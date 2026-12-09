@@ -125,7 +125,7 @@ class ProfilesController < ApplicationController
   end
 
   def profile_params
-    permitted = params.require(:user).permit(:first_name, :last_name, :email_address, :avatar, :timezone, :locale, :notification_digest, :notification_level, :password, :password_confirmation)
+    permitted = params.require(:user).permit(:first_name, :last_name, :email_address, :avatar, :timezone, :locale, :clock, :date_order, :notification_digest, :notification_level, :password, :password_confirmation)
     # Demo visitors are known by their address, which is how they are cleaned up
     permitted.delete(:email_address) if Demo.enabled?
     if permitted[:password].blank?

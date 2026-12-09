@@ -1737,3 +1737,9 @@ ja:
     "%{count} people":
       other: "%{count}人"
     "%{count} new": "新着 %{count}件"
+    "Date and time format": "日付と時刻の形式"
+    "Clock": "時計"
+    "Dates": "日付"
+    "Automatic (%{example})": "自動（%{example}）"
+    "12-hour (%{example})": "12時間表示（%{example}）"
+    "24-hour (%{example})": "24時間表示（%{example}）"

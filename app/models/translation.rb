@@ -92,10 +92,40 @@ module Translation
   end
 
   def localize(value, format)
-    pattern = (format_named(format, "time.formats") if value.respond_to?(:hour)) || format_named(format, "date.formats")
+    pattern = (time_format(format) if value.respond_to?(:hour)) || date_format(format)
     raise ArgumentError, "No date or time format #{format}" unless pattern
 
     digits(I18n.l(value, format: in_calendar(pattern, value.to_date)))
+  end
+
+  def with_formats(clock: nil, date_order: nil)
+    previous = ActiveSupport::IsolatedExecutionState[:translation_formats]
+    ActiveSupport::IsolatedExecutionState[:translation_formats] = { clock: clock, date_order: date_order }
+    yield
+  ensure
+    ActiveSupport::IsolatedExecutionState[:translation_formats] = previous
+  end
+
+  def formats = ActiveSupport::IsolatedExecutionState[:translation_formats] || {}
+
+  def time_format(format)
+    pattern = format_named(format, "time.formats")
+    wanted = formats[:clock]
+    return pattern if pattern.nil? || wanted.nil? || [ nil, wanted ].include?(clock_of(pattern))
+
+    format_named(format, "time.formats_#{wanted}h") || pattern
+  end
+
+  def date_format(format)
+    order = formats[:date_order]
+    variants = I18n.t(:date, default: {})[:"formats_#{order}"] if order
+    (variants[format.to_sym] if variants.is_a?(Hash)) || format_named(format, "date.formats")
+  end
+
+  def clock_of(pattern)
+    if pattern.match?(/%[-_0^#]?[IlpP]/) then "12"
+    elsif pattern.match?(/%[-_0^#]?[HkR]/) then "24"
+    end
   end
 
   def format_named(format, scope)

@@ -1,4 +1,5 @@
 import { _, intlLocale } from "services/i18n"
+import { formatTime, pageFormats } from "services/date_time_format"
 // What the compose form saves by itself, and when (compose_controller.js). The form is
 // compared as a snapshot: a string of what it would save.
 
@@ -49,11 +50,12 @@ export function fitsKeepalive(entries) {
  * What the form says once its draft is saved: "Saved 12:04", in the reader's own way of
  * writing a time
  * @param {Date} date
- * @param {string | string[]} [locales]
+ * @param {string} [locales]
+ * @param {import("services/date_time_format").Formats} [formats]
  * @returns {string}
  */
-export function savedAt(date, locales = intlLocale()) {
-  return _("Saved %{time}", { time: date.toLocaleTimeString(locales, { hour: "numeric", minute: "2-digit" }) })
+export function savedAt(date, locales = intlLocale(), formats = pageFormats()) {
+  return _("Saved %{time}", { time: formatTime(date, { locales, formats }) })
 }
 
 /**

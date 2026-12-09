@@ -14,11 +14,12 @@ class ApplicationController < ActionController::Base
   rescue_from ActiveRecord::RecordNotFound, with: :record_not_found
 
   around_action :set_time_zone
+  around_action :use_date_time_format
   after_action :track_last_visited_path
   after_action :remember_theme
   after_action :remember_locale
 
-  helper_method :tile?, :tile_frame, :workspace_wanted?, :browser_scheme, :phone?
+  helper_method :tile?, :tile_frame, :workspace_wanted?, :browser_scheme, :phone?, :date_time_format
 
   # A tile that is part of the workspace's own page gets its tool's page without a
   # document around it (layouts/tile_frame); any other frame, what Turbo gives a frame
@@ -114,6 +115,17 @@ class ApplicationController < ActionController::Base
   def set_time_zone(&block)
     timezone = current_user&.timezone.presence || "UTC"
     Time.use_zone(timezone, &block)
+  end
+
+  def use_date_time_format(&block)
+    return yield if access_token_request? || request.format.json?
+
+    date_time_format.use(&block)
+  end
+
+  def date_time_format
+    @date_time_format ||= DateTimeFormat.for(current_user,
+      browser_locale: cookies[:browser_locale], accept_language: request.headers["Accept-Language"])
   end
 
   # Times shown in UTC, which is where every account starts, while the browser says

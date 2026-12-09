@@ -150,7 +150,43 @@ one, the light theme:
 
 `follows_system` is `false`, and `light` and `dark` are left out, with one theme.
 
-A request changes what it names: `theme`, `color_scheme`, `typeface`, `follow_system`, or several.
+A request changes what it names: `theme`, `color_scheme`, `typeface`, `follow_system`, `clock`, `date_order`, or several.
+
+## Date and time format
+
+How times and dates are written in the app: a 12- or 24-hour clock ("7:46 PM"
+or "19:46"), and the day before or after the month ("8 Dec 2026" or
+"Dec 8, 2026"). The API itself always answers in ISO 8601.
+
+`PATCH /appearance` with either or both:
+
+```json
+{ "clock": "24", "date_order": "day_month" }
+```
+
+- `clock` is `"12"`, `"24"`, or `null` for automatic.
+- `date_order` is `"day_month"`, `"month_day"`, or `null` for automatic.
+- Automatic goes by the browser's language: an American English browser
+  (`en-US`) gets the 12-hour clock and the month first, every other one the
+  24-hour clock and the day first. That is for the English interface; another
+  language keeps its own way of writing a date and a time, unless a clock was
+  chosen.
+
+`GET /appearance` says what was chosen (`clock`, `date_order`, `null` when
+automatic) and what the request was answered with (`clock_in_use`,
+`date_order_in_use`, `null` where the language's own formats hold):
+
+```json
+{ "clock": null, "date_order": "day_month", "clock_in_use": "24", "date_order_in_use": "day_month" }
+```
+
+Another value is a `422`:
+
+```json
+{ "errors": ["Clock is not included in the list"] }
+```
+
+The same two settings are under **Profile → Profile**, beside the language.
 
 ## Following an Omarchy desktop
 

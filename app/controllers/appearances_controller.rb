@@ -34,6 +34,14 @@ class AppearancesController < ApplicationController
       end
     end
 
+    formats = params.permit(:clock, :date_order)
+    if formats.present? && !current_user.update(formats)
+      return respond_to do |format|
+        format.html { redirect_to edit_profile_path, status: :see_other }
+        format.json { render json: { errors: current_user.errors.full_messages }, status: :unprocessable_entity }
+      end
+    end
+
     current_user.choose_color_scheme(params[:color_scheme]) if params.key?(:color_scheme)
     if params.key?(:follow_system)
       current_user.follow_system(ActiveModel::Type::Boolean.new.cast(params[:follow_system]) || false, seen_in: scheme)

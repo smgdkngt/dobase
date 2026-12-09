@@ -58,8 +58,20 @@ en:
       week_start_with_year: "%b %Y"
       week_end: "%b %Y"
       long_day: "%A, %B %-d, %Y"
+    formats_day_month:
+      day: "%-d %b"
+      day_and_year: "%-d %b %Y"
+      long_day: "%A %-d %B %Y"
   time:
     formats:
+      clock: "%-I:%M %p"
+      clock_without_period: "%-I:%M"
+      hour: "%-l %p"
+    formats_24h:
+      clock: "%H:%M"
+      clock_without_period: "%H:%M"
+      hour: "%H:00"
+    formats_12h:
       clock: "%-I:%M %p"
       clock_without_period: "%-I:%M"
       hour: "%-l %p"

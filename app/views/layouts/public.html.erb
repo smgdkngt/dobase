@@ -18,6 +18,7 @@
     <meta name="locale" content="<%= I18n.locale %>" data-turbo-track="reload">
     <% script_texts = Translation.for_scripts %>
     <%= tag.meta name: "translations", content: script_texts.to_json if script_texts.any? %>
+    <%= date_time_format_meta %>
   </head>
 
   <body <%= tag.attributes(dir: Translation.direction) %> class="bg-background text-text-primary">

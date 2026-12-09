@@ -1,5 +1,6 @@
 import { Controller } from "@hotwired/stimulus"
 import { _, intlLocale } from "services/i18n"
+import { formatTime, formatDay } from "services/date_time_format"
 
 const DAY = 24 * 60 * 60 * 1000
 
@@ -14,12 +15,7 @@ export default class extends Controller {
     if (isNaN(date)) return
 
     const timeZone = document.querySelector('meta[name="time-zone"]')?.content || undefined
-    const parts = new Intl.DateTimeFormat(intlLocale(), { hour: "numeric", minute: "2-digit", timeZone }).formatToParts(date)
-    const time = parts
-      .filter(part => this.periodValue || !["dayPeriod", "literal"].includes(part.type) || part.value === ":")
-      .map(part => part.value)
-      .join("")
-      .replace(/\s/g, " ") // Intl puts a narrow space before AM/PM
+    const time = formatTime(date, { timeZone, period: this.periodValue })
     this.element.textContent = this.dayValue ? this.withDay(date, time, timeZone) : time
   }
 
@@ -29,8 +25,7 @@ export default class extends Controller {
     if (elapsed < 2 * DAY) return _("Yesterday, %{time}", { time })
 
     const year = (moment) => new Intl.DateTimeFormat(intlLocale(), { year: "numeric", timeZone }).format(moment)
-    const withYear = year(date) !== year(new Date()) ? { year: "numeric" } : {}
-    const day = new Intl.DateTimeFormat(intlLocale(), { month: "short", day: "numeric", timeZone, ...withYear }).format(date)
+    const day = formatDay(date, { timeZone, year: year(date) !== year(new Date()) })
     return _("%{date}, %{time}", { date: day, time })
   }
 }
