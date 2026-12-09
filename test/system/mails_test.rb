@@ -133,7 +133,7 @@ class MailsTest < ApplicationSystemTestCase
 
   test "a touch screen gets no hints at keys" do
     visit tool_mails_path(@tool)
-    assert_selector ".sidebar-jump-pill-kbd", visible: true
+    assert_selector ".sidebar-foot .menu-foot-keys kbd", visible: true
     assert_selector ".empty-state .keyboard-hint", text: "to navigate", visible: true
 
     page.driver.browser.execute_cdp("Emulation.setTouchEmulationEnabled", enabled: true, maxTouchPoints: 1)
@@ -141,7 +141,7 @@ class MailsTest < ApplicationSystemTestCase
     assert page.evaluate_script("matchMedia('(pointer: coarse)').matches"), "the browser isn't a touch screen"
 
     assert_selector ".empty-state", text: "Select a message"
-    assert_no_selector ".sidebar-jump-pill-kbd", visible: true
+    assert_no_selector ".sidebar-foot .menu-foot-keys kbd", visible: true
     assert_no_selector ".empty-state .keyboard-hint", visible: true
     assert_equal "Search all mail…", find(".mail-topbar input[name=q]")[:placeholder]
   ensure
@@ -334,7 +334,7 @@ class MailsTest < ApplicationSystemTestCase
     wait_for_stimulus "command-palette"
 
     connect_to_imap(FakeImapServer.new) do
-      find(".sidebar-jump-pill").click
+      find(".menu-search-trigger").click
       within("dialog[data-controller='command-palette']") { find("button", text: "Trash").click }
       assert_db_change(-> { message.reload.trashed? })
     end

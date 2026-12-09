@@ -130,7 +130,7 @@ class ThemesTest < ApplicationSystemTestCase
     visit tool_board_path(tools(:shared_board))
     wait_for_stimulus "command-palette", "dialog[data-controller~='command-palette']"
 
-    find("button", text: "Jump to").click
+    find(".menu-search-trigger").click
     assert_no_selector "button[data-type='theme']", visible: true
     find("dialog[open] input").send_keys("rosé")
     assert_selector "button[data-type='theme']", text: "Rosé Pine", count: 1

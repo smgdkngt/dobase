@@ -24,7 +24,7 @@ class WebPushTest < ApplicationSystemTestCase
 
     assert_match(/\A\(2\) /, page.title)
 
-    find("button.sidebar-add-btn[data-notifications-target='trigger']", visible: :all).click
+    find("aside.sidebar button[data-notifications-target='trigger']", visible: :all).click
     within("#sidebar-notifications") { click_on "Mark all read" }
 
     assert_no_match(/\A\(\d+\) /, page.title)

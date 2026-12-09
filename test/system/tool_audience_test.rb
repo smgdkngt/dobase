@@ -14,8 +14,8 @@ class ToolAudienceTest < ApplicationSystemTestCase
     sign_in_as(@owner)
     visit tool_board_path(@private_board)
 
-    assert_selector "[data-tool-id='#{@shared_board.id}'] .sidebar-tool-shared"
-    assert_no_selector "[data-tool-id='#{@private_board.id}'] .sidebar-tool-shared"
+    assert_selector "[data-tool-id='#{@shared_board.id}'] .sidebar-tool-shared", visible: :all
+    assert_no_selector "[data-tool-id='#{@private_board.id}'] .sidebar-tool-shared", visible: :all
 
     assert_selector ".tool-topbar .tool-audience-private", visible: :hidden
     assert_no_selector ".tool-topbar .tool-audience-private"
