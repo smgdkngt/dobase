@@ -447,9 +447,9 @@
   }
 
   .mobile-bottom-bar-menu::after {
-    @apply absolute top-1.5 end-1.5 hidden w-2 h-2 rounded-full bg-accent;
+    @apply absolute top-[5px] end-[5px] hidden w-[7px] h-[7px] rounded-full bg-accent;
     content: "";
-    box-shadow: 0 0 0 2px var(--color-sidebar-bg);
+    box-shadow: 0 0 0 1.5px var(--color-sidebar-bg);
   }
 
   body:has(.sidebar .sidebar-tool-link[data-unread]) .mobile-bottom-bar-menu::after {
