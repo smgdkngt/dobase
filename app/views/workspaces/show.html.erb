@@ -32,8 +32,8 @@
               aria-label="<%= _("Menu") %>" aria-expanded="false" aria-controls="sidebar"
               data-workspace-target="menu"
               data-action="click->mobile-sidebar#toggle click->workspace#menuAsked">
-        <%# As large as a desktop's button beside it, with its corners %>
-        <%= render "shared/logo", class: "w-5 h-5 rounded-md" %>
+        <%# As large as a desktop's button beside it %>
+        <%= render "shared/logo", class: "w-5 h-5" %>
       </button>
 
       <nav class="workspace-desks" aria-label="<%= _("Desktops") %>" data-workspace-target="desks"></nav>

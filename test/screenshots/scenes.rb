@@ -151,6 +151,13 @@ class ScreenshotScenes < ApplicationSystemTestCase
     end
   end
 
+  [ "light", "dark" ].each do |scheme|
+    scene "workspace/menu-with-news-#{scheme}", size: [ 1240, 700 ], scheme: scheme do
+      Collaborator.where(user: @sophie, tool: @sophie.owned_tools.find_by!(name: "Team Chat")).update_all(last_seen_at: 1.week.ago)
+      workspace "Mail"
+    end
+  end
+
   scene "workspace/four-more-tiles" do
     workspace "Calendar", "Team Files", "Launch Docs", "Standup Room"
   end

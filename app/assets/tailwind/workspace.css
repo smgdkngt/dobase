@@ -183,7 +183,7 @@
   }
 
   .workspace-bar-btn[data-unread]::after {
-    @apply absolute top-0.5 end-0.5 w-2 h-2 rounded-full;
+    @apply absolute top-px end-px w-1.5 h-1.5 rounded-full;
     content: "";
     background: var(--color-accent);
     box-shadow: 0 0 0 1.5px var(--color-canvas);
