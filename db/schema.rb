@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_10_110000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_10_120000) do
   create_table "access_tokens", force: :cascade do |t|
     t.datetime "created_at", null: false
     t.datetime "last_used_at"
@@ -522,8 +522,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_10_110000) do
     t.string "name", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.datetime "removed_at"
     t.index ["mail_account_id", "name"], name: "index_mail_labels_on_mail_account_id_and_name"
     t.index ["mail_account_id", "thread_key", "name"], name: "index_mail_labels_on_mail_account_id_and_thread_key_and_name", unique: true
+    t.index ["mail_account_id", "thread_key", "removed_at"], name: "index_mail_labels_on_account_thread_removed"
     t.index ["mail_account_id"], name: "index_mail_labels_on_mail_account_id"
   end
 
@@ -590,9 +592,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_10_110000) do
   create_table "mail_thread_statuses", force: :cascade do |t|
     t.integer "mail_account_id", null: false
     t.string "thread_key", null: false
-    t.string "status", null: false
+    t.string "status"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.json "removed_statuses", default: [], null: false
     t.index ["mail_account_id", "thread_key"], name: "index_mail_thread_statuses_on_mail_account_id_and_thread_key", unique: true
     t.index ["mail_account_id"], name: "index_mail_thread_statuses_on_mail_account_id"
   end

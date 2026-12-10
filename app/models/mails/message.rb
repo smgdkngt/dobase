@@ -322,14 +322,14 @@ module Mails
     def labels
       return Mails::Label.none if thread_key.blank?
 
-      account.labels.where(thread_key: thread_key).alphabetical
+      account.labels.active.where(thread_key: thread_key).alphabetical
     end
 
     # Conversation status imported from IMAP keywords when no Dobase note sets one
     def synced_status
       return nil if thread_key.blank?
 
-      account.thread_statuses.find_by(thread_key: thread_key)&.status
+      account.thread_statuses.active.find_by(thread_key: thread_key)&.status
     end
 
     # The conversation's status: set by the newest note that carries one (nil when cleared
@@ -596,11 +596,24 @@ module Mails
     end
 
     def move_thread_status_to_thread_key(old_key, new_key)
-      if account.thread_statuses.where(thread_key: new_key).exists? ||
-         account.notes.where(thread_key: new_key).with_status.exists?
-        account.thread_statuses.where(thread_key: old_key).delete_all
+      old_record = account.thread_statuses.find_by(thread_key: old_key)
+      return unless old_record
+
+      existing = account.thread_statuses.find_by(thread_key: new_key)
+      has_note_status = account.notes.where(thread_key: new_key).with_status.exists?
+
+      if existing
+        merged_removed = (Array(existing.removed_statuses) + Array(old_record.removed_statuses)).uniq
+        existing.update_column(:removed_statuses, merged_removed) if merged_removed != existing.removed_statuses
+        old_record.delete
+      elsif has_note_status
+        if old_record.removed_statuses.present?
+          old_record.update_columns(thread_key: new_key, status: nil)
+        else
+          old_record.delete
+        end
       else
-        account.thread_statuses.where(thread_key: old_key).update_all(thread_key: new_key)
+        old_record.update_column(:thread_key, new_key)
       end
     end
   end

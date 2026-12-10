@@ -29,16 +29,16 @@ class MailLabelsTest < ApplicationSystemTestCase
 
     assert_selector ".mail-reading-labels a.mail-label-chip", text: "Needs review"
     within("#conversation-#{@message.id}") do
-      assert_selector ".mail-list-note .mail-label-list-chip", text: "Needs review"
+      assert_selector ".mail-list-note a.mail-label-list-chip", text: "Needs review"
     end
 
-    # Clicking the label chip in the conversation filters the mailbox by label:
-    find(".mail-reading-labels a.mail-label-chip", text: "Needs review").click
+    # Clicking the label chip link in the list filters the mailbox by label:
+    find("#conversation-#{@message.id} .mail-list-note a.mail-label-list-chip", text: "Needs review").click
     wait_for_turbo
 
     assert_selector "[id^='conversation-']", text: /weekly report/i
     assert_selector "[id^='conversation-']", text: @message.normalized_subject.delete_prefix("Your ").capitalize
-    assert_selector "[id^='conversation-'] .mail-label-list-chip", text: "Needs review"
+    assert_selector "[id^='conversation-'] a.mail-label-list-chip", text: "Needs review"
     assert_no_selector "[id^='conversation-']", text: @other_message.subject
     assert_equal 'label:"Needs review"', find(".mail-search input[name='q']").value
   end

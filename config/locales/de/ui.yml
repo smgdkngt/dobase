@@ -1834,3 +1834,6 @@ de:
     "New label": "Neues Label"
     "New label…": "Neues Label…"
     "No labels yet": "Noch keine Labels"
+    "cannot contain double quotes": "darf keine Anführungszeichen enthalten"
+    "must contain letters or numbers": "muss Buchstaben oder Zahlen enthalten"
+    "is reserved for mail system flags": "ist für System-Flags von E-Mails reserviert"

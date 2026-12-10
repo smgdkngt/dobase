@@ -1150,13 +1150,14 @@ class ImapSyncServiceTest < ActiveSupport::TestCase
 
   # --- IMAP Keywords, Labels & PERMANENTFLAGS ---------------------------------
 
-  test "sync imports custom keywords as conversation labels and ignores system flags and non-label mail-client keywords" do
+  test "sync imports custom keywords as conversation labels and ignores system flags, unknown $-keywords and non-label mail-client keywords" do
     raw = mail_with_id("kw-1").to_s
     flags = [
       :Seen, :Flagged, :Answered, :Draft, :Deleted, :Recent,
       "$Junk", "$NotJunk", "$Forwarded", "$MDNSent",
       "$MailFlagBit0", "$MailFlagBit1", "$MailFlagBit2",
-      "NonJunk", "Junk", "$Phishing",
+      "$Phishing", "$NotPhishing", "$Important", "$label1", "$HasAttachment", "$Muted", "$CustomClientFlag",
+      "NonJunk", "Junk", "NotJunk", "Forwarded", "MDNSent",
       "Urgent", "Project-X"
     ]
 
@@ -1193,10 +1194,154 @@ class ImapSyncServiceTest < ActiveSupport::TestCase
     incoming_message.send(:save_email, fetch_data(43, raw, flags: [ :Seen, "$WachtOpAnder" ]), "INBOX")
     assert_equal "waiting_on_other", email.note_status
 
+    # Another client removes the status keyword completely while Dobase has no note status: synced status is cleared
+    incoming_message.send(:save_email, fetch_data(43, raw, flags: [ :Seen ]), "INBOX")
+    assert_nil email.note_status
+    assert_nil email.synced_status
+    assert_not @account.thread_statuses.where(thread_key: email.thread_key).exists?
+
+    # Re-synced when server carries $WachtOpOns again
+    incoming_message.send(:save_email, fetch_data(43, raw, flags: [ :Seen, "$WachtOpOns" ]), "INBOX")
+    assert_equal "waiting_on_us", email.note_status
+
     # Once Dobase has a note status, an older IMAP status keyword does not overwrite it
     @account.notes.create!(thread_key: email.thread_key, user: users(:one), body: "Finished", status: "done")
     incoming_message.send(:save_email, fetch_data(43, raw, flags: [ :Seen, "$Opgepakt" ]), "INBOX")
     assert_equal "done", email.note_status
+  end
+
+  test "removing a label tombstones it so a sync before the IMAP job does not bring it back, and clears the tombstone once gone on server" do
+    raw = mail_with_id("tombstone-label").to_s
+    server = FakeImapServer.new(
+      folders: [ "INBOX" ],
+      messages: { [ "INBOX", 60 ] => raw },
+      flags: { [ "INBOX", 60 ] => [ :Seen, "Urgent" ] }
+    )
+
+    connect_to_imap(server) { @service.sync_inbox(limit: 50) }
+    email = @account.messages.find_by!(message_id: "tombstone-label@example.com")
+    assert_equal [ "Urgent" ], email.labels.pluck(:name)
+
+    # Remove label in Dobase without running the ImapSyncJob yet
+    @account.remove_label(email, "Urgent")
+    assert_empty email.labels
+    assert_equal 1, @account.labels.removed.where(thread_key: email.thread_key, name: "Urgent").count
+
+    # Sync runs BEFORE the -FLAGS job: server still has "Urgent", label must stay gone and tombstone stays
+    connect_to_imap(server) { ImapSyncService.new(@account).sync_inbox(limit: 50) }
+    assert_empty email.labels
+    assert_equal 1, @account.labels.removed.where(thread_key: email.thread_key, name: "Urgent").count
+
+    # Now the -FLAGS job runs against the fake IMAP server
+    connect_to_imap(server) { perform_enqueued_jobs(only: ImapSyncJob) }
+    assert_includes server.stored, [ [ 60 ], "-FLAGS", [ "Urgent" ] ]
+
+    # Next sync sees "Urgent" is gone from server: label stays gone and tombstone is deleted
+    connect_to_imap(server) { ImapSyncService.new(@account).sync_inbox(limit: 50) }
+    assert_empty email.labels
+    assert_empty @account.labels.removed.where(thread_key: email.thread_key)
+
+    # If another client later adds "Urgent" again, it imports normally now that the tombstone is gone
+    server.uid_store([ 60 ], "+FLAGS", [ "Urgent" ])
+    connect_to_imap(server) { ImapSyncService.new(@account).sync_inbox(limit: 50) }
+    assert_equal [ "Urgent" ], email.labels.pluck(:name)
+  end
+
+  test "removing or changing a status in Dobase tombstones the old status keyword until the server drops it" do
+    raw = mail_with_id("tombstone-status").to_s
+    server = FakeImapServer.new(
+      folders: [ "INBOX" ],
+      messages: { [ "INBOX", 61 ] => raw },
+      flags: { [ "INBOX", 61 ] => [ :Seen, "$Opgepakt" ] }
+    )
+
+    connect_to_imap(server) { @service.sync_inbox(limit: 50) }
+    email = @account.messages.find_by!(message_id: "tombstone-status@example.com")
+    assert_equal "picked_up", email.note_status
+
+    # Change status via note, then delete that note BEFORE the IMAP job runs
+    done_note = @account.notes.create!(thread_key: email.thread_key, user: users(:one), body: "Done", status: "done")
+    done_note.destroy!
+    assert_nil email.note_status
+
+    # Sync BEFORE the jobs run: server still carries $Opgepakt, status must NOT revert to picked_up
+    connect_to_imap(server) { ImapSyncService.new(@account).sync_inbox(limit: 50) }
+    assert_nil email.note_status
+    assert_includes @account.thread_statuses.find_by!(thread_key: email.thread_key).removed_statuses, "picked_up"
+
+    # Jobs run and remove the old status keywords on server
+    connect_to_imap(server) { perform_enqueued_jobs(only: ImapSyncJob) }
+
+    # Next sync sees no status keyword on server and clears the tombstone row completely
+    connect_to_imap(server) { ImapSyncService.new(@account).sync_inbox(limit: 50) }
+    assert_nil email.note_status
+    assert_not @account.thread_statuses.where(thread_key: email.thread_key).exists?
+  end
+
+  test "syncing thread keywords across multiple folders, missing UIDs and archived messages uses one job and one IMAP connection" do
+    @account.update!(archive_folder: "Archive", synced_folders: %w[INBOX Sent Receipts Archive].to_json)
+    thread_key = "multi-folder-thread"
+
+    inbox_msg = @account.messages.create!(message_id: "mf-inbox@example.com", thread_id: thread_key, folder: "INBOX", uid: 201, from_address: "a@example.com", sent_at: 4.hours.ago)
+    @account.messages.create!(message_id: "mf-sent@example.com", thread_id: thread_key, folder: "Sent", uid: 301, from_address: @account.email_address, sent_at: 3.hours.ago)
+    @account.messages.create!(message_id: "mf-nouid-1@example.com", thread_id: thread_key, folder: "Receipts", uid: nil, from_address: "a@example.com", sent_at: 2.hours.ago)
+    @account.messages.create!(message_id: "mf-nouid-2@example.com", thread_id: thread_key, folder: "Receipts", uid: nil, from_address: "a@example.com", sent_at: 90.minutes.ago)
+    @account.messages.create!(message_id: "mf-arch-1@example.com", thread_id: thread_key, folder: "INBOX", uid: 202, archived: true, from_address: "a@example.com", sent_at: 1.hour.ago)
+    @account.messages.create!(message_id: "mf-arch-2@example.com", thread_id: thread_key, folder: "INBOX", uid: 203, archived: true, from_address: "a@example.com", sent_at: 30.minutes.ago)
+
+    server = FakeImapServer.new(
+      folders: [ "INBOX", [ "Sent Messages", :Sent ], "Receipts", "Archive" ],
+      message_ids: {
+        [ "Receipts", "<mf-nouid-1@example.com>" ] => [ 401 ],
+        [ "Receipts", "<mf-nouid-2@example.com>" ] => [ 402 ],
+        [ "Archive", "<mf-arch-1@example.com>" ] => [ 501 ],
+        [ "Archive", "<mf-arch-2@example.com>" ] => [ 502 ]
+      }
+    )
+
+    assert_enqueued_jobs 1, only: ImapSyncJob do
+      @account.add_label(inbox_msg, "Project Alpha")
+    end
+
+    connect_to_imap(server) { perform_enqueued_jobs(only: ImapSyncJob) }
+
+    assert_equal 1, server.tried_logins.size
+    assert_equal 1, server.lists
+    assert_equal "INBOX", server.selected.first
+    assert_equal [ "INBOX", "Sent Messages", "Receipts", "Archive" ].sort, server.selected.sort
+    assert_includes server.stored, [ [ 201 ], "+FLAGS", [ "Project_Alpha" ] ]
+    assert_includes server.stored, [ [ 301 ], "+FLAGS", [ "Project_Alpha" ] ]
+    assert_includes server.stored, [ [ 401, 402 ], "+FLAGS", [ "Project_Alpha" ] ]
+    assert_includes server.stored, [ [ 501, 502 ], "+FLAGS", [ "Project_Alpha" ] ]
+    assert server.stored.none? { |_, _, flags| flags.any? { |f| f == :Flagged || f.to_s.include?("Flagged") || f.to_s.include?("MailFlagBit") } }
+  end
+
+  test "supports_keywords is only determined when selecting INBOX and never flipped by other folders" do
+    @account.update!(supports_keywords: true)
+    server = FakeImapServer.new(
+      folders: [ "INBOX", [ "Sent Messages", :Sent ], "Receipts" ],
+      permanent_flags: {
+        "INBOX" => [ :Seen, :Answered, :Flagged, :Deleted, :Draft, :* ],
+        "Sent Messages" => [ :Seen, :Answered, :Flagged, :Deleted, :Draft ],
+        "Receipts" => [ :Seen, :Answered, :Flagged, :Deleted, :Draft ]
+      }
+    )
+
+    connect_to_imap(server) do
+      @service.sync_sent(limit: 10)
+      @service.sync_folder("Receipts", limit: 10)
+      @service.update_keywords([ 102 ], add: [ "Urgent" ], folder: "Receipts")
+    end
+
+    assert_equal true, @account.reload.supports_keywords
+
+    # Selecting INBOX without \* DOES update supports_keywords to false
+    inbox_without = FakeImapServer.new(
+      folders: [ "INBOX" ],
+      permanent_flags: { "INBOX" => [ :Seen, :Answered, :Flagged, :Deleted, :Draft ] }
+    )
+    connect_to_imap(inbox_without) { @service.sync_inbox(limit: 10) }
+    assert_equal false, @account.reload.supports_keywords
   end
 
   test "status keyword switch removes old status keyword and adds new one without touching Flagged" do

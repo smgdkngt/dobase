@@ -1771,3 +1771,6 @@ zh:
     "New label": "新标签"
     "New label…": "新标签…"
     "No labels yet": "还没有标签"
+    "cannot contain double quotes": "不能包含双引号"
+    "must contain letters or numbers": "必须包含字母或数字"
+    "is reserved for mail system flags": "保留给邮件系统标志使用"

@@ -1,6 +1,6 @@
 import { Controller } from "@hotwired/stimulus"
 import { csrfToken } from "services/api"
-import { openPage, visitPage } from "services/tile"
+import { visitPage } from "services/tile"
 
 export default class extends Controller {
   static targets = ["dialog", "list", "empty", "input", "error"]
@@ -111,13 +111,6 @@ export default class extends Controller {
     if (!this.dirty) return
     this.dirty = false
     visitPage(this.element)
-  }
-
-  filter(event) {
-    event.preventDefault()
-    event.stopPropagation()
-    const url = event.currentTarget.dataset.url
-    if (url) openPage(this.element, url)
   }
 
   renderList() {

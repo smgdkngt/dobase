@@ -92,32 +92,80 @@ class FakeImapServer
   end
 
   def select(folder) = @selected << folder
-  def uid_store(uids, action, flags) = @stored << [ uids, action, flags ]
+
+  def uid_store(uids, action, flags)
+    @stored << [ uids, action, flags ]
+    folder = @selected.last
+    Array(uids).each do |uid|
+      key = [ folder, uid ]
+      next unless @flags.key?(key)
+
+      current = @flags[key].dup
+      if action.to_s.start_with?("+")
+        Array(flags).each do |flag|
+          exists = flag.is_a?(String) ? current.any? { |f| f.is_a?(String) && f.casecmp?(flag) } : current.include?(flag)
+          current << flag unless exists
+        end
+      elsif action.to_s.start_with?("-")
+        Array(flags).each do |flag|
+          if flag.is_a?(String)
+            current.reject! { |f| f.is_a?(String) && f.casecmp?(flag) }
+          else
+            current.delete(flag)
+          end
+        end
+      end
+      @flags[key] = current
+    end
+  end
+
   def uid_copy(uids, folder) = @copied << [ uids, folder ]
 
   def responses(type = nil)
     if type.to_s.upcase == "PERMANENTFLAGS"
-      @permanent_flags.nil? ? [] : [ @permanent_flags ]
+      flags = @permanent_flags.is_a?(Hash) ? @permanent_flags[@selected.last] : @permanent_flags
+      flags.nil? ? [] : [ flags ]
     else
       type ? [] : {}
     end
   end
 
   # Only fetches whole messages, from the selected folder
-  def uid_fetch(uids, _attrs)
+  def uid_fetch(uids, attrs)
+    want_envelope = Array(attrs).any? { |attr| attr.to_s.upcase == "ENVELOPE" }
     Array(uids).filter_map do |uid|
       raw = @messages[[ @selected.last, uid ]]
       next unless raw
 
-      attrs = { "UID" => uid, "BODY[]" => raw }
-      attrs["FLAGS"] = @flags[[ @selected.last, uid ]] if @flags.key?([ @selected.last, uid ])
-      Net::IMAP::FetchData.new(uid, attrs)
+      data = { "UID" => uid, "BODY[]" => raw }
+      data["FLAGS"] = @flags[[ @selected.last, uid ]].dup if @flags.key?([ @selected.last, uid ])
+      if want_envelope
+        parsed = Mail.read_from_string(raw)
+        from_addr = Array(parsed.from).first
+        mailbox, host = from_addr.to_s.split("@", 2)
+        from_struct = mailbox.present? && host.present? ? [ Net::IMAP::Address.new(nil, nil, mailbox, host) ] : nil
+        to_structs = Array(parsed.to).filter_map do |addr|
+          mb, h = addr.to_s.split("@", 2)
+          Net::IMAP::Address.new(nil, nil, mb, h) if mb.present? && h.present?
+        end
+        data["ENVELOPE"] = Net::IMAP::Envelope.new(
+          parsed.date&.rfc2822, parsed.subject, from_struct, nil, nil,
+          to_structs.presence, nil, nil, nil, parsed.message_id ? "<#{parsed.message_id}>" : nil
+        )
+        data["INTERNALDATE"] = Time.current
+        data["FLAGS"] ||= []
+      end
+      Net::IMAP::FetchData.new(uid, data)
     end
   end
 
-  # Only knows searches for a Message-ID header, in the selected folder
+  # Knows searches for ALL (when messages are populated) and Message-ID header in the selected folder
   def uid_search(criteria)
     @searched << criteria
+    if criteria == [ "ALL" ] && !@message_ids.key?([ @selected.last, "ALL" ])
+      return @messages.keys.filter_map { |folder, uid| uid if folder == @selected.last }.sort
+    end
+
     @message_ids.fetch([ @selected.last, criteria.last ], [])
   end
 end

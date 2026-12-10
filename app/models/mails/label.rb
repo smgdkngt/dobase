@@ -18,8 +18,16 @@ module Mails
 
     KEYWORD_STATUSES = STATUS_KEYWORDS.invert.transform_keys(&:downcase).freeze
 
-    # Mail-client flags/keywords that are not user labels (ignored on sync)
+    # Mail-client flags/keywords that are not user labels (ignored on sync).
+    # Any keyword starting with "$" (except STATUS_KEYWORDS) is also ignored automatically.
     IGNORED_KEYWORDS = %w[
+      junk
+      nonjunk
+      notjunk
+      forwarded
+      mdnsent
+      phishing
+      notphishing
       $junk
       $notjunk
       $forwarded
@@ -27,9 +35,11 @@ module Mails
       $mailflagbit0
       $mailflagbit1
       $mailflagbit2
-      nonjunk
-      junk
       $phishing
+      $notphishing
+      $important
+      $hasattachment
+      $muted
     ].to_set.freeze
 
     # RFC 3501 / RFC 9051 atom-specials plus control characters and non-ASCII bytes
@@ -44,6 +54,8 @@ module Mails
       uniqueness: { scope: %i[mail_account_id thread_key], case_sensitive: false }
     validate :name_maps_to_valid_label_keyword
 
+    scope :active, -> { where(removed_at: nil) }
+    scope :removed, -> { where.not(removed_at: nil) }
     scope :alphabetical, -> { order(Arel.sql("LOWER(name) ASC"), :id) }
 
     # Maps a readable Dobase label name to a valid RFC 3501 / RFC 9051 IMAP keyword atom.
@@ -93,32 +105,41 @@ module Mails
       return true if flag.is_a?(Symbol)
 
       raw = flag.to_s.strip
-      raw.empty? || raw.start_with?("\\") || IGNORED_KEYWORDS.include?(raw.downcase)
+      return true if raw.empty? || raw.start_with?("\\")
+
+      down = raw.downcase
+      return false if KEYWORD_STATUSES.key?(down)
+
+      raw.start_with?("$") || IGNORED_KEYWORDS.include?(down)
     end
 
-    # Splits an IMAP FLAGS array into a status (if any status keyword is present) and custom keywords.
+    # Splits an IMAP FLAGS array into status keywords (in order) and custom keywords.
     def self.extract_from_flags(flags)
-      status = nil
+      statuses = []
       keywords = []
-      seen = Set.new
+      seen_statuses = Set.new
+      seen_keywords = Set.new
 
       Array(flags).each do |flag|
         next if ignored_flag?(flag)
 
         raw = flag.to_s.strip
         if (mapped = status_for_keyword(raw))
-          status ||= mapped
+          unless seen_statuses.include?(mapped)
+            seen_statuses.add(mapped)
+            statuses << mapped
+          end
           next
         end
 
         down = raw.downcase
-        next if seen.include?(down)
+        next if seen_keywords.include?(down)
 
-        seen.add(down)
+        seen_keywords.add(down)
         keywords << raw
       end
 
-      { status: status, keywords: keywords }
+      { status: statuses.first, statuses: statuses, keywords: keywords }
     end
 
     # Loads sorted label names per thread_key for a list page in one query.
@@ -126,7 +147,8 @@ module Mails
       keys = thread_keys.compact_blank.uniq
       return {} if keys.empty?
 
-      where(mail_account_id: account.id, thread_key: keys)
+      active
+        .where(mail_account_id: account.id, thread_key: keys)
         .alphabetical
         .pluck(:thread_key, :name)
         .each_with_object({}) do |(thread_key, name), map|
@@ -136,28 +158,52 @@ module Mails
 
     # Distinct label names in use across the account, sorted alphabetically.
     def self.account_names(account)
-      where(mail_account_id: account.id)
+      active
+        .where(mail_account_id: account.id)
         .distinct
         .pluck(:name)
         .sort_by(&:downcase)
     end
 
     # Imports custom IMAP keywords onto a conversation without duplicating labels that
-    # already map to the same IMAP atom (e.g. "Needs review" <-> "Needs_review").
-    def self.import_from_imap(account, thread_key, keywords)
-      return if thread_key.blank? || keywords.blank?
+    # already map to the same IMAP atom (e.g. "Needs review" <-> "Needs_review") and
+    # respecting tombstones for labels removed in Dobase until the server drops them.
+    def self.import_from_imap(account, thread_key, keywords, reconcile_removed: true)
+      return if thread_key.blank?
 
-      existing = where(mail_account_id: account.id, thread_key: thread_key).pluck(:name)
-      existing_atoms = existing.map { |name| to_imap_atom(name)&.downcase }.compact.to_set
+      keyword_list = Array(keywords)
+      existing = where(mail_account_id: account.id, thread_key: thread_key).to_a
+      return if existing.empty? && keyword_list.empty?
+
+      present_atoms = keyword_list.filter_map { |kw| to_imap_atom(kw)&.downcase }.to_set
+      active_rows, removed_rows = existing.partition { |label| label.removed_at.nil? }
+
+      blocked_atoms = Set.new
+      removed_rows.each do |tombstone|
+        atom_down = tombstone.imap_atom&.downcase
+        if atom_down.present? && present_atoms.include?(atom_down)
+          blocked_atoms.add(atom_down)
+        elsif reconcile_removed
+          tombstone.destroy!
+        elsif atom_down.present?
+          blocked_atoms.add(atom_down)
+        end
+      end
+
+      return if keyword_list.empty?
+
+      existing_atoms = active_rows.filter_map { |label| label.imap_atom&.downcase }.to_set
       account_by_atom = nil
 
-      keywords.each do |keyword|
+      keyword_list.each do |keyword|
+        next if ignored_flag?(keyword) || status_for_keyword(keyword)
+
         atom = to_imap_atom(keyword)
         next if atom.blank?
 
         atom_down = atom.downcase
-        next if existing_atoms.include?(atom_down)
-        next if KEYWORD_STATUSES.key?(atom_down) || IGNORED_KEYWORDS.include?(atom_down)
+        next if existing_atoms.include?(atom_down) || blocked_atoms.include?(atom_down)
+        next if atom_down.start_with?("$") || KEYWORD_STATUSES.key?(atom_down) || IGNORED_KEYWORDS.include?(atom_down)
 
         account_by_atom ||= account_names(account).each_with_object({}) do |label_name, map|
           mapped = to_imap_atom(label_name)&.downcase
@@ -172,6 +218,20 @@ module Mails
       end
     end
 
+    # Drops tombstones whose IMAP keyword is no longer reported by the server.
+    def self.reconcile_removed_from_imap(account, thread_key, keywords)
+      return if thread_key.blank?
+
+      tombstones = removed.where(mail_account_id: account.id, thread_key: thread_key).to_a
+      return if tombstones.empty?
+
+      present_atoms = Array(keywords).filter_map { |kw| to_imap_atom(kw)&.downcase }.to_set
+      tombstones.each do |tombstone|
+        atom_down = tombstone.imap_atom&.downcase
+        tombstone.destroy! if atom_down.blank? || !present_atoms.include?(atom_down)
+      end
+    end
+
     def imap_atom
       self.class.to_imap_atom(name)
     end
@@ -181,15 +241,20 @@ module Mails
     def name_maps_to_valid_label_keyword
       return if name.blank?
 
+      if name.include?('"')
+        errors.add(:name, _("cannot contain double quotes"))
+        return
+      end
+
       atom = imap_atom
       if atom.blank?
-        errors.add(:name, "must contain letters or numbers")
+        errors.add(:name, _("must contain letters or numbers"))
         return
       end
 
       down = atom.downcase
-      if KEYWORD_STATUSES.key?(down) || IGNORED_KEYWORDS.include?(down)
-        errors.add(:name, "is reserved for mail system flags")
+      if down.start_with?("$") || KEYWORD_STATUSES.key?(down) || IGNORED_KEYWORDS.include?(down)
+        errors.add(:name, _("is reserved for mail system flags"))
       end
     end
   end

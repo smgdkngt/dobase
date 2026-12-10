@@ -1956,3 +1956,6 @@ uk:
     "New label": "Нова мітка"
     "New label…": "Нова мітка…"
     "No labels yet": "Міток ще немає"
+    "cannot contain double quotes": "не може містити подвійних лапок"
+    "must contain letters or numbers": "має містити літери або цифри"
+    "is reserved for mail system flags": "зарезервовано для системних прапорців пошти"

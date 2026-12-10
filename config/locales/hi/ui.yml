@@ -1834,3 +1834,6 @@ hi:
     "New label": "नया लेबल"
     "New label…": "नया लेबल…"
     "No labels yet": "अभी कोई लेबल नहीं है"
+    "cannot contain double quotes": "इसमें डबल कोट्स नहीं हो सकते"
+    "must contain letters or numbers": "इसमें अक्षर या अंक होने चाहिए"
+    "is reserved for mail system flags": "यह मेल सिस्टम फ़्लैग के लिए आरक्षित है"

@@ -289,7 +289,7 @@ module Tools
       end
 
       test "synced IMAP status is never stale and does not override a note with status none" do
-        @account.thread_statuses.create!(thread_key: @message.thread_key, status: "waiting_on_us")
+        @account.thread_statuses.find_or_initialize_by(thread_key: @message.thread_key).update!(status: "waiting_on_us")
 
         # Even with a newer incoming reply, a synced IMAP status is not stale
         @account.messages.create!(
@@ -325,7 +325,7 @@ module Tools
           headers: @headers, as: :json
         assert_response :created
 
-        @account.thread_statuses.create!(thread_key: @message.thread_key, status: "waiting_on_us")
+        @account.thread_statuses.find_or_initialize_by(thread_key: @message.thread_key).update!(status: "waiting_on_us")
 
         get tool_mails_path(@tool), headers: @headers, as: :json
         conv = response.parsed_body["conversations"].find { |c| c["thread_id"] == @message.thread_id }

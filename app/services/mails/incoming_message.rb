@@ -16,6 +16,22 @@ module Mails
     def initialize(account, events: nil)
       @account = account
       @events = events
+      @seen_keywords_by_thread = Hash.new { |hash, key| hash[key] = {} }
+      @seen_statuses_by_thread = Hash.new { |hash, key| hash[key] = {} }
+      @reconcilable_threads = Set.new
+      @batching_keywords = false
+    end
+
+    # Defers tombstone and status-removal reconciliation until every message in a folder
+    # fetch has been inspected, so reverse-UID fetching of a newer reply without keywords
+    # cannot drop a tombstone before an older message in the same thread is processed.
+    def batching_keywords
+      previous = @batching_keywords
+      @batching_keywords = true
+      yield
+    ensure
+      @batching_keywords = previous
+      reconcile_batched_keywords unless @batching_keywords
     end
 
     # The message as fetched with ENVELOPE, FLAGS, INTERNALDATE and BODY[]
@@ -135,7 +151,7 @@ module Mails
       # Mail in the server's trash shows in the trash here
       email.trashed = true if folder_name == Account::TRASH
       email.save!
-      import_keywords(email, flags)
+      import_keywords(email, flags, is_new_email: is_new_email)
       @events&.arrived(email, msg.attr["INTERNALDATE"]) if is_new_email
 
       # Save attachments for new emails, or existing ones missing attachments
@@ -147,10 +163,39 @@ module Mails
       detect_calendar_invite(email, calendar_data_of(parsed_mail)) if is_new_email
     end
 
-    def import_keywords(email, flags)
+    def import_keywords(email, flags, is_new_email: false)
+      thread_key = email.thread_key
+      return if thread_key.blank?
+
       extracted = Label.extract_from_flags(flags)
-      Label.import_from_imap(@account, email.thread_key, extracted[:keywords]) if extracted[:keywords].any?
-      ThreadStatus.record_from_imap(@account, email.thread_key, extracted[:status]) if extracted[:status].present?
+      @seen_keywords_by_thread[thread_key][email.id] = extracted[:keywords]
+      @seen_statuses_by_thread[thread_key][email.id] = extracted[:statuses]
+
+      # A brand-new reply joining an existing conversation arrives on IMAP without the
+      # conversation's earlier keywords, so it must not clear existing tombstones or synced
+      # status on its own.
+      reconcilable = !is_new_email || !@account.messages_in_thread(thread_key).where.not(id: email.id).exists?
+
+      if @batching_keywords
+        @reconcilable_threads.add(thread_key) if reconcilable
+        Label.import_from_imap(@account, thread_key, extracted[:keywords], reconcile_removed: false) if extracted[:keywords].any?
+        ThreadStatus.sync_from_imap(@account, thread_key, extracted[:statuses], reconcile_removed: false) if extracted[:statuses].any?
+      else
+        union_keywords = @seen_keywords_by_thread[thread_key].values.flatten.uniq
+        union_statuses = @seen_statuses_by_thread[thread_key].values.flatten.uniq
+        Label.import_from_imap(@account, thread_key, union_keywords, reconcile_removed: reconcilable)
+        ThreadStatus.sync_from_imap(@account, thread_key, union_statuses, reconcile_removed: reconcilable)
+      end
+    end
+
+    def reconcile_batched_keywords
+      @reconcilable_threads.each do |thread_key|
+        union_keywords = @seen_keywords_by_thread[thread_key].values.flatten.uniq
+        union_statuses = @seen_statuses_by_thread[thread_key].values.flatten.uniq
+        Label.reconcile_removed_from_imap(@account, thread_key, union_keywords)
+        ThreadStatus.sync_from_imap(@account, thread_key, union_statuses, reconcile_removed: true)
+      end
+      @reconcilable_threads.clear
     end
 
     def nothing_but_an_id?(envelope, from, parsed, has_attachments)

@@ -2033,3 +2033,6 @@ ar:
     "New label": "تسمية جديدة"
     "New label…": "تسمية جديدة…"
     "No labels yet": "لا توجد تسميات بعد"
+    "cannot contain double quotes": "لا يمكن أن يحتوي على علامات اقتباس مزدوجة"
+    "must contain letters or numbers": "يجب أن يحتوي على أحرف أو أرقام"
+    "is reserved for mail system flags": "محجوز لعلامات نظام البريد"

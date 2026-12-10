@@ -23,52 +23,57 @@
   <% conversation_href = conversation[:draft] ? new_tool_mail_path(tool, draft_id: conversation[:id], folder: current_folder) : tool_mail_path(tool, conversation[:id], folder: current_folder) %>
   <% conversation_data = conversation[:draft] ? { turbo_frame: "_top" } : { turbo_frame: mail_frame_id(tool), turbo: "true", action: "click->mail-keyboard#selectItem" } %>
   <%# The arrow keys go from conversation to conversation by these links (arrow_keys_controller.js) %>
-  <%= link_to conversation_href, class: "mail-list-link",
-        aria: { current: (true if is_selected) }, data: conversation_data.merge(arrow_keys_target: "item") do %>
-    <span class="mail-list-dot" aria-hidden="true"></span>
-    <span class="mail-list-from">
-      <% if conversation[:draft] %>
-        <span class="truncate text-warning"><%= _("Draft") %></span>
-      <% else %>
-        <span class="truncate <%= 'font-semibold' unless conversation[:read] %>" dir="auto"><%= conversation[:from] %></span>
+  <div class="mail-list-body">
+    <%= link_to conversation_href, class: "mail-list-link",
+          aria: { current: (true if is_selected) }, data: conversation_data.merge(arrow_keys_target: "item") do %>
+      <span class="mail-list-dot" aria-hidden="true"></span>
+      <span class="mail-list-from">
+        <% if conversation[:draft] %>
+          <span class="truncate text-warning"><%= _("Draft") %></span>
+        <% else %>
+          <span class="truncate <%= 'font-semibold' unless conversation[:read] %>" dir="auto"><%= conversation[:from] %></span>
+        <% end %>
+        <% if conversation[:count] > 1 %>
+          <span class="mail-list-count"><%= conversation[:count] %></span>
+        <% end %>
+      </span>
+      <span class="mail-list-meta">
+        <% if conversation[:has_attachments] %>
+          <%= render "shared/icon", name: "paperclip", size: 12 %>
+        <% end %>
+        <% if conversation[:starred] %>
+          <%= render "shared/icon", name: "star", size: 12, class: "mail-list-star", label: _("Starred") %>
+        <% end %>
+        <%= tag.span mail_list_date(conversation[:sent_at]), class: "whitespace-nowrap", title: format_datetime(conversation[:sent_at]) %>
+      </span>
+      <span class="mail-list-subject">
+        <span class="truncate" dir="auto"><%= conversation[:subject] %></span>
+        <% if local_assigns[:searching] %>
+          <span class="mail-list-folder ms-auto" title="<%= _("In %{folder}", folder: mail_folder_name(current_folder)) %>"><%= render "shared/icon", name: mail_view_icon(current_folder), size: 11 %><span class="truncate" dir="auto"><%= mail_view_name(current_folder) %></span></span>
+        <% end %>
+      </span>
+      <% if conversation[:preview].present? %>
+        <span class="mail-list-preview" dir="auto"><%= conversation[:preview] %></span>
       <% end %>
-      <% if conversation[:count] > 1 %>
-        <span class="mail-list-count"><%= conversation[:count] %></span>
-      <% end %>
-    </span>
-    <span class="mail-list-meta">
-      <% if conversation[:has_attachments] %>
-        <%= render "shared/icon", name: "paperclip", size: 12 %>
-      <% end %>
-      <% if conversation[:starred] %>
-        <%= render "shared/icon", name: "star", size: 12, class: "mail-list-star", label: _("Starred") %>
-      <% end %>
-      <%= tag.span mail_list_date(conversation[:sent_at]), class: "whitespace-nowrap", title: format_datetime(conversation[:sent_at]) %>
-    </span>
-    <span class="mail-list-subject">
-      <span class="truncate" dir="auto"><%= conversation[:subject] %></span>
-      <% if local_assigns[:searching] %>
-        <span class="mail-list-folder ms-auto" title="<%= _("In %{folder}", folder: mail_folder_name(current_folder)) %>"><%= render "shared/icon", name: mail_view_icon(current_folder), size: 11 %><span class="truncate" dir="auto"><%= mail_view_name(current_folder) %></span></span>
-      <% end %>
-    </span>
-    <% if conversation[:preview].present? %>
-      <span class="mail-list-preview" dir="auto"><%= conversation[:preview] %></span>
     <% end %>
     <% labels = conversation[:labels] || [] %>
     <% if conversation[:status].present? || labels.any? || conversation[:latest_note].present? %>
-      <span class="mail-list-note">
+      <div class="mail-list-note">
         <% if conversation[:status].present? %>
           <%= mail_note_status_chip(conversation[:status], stale: conversation[:status_stale]) %>
         <% end %>
         <% labels.first(2).each do |label_name| %>
-          <span class="badge badge-muted badge-sm mail-label-chip mail-label-list-chip"
-                data-action="click->mail-labels#filter"
-                data-url="<%= mail_label_search_path(tool, label_name) %>"
-                title="<%= _("Filter by label: %{name}", name: label_name) %>"
-                dir="auto">
-            <%= render "shared/icon", name: "tag", size: 10, class: "shrink-0" %>
-            <span class="truncate"><%= label_name %></span>
-          </span>
+          <%= render "components/badge",
+                text: label_name,
+                variant: :muted,
+                size: :sm,
+                icon: "tag",
+                icon_size: 10,
+                href: mail_label_search_path(tool, label_name),
+                title: _("Filter by label: %{name}", name: label_name),
+                class: "mail-label-chip mail-label-link mail-label-list-chip",
+                dir: "auto",
+                data: { turbo_frame: "_top", arrow_keys_target: "item" } %>
         <% end %>
         <% if labels.size > 2 %>
           <%= render "components/badge", text: "+#{labels.size - 2}", variant: :muted, size: :sm %>
@@ -79,7 +84,7 @@
             <span class="truncate"><%= conversation[:latest_note].first_line %></span>
           </span>
         <% end %>
-      </span>
+      </div>
     <% end %>
-  <% end %>
+  </div>
 <% end %>

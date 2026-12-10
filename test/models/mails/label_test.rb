@@ -39,18 +39,53 @@ module Mails
       end
     end
 
-    test "validations reject blank, special-only, reserved status and ignored system keywords" do
+    test "validations reject blank, double quotes, special-only, reserved status and ignored system keywords" do
       assert_not @account.labels.new(thread_key: @message.thread_key, name: "   ").valid?
-      assert_not @account.labels.new(thread_key: @message.thread_key, name: '()*"{%').valid?
+
+      quoted = @account.labels.new(thread_key: @message.thread_key, name: 'Needs "review"')
+      assert_not quoted.valid?
+      assert_includes quoted.errors[:name], "cannot contain double quotes"
+
+      special_only = @account.labels.new(thread_key: @message.thread_key, name: '()*\%]{')
+      assert_not special_only.valid?
+      assert_includes special_only.errors[:name], "must contain letters or numbers"
+
       assert_not @account.labels.new(thread_key: @message.thread_key, name: "a" * (Label::MAX_NAME_LENGTH + 1)).valid?
 
-      %w[$Opgepakt $WachtOpOns $WachtOpAnder $Klaar $opgepakt $Junk $NotJunk $Forwarded $MDNSent $MailFlagBit0 $MailFlagBit1 $MailFlagBit2 NonJunk Junk $Phishing].each do |reserved|
+      %w[
+        $Opgepakt $WachtOpOns $WachtOpAnder $Klaar $opgepakt
+        $Junk $NotJunk $Forwarded $MDNSent $MailFlagBit0 $MailFlagBit1 $MailFlagBit2
+        $Phishing $NotPhishing $Important $label1 $HasAttachment $Muted $CustomFlag
+        NonJunk Junk NotJunk Forwarded MDNSent
+      ].each do |reserved|
         label = @account.labels.new(thread_key: @message.thread_key, name: reserved)
         assert_not label.valid?, "expected #{reserved} to be rejected"
+        assert_includes label.errors[:name], "is reserved for mail system flags"
+      end
+
+      # Validation messages are translated in other locales including Dutch and Persian
+      I18n.with_locale(:nl) do
+        label = @account.labels.new(thread_key: @message.thread_key, name: 'Needs "review"')
+        assert_not label.valid?
+        assert_includes label.errors[:name], "mag geen aanhalingstekens bevatten"
+      end
+
+      I18n.with_locale(:fa) do
+        q_label = @account.labels.new(thread_key: @message.thread_key, name: 'Needs "review"')
+        assert_not q_label.valid?
+        assert_includes q_label.errors[:name], "نمی‌تواند شامل گیومه دوتایی باشد"
+
+        s_label = @account.labels.new(thread_key: @message.thread_key, name: "()*")
+        assert_not s_label.valid?
+        assert_includes s_label.errors[:name], "باید شامل حروف یا اعداد باشد"
+
+        r_label = @account.labels.new(thread_key: @message.thread_key, name: "$Opgepakt")
+        assert_not r_label.valid?
+        assert_includes r_label.errors[:name], "برای پرچم‌های سیستمی ایمیل رزرو شده است"
       end
     end
 
-    test "adding a label is idempotent across case and atom equivalents" do
+    test "adding a label is idempotent across case, atom equivalents, and concurrent RecordNotUnique races" do
       first = @account.add_label(@message, "Needs review")
       second = @account.add_label(@message, "needs review")
       third = @account.add_label(@message, "Needs_review")
@@ -58,6 +93,25 @@ module Mails
       assert_equal first.id, second.id
       assert_equal first.id, third.id
       assert_equal [ "Needs review" ], @message.labels.pluck(:name)
+
+      # Simulate a concurrent insert racing past the initial lookup
+      existing = @account.labels.create!(thread_key: @message.thread_key, name: "RaceLabel")
+      raced_account = Mails::Account.find(@account.id)
+      original_labels = raced_account.labels
+      calls = 0
+      raced_account.define_singleton_method(:labels) do
+        calls += 1
+        if calls <= 2
+          proxy = Object.new
+          proxy.define_singleton_method(:where) { |*| [] }
+          proxy.define_singleton_method(:create!) { |*| raise ActiveRecord::RecordNotUnique, "UNIQUE constraint failed" }
+          proxy
+        else
+          original_labels
+        end
+      end
+
+      assert_equal existing.id, raced_account.add_label(@message, "RaceLabel").id
     end
 
     test "labels survive archiving, moving, replies and full resync" do
@@ -115,8 +169,13 @@ module Mails
 
     test "note status syncs IMAP status keywords and switches old off when changed" do
       # thread-002 has inbox_read (uid 102, INBOX) and sent_message (uid 104, Sent)
-      assert_enqueued_with(job: ImapSyncJob, args: [ @account.id, "update_keywords", [ 102 ], "INBOX", [ "$Opgepakt" ], [] ]) do
-        assert_enqueued_with(job: ImapSyncJob, args: [ @account.id, "update_keywords", [ 104 ], "Sent", [ "$Opgepakt" ], [] ]) do
+      expected_targets = {
+        "INBOX" => { "uids" => [ 102 ], "message_ids" => [] },
+        "Sent" => { "uids" => [ 104 ], "message_ids" => [] }
+      }
+
+      assert_enqueued_jobs 1, only: ImapSyncJob do
+        assert_enqueued_with(job: ImapSyncJob, args: [ @account.id, "update_thread_keywords", nil, nil, expected_targets, [ "$Opgepakt" ], [] ]) do
           @account.notes.create!(thread_key: @message.thread_key, user: @user, body: "Picking up", status: "picked_up")
         end
       end
@@ -128,10 +187,10 @@ module Mails
         @account.notes.create!(thread_key: @message.thread_key, user: @user, body: "Still working")
       end
 
-      # Changing status removes old keyword and adds new keyword
+      # Changing status removes old keyword and adds new keyword in a single job
       done_note = nil
-      assert_enqueued_with(job: ImapSyncJob, args: [ @account.id, "update_keywords", [ 102 ], "INBOX", [ "$Klaar" ], [ "$Opgepakt" ] ]) do
-        assert_enqueued_with(job: ImapSyncJob, args: [ @account.id, "update_keywords", [ 104 ], "Sent", [ "$Klaar" ], [ "$Opgepakt" ] ]) do
+      assert_enqueued_jobs 1, only: ImapSyncJob do
+        assert_enqueued_with(job: ImapSyncJob, args: [ @account.id, "update_thread_keywords", nil, nil, expected_targets, [ "$Klaar" ], [ "$Opgepakt" ] ]) do
           done_note = @account.notes.create!(thread_key: @message.thread_key, user: @user, body: "Finished", status: "done")
         end
       end
@@ -139,8 +198,10 @@ module Mails
       clear_enqueued_jobs
 
       # Deleting the newest status note restores the previous status keyword on IMAP
-      assert_enqueued_with(job: ImapSyncJob, args: [ @account.id, "update_keywords", [ 102 ], "INBOX", [ "$Opgepakt" ], [ "$Klaar" ] ]) do
-        done_note.destroy!
+      assert_enqueued_jobs 1, only: ImapSyncJob do
+        assert_enqueued_with(job: ImapSyncJob, args: [ @account.id, "update_thread_keywords", nil, nil, expected_targets, [ "$Opgepakt" ], [ "$Klaar" ] ]) do
+          done_note.destroy!
+        end
       end
 
       clear_enqueued_jobs
@@ -148,8 +209,8 @@ module Mails
       # Status "none" removes all four status keywords without adding any new keyword
       all_status_keywords = Label::STATUS_KEYWORDS.values
       clear_note = nil
-      assert_enqueued_with(job: ImapSyncJob, args: [ @account.id, "update_keywords", [ 102 ], "INBOX", [], all_status_keywords ]) do
-        assert_enqueued_with(job: ImapSyncJob, args: [ @account.id, "update_keywords", [ 104 ], "Sent", [], all_status_keywords ]) do
+      assert_enqueued_jobs 1, only: ImapSyncJob do
+        assert_enqueued_with(job: ImapSyncJob, args: [ @account.id, "update_thread_keywords", nil, nil, expected_targets, [], all_status_keywords ]) do
           clear_note = @account.notes.create!(thread_key: @message.thread_key, user: @user, body: "Clearing status", status: "none")
         end
       end
@@ -157,8 +218,10 @@ module Mails
       clear_enqueued_jobs
 
       # Deleting the "none" note restores the previous active status keyword on IMAP
-      assert_enqueued_with(job: ImapSyncJob, args: [ @account.id, "update_keywords", [ 102 ], "INBOX", [ "$Opgepakt" ], [] ]) do
-        clear_note.destroy!
+      assert_enqueued_jobs 1, only: ImapSyncJob do
+        assert_enqueued_with(job: ImapSyncJob, args: [ @account.id, "update_thread_keywords", nil, nil, expected_targets, [ "$Opgepakt" ], [] ]) do
+          clear_note.destroy!
+        end
       end
     end
 
@@ -166,13 +229,18 @@ module Mails
       @account.thread_statuses.create!(thread_key: @message.thread_key, status: "waiting_on_us")
       assert_equal "waiting_on_us", @message.note_status
 
+      expected_targets = {
+        "INBOX" => { "uids" => [ 102 ], "message_ids" => [] },
+        "Sent" => { "uids" => [ 104 ], "message_ids" => [] }
+      }
       all_status_keywords = Label::STATUS_KEYWORDS.values
-      assert_enqueued_with(job: ImapSyncJob, args: [ @account.id, "update_keywords", [ 102 ], "INBOX", [], all_status_keywords ]) do
+      assert_enqueued_with(job: ImapSyncJob, args: [ @account.id, "update_thread_keywords", nil, nil, expected_targets, [], all_status_keywords ]) do
         @account.notes.create!(thread_key: @message.thread_key, user: @user, body: "Clear synced status", status: "none")
       end
 
       assert_nil @message.note_status
-      assert_not @account.thread_statuses.where(thread_key: @message.thread_key).exists?
+      assert_nil @message.synced_status
+      assert_not @account.thread_statuses.active.where(thread_key: @message.thread_key).exists?
     end
 
     test "labels and thread_statuses follow when a message's thread_key changes" do

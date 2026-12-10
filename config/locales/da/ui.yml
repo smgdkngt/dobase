@@ -1834,3 +1834,6 @@ da:
     "New label": "Ny etiket"
     "New label…": "Ny etiket…"
     "No labels yet": "Ingen etiketter endnu"
+    "cannot contain double quotes": "må ikke indeholde anførselstegn"
+    "must contain letters or numbers": "skal indeholde bogstaver eller tal"
+    "is reserved for mail system flags": "er reserveret til systemflag i mail"

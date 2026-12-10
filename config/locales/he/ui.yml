@@ -1877,3 +1877,6 @@ he:
     "New label": "תווית חדשה"
     "New label…": "תווית חדשה…"
     "No labels yet": "אין תוויות עדיין"
+    "cannot contain double quotes": "לא יכול להכיל מירכאות כפולות"
+    "must contain letters or numbers": "חייב להכיל אותיות או מספרים"
+    "is reserved for mail system flags": "שמור לדגלי מערכת של הדואר"

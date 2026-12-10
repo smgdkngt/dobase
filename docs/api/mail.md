@@ -225,7 +225,10 @@ When a note sets a `status`, that status is also synced to the IMAP server as a
 keyword (`$Opgepakt`, `$WachtOpOns`, `$WachtOpAnder`, `$Klaar`) on each message
 of the conversation if the server supports custom keywords (`PERMANENTFLAGS \*`),
 replacing any previous status keyword without touching `\Flagged` (`status: "none"`
-removes all four status keywords without adding a new one).
+removes all four status keywords without adding a new one). Messages that arrive
+later in the conversation inherit the status in Dobase without getting the keyword
+written onto them on the server. Creating a note emits a `mail.noted` event
+(including any status change).
 
 `GET /tools/:tool_id/mails/:id/notes` lists the conversation's notes, oldest
 first, along with its derived `status` (the status of the newest note that set
@@ -278,16 +281,22 @@ Labels are arbitrary IMAP keywords attached to a conversation (keyed by thread,
 so they survive archiving, moving, replies and full resyncs). Custom keywords
 found on any message of a conversation during IMAP sync are imported into the
 conversation's labels; system flags (`\Seen`, `\Flagged`, `\Answered`, `\Draft`,
-`\Deleted`, `\Recent`) and mail-client non-label keywords (`$Junk`, `$NotJunk`,
-`$Forwarded`, `$MDNSent`, `$MailFlagBit0/1/2`, `NonJunk`, `Junk`, `$Phishing`)
-are ignored. Status keywords (`$Opgepakt`, `$WachtOpOns`, `$WachtOpAnder`,
-`$Klaar`) set the conversation's `status` when Dobase has no note status for it.
+`\Deleted`, `\Recent`), all `$`-prefixed keywords other than the four status
+keywords, and known mail-client non-label keywords (`NonJunk`, `Junk`,
+`NotJunk`, `Forwarded`, `MDNSent`) are ignored. Status keywords (`$Opgepakt`,
+`$WachtOpOns`, `$WachtOpAnder`, `$Klaar`) set the conversation's `status` when
+Dobase has no note status for it (and clear it again if the server no longer
+carries a status keyword).
 
-When the server's `PERMANENTFLAGS` includes `\*`, adding or removing a label
-syncs its valid IMAP atom form (spaces replaced with `_`, atom-specials stripped)
-to every non-draft message of the conversation in the background. When the server
-does not support custom keywords, labels stay in Dobase and nothing is written to
-the server (`"synced_to_server": false`).
+When the server's `PERMANENTFLAGS` on `INBOX` includes `\*`, adding or removing
+a label syncs its valid IMAP atom form (spaces replaced with `_`, atom-specials
+stripped) to every non-draft message of the conversation in the background. A
+message that arrives later in the conversation inherits its labels in Dobase
+only — the keyword is not written onto that new message on the server. When the
+server does not support custom keywords, labels stay in Dobase and nothing is
+written to the server (`"synced_to_server": false`). Adding or removing labels
+emits no event (changing a conversation's status through a note emits
+`mail.noted`).
 
 `POST /tools/:tool_id/mails/:id/labels` adds a label to the conversation and
 returns `201`:
@@ -307,8 +316,8 @@ returns `201`:
 }
 ```
 
-- Validation errors (blank name, reserved system keyword, no valid characters)
-  return `422` with `{"errors": [...]}`.
+- Validation errors (blank name, double quotes `"`, reserved system keyword, no
+  valid characters) return `422` with `{"errors": [...]}`.
 
 `DELETE /tools/:tool_id/mails/:id/labels/:name` removes the label from the
 conversation (and from the server when supported) and returns `204`. URL-encode

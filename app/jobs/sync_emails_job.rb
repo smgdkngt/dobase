@@ -48,8 +48,8 @@ class SyncEmailsJob < ApplicationJob
   # its folders, and that the last sync went wrong
   def self.shown(mail_account)
     [ mail_account.messages.pick(Arel.sql("COUNT(*)"), Arel.sql("MAX(updated_at)")),
-      mail_account.labels.pick(Arel.sql("COUNT(*)"), Arel.sql("MAX(updated_at)")),
-      mail_account.thread_statuses.pick(Arel.sql("COUNT(*)"), Arel.sql("MAX(updated_at)")),
+      mail_account.labels.active.pick(Arel.sql("COUNT(*)"), Arel.sql("MAX(updated_at)")),
+      mail_account.thread_statuses.active.pick(Arel.sql("COUNT(*)"), Arel.sql("MAX(updated_at)")),
       mail_account.reload.slice(:synced_folders, :archive_folder, :folder_prefix, :sync_error, :supports_keywords) ]
   end
 

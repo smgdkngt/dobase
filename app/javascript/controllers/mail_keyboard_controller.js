@@ -48,6 +48,7 @@ export default class extends Controller {
 
   // The arrow keys got to a conversation
   went(event) {
+    if (!event.target.matches?.(".mail-list-link")) return
     const item = event.target.closest?.("[data-mail-keyboard-target='item']")
     if (!item || item.classList.contains("selected")) return
     if (this._messageShows) return this.navigateToItem(item)
@@ -123,7 +124,7 @@ export default class extends Controller {
     if (this._listShows) return
 
     this.element.classList.remove("mail-detail-open")
-    this.selectedItem?.querySelector("a[href]")?.focus()
+    this.selectedItem?.querySelector("a.mail-list-link[href]")?.focus()
   }
 
   get _listShows() {
@@ -144,7 +145,7 @@ export default class extends Controller {
   navigateToItem(item) {
     if (!item) return
     // The keyboard goes along, so the arrow keys go on from here
-    item.querySelector("a[href]")?.focus({ preventScroll: true })
+    item.querySelector("a.mail-list-link[href]")?.focus({ preventScroll: true })
     // Update visual selection immediately
     this.items.forEach(i => i.classList.remove("selected"))
     item.classList.add("selected")
@@ -156,7 +157,7 @@ export default class extends Controller {
     // Mark as read visually (the server marks it read, but the list doesn't re-render)
     this._markItemRead(item)
 
-    const link = item.querySelector("a[href]")
+    const link = item.querySelector("a.mail-list-link[href]")
     if (link) link.click()
   }
 
@@ -171,7 +172,7 @@ export default class extends Controller {
   openSelected() {
     const selected = this.selectedItem
     if (!selected) return
-    const link = selected.querySelector("a[href]")
+    const link = selected.querySelector("a.mail-list-link[href]")
     if (link) link.click()
   }
 

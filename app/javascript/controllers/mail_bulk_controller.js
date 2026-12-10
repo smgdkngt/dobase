@@ -57,7 +57,7 @@ export default class extends Controller {
   keyed(event) {
     if (event.key !== " " || event.altKey || event.ctrlKey || event.metaKey) return
     const row = this.rowOf(event.target)
-    if (!row || !event.target.matches("a[href]")) return
+    if (!row || !event.target.matches("a.mail-list-link[href]")) return
     event.preventDefault()
     if (event.shiftKey && this.anchor && this.anchor !== row) this.pickRun(row)
     else this.flip(row)

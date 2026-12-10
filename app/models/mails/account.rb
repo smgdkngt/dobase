@@ -142,14 +142,35 @@ module Mails
       thread_key = message.thread_key
       atom = Mails::Label.to_imap_atom(cleaned)
 
-      existing = labels.where(thread_key: thread_key).find do |label|
+      matching = labels.where(thread_key: thread_key).select do |label|
         label.name.casecmp?(cleaned) || (atom.present? && label.imap_atom&.casecmp?(atom))
       end
-      return existing if existing
+
+      if (active = matching.find { |label| label.removed_at.nil? })
+        return active
+      end
+
+      if (tombstone = matching.first)
+        tombstone.update!(name: cleaned, removed_at: nil)
+        matching.drop(1).each(&:destroy!)
+        sync_thread_keywords(thread_key, add: [ tombstone.imap_atom ])
+        return tombstone
+      end
 
       label = labels.create!(thread_key: thread_key, name: cleaned)
       sync_thread_keywords(thread_key, add: [ label.imap_atom ])
       label
+    rescue ActiveRecord::RecordNotUnique
+      existing = labels.where(thread_key: thread_key).find do |candidate|
+        candidate.name.casecmp?(cleaned) || (atom.present? && candidate.imap_atom&.casecmp?(atom))
+      end
+      raise unless existing
+
+      if existing.removed_at.present?
+        existing.update!(removed_at: nil)
+        sync_thread_keywords(thread_key, add: [ existing.imap_atom ])
+      end
+      existing
     end
 
     def remove_label(message, name)
@@ -158,18 +179,23 @@ module Mails
 
       thread_key = message.thread_key
       atom = Mails::Label.to_imap_atom(cleaned)
-      label = labels.where(thread_key: thread_key).find do |candidate|
+      label = labels.active.where(thread_key: thread_key).find do |candidate|
         candidate.name.casecmp?(cleaned) || (atom.present? && candidate.imap_atom&.casecmp?(atom))
       end
       return nil unless label
 
       label_atom = label.imap_atom
-      label.destroy!
-      sync_thread_keywords(thread_key, remove: [ label_atom ])
+      if syncs_keywords?
+        label.update!(removed_at: Time.current)
+        sync_thread_keywords(thread_key, remove: [ label_atom ])
+      else
+        label.destroy!
+      end
       label
     end
 
-    # Syncs IMAP keywords (labels or status keywords) on every non-draft message of a conversation.
+    # Syncs IMAP keywords (labels or status keywords) on every non-draft message of a conversation
+    # in a single job (one IMAP connection, grouping UIDs and Message-IDs per folder).
     # Skips the server completely when PERMANENTFLAGS lacked \*.
     def sync_thread_keywords(thread_key, add: [], remove: [])
       return if keywords_local_only?
@@ -181,18 +207,33 @@ module Mails
       targets = messages_in_thread(thread_key).not_draft.to_a
       return if targets.empty?
 
-      archived, regular = targets.partition { |msg| archived_on_server?(msg) }
-      uids_by_folder(regular).each do |folder, uids|
-        ImapSyncJob.perform_later(id, "update_keywords", uids, folder, add_atoms, remove_atoms)
-      end
-      without_uid_by_folder(regular).each do |folder, message_id|
-        ImapSyncJob.perform_later(id, "update_keywords_by_message_id", nil, folder, add_atoms, remove_atoms, message_id)
-      end
-      archived.each do |msg|
-        next if msg.message_id.blank?
+      by_folder = {}
+      targets.each do |msg|
+        if archived_on_server?(msg)
+          next if msg.message_id.blank?
 
-        ImapSyncJob.perform_later(id, "update_keywords_by_message_id", nil, archive_folder, add_atoms, remove_atoms, msg.message_id)
+          entry = (by_folder[archive_folder] ||= { "uids" => [], "message_ids" => [] })
+          entry["message_ids"] << msg.message_id
+        else
+          folder = msg.folder || "INBOX"
+          if msg.uid.present?
+            entry = (by_folder[folder] ||= { "uids" => [], "message_ids" => [] })
+            entry["uids"] << msg.uid
+          elsif msg.message_id.present?
+            entry = (by_folder[folder] ||= { "uids" => [], "message_ids" => [] })
+            entry["message_ids"] << msg.message_id
+          end
+        end
       end
+
+      by_folder.each_value do |entry|
+        entry["uids"].uniq!
+        entry["message_ids"].uniq!
+      end
+      by_folder.delete_if { |_, entry| entry["uids"].empty? && entry["message_ids"].empty? }
+      return if by_folder.empty?
+
+      ImapSyncJob.perform_later(id, "update_thread_keywords", nil, nil, by_folder, add_atoms, remove_atoms)
     end
 
     # Archived mail as the Archive lists it: mail archived here, and the mail in the server's

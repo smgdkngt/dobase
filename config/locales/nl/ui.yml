@@ -1834,3 +1834,6 @@ nl:
     "New label": "Nieuw label"
     "New label…": "Nieuw label…"
     "No labels yet": "Nog geen labels"
+    "cannot contain double quotes": "mag geen aanhalingstekens bevatten"
+    "must contain letters or numbers": "moet letters of cijfers bevatten"
+    "is reserved for mail system flags": "is gereserveerd voor systeemvlaggen van e-mail"

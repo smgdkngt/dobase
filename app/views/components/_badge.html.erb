@@ -7,22 +7,52 @@
   Options:
     variant: :default (accent), :muted, :success, :warning, :error
     size: :sm, :md (default)
+    icon: Icon name (rendered before text)
+    icon_size: Icon pixel size (defaults to 10 for :sm, 12 for :md)
+    href: If provided, renders as link_to instead of span
+    title: Tooltip text
     aria_label: Accessible label for screen readers
+    dir: Text direction (e.g., "auto")
+    class: Additional CSS classes
+    data: Data attributes hash
 
   Examples:
     render "components/badge", text: 5
     render "components/badge", text: "Pending", variant: :warning
     render "components/badge", text: "Owner", variant: :muted, size: :sm
+    render "components/badge", text: "Urgent", variant: :muted, size: :sm, icon: "tag", href: filter_path
 %>
 <%
   variant ||= :default
   size ||= :md
   aria_label = local_assigns[:aria_label]
+  icon = local_assigns[:icon]
+  icon_size = local_assigns[:icon_size] || (size == :sm ? 10 : 12)
 
   classes = ["badge"]
   classes << "badge-#{variant}" unless variant == :default
   classes << "badge-sm" if size == :sm
+  classes << local_assigns[:class] if local_assigns[:class]
 
-  html_options = { class: classes.join(" "), aria: ({ label: aria_label } if aria_label) }.compact
+  html_options = {
+    class: classes.join(" "),
+    title: local_assigns[:title],
+    dir: local_assigns[:dir],
+    aria: ({ label: aria_label } if aria_label),
+    data: local_assigns[:data]
+  }.compact
+
+  content = if icon
+    capture do
+      concat render("shared/icon", name: icon, size: icon_size, class: "shrink-0")
+      concat tag.span(text, class: "truncate")
+    end
+  else
+    text
+  end
 %>
-<%= tag.span(text, **html_options) %>
+<% if local_assigns[:href] %>
+  <%= link_to content, local_assigns[:href], **html_options %>
+<% else %>
+  <%= tag.span(content, **html_options) %>
+<% end %>

@@ -1834,3 +1834,6 @@ nb:
     "New label": "Ny etikett"
     "New label…": "Ny etikett…"
     "No labels yet": "Ingen etiketter ennå"
+    "cannot contain double quotes": "kan ikke inneholde anførselstegn"
+    "must contain letters or numbers": "må inneholde bokstaver eller tall"
+    "is reserved for mail system flags": "er reservert for systemflagg i e-post"

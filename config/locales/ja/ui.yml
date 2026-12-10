@@ -1771,3 +1771,6 @@ ja:
     "New label": "新しいラベル"
     "New label…": "新しいラベル…"
     "No labels yet": "ラベルはまだありません"
+    "cannot contain double quotes": "二重引用符を含めることはできません"
+    "must contain letters or numbers": "文字または数字を含める必要があります"
+    "is reserved for mail system flags": "メールのシステムフラグ用に予約されています"

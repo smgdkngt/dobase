@@ -20,6 +20,7 @@
     options: For select type - array of [label, value] pairs
     rows: For textarea - number of rows (default: 3)
     min/max: For number type
+    maxlength: Maximum character length for text/textarea inputs
     disabled: true to disable
     class: Additional classes for the input
 
@@ -87,7 +88,7 @@
 
   <% case type %>
   <% when :textarea %>
-    <%= tag.textarea(local_assigns[:value], **shared_options, rows: rows) %>
+    <%= tag.textarea(local_assigns[:value], **shared_options, rows: rows, maxlength: local_assigns[:maxlength]) %>
 
   <% when :select %>
     <%= tag.select(**shared_options) do %>
@@ -99,7 +100,8 @@
 
   <% else %>
     <%= tag.input(**shared_options, type: type, value: local_assigns[:value],
-          autocomplete: local_assigns[:autocomplete], min: local_assigns[:min], max: local_assigns[:max]) %>
+          autocomplete: local_assigns[:autocomplete], min: local_assigns[:min], max: local_assigns[:max],
+          maxlength: local_assigns[:maxlength]) %>
   <% end %>
 
   <% if has_error %>

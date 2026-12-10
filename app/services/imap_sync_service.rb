@@ -74,7 +74,6 @@ class ImapSyncService
       return unless sent_folder
 
       imap.select(sent_folder)
-      record_permanent_flags(imap)
       fetch_recent_emails(imap, "Sent", limit)
       file_sent_mail(imap, sent_folder)
     end
@@ -134,6 +133,50 @@ class ImapSyncService
       select_folder(imap, folder)
       uids = find_by_message_id(imap, message_id)
       imap.uid_store(uids, on ? "+FLAGS" : "-FLAGS", [ flag.to_sym ]) if uids.any?
+    end
+  end
+
+  # Custom IMAP keywords (labels and status keywords) across all folders of a conversation
+  # in a single IMAP connection. Resolves special folder names once, selects each folder once,
+  # and batches UID STORE across known UIDs plus UIDs found by Message-ID in that folder.
+  # Never touches system flags (\Flagged, \Seen, ...) or Apple flag bits ($MailFlagBit0-2).
+  def update_thread_keywords(targets_by_folder, add: [], remove: [])
+    return if @account.keywords_local_only? || targets_by_folder.blank?
+
+    add_atoms = valid_keyword_atoms(add)
+    remove_atoms = valid_keyword_atoms(remove)
+    return if add_atoms.empty? && remove_atoms.empty?
+
+    ordered_folders = targets_by_folder.keys.sort_by { |folder| folder.to_s.casecmp?("INBOX") ? 0 : 1 }
+
+    changing_server("update thread keywords on IMAP") do |imap|
+      server_names = ordered_folders.zip(server_folder_names(imap, *ordered_folders)).to_h
+
+      ordered_folders.each do |folder|
+        entry = targets_by_folder[folder]
+        next if entry.blank?
+
+        uids = Array(entry["uids"] || entry[:uids]).compact.uniq
+        message_ids = Array(entry["message_ids"] || entry[:message_ids]).compact_blank.uniq
+        next if uids.empty? && message_ids.empty?
+
+        begin
+          imap.select(server_names.fetch(folder, folder))
+          record_permanent_flags(imap) if folder.to_s.casecmp?("INBOX")
+          break if @account.keywords_local_only?
+
+          if message_ids.any?
+            found_uids = message_ids.flat_map { |message_id| find_by_message_id(imap, message_id) }
+            uids = (uids + found_uids).uniq
+          end
+          next if uids.empty?
+
+          imap.uid_store(uids, "-FLAGS", remove_atoms) if remove_atoms.any?
+          imap.uid_store(uids, "+FLAGS", add_atoms) if add_atoms.any?
+        rescue Net::IMAP::NoResponseError => e
+          Rails.logger.warn("Could not update keywords in #{folder}: #{e.message}")
+        end
+      end
     end
   end
 
@@ -451,9 +494,11 @@ class ImapSyncService
 
     # No BODYSTRUCTURE: attachments are read from the full message. Some servers send
     # BODYSTRUCTUREs with NIL where a string belongs, and net-imap then drops the connection.
-    uids.reverse.each_slice(FETCH_SLICE) do |slice|
-      messages = imap.uid_fetch(slice, [ "UID", "ENVELOPE", "FLAGS", "INTERNALDATE", "BODY.PEEK[]" ])
-      Array(messages).each { |msg| save_message(msg, folder_name) }
+    incoming_message.batching_keywords do
+      uids.reverse.each_slice(FETCH_SLICE) do |slice|
+        messages = imap.uid_fetch(slice, [ "UID", "ENVELOPE", "FLAGS", "INTERNALDATE", "BODY.PEEK[]" ])
+        Array(messages).each { |msg| save_message(msg, folder_name) }
+      end
     end
   end
 
@@ -525,7 +570,7 @@ class ImapSyncService
 
   def select_folder(imap, folder)
     imap.select(server_folder_names(imap, folder).first)
-    record_permanent_flags(imap)
+    record_permanent_flags(imap) if folder.to_s.casecmp?("INBOX")
   end
 
   # Records whether the server accepts custom keywords (PERMANENTFLAGS includes \*).

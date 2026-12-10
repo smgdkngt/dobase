@@ -1895,3 +1895,6 @@ ro:
     "New label": "Etichetă nouă"
     "New label…": "Etichetă nouă…"
     "No labels yet": "Nicio etichetă încă"
+    "cannot contain double quotes": "nu poate conține ghilimele duble"
+    "must contain letters or numbers": "trebuie să conțină litere sau cifre"
+    "is reserved for mail system flags": "este rezervat pentru marcajele de sistem ale poștei"

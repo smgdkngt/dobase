@@ -1716,3 +1716,6 @@ fa:
     "New label": "برچسب جدید"
     "New label…": "برچسب جدید…"
     "No labels yet": "هنوز برچسبی نیست"
+    "cannot contain double quotes": "نمی‌تواند شامل گیومه دوتایی باشد"
+    "must contain letters or numbers": "باید شامل حروف یا اعداد باشد"
+    "is reserved for mail system flags": "برای پرچم‌های سیستمی ایمیل رزرو شده است"

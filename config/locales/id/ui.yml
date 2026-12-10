@@ -1771,3 +1771,6 @@ id:
     "New label": "Label baru"
     "New label…": "Label baru…"
     "No labels yet": "Belum ada label"
+    "cannot contain double quotes": "tidak boleh berisi tanda kutip ganda"
+    "must contain letters or numbers": "harus berisi huruf atau angka"
+    "is reserved for mail system flags": "dicadangkan untuk tanda sistem email"

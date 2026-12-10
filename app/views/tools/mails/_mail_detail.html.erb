@@ -134,14 +134,17 @@
       <% if (@conversation_labels || []).any? %>
         <div class="mail-reading-labels">
           <% @conversation_labels.each do |label| %>
-            <%= link_to mail_label_search_path(@tool, label.name),
-                  class: "badge badge-muted badge-sm mail-label-chip mail-label-link",
+            <%= render "components/badge",
+                  text: label.name,
+                  variant: :muted,
+                  size: :sm,
+                  icon: "tag",
+                  icon_size: 11,
+                  href: mail_label_search_path(@tool, label.name),
                   title: _("Filter by label: %{name}", name: label.name),
-                  data: { turbo_frame: "_top" },
-                  dir: "auto" do %>
-              <%= render "shared/icon", name: "tag", size: 11, class: "shrink-0" %>
-              <span class="truncate"><%= label.name %></span>
-            <% end %>
+                  class: "mail-label-chip mail-label-link",
+                  dir: "auto",
+                  data: { turbo_frame: "_top" } %>
           <% end %>
         </div>
       <% end %>

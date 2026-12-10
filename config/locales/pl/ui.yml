@@ -1956,3 +1956,6 @@ pl:
     "New label": "Nowa etykieta"
     "New label…": "Nowa etykieta…"
     "No labels yet": "Brak etykiet"
+    "cannot contain double quotes": "nie może zawierać cudzysłowów"
+    "must contain letters or numbers": "musi zawierać litery lub cyfry"
+    "is reserved for mail system flags": "jest zarezerwowane dla flag systemowych poczty"

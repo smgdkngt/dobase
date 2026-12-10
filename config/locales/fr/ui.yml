@@ -1834,3 +1834,6 @@ fr:
     "New label": "Nouvelle étiquette"
     "New label…": "Nouvelle étiquette…"
     "No labels yet": "Aucune étiquette pour l'instant"
+    "cannot contain double quotes": "ne peut pas contenir de guillemets doubles"
+    "must contain letters or numbers": "doit contenir des lettres ou des chiffres"
+    "is reserved for mail system flags": "est réservé aux indicateurs système du courrier"

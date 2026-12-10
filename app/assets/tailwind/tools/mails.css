@@ -627,14 +627,14 @@
     background: color-mix(in srgb, var(--color-accent) 10%, var(--color-surface));
   }
 
-  .mail-list-item:has(> a:is(:focus-visible, [data-keyboard-focus])) {
+  .mail-list-item:has(.mail-list-link:is(:focus-visible, [data-keyboard-focus])) {
     @apply bg-background-tertiary;
     outline: 2px solid var(--color-accent);
     outline-offset: -2px;
   }
 
   .mail-list-checkbox {
-    @apply hidden w-4 h-4 mt-0.5 shrink-0 rounded accent-accent;
+    @apply hidden relative z-10 w-4 h-4 mt-0.5 shrink-0 rounded accent-accent;
   }
 
   .mail-list-select {
@@ -657,9 +657,18 @@
     @apply w-4 h-4 shrink-0 rounded accent-accent;
   }
 
+  .mail-list-body {
+    @apply flex-1 min-w-0;
+  }
+
   .mail-list-link {
-    @apply flex-1 min-w-0 grid gap-x-1.5 no-underline text-inherit outline-none;
+    @apply grid gap-x-1.5 no-underline text-inherit outline-none;
     grid-template-columns: 0.75rem minmax(0, 1fr) auto;
+  }
+
+  .mail-list-link::after {
+    content: "";
+    @apply absolute inset-0;
   }
 
   .mail-list-dot {
@@ -704,7 +713,8 @@
 
   /* Internal note status & latest line under the preview, visually apart from the email text */
   .mail-list-note {
-    @apply col-start-2 col-span-2 mt-1 flex flex-wrap items-center gap-1.5 min-w-0;
+    @apply mt-1 flex flex-wrap items-center gap-1.5 min-w-0;
+    margin-inline-start: 1.125rem;
   }
 
   .mail-list-note-text {
@@ -733,11 +743,12 @@
   }
 
   .mail-label-link {
-    @apply no-underline hover:bg-background-tertiary hover:text-text-primary transition-colors;
+    @apply no-underline hover:bg-background-tertiary hover:text-text-primary transition-colors
+           focus-visible:outline-2 focus-visible:outline-accent focus-visible:outline-offset-1;
   }
 
   .mail-label-list-chip {
-    @apply max-w-28 cursor-pointer hover:bg-background-tertiary hover:text-text-primary transition-colors;
+    @apply relative z-10 max-w-28;
   }
 
   .mail-labels-local-note {
@@ -758,7 +769,11 @@
   }
 
   .mail-labels-add-form {
-    @apply flex items-center gap-2;
+    @apply flex items-end gap-2;
+  }
+
+  .mail-labels-add-form .form-field {
+    @apply flex-1 min-w-0 mb-0;
   }
 
   /* Internal notes panel under the messages in a conversation: own surface & border so it

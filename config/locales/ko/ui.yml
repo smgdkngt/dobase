@@ -1771,3 +1771,6 @@ ko:
     "New label": "새 라벨"
     "New label…": "새 라벨…"
     "No labels yet": "아직 라벨이 없습니다"
+    "cannot contain double quotes": "큰따옴표를 포함할 수 없습니다"
+    "must contain letters or numbers": "문자 또는 숫자를 포함해야 합니다"
+    "is reserved for mail system flags": "메일 시스템 플래그용으로 예약되어 있습니다"

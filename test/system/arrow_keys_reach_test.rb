@@ -90,12 +90,14 @@ class ArrowKeysReachTest < ApplicationSystemTestCase
   end
 
   test "mail: the conversations, the buttons above them, and a conversation that is open" do
+    mails_accounts(:primary).add_label(mails_messages(:inbox_unread), "Urgent")
+
     visit tool_mails_path(tools(:my_mail))
-    assert_everything_in_reach minimum: 5
+    assert_everything_in_reach minimum: 6
 
     visit tool_mail_path(tools(:my_mail), mails_messages(:inbox_unread))
     assert_selector ".mail-detail-header"
-    assert_everything_in_reach minimum: 8
+    assert_everything_in_reach minimum: 9
   end
 
   test "a room before the call: the microphone, the camera, the way in" do

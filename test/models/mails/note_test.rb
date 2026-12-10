@@ -262,7 +262,7 @@ module Mails
       assert_nil Note.resolve_status(summaries.dig(@message.thread_key, :status_note), synced_status: "done")
 
       # Even if a synced ThreadStatus row exists, status "none" wins and stays nil
-      @account.thread_statuses.create!(thread_key: @message.thread_key, status: "waiting_on_us")
+      @account.thread_statuses.find_or_initialize_by(thread_key: @message.thread_key).update!(status: "waiting_on_us")
       assert_nil @message.note_status
       @account.thread_statuses.where(thread_key: @message.thread_key).delete_all
 
@@ -312,6 +312,19 @@ module Mails
       )
       assert_not Note.status_stale?(status_note, @message.conversation.to_a, account: @account)
       assert_not Note.status_stale?(status_note, @message.conversation, account: @account)
+
+      # A newer incoming reply with folder NULL is treated the same in both Relation and Array branches
+      nil_folder_msg = @account.messages.create!(
+        message_id: "<nil-folder-reply-002@example.com>",
+        thread_id: @message.thread_id,
+        folder: nil,
+        from_address: "reports@example.com",
+        subject: "Re: Your weekly report",
+        sent_at: 6.minutes.ago
+      )
+      assert Note.status_stale?(status_note, @message.conversation.to_a, account: @account)
+      assert Note.status_stale?(status_note, @message.conversation, account: @account)
+      nil_folder_msg.destroy!
 
       # A newer incoming reply from another sender makes status stale
       @account.messages.create!(

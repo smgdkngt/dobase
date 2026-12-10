@@ -88,7 +88,7 @@ module Mails
       newest_incoming = if messages.is_a?(ActiveRecord::Relation)
         messages.not_draft
           .where("LOWER(COALESCE(from_address, '')) != ?", account.email_address.to_s.downcase)
-          .where.not(folder: "Sent")
+          .where("mail_messages.folder IS NULL OR mail_messages.folder != ?", "Sent")
           .reorder(Arel.sql("COALESCE(sent_at, created_at) DESC"), id: :desc)
           .first
       else
@@ -130,32 +130,34 @@ module Mails
 
     def capture_previous_status
       previous_note = account.notes.where(thread_key: thread_key).with_status.chronological.last
-      @previous_thread_status = self.class.resolve_status(previous_note) { account.thread_statuses.find_by(thread_key: thread_key)&.status }
+      @previous_thread_status = self.class.resolve_status(previous_note) { account.thread_statuses.active.find_by(thread_key: thread_key)&.status }
     end
 
     def sync_status_keyword_on_create
-      account.thread_statuses.where(thread_key: thread_key).delete_all
       if clears_status?
+        ThreadStatus.record_local_change(account, thread_key, removed: STATUSES)
         account.sync_thread_keywords(thread_key, remove: Label::STATUS_KEYWORDS.values)
         return
       end
 
+      removed_statuses = @previous_thread_status.present? && @previous_thread_status != status ? [ @previous_thread_status ] : []
+      ThreadStatus.record_local_change(account, thread_key, removed: removed_statuses, active_status: status)
+
       new_keyword = Label.status_keyword(status)
-      remove_keywords = if @previous_thread_status.present? && @previous_thread_status != status
-        [ Label.status_keyword(@previous_thread_status) ].compact
-      else
-        []
-      end
+      remove_keywords = removed_statuses.filter_map { |s| Label.status_keyword(s) }
       account.sync_thread_keywords(thread_key, add: [ new_keyword ].compact, remove: remove_keywords)
     end
 
     def sync_status_keyword_on_destroy
       remaining_note = account.notes.where(thread_key: thread_key).with_status.chronological.last
-      current_status = self.class.resolve_status(remaining_note) { account.thread_statuses.find_by(thread_key: thread_key)&.status }
+      current_status = self.class.resolve_status(remaining_note) { account.thread_statuses.active.find_by(thread_key: thread_key)&.status }
       destroyed_status = active_status
       return if current_status == destroyed_status
 
-      remove_keywords = destroyed_status.present? ? [ Label.status_keyword(destroyed_status) ].compact : []
+      removed_statuses = destroyed_status.present? ? [ destroyed_status ] : []
+      ThreadStatus.record_local_change(account, thread_key, removed: removed_statuses, active_status: current_status)
+
+      remove_keywords = removed_statuses.filter_map { |s| Label.status_keyword(s) }
       add_keywords = current_status.present? ? [ Label.status_keyword(current_status) ].compact : []
       account.sync_thread_keywords(thread_key, add: add_keywords, remove: remove_keywords)
     end

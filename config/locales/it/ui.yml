@@ -1834,3 +1834,6 @@ it:
     "New label": "Nuova etichetta"
     "New label…": "Nuova etichetta…"
     "No labels yet": "Nessuna etichetta ancora"
+    "cannot contain double quotes": "non può contenere virgolette doppie"
+    "must contain letters or numbers": "deve contenere lettere o numeri"
+    "is reserved for mail system flags": "è riservato ai flag di sistema della posta"

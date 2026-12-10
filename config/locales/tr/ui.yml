@@ -1834,3 +1834,6 @@ tr:
     "New label": "Yeni etiket"
     "New label…": "Yeni etiket…"
     "No labels yet": "Henüz etiket yok"
+    "cannot contain double quotes": "çift tırnak içeremez"
+    "must contain letters or numbers": "harf veya rakam içermelidir"
+    "is reserved for mail system flags": "e-posta sistem bayrakları için ayrılmıştır"

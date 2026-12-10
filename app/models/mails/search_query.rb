@@ -264,13 +264,14 @@ module Mails
           result = result.where(
             "EXISTS (SELECT 1 FROM mail_labels WHERE mail_labels.mail_account_id = mail_messages.mail_account_id " \
             "AND mail_labels.thread_key = COALESCE(NULLIF(mail_messages.thread_id, ''), mail_messages.message_id) " \
+            "AND mail_labels.removed_at IS NULL " \
             "AND LOWER(mail_labels.name) IN (?))",
             candidates
           )
         else
           needle = value.downcase
           atom = Label.to_imap_atom(value)&.downcase
-          matching_pairs = Label.where(mail_account_id: result.select(:mail_account_id).distinct)
+          matching_pairs = Label.active.where(mail_account_id: result.select(:mail_account_id).distinct)
             .pluck(:mail_account_id, :thread_key, :name)
             .select { |_, _, label_name| label_name.downcase == needle || (atom.present? && Label.to_imap_atom(label_name)&.downcase == atom) }
 

@@ -42,6 +42,7 @@ class ImapSyncJobTest < ActiveJob::TestCase
   test "every change is tried again while the server can't be reached" do
     changes = [
       [ "mark_as_read", 102, "INBOX" ], [ "mark_as_unread", 102, "INBOX" ], [ "set_starred", 102, "INBOX", true ],
+      [ "update_thread_keywords", nil, nil, { "INBOX" => { "uids" => [ 102 ], "message_ids" => [] } }, [ "Urgent" ], [] ],
       [ "update_keywords", [ 102 ], "INBOX", [ "Urgent" ], [] ],
       [ "update_keywords_by_message_id", nil, "INBOX", [ "Urgent" ], [], "msg-002@example.com" ],
       [ "move_to_folder", 102, "INBOX", "Receipts" ], [ "move_to_folder_by_message_id", nil, "Trash", "INBOX", "msg-002@example.com" ],

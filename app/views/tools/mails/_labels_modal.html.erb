@@ -17,16 +17,15 @@
   <p class="text-xs text-error mb-2" role="alert" data-mail-labels-target="error" hidden></p>
 
   <form class="mail-labels-add-form" data-action="submit->mail-labels#create">
-    <label for="mail-new-label-<%= @tool.id %>" class="sr-only"><%= _("New label") %></label>
-    <input type="text"
-           id="mail-new-label-<%= @tool.id %>"
-           name="name"
-           maxlength="<%= Mails::Label::MAX_NAME_LENGTH %>"
-           autocomplete="off"
-           dir="auto"
-           placeholder="<%= _("New label…") %>"
-           class="input flex-1 min-w-0 text-sm"
-           data-mail-labels-target="input">
+    <%= render "components/form_field",
+          label: _("New label"),
+          name: "name",
+          id: "mail-new-label-#{@tool.id}",
+          maxlength: Mails::Label::MAX_NAME_LENGTH,
+          autocomplete: "off",
+          placeholder: _("New label…"),
+          class: "text-sm",
+          data: { mail_labels_target: "input" } %>
     <%= render "components/button", text: _("Add"), type: :submit, size: :sm, variant: :primary %>
   </form>
 
