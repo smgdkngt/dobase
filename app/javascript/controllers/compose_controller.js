@@ -83,6 +83,7 @@ export default class extends Controller {
       if (!this._mustAsk()) return
       if (confirm(_("You have an unsent message. Discard it?"))) {
         this._submitting = true
+        this._panelConfirmed = true
         clearTimeout(this._saveTimer)
       } else {
         e.preventDefault()
@@ -397,7 +398,7 @@ export default class extends Controller {
     if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
     if (this.files.length > 0) {
       const frame = event.currentTarget.dataset.turboFrame
-      if (frame && frame !== "_top" && !confirm(_("You have an unsent message. Discard it?"))) {
+      if (frame && frame !== "_top" && !this._panelConfirmed && !confirm(_("You have an unsent message. Discard it?"))) {
         event.preventDefault()
         event.stopPropagation()
       }

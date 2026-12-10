@@ -9,7 +9,9 @@
   end
   close_data = { action: "click->compose#leave" }
   if @from_board
-    close_data[:turbo_frame] = mail_frame_id(@tool)
+    # Drawn as a whole page (a reload, a restored tile, a failed send) the board around it
+    # isn't live: closing then visits the board itself, which is.
+    close_data[:turbo_frame] = request.headers["Turbo-Frame"] == mail_frame_id(@tool) ? mail_frame_id(@tool) : "_top"
     close_data[:mail_board_close] = true
   end
 %>

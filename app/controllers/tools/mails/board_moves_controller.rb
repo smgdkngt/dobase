@@ -59,7 +59,8 @@ module Tools
         respond_to do |format|
           format.html do
             options = @archived ? { notice: _("Email archived.") } : {}
-            redirect_to tool_mails_board_path(@tool, column: params[:tab].presence, open: params[:open].presence, folder: params[:folder].presence), **options
+            folder = @archived && params[:open].present? ? @mail_account.view_of(@message.reload) : params[:folder].presence
+            redirect_to tool_mails_board_path(@tool, column: params[:tab].presence, open: params[:open].presence, folder: folder), **options
           end
           format.json do
             if @archived && !access_token_request?

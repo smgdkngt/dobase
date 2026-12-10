@@ -192,6 +192,14 @@ module Tools
           headers: { "Turbo-Frame" => "mail-content-#{@tool.id}" }
         assert_response :success
         assert_select "turbo-frame#mail-content-#{@tool.id} form.compose[data-live-busy]"
+        assert_select "form.compose [data-mail-board-close][data-turbo-frame='mail-content-#{@tool.id}']"
+
+        # The same reply drawn as a whole page (a reload, a restored tile): closing visits the
+        # board itself, so it is live again
+        get new_tool_mail_path(@tool, reply_to: unread.id, folder: "inbox", from: "board", open: unread.id)
+        assert_response :success
+        assert_select "form.compose [data-mail-board-close]"
+        assert_select "form.compose [data-mail-board-close]:not([data-turbo-frame='_top'])", count: 0
 
         # Archive from panel closes panel and offers board undo
         post tool_mail_archive_path(@tool, unread), params: { folder: "inbox", from: "board" }

@@ -268,7 +268,7 @@ module Mails
         subject: latest_overall.normalized_subject.presence || "(No subject)",
         from: primary.display_from,
         from_address: primary.from_address,
-        preview: latest_overall.preview,
+        preview: latest_overall.read_attribute(:board_preview_text).to_s.gsub(/\s+/, " ").strip.truncate(120),
         sent_at: displayed_date.sent_at || displayed_date.created_at,
         read: summary.unread_count.zero?,
         starred: summary.starred,
@@ -287,7 +287,7 @@ module Mails
     def board_columns
       [
         *(Message.column_names - %w[body_html body_plain quote_html list_unsubscribe]).map { |column| "mail_messages.#{column}" },
-        Arel.sql("substr(mail_messages.body_plain, 1, 1000) AS body_plain")
+        Arel.sql("substr(mail_messages.body_plain, 1, 1000) AS board_preview_text")
       ]
     end
   end
