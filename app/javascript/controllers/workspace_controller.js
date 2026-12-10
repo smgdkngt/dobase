@@ -9,7 +9,7 @@ import { setPageTitle } from "services/page_title"
 import { openToolSettings } from "services/tool_settings"
 import {
   GAP, MIN_TILE, DESKS, DESK_NAME_LENGTH, NOTHING_OPEN,
-  deskAt, insert, reopenDesk, remove, place, neighbour, swap, cleaned, withChanges, parsed, deskOf, freeDesk, leaves, parentOf, deskName
+  deskAt, insert, reopenDesk, remove, place, neighbour, swap, cleaned, withChanges, withReplayed, parsed, deskOf, freeDesk, leaves, parentOf, deskName
 } from "services/workspace_layout"
 
 // The tiling workspace: every tool you open is a tile, and the tiles arrange
@@ -1910,6 +1910,7 @@ export default class extends Controller {
     this.revision = this.revisionValue
     this.keptBody = theirs ? JSON.stringify(theirs) : null
     this.unplaced = []
+    this.replayed = null
 
     let state = theirs
     try {
@@ -1917,9 +1918,11 @@ export default class extends Controller {
       const mine = cleaned(copy)
       if (mine && !theirs) {
         state = mine
+        this.replayed = structuredClone(mine)
       } else if (mine && copy.unsent) {
         if (Number(copy.revision) === this.revision) {
           state = mine
+          this.replayed = structuredClone(mine)
         } else {
           const next = withChanges(cleaned(parsed(copy.base)) || NOTHING_OPEN, mine, theirs)
           state = cleaned(next)
@@ -1933,6 +1936,7 @@ export default class extends Controller {
     }
 
     this.unsent = Boolean(state) && (JSON.stringify(state) !== this.keptBody || this.unplaced.length > 0)
+    if (!this.unsent) this.replayed = null
     return state || structuredClone(NOTHING_OPEN)
   }
 
@@ -1965,7 +1969,7 @@ export default class extends Controller {
 
     const state = cleaned(this.state)
     const body = JSON.stringify(state)
-    if (body === this.keptBody) {
+    if (body === this.keptBody && !this.replayed) {
       this.unsent = false
       return this.write()
     }
@@ -1981,6 +1985,7 @@ export default class extends Controller {
       if (response.ok) {
         this.revision = (await response.json()).revision
         this.keptBody = body
+        this.replayed = null
         this.unsent = JSON.stringify(cleaned(this.state)) !== body
         this.write()
       } else if (response.status === 409) {
@@ -2031,18 +2036,27 @@ export default class extends Controller {
     this.keptBody = theirs ? JSON.stringify(theirs) : null
     // Nothing kept there after all: what is here goes there
     if (!theirs) return this.keepSoon()
+    const from = withReplayed(base, this.replayed, theirs)
+    if (from !== base) this.replayed = null
     if (this.keptBody === JSON.stringify(mine)) {
+      this.replayed = null
       this.unsent = false
       return this.write()
     }
 
-    const next = refused ? withChanges(base, mine, theirs) : theirs
+    const next = refused || from !== base ? withChanges(from, mine, theirs) : theirs
     const keyboardWasHere = this.tilesTarget.contains(document.activeElement) || document.activeElement === document.body
     // Tiles of both that the tree of their desktop doesn't hold (opened there, on a
     // desktop that was rearranged here) get a place on it after the rest
     const placed = new Set(Object.values(next.desks).flatMap((desk) => leaves(desk.tree)))
     const loose = Object.keys(next.tiles).filter((id) => !placed.has(id))
     this.state = cleaned(next)
+    if (loose.length === 0 && JSON.stringify(this.state) === JSON.stringify(mine)) {
+      this.unsent = JSON.stringify(this.state) !== this.keptBody
+      this.write()
+      if (this.unsent) this.keepSoon()
+      return
+    }
 
     for (const [ id, tile ] of Array.from(this.elements)) {
       const frame = this.frameOf(id)

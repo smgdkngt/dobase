@@ -1,7 +1,7 @@
 import { test } from "node:test"
 import assert from "node:assert/strict"
 import {
-  GAP, MAX_SPLIT_WIDTH, NOTHING_OPEN, ROOM_TO_SPLIT, ROOM_TO_SPLIT_BY_TYPE, deskAt, insert, hasRoom, reopenDesk, remove, place, neighbour, swap, roomToSplit, cleaned, withChanges, parsed, deskOf, freeDesk, leaves, find, parentOf, deskName
+  GAP, MAX_SPLIT_WIDTH, NOTHING_OPEN, ROOM_TO_SPLIT, ROOM_TO_SPLIT_BY_TYPE, deskAt, insert, hasRoom, reopenDesk, remove, place, neighbour, swap, roomToSplit, cleaned, withChanges, withReplayed, parsed, deskOf, freeDesk, leaves, find, parentOf, deskName
 } from "services/workspace_layout"
 
 /** @typedef {import("services/workspace_layout").State} State */
@@ -455,6 +455,87 @@ test("a tile opened there on a desktop rearranged here has no place yet", () => 
   assert.ok(next.tiles.c)
   assert.deepEqual(next.desks[1].tree, row("b", "a"))
   assert.equal(kept?.tiles.c, undefined)
+})
+
+test("a replayed tile closed after reload does not return when its late save arrives", () => {
+  const base = nothing()
+  const replayed = arranged({ 1: leaf("x") })
+  const mine = nothing()
+  const theirs = arranged({ 1: leaf("x") })
+
+  const from = withReplayed(base, replayed, theirs)
+  const next = cleaned(withChanges(from, mine, theirs))
+
+  assert.notEqual(from, base)
+  assert.deepEqual(next, nothing())
+})
+
+test("a replayed tile closed beside existing tiles stays closed when its late save arrives", () => {
+  const base = arranged({ 1: leaf("a") })
+  const replayed = arranged({ 1: row("a", "x") })
+  const mine = arranged({ 1: leaf("a") })
+  const theirs = arranged({ 1: row("a", "x") })
+
+  const from = withReplayed(base, replayed, theirs)
+  const next = cleaned(withChanges(from, mine, theirs))
+
+  assert.deepEqual(Object.keys(next?.tiles || {}), [ "a" ])
+  assert.deepEqual(next?.desks[1].tree, { tile: "a" })
+})
+
+test("when a replayed copy never reached the server, its tile and another browser's tile are both kept", () => {
+  const base = arranged({ 1: leaf("a") })
+  const replayed = arranged({ 1: row("a", "x") })
+  const mine = arranged({ 1: row("a", "x") })
+  const theirs = arranged({ 1: leaf("a"), 2: leaf("c") })
+
+  const from = withReplayed(base, replayed, theirs)
+  const next = withChanges(from, mine, theirs)
+
+  assert.equal(from, base)
+  assert.deepEqual(Object.keys(next.tiles).sort(), [ "a", "c", "x" ])
+  assert.deepEqual(next.desks[1].tree, row("a", "x"))
+  assert.deepEqual(next.desks[2].tree, { tile: "c" })
+})
+
+test("a tile another browser opened during the replay race stays open while the closed replayed tile stays closed", () => {
+  // Opened on another desktop
+  const base = arranged({ 1: leaf("a") })
+  const replayed = arranged({ 1: row("a", "x") })
+  const mine = arranged({ 1: leaf("a") })
+  const theirs = arranged({ 1: row("a", "x"), 2: leaf("c") })
+
+  const next = cleaned(withChanges(withReplayed(base, replayed, theirs), mine, theirs))
+
+  assert.deepEqual(Object.keys(next?.tiles || {}).sort(), [ "a", "c" ])
+  assert.deepEqual(next?.desks[1].tree, { tile: "a" })
+  assert.deepEqual(next?.desks[2].tree, { tile: "c" })
+
+  // Opened on the same desktop beside the replayed tile
+  const sameDeskTheirs = arranged({ 1: row("a", column("x", "c")) })
+  const sameDeskNext = withChanges(withReplayed(base, replayed, sameDeskTheirs), mine, sameDeskTheirs)
+
+  assert.deepEqual(Object.keys(sameDeskNext.tiles).sort(), [ "a", "c" ])
+  assert.deepEqual(sameDeskNext.desks[1].tree, { tile: "a" })
+  assert.equal(sameDeskNext.tiles.x, undefined)
+})
+
+test("withReplayed prunes replayed tiles that did not land and respects returning to the earlier desktop", () => {
+  const base = arranged({ 1: leaf("a") })
+  const replayed = arranged({ 1: row("a", "y"), 2: leaf("x") })
+  replayed.desk = 2
+  const mine = arranged({ 1: row("a", "y") })
+  mine.desk = 1
+  const theirs = arranged({ 1: leaf("a"), 2: leaf("x") })
+  theirs.desk = 2
+
+  const from = withReplayed(base, replayed, theirs)
+  const next = cleaned(withChanges(from, mine, theirs))
+
+  assert.equal(withReplayed(base, null, theirs), base)
+  assert.deepEqual(Object.keys(next?.tiles || {}).sort(), [ "a", "y" ])
+  assert.equal(next?.desks[2], undefined)
+  assert.equal(next?.desk, 1)
 })
 
 // ── Looking things up ──

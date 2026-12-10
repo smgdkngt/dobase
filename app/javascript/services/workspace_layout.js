@@ -321,6 +321,48 @@ export function withChanges(base, mine, theirs) {
 }
 
 /**
+ * The kept arrangement (`base`), with any tiles from a replayed local copy
+ * (`replayed`) that have since landed in `theirs` folded into it, along with
+ * their place on their desktop. Used as `base` for `withChanges` so a tile
+ * closed here after replay stays closed instead of returning as another
+ * browser's opening. Returns `base` itself when nothing from `replayed` landed.
+ * @param {State} base
+ * @param {State | null | undefined} replayed
+ * @param {State} theirs
+ * @returns {State}
+ */
+export function withReplayed(base, replayed, theirs) {
+  if (!replayed) return base
+
+  const landed = Object.keys(replayed.tiles).filter((id) => theirs.tiles[id] && !base.tiles[id])
+  if (landed.length === 0) return base
+
+  const landedSet = new Set(landed)
+  /** @type {Record<string, Tile>} */
+  const tiles = { ...base.tiles }
+  for (const id of landed) tiles[id] = replayed.tiles[id]
+
+  /** @type {Record<string, Desk>} */
+  const desks = {}
+  for (const number of DESKS) {
+    const was = base.desks[number]
+    const replayDesk = replayed.desks[number]
+    if (replayDesk && leaves(replayDesk.tree).some((id) => landedSet.has(id))) {
+      const tree = pruned(replayDesk.tree, tiles, new Set())
+      const held = leaves(tree)
+      const focus = replayDesk.focus && held.includes(replayDesk.focus)
+        ? replayDesk.focus
+        : (was?.focus && held.includes(was.focus) ? was.focus : held[0] || null)
+      desks[number] = { tree, focus, alone: Boolean(replayDesk.alone) && Boolean(tree), name: replayDesk.name }
+    } else if (was) {
+      desks[number] = was
+    }
+  }
+
+  return { desk: replayed.desk, desks, tiles }
+}
+
+/**
  * @param {string | null | undefined} text
  * @returns {any}
  */
