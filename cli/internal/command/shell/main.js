@@ -36,6 +36,7 @@ let waiting = null // a link that came before the app could show it
 let latest = null // the window last worked in
 let pendingUpdate = false // set while quitting to hand off to `dobase update`
 
+let quitting = false // Cmd+Q, or an update that ends the app: windows really close then
 const findViews = new Map() // parent BrowserWindow -> child Find WebContentsView
 const findOwners = new Map() // child Find webContents.id -> parent BrowserWindow
 const lastFindText = new WeakMap() // parent BrowserWindow -> last query
@@ -48,12 +49,18 @@ if (app.requestSingleInstanceLock()) {
     show(link)
   })
   app.on("second-instance", (event, argv) => show(linkIn(argv)))
-  // On macOS closing the last window leaves the app running for notifications and the Dock
+  // On macOS closing the last window hides it (see open), so its page keeps
+  // hearing notifications and keeps the Dock's count; Cmd+Q ends the app
+  app.on("before-quit", () => { quitting = true })
   app.on("window-all-closed", () => {
     if (!mac) app.quit()
   })
   app.on("activate", () => {
-    if (started && BrowserWindow.getAllWindows().length === 0) open()
+    if (!started) return
+    const hidden = BrowserWindow.getAllWindows().find((window) => !window.isDestroyed() && !window.isVisible())
+    if (hidden) hidden.show()
+    else if (BrowserWindow.getAllWindows().length === 0) open()
+    checkForUpdates({ manual: false })
   })
   app.on("will-quit", (event) => {
     if (!pendingUpdate) return
@@ -238,6 +245,8 @@ function openFindBar() {
     return
   }
 
+  // An Electron of one's own older than 30 has no WebContentsView: no find bar then
+  if (!WebContentsView) return
   view = new WebContentsView({
     webPreferences: {
       preload: path.join(__dirname, "find_preload.js"),
@@ -492,6 +501,7 @@ function show(link) {
     showPreviousUpdateFailure()
     return
   }
+  if (!latest.isVisible()) latest.show()
   if (latest.isMinimized()) latest.restore()
   latest.focus()
   showPreviousUpdateFailure()
@@ -515,10 +525,17 @@ function open(address, where = place()) {
   for (const eventName of ["resize", "enter-full-screen", "leave-full-screen", "maximize", "unmaximize"]) {
     window.on(eventName, () => positionFindBar(window))
   }
-  window.on("close", () => {
+  window.on("close", (event) => {
     try {
       fs.writeFileSync(kept, JSON.stringify(window.getNormalBounds()))
     } catch {}
+    // A Mac app stays on with its window put away: the last one is hidden, not closed
+    const others = BrowserWindow.getAllWindows().filter((other) => other !== window && !other.isDestroyed() && other.isVisible())
+    if (mac && !quitting && others.length === 0) {
+      event.preventDefault()
+      closeFindBar(window, { refocus: false })
+      window.hide()
+    }
   })
   window.on("closed", () => {
     closeFindBar(window, { refocus: false })
