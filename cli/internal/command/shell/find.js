@@ -1,23 +1,24 @@
-// Pure helpers for the frameless Find child window: positioning, count text,
-// and sender verification. Kept separate from main.js so Node tests can check it.
+// Pure helpers for the Find WebContentsView: positioning, count text, and
+// sender verification. Kept separate from main.js so Node tests can check it.
 
 const FIND_BAR_WIDTH = 340
 const FIND_BAR_HEIGHT = 46
 const FIND_BAR_MARGIN = 12
 
-// findBarBounds places the Find bar at the top-right of the parent window's
-// content area, below the titlebar strip when present.
-function findBarBounds(parentBounds, options = {}) {
+// findBarBounds places the Find bar at the top-right of the window's content
+// view (coordinates relative to contentView), below the titlebar strip when present.
+function findBarBounds(contentSize, options = {}) {
   const strip = Boolean(options.strip)
   const stripHeight = Number.isFinite(options.stripHeight) ? options.stripHeight : 36
   const margin = Number.isFinite(options.margin) ? options.margin : FIND_BAR_MARGIN
   const targetWidth = Number.isFinite(options.width) ? options.width : FIND_BAR_WIDTH
   const height = Number.isFinite(options.height) ? options.height : FIND_BAR_HEIGHT
 
-  const available = Math.max(0, (parentBounds.width || 0) - margin * 2)
+  const contentWidth = Array.isArray(contentSize) ? (contentSize[0] || 0) : (contentSize?.width || 0)
+  const available = Math.max(0, contentWidth - margin * 2)
   const width = Math.min(targetWidth, Math.max(200, available))
-  const x = (parentBounds.x || 0) + Math.max(margin, (parentBounds.width || 0) - width - margin)
-  const y = (parentBounds.y || 0) + (strip ? stripHeight + 8 : 8)
+  const x = Math.max(margin, contentWidth - width - margin)
+  const y = strip ? stripHeight + 8 : 8
 
   return {
     x: Math.round(x),

@@ -64,12 +64,13 @@ func TestCLIUpdateNoticeOnlyPrintsOnTerminalWithoutJSONOrDev(t *testing.T) {
 
 func TestUpdateAndAppInstallExposeNewFlagsInHelp(t *testing.T) {
 	status, out, errOut := run("help", "update")
-	if status != 0 || errOut != "" || !strings.Contains(out, "--check") {
+	if status != 0 || errOut != "" || !strings.Contains(out, "--check") || !strings.Contains(out, "--from-app") ||
+		!strings.Contains(out, "--app-data") || !strings.Contains(out, "--app-log") || !strings.Contains(out, "--app-path") {
 		t.Fatalf("help update: status=%d out=%q err=%q", status, out, errOut)
 	}
 
 	status, out, errOut = run("help", "app", "install")
-	if status != 0 || errOut != "" || !strings.Contains(out, "--no-open") {
+	if status != 0 || errOut != "" || !strings.Contains(out, "--no-open") || !strings.Contains(out, "default") {
 		t.Fatalf("help app install: status=%d out=%q err=%q", status, out, errOut)
 	}
 }

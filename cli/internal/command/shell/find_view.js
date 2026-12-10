@@ -32,11 +32,6 @@
       search(!event.shiftKey, true)
       return
     }
-    if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "g") {
-      event.preventDefault()
-      search(!event.shiftKey, true)
-      return
-    }
     if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "f") {
       event.preventDefault()
       input.focus()

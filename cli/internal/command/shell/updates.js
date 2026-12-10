@@ -41,21 +41,35 @@ function majorVersion(version) {
   return match ? Number(match[1]) : null
 }
 
+// parseCliVersion extracts the CalVer string from `dobase --version` output.
+function parseCliVersion(output) {
+  if (typeof output !== "string") return null
+  const match = output.trim().match(/^(?:dobase\s+)?(v?\d+(?:\.\d+)+)$/)
+  return match && parseCalVer(match[1]) ? match[1].replace(/^v/, "") : null
+}
+
 // checkClients compares the installed app (cli CalVer, electron version) with
-// the manifest's dobase_clients object.
-function checkClients(current, expected) {
-  if (!expected || typeof expected !== "object") {
-    return { outdated: false, cliOutdated: false, electronOutdated: false, requiredCli: null, requiredElectron: null }
-  }
-  const cliOutdated = current && current.cli && current.cli !== "dev" ? versionOlder(current.cli, expected.cli) : false
+// the manifest's dobase_clients object and optionally the installed CLI version.
+function checkClients(current, expected, installedCli = null) {
+  const currentCli = current && current.cli && current.cli !== "dev" ? current.cli : null
+  const expectedCli = expected && typeof expected === "object" && typeof expected.cli === "string" ? expected.cli : null
+  const installed = typeof installedCli === "string" && installedCli ? installedCli : null
+  const cliOlderThanManifest = Boolean(currentCli && expectedCli && versionOlder(currentCli, expectedCli))
+  const cliOlderThanInstalled = Boolean(currentCli && installed && versionOlder(currentCli, installed))
+  const cliOutdated = cliOlderThanManifest || cliOlderThanInstalled
+
   const haveElectron = majorVersion(current && current.electron)
-  const wantElectron = majorVersion(expected.electron)
+  const wantElectron = expected && typeof expected === "object" ? majorVersion(expected.electron) : null
   const electronOutdated = haveElectron !== null && wantElectron !== null && haveElectron < wantElectron
+
   return {
     outdated: cliOutdated || electronOutdated,
     cliOutdated,
+    cliOlderThanManifest,
+    cliOlderThanInstalled,
     electronOutdated,
-    requiredCli: typeof expected.cli === "string" ? expected.cli : null,
+    requiredCli: expectedCli,
+    installedCli: installed,
     requiredElectron: wantElectron,
   }
 }
@@ -94,14 +108,16 @@ function updateDialogOptions(status, { name, server, customElectron, electronVer
       buttons: ["OK"],
       defaultId: 0,
       message: `A newer Electron is needed for ${appName}`,
-      detail: `${appName} uses your custom Electron at ${customPath} (Electron ${electronVersion}), which is older than Electron ${status.requiredElectron} expected by ${server}. Update ${customPath} yourself, or reinstall without --electron.`,
+      detail: `${appName} uses your custom Electron at ${customPath} (Electron ${electronVersion}), which is older than Electron ${status.requiredElectron} expected by ${server}. Update ${customPath} yourself, or run \`dobase app install --electron default\`.`,
       canAutoUpdate: false,
     }
   }
 
-  let detail = `Your desktop app is older than what ${server} expects. Updating will run \`dobase update\` and reopen the app.`
+  let detail = status.cliOlderThanInstalled && !status.cliOlderThanManifest && !status.electronOutdated
+    ? `A newer dobase CLI (${status.installedCli}) is installed. Updating will run \`dobase update\` and reopen the app.`
+    : `Your desktop app is older than what ${server} expects. Updating will run \`dobase update\` and reopen the app.`
   if (customPath && status.electronOutdated) {
-    detail += `\n\nNote: your custom Electron at ${customPath} (Electron ${electronVersion}) is older than Electron ${status.requiredElectron} and must be updated by hand.`
+    detail += `\n\nNote: your custom Electron at ${customPath} (Electron ${electronVersion}) is older than Electron ${status.requiredElectron} and must be updated by hand, or run \`dobase app install --electron default\`.`
   }
   return {
     type: "info",
@@ -142,10 +158,48 @@ function extractCheckFailure(error, stdout, stderr) {
   return (error && error.message) || String(error || "Unknown error")
 }
 
+// cleanUpdateEnv builds a clean environment for spawning `dobase`: keeps the
+// system environment while stripping DOBASE_* and ELECTRON_* variables.
+function cleanUpdateEnv(env) {
+  const clean = {}
+  if (!env || typeof env !== "object") return clean
+  for (const [key, value] of Object.entries(env)) {
+    if (value === undefined) continue
+    const upper = key.toUpperCase()
+    if (upper.startsWith("DOBASE_") || upper.startsWith("ELECTRON_")) continue
+    clean[key] = value
+  }
+  return clean
+}
+
+// appLaunchPath returns the path to reopen this app if an update fails:
+// the .app bundle on macOS, or process.execPath elsewhere.
+function appLaunchPath({ platform, execPath }) {
+  if (typeof execPath !== "string" || !execPath) return ""
+  if (platform === "darwin") {
+    const marker = ".app/Contents/MacOS/"
+    const idx = execPath.indexOf(marker)
+    if (idx >= 0) return execPath.slice(0, idx + 4)
+  }
+  return execPath
+}
+
+// updateArgs builds the CLI arguments for `dobase update` started from the app.
+function updateArgs({ data, log, platform, execPath, code }) {
+  const args = ["update", "--from-app"]
+  if (data) args.push("--app-data", data)
+  if (log) args.push("--app-log", log)
+  const launchPath = appLaunchPath({ platform, execPath })
+  if (launchPath) args.push("--app-path", launchPath)
+  if (platform !== "darwin" && code) args.push("--app-code", code)
+  return args
+}
+
 module.exports = {
   DAY_MS,
   WEEK_MS,
   parseCalVer,
+  parseCliVersion,
   versionOlder,
   majorVersion,
   checkClients,
@@ -154,4 +208,7 @@ module.exports = {
   updateDialogOptions,
   formatUpdateFailure,
   extractCheckFailure,
+  cleanUpdateEnv,
+  appLaunchPath,
+  updateArgs,
 }

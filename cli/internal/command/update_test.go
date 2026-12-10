@@ -166,7 +166,7 @@ func TestUpdateCLIDownloadsVerifiesAndReplacesBinaryAtomically(t *testing.T) {
 	fakeCLIReleases(t, "2026.12.10", "dobase-x86_64-unknown-linux-musl.tar.gz", archive, false)
 
 	var told []string
-	res, err := UpdateCLI(func(s string) { told = append(told, s) })
+	res, err := UpdateCLI(UpdateOptions{}, func(s string) { told = append(told, s) })
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -197,7 +197,7 @@ func TestUpdateCLIRejectsBadChecksumWithoutTouchingBinary(t *testing.T) {
 	archive := tarGzOf(t, "dobase", "corrupted")
 	fakeCLIReleases(t, "2026.12.10", "dobase-x86_64-unknown-linux-musl.tar.gz", archive, true)
 
-	if _, err := UpdateCLI(quiet); err == nil || !strings.Contains(err.Error(), "checksum") {
+	if _, err := UpdateCLI(UpdateOptions{}, quiet); err == nil || !strings.Contains(err.Error(), "checksum") {
 		t.Fatalf("expected checksum error, got %v", err)
 	}
 	if got := read(t, target); got != "keep-me" {
@@ -227,30 +227,34 @@ func TestUpdateCLIReinstallsInstalledDesktopAppWithNewBinary(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	// The downloaded binary is a shell script that logs its arguments and DOBASE_URL
+	// The downloaded binary logs its arguments, DOBASE_URL, and any other DOBASE_* vars
 	binDir := t.TempDir()
 	target := filepath.Join(binDir, "dobase")
 	logFile := filepath.Join(binDir, "reinstall.log")
 	os.WriteFile(target, []byte("old-binary"), 0o755)
 	currentExecutable = func() (string, error) { return target, nil }
 
-	newBinary := "#!/bin/sh\necho \"$DOBASE_URL|$*\" > " + logFile + "\n"
+	t.Setenv("DOBASE_TOKEN", "should-not-leak")
+	t.Setenv("DOBASE_APP", "/Applications/Other.app")
+	t.Setenv("DOBASE_EXTRA", "leak")
+
+	newBinary := "#!/bin/sh\necho \"$DOBASE_URL|$DOBASE_TOKEN|$DOBASE_APP|$DOBASE_EXTRA|$*\" > " + logFile + "\n"
 	archive := tarGzOf(t, "dobase", newBinary)
 	fakeCLIReleases(t, "2026.12.10", "dobase-x86_64-unknown-linux-musl.tar.gz", archive, false)
 
-	res, err := UpdateCLI(quiet)
+	res, err := UpdateCLI(UpdateOptions{}, quiet)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if !res.AppUpdated || res.AppServer != server || res.AppName != "Our Tools" {
 		t.Fatalf("unexpected result: %+v", res)
 	}
-	if got := strings.TrimSpace(read(t, logFile)); got != server+"|app install --no-open" {
-		t.Fatalf("new binary invoked with %q, want %q", got, server+"|app install --no-open")
+	if got := strings.TrimSpace(read(t, logFile)); got != server+"||||app install --no-open" {
+		t.Fatalf("new binary invoked with %q, want %q", got, server+"||||app install --no-open")
 	}
 }
 
-func TestStartUpdateCheckWritesStampOnlyAfterManifestIsRead(t *testing.T) {
+func TestStartUpdateCheckThrottlesFailedAttemptsForOneHour(t *testing.T) {
 	stateDir := t.TempDir()
 	t.Setenv("XDG_STATE_HOME", stateDir)
 	stampFile := filepath.Join(stateDir, "dobase", "update-check.json")
@@ -276,7 +280,7 @@ func TestStartUpdateCheckWritesStampOnlyAfterManifestIsRead(t *testing.T) {
 	nowFunc = func() time.Time { return now }
 	t.Cleanup(func() { nowFunc = oldNow })
 
-	// First check fails -> stamp must NOT be written
+	// First check fails -> attempted_at IS written before fetching, checked_at is NOT
 	ch := StartUpdateCheck(server.URL, "2026.09.24")
 	if ch == nil {
 		t.Fatal("expected check channel")
@@ -284,40 +288,53 @@ func TestStartUpdateCheckWritesStampOnlyAfterManifestIsRead(t *testing.T) {
 	if msg := <-ch; msg != "" {
 		t.Fatalf("failed fetch should stay quiet, got %q", msg)
 	}
-	if _, err := os.Stat(stampFile); !os.IsNotExist(err) {
-		t.Fatalf("stamp was written despite failed manifest fetch: %v", err)
+	stamp := api.MustParse(read(t, stampFile))
+	if stamp.Get("attempted_at").S() == "" || stamp.Get("checked_at").S() != "" {
+		t.Fatalf("expected attempted_at only after failed fetch, got %s", stamp.JSON())
 	}
 
-	// Next check at the same timestamp tries again and succeeds -> stamp IS written
+	// Within one hour, subsequent commands skip immediately without hitting the server
+	now = now.Add(59 * time.Minute)
+	if ch := StartUpdateCheck(server.URL, "2026.09.24"); ch != nil {
+		t.Fatal("should not retry failed check within 1 hour")
+	}
+	if hits != 1 {
+		t.Fatalf("expected still 1 manifest hit within 1 hour, got %d", hits)
+	}
+
+	// After 1 hour it tries again and succeeds -> checked_at IS written
+	now = now.Add(time.Minute)
 	fail = false
 	ch = StartUpdateCheck(server.URL, "2026.09.24")
 	if ch == nil {
-		t.Fatal("expected retry after failed fetch")
+		t.Fatal("expected retry after 1 hour")
 	}
 	if msg := <-ch; !strings.Contains(msg, "2026.12.09") {
 		t.Fatalf("expected update notice, got %q", msg)
 	}
-	if _, err := os.Stat(stampFile); err != nil {
-		t.Fatalf("stamp was not written after reading manifest: %v", err)
+	stamp = api.MustParse(read(t, stampFile))
+	if stamp.Get("checked_at").S() == "" {
+		t.Fatalf("expected checked_at after successful fetch, got %s", stamp.JSON())
 	}
 
 	// Subsequent check within 24h is throttled
+	now = now.Add(23 * time.Hour)
 	if ch := StartUpdateCheck(server.URL, "2026.09.24"); ch != nil {
-		t.Fatal("expected throttled check after stamp was written")
+		t.Fatal("expected throttled check within 24h after success")
 	}
 	if hits != 2 {
 		t.Fatalf("expected 2 manifest hits, got %d", hits)
 	}
 }
 
-func TestCheckUpdateFailsClearlyOnNonWritableDirectory(t *testing.T) {
+func TestCheckUpdateOnlyChecksWritabilityWhenNewerCLIAvailable(t *testing.T) {
 	if os.Geteuid() == 0 {
 		t.Skip("root bypasses directory permissions")
 	}
 	fakeSystem(t, "linux")
 	oldArch, oldExe, oldVer := goarch, currentExecutable, Version
 	t.Cleanup(func() { goarch, currentExecutable, Version = oldArch, oldExe, oldVer })
-	goarch, Version = "amd64", "2026.12.01"
+	goarch = "amd64"
 
 	roDir := t.TempDir()
 	target := filepath.Join(roDir, "dobase")
@@ -346,6 +363,18 @@ func TestCheckUpdateFailsClearlyOnNonWritableDirectory(t *testing.T) {
 		cliReleases = oldReleases
 	})
 
+	// When CLI is already up to date, a read-only CLI directory does NOT fail --check
+	Version = "2026.12.10"
+	res, err := CheckUpdate()
+	if err != nil {
+		t.Fatalf("up-to-date --check failed on read-only dir: %v", err)
+	}
+	if !res.CheckOnly || !res.UpToDate || res.Version != "2026.12.10" || downloads != 0 {
+		t.Fatalf("unexpected up-to-date check result: %+v (downloads=%d)", res, downloads)
+	}
+
+	// When a newer CLI is available, a read-only CLI directory fails clearly
+	Version = "2026.12.01"
 	if _, err := CheckUpdate(); err == nil || !strings.Contains(err.Error(), "Cannot write to "+roDir) {
 		t.Fatalf("expected clear non-writable error, got %v", err)
 	}
@@ -357,7 +386,7 @@ func TestCheckUpdateFailsClearlyOnNonWritableDirectory(t *testing.T) {
 	if err := os.Chmod(roDir, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	res, err := CheckUpdate()
+	res, err = CheckUpdate()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -411,7 +440,7 @@ func TestUpdateCLIShortCircuitsWhenAlreadyUpToDate(t *testing.T) {
 		cliReleases = oldReleases
 	})
 
-	res, err := UpdateCLI(quiet)
+	res, err := UpdateCLI(UpdateOptions{}, quiet)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -423,8 +452,8 @@ func TestUpdateCLIShortCircuitsWhenAlreadyUpToDate(t *testing.T) {
 	}
 }
 
-func TestUpdateCLIDefersOpenAppInTerminalAndHandlesAppUpdateFailures(t *testing.T) {
-	fakeSystem(t, "linux")
+func TestUpdateCLIDefersOpenAppInTerminalAndReopensAppOnFromAppFailures(t *testing.T) {
+	started := fakeSystem(t, "linux", "/usr/bin/electron")
 	oldArch, oldExe, oldVer, oldReinstall, oldTimeout := goarch, currentExecutable, Version, reinstallApp, waitAppExitTimeout
 	t.Cleanup(func() {
 		goarch, currentExecutable, Version, reinstallApp, waitAppExitTimeout = oldArch, oldExe, oldVer, oldReinstall, oldTimeout
@@ -451,14 +480,14 @@ func TestUpdateCLIDefersOpenAppInTerminalAndHandlesAppUpdateFailures(t *testing.
 	archive := tarGzOf(t, "dobase", "new-binary")
 	fakeCLIReleases(t, "2026.12.10", "dobase-x86_64-unknown-linux-musl.tar.gz", archive, false)
 
-	// 1. Terminal update while app is open: updates CLI, defers app, exits cleanly
+	// 1. Terminal update while app is open: updates CLI, defers app without writing any marker, exits cleanly
 	appRunning = func(data string) bool { return data == app.Data }
 	reinstallCalled := false
 	reinstallApp = func(string, string, bool) error {
 		reinstallCalled = true
 		return nil
 	}
-	res, err := UpdateCLI(quiet)
+	res, err := UpdateCLI(UpdateOptions{}, quiet)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -468,45 +497,147 @@ func TestUpdateCLIDefersOpenAppInTerminalAndHandlesAppUpdateFailures(t *testing.
 	if got := read(t, target); got != "new-binary" {
 		t.Fatalf("CLI binary not updated: %q", got)
 	}
-	if _, err := os.Stat(pendingAppUpdatePath(app.Data)); err != nil {
-		t.Fatalf("pending-app-update.json missing: %v", err)
+	if _, err := os.Stat(filepath.Join(app.Data, "pending-app-update.json")); !os.IsNotExist(err) {
+		t.Fatalf("pending-app-update.json should not be created")
 	}
 
-	// 2. App-initiated update where app stays open past timeout: does NOT proceed to reinstallApp
-	waitAppExitTimeout = 50 * time.Millisecond
-	t.Setenv("DOBASE_APP_UPDATE", "1")
 	logPath := filepath.Join(app.Data, "update.log")
-	t.Setenv("DOBASE_UPDATE_LOG", logPath)
-	if _, err := UpdateCLI(quiet); err == nil || !strings.Contains(err.Error(), "still open") {
+	fromAppOpts := UpdateOptions{
+		FromApp: true,
+		AppData: app.Data,
+		AppLog:  logPath,
+		AppPath: app.Program,
+		AppCode: app.Code,
+	}
+
+	// 2. App-initiated update failing checksum: records failure + log and reopens app via Show
+	appRunning = func(string) bool { return false }
+	*started = nil
+	fakeCLIReleases(t, "2026.12.10", "dobase-x86_64-unknown-linux-musl.tar.gz", archive, true)
+	if _, err := UpdateCLI(fromAppOpts, quiet); err == nil || !strings.Contains(err.Error(), "checksum") {
+		t.Fatalf("expected checksum error, got %v", err)
+	}
+	if len(*started) != 1 || (*started)[0] != "/usr/bin/electron "+app.Code {
+		t.Fatalf("expected app to reopen after checksum failure, started=%q", *started)
+	}
+	failure := api.MustParse(read(t, updateFailurePath(app.Data)))
+	if !strings.Contains(failure.Get("error").S(), "checksum") || failure.Get("log").S() != logPath {
+		t.Fatalf("unexpected update-failed.json after checksum failure: %s", failure.JSON())
+	}
+
+	// 3. App-initiated update where app stays open past timeout: does NOT reinstallApp, records failure, reopens app
+	fakeCLIReleases(t, "2026.12.10", "dobase-x86_64-unknown-linux-musl.tar.gz", archive, false)
+	waitAppExitTimeout = 50 * time.Millisecond
+	appRunning = func(data string) bool { return data == app.Data }
+	*started = nil
+	if _, err := UpdateCLI(fromAppOpts, quiet); err == nil || !strings.Contains(err.Error(), "still open") {
 		t.Fatalf("expected still-open error, got %v", err)
 	}
 	if reinstallCalled {
 		t.Fatal("reinstallApp must not run when the app stays open")
 	}
-	failure := api.MustParse(read(t, updateFailurePath(app.Data)))
+	if len(*started) != 1 || (*started)[0] != "/usr/bin/electron "+app.Code {
+		t.Fatalf("expected app to reopen after wait timeout, started=%q", *started)
+	}
+	failure = api.MustParse(read(t, updateFailurePath(app.Data)))
 	if !strings.Contains(failure.Get("error").S(), "still open") || failure.Get("log").S() != logPath {
 		t.Fatalf("unexpected update-failed.json: %s", failure.JSON())
 	}
 
-	// 3. App-initiated update where app exits cleanly: calls reinstallApp with noOpen=false and clears markers
+	// 4. App-initiated update where reinstallApp fails: records failure and reopens app
 	appRunning = func(string) bool { return false }
+	reinstallApp = func(string, string, bool) error {
+		return api.Failf("app install boom")
+	}
+	*started = nil
+	if _, err := UpdateCLI(fromAppOpts, quiet); err == nil || !strings.Contains(err.Error(), "app install boom") {
+		t.Fatalf("expected reinstall failure, got %v", err)
+	}
+	if len(*started) != 1 || (*started)[0] != "/usr/bin/electron "+app.Code {
+		t.Fatalf("expected app to reopen after reinstall failure, started=%q", *started)
+	}
+
+	// 5. App-initiated update succeeding: calls reinstallApp with noOpen=false and clears update-failed.json
 	gotNoOpen := true
 	reinstallApp = func(exe, srv string, noOpen bool) error {
 		gotNoOpen = noOpen
 		return nil
 	}
-	res, err = UpdateCLI(quiet)
+	*started = nil
+	res, err = UpdateCLI(fromAppOpts, quiet)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if !res.AppUpdated || gotNoOpen {
 		t.Fatalf("expected app update with noOpen=false: res=%+v noOpen=%v", res, gotNoOpen)
 	}
+	if len(*started) != 0 {
+		t.Fatalf("successful update should not call fallback Show, started=%q", *started)
+	}
 	if _, err := os.Stat(updateFailurePath(app.Data)); !os.IsNotExist(err) {
 		t.Fatalf("update-failed.json was not cleared on success")
 	}
-	if _, err := os.Stat(pendingAppUpdatePath(app.Data)); !os.IsNotExist(err) {
-		t.Fatalf("pending-app-update.json was not cleared on success")
+}
+
+func TestUpdateCLIFromAppMissingRecordLogsAndReopensViaExplicitPaths(t *testing.T) {
+	// Different XDG_DATA_HOME so AnyInstalledApp() finds nothing
+	started := fakeSystem(t, "linux", "/usr/bin/electron")
+	t.Setenv("XDG_DATA_HOME", t.TempDir())
+	oldArch, oldExe, oldVer := goarch, currentExecutable, Version
+	t.Cleanup(func() { goarch, currentExecutable, Version = oldArch, oldExe, oldVer })
+	goarch, Version = "amd64", "2026.12.10"
+
+	target := filepath.Join(t.TempDir(), "dobase")
+	os.WriteFile(target, []byte("current"), 0o755)
+	currentExecutable = func() (string, error) { return target, nil }
+	fakeCLIReleases(t, "2026.12.10", "dobase-x86_64-unknown-linux-musl.tar.gz", tarGzOf(t, "dobase", "new"), false)
+
+	// Linux: writes update-failed.json in AppData, writes error to AppLog, reopens execPath + code
+	appData := filepath.Join(t.TempDir(), "app-data")
+	appLog := filepath.Join(appData, "update.log")
+	opts := UpdateOptions{
+		FromApp: true,
+		AppData: appData,
+		AppLog:  appLog,
+		AppPath: "/usr/bin/electron",
+		AppCode: "/opt/dobase/shell",
+	}
+	if _, err := UpdateCLI(opts, quiet); err == nil || !strings.Contains(err.Error(), "Could not find the installed desktop app") {
+		t.Fatalf("expected missing app error on linux, got %v", err)
+	}
+	if len(*started) != 1 || (*started)[0] != "/usr/bin/electron /opt/dobase/shell" {
+		t.Fatalf("expected linux fallback reopen via execPath + code, started=%q", *started)
+	}
+	if gotLog := read(t, appLog); !strings.Contains(gotLog, "Could not find the installed desktop app") {
+		t.Fatalf("expected error written to AppLog, got %q", gotLog)
+	}
+	failure := api.MustParse(read(t, updateFailurePath(appData)))
+	if failure.Get("log").S() != appLog {
+		t.Fatalf("expected failure log %q, got %s", appLog, failure.JSON())
+	}
+
+	// macOS: reopens .app bundle via `open -a`
+	started = fakeSystem(t, "darwin", "open -a")
+	t.Setenv("XDG_DATA_HOME", t.TempDir())
+	goarch = "arm64"
+	fakeCLIReleases(t, "2026.12.10", "dobase-aarch64-apple-darwin.tar.gz", tarGzOf(t, "dobase", "new"), false)
+
+	macData := filepath.Join(t.TempDir(), "mac-data")
+	macLog := filepath.Join(macData, "update.log")
+	macBundle := "/Users/sem/Applications/Dobase.app"
+	if _, err := UpdateCLI(UpdateOptions{
+		FromApp: true,
+		AppData: macData,
+		AppLog:  macLog,
+		AppPath: macBundle,
+	}, quiet); err == nil {
+		t.Fatal("expected missing app error on macOS")
+	}
+	if len(*started) != 1 || (*started)[0] != "open -a "+macBundle {
+		t.Fatalf("expected macOS fallback reopen via open -a bundle, started=%q", *started)
+	}
+	if gotLog := read(t, macLog); !strings.Contains(gotLog, "Could not find the installed desktop app") {
+		t.Fatalf("expected error written to mac AppLog, got %q", gotLog)
 	}
 }
 

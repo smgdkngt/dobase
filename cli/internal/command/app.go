@@ -110,8 +110,11 @@ func InstallApp(server, electron string, tell func(string)) (App, error) {
 	}
 
 	// The Electron: yours (or remembered from an earlier --electron), the system's
-	// when new enough, or the newest release
-	if electron == "" && had && before.CustomElectron != "" {
+	// when new enough, or the newest release. "default" clears a remembered --electron.
+	switch {
+	case strings.EqualFold(strings.TrimSpace(electron), "default"):
+		electron = ""
+	case electron == "" && had && before.CustomElectron != "":
 		electron = before.CustomElectron
 	}
 	minElectron := parseMajorVersion(manifest.Get("dobase_clients", "electron").S())

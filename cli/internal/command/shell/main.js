@@ -1,14 +1,14 @@
 // Dobase as an app of its own: the server's pages in windows of this app, and
 // every other address handed to the system. `dobase app install` puts this
 // beside an Electron, with a config.json that names the server.
-const { app, BrowserWindow, Menu, clipboard, desktopCapturer, dialog, ipcMain, nativeTheme, net, screen, session, shell, systemPreferences } = require("electron")
+const { app, BrowserWindow, Menu, WebContentsView, clipboard, desktopCapturer, dialog, ipcMain, nativeTheme, net, screen, session, shell, systemPreferences } = require("electron")
 const { execFile, spawn } = require("node:child_process")
 const fs = require("node:fs")
 const path = require("node:path")
 const { pathToFileURL } = require("node:url")
 const { inside, page, outward } = require("./links")
 const { buildMenuTemplate } = require("./menu")
-const { checkClients, extractCheckFailure, formatUpdateFailure, shouldCheck, shouldNotifyUpdate, updateDialogOptions } = require("./updates")
+const { checkClients, cleanUpdateEnv, extractCheckFailure, formatUpdateFailure, parseCliVersion, shouldCheck, shouldNotifyUpdate, updateArgs, updateDialogOptions } = require("./updates")
 const { findBarBounds, sameFileURL } = require("./find")
 
 const config = JSON.parse(fs.readFileSync(path.join(__dirname, "config.json"), "utf8"))
@@ -26,7 +26,6 @@ const kept = path.join(config.data, "window.json")
 const updateStamp = path.join(config.data, "update-check.json")
 const updateLog = path.join(config.data, "update.log")
 const updateFailureFile = path.join(config.data, "update-failed.json")
-const pendingAppUpdateFile = path.join(config.data, "pending-app-update.json")
 const findURL = pathToFileURL(path.join(__dirname, "find.html")).href
 // A Mac's window gives the page the strip its buttons are in, as high as the
 // workspace's bar. Until a page turns out not to keep that strip free.
@@ -35,9 +34,9 @@ let strip = mac
 let started = false
 let waiting = null // a link that came before the app could show it
 let latest = null // the window last worked in
-let pendingUpdateEnv = null // set while quitting to hand off to `dobase update`
+let pendingUpdate = false // set while quitting to hand off to `dobase update`
 
-const findWindows = new Map() // parent BrowserWindow -> child Find BrowserWindow
+const findViews = new Map() // parent BrowserWindow -> child Find WebContentsView
 const findOwners = new Map() // child Find webContents.id -> parent BrowserWindow
 const lastFindText = new WeakMap() // parent BrowserWindow -> last query
 
@@ -54,46 +53,28 @@ if (app.requestSingleInstanceLock()) {
     if (!mac) app.quit()
   })
   app.on("activate", () => {
-    if (started && mainWindows().length === 0) open()
+    if (started && BrowserWindow.getAllWindows().length === 0) open()
   })
   app.on("will-quit", (event) => {
-    if (!pendingUpdateEnv) return
-    const extraEnv = pendingUpdateEnv
-    pendingUpdateEnv = null
+    if (!pendingUpdate) return
+    pendingUpdate = false
     event.preventDefault()
     spawnDetachedUpdate(
-      extraEnv,
       () => {
         app.releaseSingleInstanceLock()
         app.exit(0)
       },
       (err) => {
         writeUpdateFailure(`Could not start \`dobase update\`: ${err && err.message ? err.message : String(err)}`)
+        app.relaunch()
         app.releaseSingleInstanceLock()
         app.exit(0)
       },
     )
   })
-  app.whenReady().then(start)
+  app.whenReady().then(startApp)
 } else {
   app.quit()
-}
-
-function start() {
-  // If `dobase update` updated the CLI in a terminal while the app was open,
-  // finish updating the app now before opening any windows.
-  if (consumePendingAppUpdate()) {
-    spawnDetachedUpdate(
-      { DOBASE_APP_ONLY: "1" },
-      () => {
-        app.releaseSingleInstanceLock()
-        app.exit(0)
-      },
-      () => startApp(),
-    )
-    return
-  }
-  startApp()
 }
 
 function startApp() {
@@ -107,6 +88,8 @@ function startApp() {
       newWindow: () => open(),
       print: printActiveWindow,
       find: openFindBar,
+      findNext: () => findAgain(true),
+      findPrevious: () => findAgain(false),
       back: () => navigateHistory("back"),
       forward: () => navigateHistory("forward"),
     },
@@ -120,7 +103,7 @@ function startApp() {
     else app.setBadgeCount(n)
   })
 
-  // Find-in-page controls from the frameless Find child window (find.html)
+  // Find-in-page controls from the Find WebContentsView (find.html)
   const findParentFor = (event) => {
     if (!sameFileURL(event.senderFrame?.url, findURL)) return null
     const parent = findOwners.get(event.sender.id)
@@ -181,19 +164,8 @@ function startApp() {
   checkForUpdates({ manual: false })
 }
 
-function isFindWindow(win) {
-  return Boolean(win && !win.isDestroyed() && findOwners.has(win.webContents.id))
-}
-
-function mainWindows() {
-  return BrowserWindow.getAllWindows().filter((w) => !isFindWindow(w))
-}
-
 function activeWindow() {
   let win = BrowserWindow.getFocusedWindow()
-  if (win && !win.isDestroyed() && findOwners.has(win.webContents.id)) {
-    win = findOwners.get(win.webContents.id)
-  }
   if (!win || win.isDestroyed()) win = latest
   return win && !win.isDestroyed() ? win : null
 }
@@ -216,54 +188,57 @@ function printActiveWindow() {
 }
 
 function positionFindBar(parent) {
-  const findWin = findWindows.get(parent)
-  if (!findWin || findWin.isDestroyed() || parent.isDestroyed()) return
-  findWin.setBounds(findBarBounds(parent.getContentBounds(), { strip, stripHeight }))
+  const view = findViews.get(parent)
+  if (!view || view.webContents.isDestroyed() || parent.isDestroyed()) return
+  view.setBounds(findBarBounds(parent.getContentSize(), { strip, stripHeight }))
 }
 
 function closeFindBar(parent, { refocus = true } = {}) {
-  const findWin = findWindows.get(parent)
+  const view = findViews.get(parent)
   if (!parent.isDestroyed()) {
     parent.webContents.stopFindInPage("clearSelection")
   }
-  if (findWin) {
-    findWindows.delete(parent)
-    if (!findWin.isDestroyed()) {
-      findOwners.delete(findWin.webContents.id)
-      findWin.close()
+  if (view) {
+    findViews.delete(parent)
+    if (!view.webContents.isDestroyed()) {
+      findOwners.delete(view.webContents.id)
+    }
+    if (!parent.isDestroyed()) {
+      try { parent.contentView.removeChildView(view) } catch {}
+    }
+    if (!view.webContents.isDestroyed()) {
+      view.webContents.close()
     }
   }
   if (refocus && !parent.isDestroyed()) {
-    parent.focus()
+    parent.webContents.focus()
   }
+}
+
+function findAgain(forward) {
+  const parent = activeWindow()
+  if (!parent || !ours(parent.webContents.getURL())) return
+  const text = lastFindText.get(parent) || ""
+  if (!text) return
+  if (!findViews.has(parent)) {
+    openFindBar()
+    return
+  }
+  parent.webContents.findInPage(text, { forward, findNext: true })
 }
 
 function openFindBar() {
   const parent = activeWindow()
   if (!parent || !ours(parent.webContents.getURL())) return
-  let findWin = findWindows.get(parent)
-  if (findWin && !findWin.isDestroyed()) {
+  let view = findViews.get(parent)
+  if (view && !view.webContents.isDestroyed()) {
     positionFindBar(parent)
-    findWin.show()
-    findWin.focus()
-    findWin.webContents.send("dobase:find-focus", lastFindText.get(parent) || "")
+    view.webContents.focus()
+    view.webContents.send("dobase:find-focus", lastFindText.get(parent) || "")
     return
   }
 
-  const bounds = findBarBounds(parent.getContentBounds(), { strip, stripHeight })
-  findWin = new BrowserWindow({
-    parent,
-    ...bounds,
-    frame: false,
-    resizable: false,
-    movable: false,
-    minimizable: false,
-    maximizable: false,
-    fullscreenable: false,
-    skipTaskbar: true,
-    show: false,
-    hasShadow: true,
-    backgroundColor: nativeTheme.shouldUseDarkColors ? "#2c2c2e" : "#ffffff",
+  view = new WebContentsView({
     webPreferences: {
       preload: path.join(__dirname, "find_preload.js"),
       contextIsolation: true,
@@ -271,34 +246,32 @@ function openFindBar() {
       sandbox: true,
     },
   })
-  findWin.setMenuBarVisibility(false)
-  findWindows.set(parent, findWin)
-  findOwners.set(findWin.webContents.id, parent)
+  view.setBackgroundColor(nativeTheme.shouldUseDarkColors ? "#2c2c2e" : "#ffffff")
+  if (typeof view.setBorderRadius === "function") view.setBorderRadius(8)
 
-  const findContents = findWin.webContents
+  const findContents = view.webContents
+  const findId = findContents.id
+  findViews.set(parent, view)
+  findOwners.set(findId, parent)
+
   findContents.setWindowOpenHandler(() => ({ action: "deny" }))
   findContents.on("will-navigate", (event) => event.preventDefault())
   findContents.on("will-redirect", (event) => event.preventDefault())
 
-  findWin.once("ready-to-show", () => {
-    if (findWin.isDestroyed() || parent.isDestroyed()) return
+  findContents.once("did-finish-load", () => {
+    if (findContents.isDestroyed() || parent.isDestroyed()) return
     positionFindBar(parent)
-    findWin.show()
-    findWin.focus()
+    findContents.focus()
     findContents.send("dobase:find-focus", lastFindText.get(parent) || "")
   })
-  findWin.on("closed", () => {
-    if (findWindows.get(parent) === findWin) {
-      findWindows.delete(parent)
-      if (!parent.isDestroyed()) {
-        parent.webContents.stopFindInPage("clearSelection")
-        parent.focus()
-      }
-    }
-    findOwners.delete(findContents.id)
+  findContents.once("destroyed", () => {
+    if (findViews.get(parent) === view) findViews.delete(parent)
+    findOwners.delete(findId)
   })
 
-  findWin.loadFile(path.join(__dirname, "find.html"))
+  parent.contentView.addChildView(view)
+  positionFindBar(parent)
+  findContents.loadFile(path.join(__dirname, "find.html"))
 }
 
 function navigateHistory(direction) {
@@ -336,16 +309,6 @@ function writeUpdateStamp(stamp) {
   } catch {}
 }
 
-function consumePendingAppUpdate() {
-  try {
-    if (!fs.existsSync(pendingAppUpdateFile)) return false
-    fs.unlinkSync(pendingAppUpdateFile)
-    return true
-  } catch {
-    return false
-  }
-}
-
 function writeUpdateFailure(errorMessage) {
   try {
     fs.mkdirSync(config.data, { recursive: true })
@@ -373,38 +336,53 @@ function showPreviousUpdateFailure() {
   else dialog.showMessageBox(notice)
 }
 
+function getInstalledCliVersion() {
+  return new Promise((resolve) => {
+    execFile(cliBinary(), ["--version"], { timeout: 5000, env: cleanUpdateEnv(process.env) }, (error, stdout) => {
+      if (error) return resolve(null)
+      resolve(parseCliVersion(stdout))
+    })
+  })
+}
+
 async function checkForUpdates({ manual }) {
   const now = Date.now()
   const stamp = readUpdateStamp()
-  if (!manual && !shouldCheck(stamp.checkedAt, now)) return
+  const installedCli = await getInstalledCliVersion()
+  const shouldFetchManifest = manual || shouldCheck(stamp.checkedAt, now)
 
-  const manifestURL = config.server.replace(/\/*$/, "") + "/manifest"
-  let manifest
-  try {
-    const response = await net.fetch(manifestURL, {
-      headers: { Accept: "application/json" },
-      signal: AbortSignal.timeout(5000),
-    })
-    if (!response.ok) throw new Error(`HTTP ${response.status}`)
-    manifest = await response.json()
-  } catch (error) {
-    if (manual) {
-      const parent = activeWindow()
-      const options = {
-        type: "warning", buttons: ["OK"], defaultId: 0,
-        message: "Could not check for updates",
-        detail: `${manifestURL}\n${error && error.message ? error.message : String(error)}`,
+  let manifest = null
+  if (shouldFetchManifest) {
+    const manifestURL = config.server.replace(/\/*$/, "") + "/manifest"
+    try {
+      const response = await net.fetch(manifestURL, {
+        headers: { Accept: "application/json" },
+        signal: AbortSignal.timeout(5000),
+      })
+      if (!response.ok) throw new Error(`HTTP ${response.status}`)
+      manifest = await response.json()
+      stamp.checkedAt = now
+      writeUpdateStamp(stamp)
+    } catch (error) {
+      if (manual) {
+        const parent = activeWindow()
+        const options = {
+          type: "warning", buttons: ["OK"], defaultId: 0,
+          message: "Could not check for updates",
+          detail: `${manifestURL}\n${error && error.message ? error.message : String(error)}`,
+        }
+        if (parent) await dialog.showMessageBox(parent, options)
+        else await dialog.showMessageBox(options)
+        return
       }
-      if (parent) await dialog.showMessageBox(parent, options)
-      else await dialog.showMessageBox(options)
     }
-    return
   }
 
-  stamp.checkedAt = now
-  writeUpdateStamp(stamp)
-
-  const status = checkClients({ cli: config.cli, electron: process.versions.electron }, manifest.dobase_clients)
+  const status = checkClients(
+    { cli: config.cli, electron: process.versions.electron },
+    manifest && manifest.dobase_clients,
+    installedCli,
+  )
   const decision = shouldNotifyUpdate(status, {
     manual,
     customElectron: config.customElectron,
@@ -444,7 +422,7 @@ function cliBinary() {
 
 function checkCanUpdate() {
   return new Promise((resolve) => {
-    execFile(cliBinary(), ["update", "--check"], { timeout: 15000 }, (error, stdout, stderr) => {
+    execFile(cliBinary(), ["update", "--check"], { timeout: 15000, env: cleanUpdateEnv(process.env) }, (error, stdout, stderr) => {
       if (error) {
         resolve({ ok: false, reason: extractCheckFailure(error, stdout, stderr) })
       } else {
@@ -454,17 +432,24 @@ function checkCanUpdate() {
   })
 }
 
-function spawnDetachedUpdate(extraEnv, onSpawn, onError) {
+function spawnDetachedUpdate(onSpawn, onError) {
   const cli = cliBinary()
   let logFd = "ignore"
   try {
     fs.mkdirSync(config.data, { recursive: true })
     logFd = fs.openSync(updateLog, "w")
   } catch {}
-  const child = spawn(cli, ["update"], {
+  const args = updateArgs({
+    data: config.data,
+    log: updateLog,
+    platform: process.platform,
+    execPath: process.execPath,
+    code: __dirname,
+  })
+  const child = spawn(cli, args, {
     detached: true,
     stdio: ["ignore", logFd, logFd],
-    env: { ...process.env, DOBASE_APP_UPDATE: "1", DOBASE_UPDATE_LOG: updateLog, ...extraEnv },
+    env: cleanUpdateEnv(process.env),
   })
   if (typeof logFd === "number") {
     try { fs.closeSync(logFd) } catch {}
@@ -491,7 +476,7 @@ async function runUpdate() {
     else await dialog.showMessageBox(options)
     return
   }
-  pendingUpdateEnv = {}
+  pendingUpdate = true
   app.quit()
 }
 
@@ -502,9 +487,14 @@ function show(link) {
     return
   }
   const address = page(config.server, link)
-  if (address || !latest) return open(address)
+  if (address || !latest) {
+    open(address)
+    showPreviousUpdateFailure()
+    return
+  }
   if (latest.isMinimized()) latest.restore()
   latest.focus()
+  showPreviousUpdateFailure()
 }
 
 function linkIn(argv) {
@@ -522,7 +512,7 @@ function open(address, where = place()) {
   window.setMenuBarVisibility(false)
   latest = window
   window.on("focus", () => { latest = window })
-  for (const eventName of ["move", "resize", "enter-full-screen", "leave-full-screen", "maximize", "unmaximize"]) {
+  for (const eventName of ["resize", "enter-full-screen", "leave-full-screen", "maximize", "unmaximize"]) {
     window.on(eventName, () => positionFindBar(window))
   }
   window.on("close", () => {
@@ -532,14 +522,14 @@ function open(address, where = place()) {
   })
   window.on("closed", () => {
     closeFindBar(window, { refocus: false })
-    if (latest === window) latest = mainWindows()[0] || null
+    if (latest === window) latest = BrowserWindow.getAllWindows()[0] || null
   })
 
   const contents = window.webContents
   contents.on("found-in-page", (event, result) => {
-    const findWin = findWindows.get(window)
-    if (findWin && !findWin.isDestroyed()) {
-      findWin.webContents.send("dobase:find-result", { active: result.activeMatchOrdinal, matches: result.matches })
+    const view = findViews.get(window)
+    if (view && !view.webContents.isDestroyed()) {
+      view.webContents.send("dobase:find-result", { active: result.activeMatchOrdinal, matches: result.matches })
     }
   })
   // Another page of the server gets a window of its own, the rest goes to the system
@@ -563,7 +553,7 @@ function open(address, where = place()) {
       message: "Leave this page?", detail: "Changes you made may not be saved.",
     }) === 0
     if (leave) event.preventDefault()
-    else pendingUpdateEnv = null
+    else pendingUpdate = false
   })
   contents.on("context-menu", (event, at) => {
     const items = menuFor(contents, at)

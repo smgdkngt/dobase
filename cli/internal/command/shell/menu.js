@@ -49,6 +49,8 @@ function buildMenuTemplate({ name, mac, actions }) {
     { role: "selectAll" },
     { type: "separator" },
     { label: "Find…", accelerator: "CmdOrCtrl+F", click: act.find },
+    { label: "Find Next", accelerator: "CmdOrCtrl+G", click: act.findNext },
+    { label: "Find Previous", accelerator: "Shift+CmdOrCtrl+G", click: act.findPrevious },
   ]
 
   const viewSubmenu = [

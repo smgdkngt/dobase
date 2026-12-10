@@ -629,6 +629,26 @@ func TestCustomElectronIsRememberedAcrossUpdatesAndWarnsWhenTooOld(t *testing.T)
 	if cfg.Get("customElectron").S() != "/opt/electron/electron" {
 		t.Errorf("config.json lost customElectron on update: %s", cfg.JSON())
 	}
+
+	// Passing "default" resets custom Electron and falls back to normal selection
+	lookPath = func(string) (string, error) { return "", os.ErrNotExist }
+	reset, err := InstallApp(server, "default", quiet)
+	if err != nil {
+		t.Fatal(err)
+	}
+	home, _ := homeDir()
+	wantProgram := filepath.Join(home, ".local", "share", "dobase", "electron", "electron")
+	if reset.Program != wantProgram || reset.CustomElectron != "" || reset.Electron != "44.6.0" || *downloads != 1 {
+		t.Fatalf("reset install: app=%+v downloads=%d", reset, *downloads)
+	}
+	cfg = api.MustParse(read(t, reset.Code, "config.json"))
+	if cfg.Get("customElectron").S() != "" {
+		t.Errorf("config.json still has customElectron after reset: %s", cfg.JSON())
+	}
+	saved, found := InstalledApp(server)
+	if !found || saved.CustomElectron != "" {
+		t.Errorf("saved app still has CustomElectron after reset: %+v (found=%v)", saved, found)
+	}
 }
 
 func TestInstallAppNeedsAServerThatIsADobase(t *testing.T) {

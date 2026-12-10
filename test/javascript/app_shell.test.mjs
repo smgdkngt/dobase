@@ -19,6 +19,7 @@ const {
   DAY_MS,
   WEEK_MS,
   parseCalVer,
+  parseCliVersion,
   versionOlder,
   majorVersion,
   checkClients,
@@ -27,6 +28,9 @@ const {
   updateDialogOptions,
   formatUpdateFailure,
   extractCheckFailure,
+  cleanUpdateEnv,
+  appLaunchPath,
+  updateArgs,
 } = loadShell("updates.js")
 const { buildMenuTemplate } = loadShell("menu.js")
 const { FIND_BAR_WIDTH, FIND_BAR_HEIGHT, findBarBounds, formatFindCount, sameFileURL } = loadShell("find.js")
@@ -88,6 +92,16 @@ test("CalVer and Electron versions are compared against dobase_clients", () => {
   assert.equal(checkClients({ cli: "dev", electron: "44.6.0" }, { cli: "2026.12.09", electron: 44 }).outdated, false)
   assert.equal(checkClients({ cli: "dev", electron: "43.0.0" }, { cli: "2026.12.09", electron: 44 }).outdated, true)
   assert.equal(checkClients({ cli: "2026.09.24", electron: "43.0.0" }, null).outdated, false)
+
+  // Installed CLI newer than app config.cli triggers update even without a manifest
+  assert.equal(parseCliVersion("dobase 2026.12.10\n"), "2026.12.10")
+  assert.equal(parseCliVersion("dobase dev\n"), null)
+  const behindInstalled = checkClients({ cli: "2026.12.09", electron: "44.6.0" }, null, "2026.12.10")
+  assert.equal(behindInstalled.outdated, true)
+  assert.equal(behindInstalled.cliOutdated, true)
+  assert.equal(behindInstalled.cliOlderThanInstalled, true)
+  assert.equal(checkClients({ cli: "2026.12.10", electron: "44.6.0" }, null, "2026.12.10").outdated, false)
+  assert.equal(checkClients({ cli: "dev", electron: "44.6.0" }, null, "2026.12.10").outdated, false)
 })
 
 test("update check runs at most once per day and custom --electron warns at most once per week", () => {
@@ -145,6 +159,7 @@ test("update dialogs explain custom --electron paths and previous update failure
   assert.deepEqual(customDlg.buttons, ["OK"])
   assert.ok(customDlg.detail.includes("/opt/electron/electron"))
   assert.ok(customDlg.detail.includes("Electron 44"))
+  assert.ok(customDlg.detail.includes("dobase app install --electron default"))
 
   const bothOutdated = checkClients({ cli: "2026.09.24", electron: "43.0.0" }, { cli: "2026.12.09", electron: 44 })
   const bothDlg = updateDialogOptions(bothOutdated, {
@@ -156,6 +171,62 @@ test("update dialogs explain custom --electron paths and previous update failure
   assert.equal(bothDlg.canAutoUpdate, true)
   assert.deepEqual(bothDlg.buttons, ["Update", "Later"])
   assert.ok(bothDlg.detail.includes("/opt/electron/electron"))
+  assert.ok(bothDlg.detail.includes("dobase app install --electron default"))
+
+  const installedOnly = checkClients({ cli: "2026.12.09", electron: "44.6.0" }, null, "2026.12.10")
+  const installedDlg = updateDialogOptions(installedOnly, {
+    name: "Dobase",
+    server: "https://dobase.test",
+    electronVersion: "44.6.0",
+  })
+  assert.equal(installedDlg.canAutoUpdate, true)
+  assert.deepEqual(installedDlg.buttons, ["Update", "Later"])
+  assert.ok(installedDlg.detail.includes("2026.12.10"))
+
+  const cleanEnv = cleanUpdateEnv({
+    PATH: "/usr/bin",
+    HOME: "/home/sem",
+    DOBASE_URL: "https://dobase.test",
+    DOBASE_TOKEN: "secret",
+    DOBASE_APP_UPDATE: "1",
+    ELECTRON_RUN_AS_NODE: "1",
+  })
+  assert.deepEqual(cleanEnv, { PATH: "/usr/bin", HOME: "/home/sem" })
+
+  assert.equal(appLaunchPath({ platform: "darwin", execPath: "/Users/sem/Applications/Dobase.app/Contents/MacOS/Electron" }), "/Users/sem/Applications/Dobase.app")
+  assert.equal(appLaunchPath({ platform: "linux", execPath: "/usr/bin/electron" }), "/usr/bin/electron")
+
+  assert.deepEqual(
+    updateArgs({
+      data: "/home/sem/.local/share/dobase/data",
+      log: "/home/sem/.local/share/dobase/data/update.log",
+      platform: "linux",
+      execPath: "/usr/bin/electron",
+      code: "/home/sem/.local/share/dobase/shell",
+    }),
+    [
+      "update", "--from-app",
+      "--app-data", "/home/sem/.local/share/dobase/data",
+      "--app-log", "/home/sem/.local/share/dobase/data/update.log",
+      "--app-path", "/usr/bin/electron",
+      "--app-code", "/home/sem/.local/share/dobase/shell",
+    ],
+  )
+  assert.deepEqual(
+    updateArgs({
+      data: "/Users/sem/.local/share/dobase/data",
+      log: "/Users/sem/.local/share/dobase/data/update.log",
+      platform: "darwin",
+      execPath: "/Users/sem/Applications/Dobase.app/Contents/MacOS/Electron",
+      code: "/Users/sem/Applications/Dobase.app/Contents/Resources/app",
+    }),
+    [
+      "update", "--from-app",
+      "--app-data", "/Users/sem/.local/share/dobase/data",
+      "--app-log", "/Users/sem/.local/share/dobase/data/update.log",
+      "--app-path", "/Users/sem/Applications/Dobase.app",
+    ],
+  )
 
   const failure = formatUpdateFailure({ error: "Updated dobase, but app install failed", log: "/data/update.log" })
   assert.equal(failure.message, "The previous update failed")
@@ -168,18 +239,18 @@ test("update dialogs explain custom --electron paths and previous update failure
   assert.ok(extractCheckFailure(Object.assign(new Error("spawn"), { code: "ENOENT" }), "", "").includes("dobase"))
 })
 
-test("Find child window bounds, count formatting, and file URL sender check", () => {
+test("Find WebContentsView bounds, count formatting, and file URL sender check", () => {
   assert.deepEqual(
-    findBarBounds({ x: 100, y: 50, width: 1200, height: 800 }, { strip: true, stripHeight: 36 }),
-    { x: 100 + 1200 - FIND_BAR_WIDTH - 12, y: 50 + 36 + 8, width: FIND_BAR_WIDTH, height: FIND_BAR_HEIGHT },
+    findBarBounds([1200, 800], { strip: true, stripHeight: 36 }),
+    { x: 1200 - FIND_BAR_WIDTH - 12, y: 36 + 8, width: FIND_BAR_WIDTH, height: FIND_BAR_HEIGHT },
   )
   assert.deepEqual(
-    findBarBounds({ x: 0, y: 0, width: 1000, height: 700 }, { strip: false }),
+    findBarBounds({ width: 1000, height: 700 }, { strip: false }),
     { x: 1000 - FIND_BAR_WIDTH - 12, y: 8, width: FIND_BAR_WIDTH, height: FIND_BAR_HEIGHT },
   )
-  const narrow = findBarBounds({ x: 10, y: 20, width: 260, height: 400 }, { strip: false })
+  const narrow = findBarBounds([260, 400], { strip: false })
   assert.equal(narrow.width, 236)
-  assert.equal(narrow.x, 22)
+  assert.equal(narrow.x, 12)
 
   assert.equal(formatFindCount("", { active: 1, matches: 3 }), "")
   assert.equal(formatFindCount("abc", { active: 2, matches: 5 }), "2 / 5")
@@ -201,6 +272,8 @@ test("macOS menu has app menu with Settings and Check for Updates, plus File, Ed
     newWindow: () => called.push("newWindow"),
     print: () => called.push("print"),
     find: () => called.push("find"),
+    findNext: () => called.push("findNext"),
+    findPrevious: () => called.push("findPrevious"),
     back: () => called.push("back"),
     forward: () => called.push("forward"),
   }
@@ -222,6 +295,8 @@ test("macOS menu has app menu with Settings and Check for Updates, plus File, Ed
 
   const editItems = template[2].submenu
   assert.equal(editItems.find((/** @type {any} */ i) => i.label === "Find…").accelerator, "CmdOrCtrl+F")
+  assert.equal(editItems.find((/** @type {any} */ i) => i.label === "Find Next").accelerator, "CmdOrCtrl+G")
+  assert.equal(editItems.find((/** @type {any} */ i) => i.label === "Find Previous").accelerator, "Shift+CmdOrCtrl+G")
 
   const viewItems = template[3].submenu
   assert.equal(viewItems.find((/** @type {any} */ i) => i.label === "Back").accelerator, "CmdOrCtrl+[")
@@ -233,9 +308,11 @@ test("macOS menu has app menu with Settings and Check for Updates, plus File, Ed
   fileItems.find((/** @type {any} */ i) => i.label === "New Window").click()
   fileItems.find((/** @type {any} */ i) => i.label === "Print…").click()
   editItems.find((/** @type {any} */ i) => i.label === "Find…").click()
+  editItems.find((/** @type {any} */ i) => i.label === "Find Next").click()
+  editItems.find((/** @type {any} */ i) => i.label === "Find Previous").click()
   viewItems.find((/** @type {any} */ i) => i.label === "Back").click()
   viewItems.find((/** @type {any} */ i) => i.label === "Forward").click()
-  assert.deepEqual(called, ["settings", "updates", "newWindow", "print", "find", "back", "forward"])
+  assert.deepEqual(called, ["settings", "updates", "newWindow", "print", "find", "findNext", "findPrevious", "back", "forward"])
 })
 
 test("Linux menu omits app menu and puts Settings and Check for Updates in File", () => {
@@ -255,10 +332,15 @@ test("preload.js stays focused on data-app-window and badge bridge without injec
   assert.ok(!preload.includes("dobase:find"))
 })
 
-test("main.js verifies event.senderFrame?.url on every IPC handler", () => {
+test("main.js uses WebContentsView for Find, verifies senderFrame, and has no startup auto-update env vars", () => {
   const main = readFileSync(new URL("main.js", shell), "utf8")
   assert.ok(main.includes("ours(event.senderFrame?.url)"))
   assert.ok(main.includes("sameFileURL(event.senderFrame?.url, findURL)"))
+  assert.ok(main.includes("new WebContentsView"))
+  assert.ok(main.includes("contentView.addChildView"))
+  assert.ok(!main.includes("DOBASE_APP_UPDATE"))
+  assert.ok(!main.includes("DOBASE_APP_ONLY"))
+  assert.ok(!main.includes("pending-app-update"))
 })
 
 test("the scripts are ones Electron can read", () => {

@@ -25,19 +25,20 @@ var Version = "dev"
 
 // Where CLI releases live, and what tests can swap.
 var (
-	cliReleases          = "https://github.com/smgdkngt/dobase/releases"
-	currentExecutable    = os.Executable
-	manifestCheckTimeout = 1500 * time.Millisecond
-	updateCheckInterval  = 24 * time.Hour
-	nowFunc              = time.Now
-	waitAppExitTimeout   = 10 * time.Second
-	reinstallApp         = func(exe, server string, noOpen bool) error {
+	cliReleases           = "https://github.com/smgdkngt/dobase/releases"
+	currentExecutable     = os.Executable
+	manifestCheckTimeout  = 1500 * time.Millisecond
+	updateCheckInterval   = 24 * time.Hour
+	updateAttemptInterval = time.Hour
+	nowFunc               = time.Now
+	waitAppExitTimeout    = 10 * time.Second
+	reinstallApp          = func(exe, server string, noOpen bool) error {
 		args := []string{"app", "install"}
 		if noOpen {
 			args = append(args, "--no-open")
 		}
 		cmd := exec.Command(exe, args...)
-		cmd.Env = append(os.Environ(), "DOBASE_URL="+server)
+		cmd.Env = cleanEnv(os.Environ(), "DOBASE_URL="+server)
 		out, err := cmd.CombinedOutput()
 		if err != nil {
 			detail := strings.TrimSpace(string(out))
@@ -49,6 +50,28 @@ var (
 		return nil
 	}
 )
+
+// UpdateOptions controls an update initiated from the desktop app.
+type UpdateOptions struct {
+	FromApp bool
+	AppData string // app's userData directory (for SingletonLock and update-failed.json)
+	AppLog  string // log file path to record failure details
+	AppPath string // app bundle (macOS) or executable (Linux) to reopen on failure
+	AppCode string // app scripts directory passed to Electron on Linux when reopening
+}
+
+// cleanEnv returns environ without any DOBASE_* variables, plus extra.
+func cleanEnv(environ []string, extra ...string) []string {
+	out := make([]string, 0, len(environ)+len(extra))
+	for _, entry := range environ {
+		key, _, _ := strings.Cut(entry, "=")
+		if strings.HasPrefix(strings.ToUpper(key), "DOBASE_") {
+			continue
+		}
+		out = append(out, entry)
+	}
+	return append(out, extra...)
+}
 
 // UpdateResult says what `dobase update` (or `dobase update --check`) found or installed.
 type UpdateResult struct {
@@ -122,9 +145,11 @@ func StartUpdateCheck(server, currentVersion string) <-chan string {
 		return nil
 	}
 	statePath := filepath.Join(config.StateDir(), "update-check.json")
-	if checkedRecently(statePath, nowFunc()) {
+	now := nowFunc()
+	if checkedRecently(statePath, now) {
 		return nil
 	}
+	recordUpdateStamp(statePath, now, time.Time{})
 
 	ch := make(chan string, 1)
 	go func() {
@@ -133,7 +158,8 @@ func StartUpdateCheck(server, currentVersion string) <-chan string {
 		if !ok {
 			return
 		}
-		recordUpdateCheck(statePath, nowFunc())
+		done := nowFunc()
+		recordUpdateStamp(statePath, done, done)
 		if required == "" || !VersionOlder(currentVersion, required) {
 			return
 		}
@@ -151,20 +177,29 @@ func checkedRecently(path string, now time.Time) bool {
 	if err != nil {
 		return false
 	}
-	checkedAt, err := time.Parse(time.RFC3339, data.Get("checked_at").S())
-	if err != nil {
-		return false
+	if checkedAt, err := time.Parse(time.RFC3339, data.Get("checked_at").S()); err == nil && now.Sub(checkedAt) < updateCheckInterval {
+		return true
 	}
-	return now.Sub(checkedAt) < updateCheckInterval
+	if attemptedAt, err := time.Parse(time.RFC3339, data.Get("attempted_at").S()); err == nil && now.Sub(attemptedAt) < updateAttemptInterval {
+		return true
+	}
+	return false
 }
 
-func recordUpdateCheck(path string, now time.Time) {
+func recordUpdateStamp(path string, attemptedAt, checkedAt time.Time) {
 	dir := filepath.Dir(path)
 	if err := os.MkdirAll(dir, 0o700); err != nil {
 		return
 	}
+	stamp := api.Object()
+	if !attemptedAt.IsZero() {
+		stamp = stamp.With("attempted_at", attemptedAt.UTC().Format(time.RFC3339))
+	}
+	if !checkedAt.IsZero() {
+		stamp = stamp.With("checked_at", checkedAt.UTC().Format(time.RFC3339))
+	}
 	tmp := path + ".new"
-	body := api.Object("checked_at", now.UTC().Format(time.RFC3339)).Pretty() + "\n"
+	body := stamp.Pretty() + "\n"
 	if err := os.WriteFile(tmp, []byte(body), 0o600); err != nil {
 		return
 	}
@@ -289,45 +324,55 @@ func checkWritableDir(dir string) error {
 	return nil
 }
 
-func pendingAppUpdatePath(data string) string {
-	return filepath.Join(data, "pending-app-update.json")
-}
-
 func updateFailurePath(data string) string {
 	return filepath.Join(data, "update-failed.json")
 }
 
-func writePendingAppUpdate(data, version string) error {
-	if err := os.MkdirAll(data, 0o700); err != nil {
-		return err
-	}
-	body := api.Object("version", version, "at", nowFunc().UTC().Format(time.RFC3339)).Pretty() + "\n"
-	return os.WriteFile(pendingAppUpdatePath(data), []byte(body), 0o600)
-}
-
-func clearPendingAppUpdate(data string) {
-	_ = os.Remove(pendingAppUpdatePath(data))
-}
-
-func recordUpdateFailure(data string, err error) {
-	if err == nil || data == "" {
+func recordUpdateFailure(dataDir, logPath string, err error) {
+	if err == nil {
 		return
 	}
-	_ = os.MkdirAll(data, 0o700)
-	logPath := os.Getenv("DOBASE_UPDATE_LOG")
-	if logPath == "" {
-		logPath = filepath.Join(data, "update.log")
+	msg := Clean(err.Error())
+	if logPath == "" && dataDir != "" {
+		logPath = filepath.Join(dataDir, "update.log")
 	}
-	body := api.Object("error", Clean(err.Error()), "log", logPath, "at", nowFunc().UTC().Format(time.RFC3339)).Pretty() + "\n"
-	_ = os.WriteFile(updateFailurePath(data), []byte(body), 0o600)
+	if logPath != "" {
+		_ = os.MkdirAll(filepath.Dir(logPath), 0o700)
+		if f, openErr := os.OpenFile(logPath, os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o600); openErr == nil {
+			_, _ = fmt.Fprintf(f, "Error: %s\n", msg)
+			_ = f.Close()
+		}
+	}
+	if dataDir == "" {
+		return
+	}
+	_ = os.MkdirAll(dataDir, 0o700)
+	body := api.Object("error", msg, "log", logPath, "at", nowFunc().UTC().Format(time.RFC3339)).Pretty() + "\n"
+	_ = os.WriteFile(updateFailurePath(dataDir), []byte(body), 0o600)
 }
 
 func clearUpdateFailure(data string) {
+	if data == "" {
+		return
+	}
 	_ = os.Remove(updateFailurePath(data))
 }
 
-// CheckUpdate verifies that the current binary's directory is writable and
-// checks the latest release tag without downloading anything.
+func reopenAppPath(appPath, appCode string) error {
+	if appPath == "" {
+		return nil
+	}
+	if goos == "darwin" && strings.HasSuffix(appPath, ".app") {
+		return run("open", "-a", appPath)
+	}
+	if appCode != "" {
+		return start(appPath, appCode)
+	}
+	return start(appPath)
+}
+
+// CheckUpdate checks the latest release tag without downloading anything, and
+// verifies that the current binary's directory is writable when a newer CLI is available.
 func CheckUpdate() (UpdateResult, error) {
 	if _, err := cliArchiveName(); err != nil {
 		return UpdateResult{}, err
@@ -336,18 +381,21 @@ func CheckUpdate() (UpdateResult, error) {
 	if err != nil {
 		return UpdateResult{}, api.Failf("Could not find the dobase binary to replace: %v", err)
 	}
-	if err := checkWritableDir(filepath.Dir(exe)); err != nil {
-		return UpdateResult{}, err
-	}
 	tag, err := latestCLIRelease()
 	if err != nil {
 		return UpdateResult{}, err
+	}
+	upToDate := isUpToDate(Version, tag)
+	if !upToDate {
+		if err := checkWritableDir(filepath.Dir(exe)); err != nil {
+			return UpdateResult{}, err
+		}
 	}
 	return UpdateResult{
 		Version:        tag,
 		CurrentVersion: Version,
 		Path:           exe,
-		UpToDate:       isUpToDate(Version, tag),
+		UpToDate:       upToDate,
 		CheckOnly:      true,
 	}, nil
 }
@@ -355,84 +403,114 @@ func CheckUpdate() (UpdateResult, error) {
 // UpdateCLI downloads the latest dobase release for this system, checks its
 // SHA-256 checksum, replaces the current binary atomically, and refreshes the
 // desktop app if one is installed.
-func UpdateCLI(tell func(string)) (UpdateResult, error) {
-	fromApp := os.Getenv("DOBASE_APP_UPDATE") != ""
-	appOnly := fromApp && os.Getenv("DOBASE_APP_ONLY") != ""
+func UpdateCLI(opts UpdateOptions, tell func(string)) (UpdateResult, error) {
 	app, hasApp := AnyInstalledApp()
-	fail := func(res UpdateResult, err error) (UpdateResult, error) {
-		if fromApp && hasApp && err != nil {
-			recordUpdateFailure(app.Data, err)
+	dataDir := opts.AppData
+	if dataDir == "" && hasApp {
+		dataDir = app.Data
+	}
+	logPath := opts.AppLog
+	if logPath == "" && dataDir != "" {
+		logPath = filepath.Join(dataDir, "update.log")
+	}
+
+	reopen := func() {
+		if hasApp {
+			if err := app.Show(""); err == nil {
+				return
+			}
+		}
+		if opts.AppPath != "" {
+			_ = reopenAppPath(opts.AppPath, opts.AppCode)
+		}
+	}
+
+	fail := func(res UpdateResult, err error, waited bool) (UpdateResult, error) {
+		if opts.FromApp && err != nil {
+			recordUpdateFailure(dataDir, logPath, err)
+			if !waited && dataDir != "" {
+				waitForAppExit(dataDir)
+			}
+			reopen()
 		}
 		return res, err
 	}
 
 	exe, err := resolveExecutable()
 	if err != nil {
-		return fail(UpdateResult{}, api.Failf("Could not find the dobase binary to replace: %v", err))
+		return fail(UpdateResult{}, api.Failf("Could not find the dobase binary to replace: %v", err), false)
 	}
 
 	result := UpdateResult{Version: Version, CurrentVersion: Version, Path: exe}
+	cliUpdated := false
 
-	if !appOnly {
-		archiveName, err := cliArchiveName()
+	archiveName, err := cliArchiveName()
+	if err != nil {
+		return fail(result, err, false)
+	}
+	tag, err := latestCLIRelease()
+	if err != nil {
+		return fail(result, err, false)
+	}
+	if isUpToDate(Version, tag) {
+		if !opts.FromApp {
+			result.UpToDate = true
+			return result, nil
+		}
+		result.Version = Version
+	} else {
+		if err := checkWritableDir(filepath.Dir(exe)); err != nil {
+			return fail(result, err, false)
+		}
+		base := cliReleases + "/download/" + tag + "/"
+		checksumBytes, _, err := fetch(base + archiveName + ".sha256")
 		if err != nil {
-			return fail(result, err)
+			return fail(result, err, false)
 		}
-		tag, err := latestCLIRelease()
+		fields := strings.Fields(string(checksumBytes))
+		if len(fields) == 0 {
+			return fail(result, api.Failf("Could not read the checksum for %s.", archiveName), false)
+		}
+		expected := strings.ToLower(fields[0])
+
+		tell(fmt.Sprintf("Downloading dobase %s…", tag))
+		archiveFile, err := downloadAndVerify(base+archiveName, expected)
 		if err != nil {
-			return fail(result, err)
+			return fail(result, err, false)
 		}
-		if isUpToDate(Version, tag) {
-			if !fromApp {
-				result.UpToDate = true
-				return result, nil
-			}
-			result.Version = Version
-		} else {
-			if err := checkWritableDir(filepath.Dir(exe)); err != nil {
-				return fail(result, err)
-			}
-			base := cliReleases + "/download/" + tag + "/"
-			checksumBytes, _, err := fetch(base + archiveName + ".sha256")
-			if err != nil {
-				return fail(result, err)
-			}
-			fields := strings.Fields(string(checksumBytes))
-			if len(fields) == 0 {
-				return fail(result, api.Failf("Could not read the checksum for %s.", archiveName))
-			}
-			expected := strings.ToLower(fields[0])
+		defer os.Remove(archiveFile)
 
-			tell(fmt.Sprintf("Downloading dobase %s…", tag))
-			archiveFile, err := downloadAndVerify(base+archiveName, expected)
-			if err != nil {
-				return fail(result, err)
-			}
-			defer os.Remove(archiveFile)
-
-			if err := replaceBinaryFromArchive(archiveFile, archiveName, exe); err != nil {
-				return fail(result, err)
-			}
-			result.Version = tag
+		if err := replaceBinaryFromArchive(archiveFile, archiveName, exe); err != nil {
+			return fail(result, err, false)
 		}
+		result.Version = tag
+		cliUpdated = true
 	}
 
-	if hasApp {
-		if fromApp {
-			if !waitForAppExit(app.Data) {
-				return fail(result, api.Failf("%s is still open; update did not continue.", app.Name))
+	if opts.FromApp {
+		if dataDir != "" && !waitForAppExit(dataDir) {
+			name := "The desktop app"
+			if hasApp && app.Name != "" {
+				name = app.Name
 			}
-			tell(fmt.Sprintf("Updating %s…", app.Name))
-			if err := reinstallApp(exe, app.Server, false); err != nil {
-				return fail(result, api.Failf("Updated dobase to %s, but could not update %s: %v", result.Version, app.Name, err))
+			return fail(result, api.Failf("%s is still open; update did not continue.", name), true)
+		}
+		if !hasApp {
+			return fail(result, api.Failf("Could not find the installed desktop app to update."), true)
+		}
+		tell(fmt.Sprintf("Updating %s…", app.Name))
+		if err := reinstallApp(exe, app.Server, false); err != nil {
+			if cliUpdated {
+				return fail(result, api.Failf("Updated dobase to %s, but could not update %s: %v", result.Version, app.Name, err), true)
 			}
-			clearUpdateFailure(app.Data)
-			clearPendingAppUpdate(app.Data)
-			result.AppUpdated = true
-			result.AppServer = app.Server
-			result.AppName = app.Name
-		} else if appRunning(app.Data) {
-			_ = writePendingAppUpdate(app.Data, result.Version)
+			return fail(result, api.Failf("Could not update %s: %v", app.Name, err), true)
+		}
+		clearUpdateFailure(dataDir)
+		result.AppUpdated = true
+		result.AppServer = app.Server
+		result.AppName = app.Name
+	} else if hasApp {
+		if appRunning(app.Data) {
 			result.AppDeferred = true
 			result.AppServer = app.Server
 			result.AppName = app.Name
@@ -441,7 +519,6 @@ func UpdateCLI(tell func(string)) (UpdateResult, error) {
 			if err := reinstallApp(exe, app.Server, true); err != nil {
 				return result, api.Failf("Updated dobase to %s, but could not update %s: %v", result.Version, app.Name, err)
 			}
-			clearPendingAppUpdate(app.Data)
 			result.AppUpdated = true
 			result.AppServer = app.Server
 			result.AppName = app.Name

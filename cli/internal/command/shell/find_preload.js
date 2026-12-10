@@ -1,4 +1,4 @@
-// Preload for the frameless Find child window (find.html).
+// Preload for the Find WebContentsView (find.html).
 const { contextBridge, ipcRenderer } = require("electron")
 
 contextBridge.exposeInMainWorld("dobaseFind", {

@@ -1,6 +1,8 @@
 package commands
 
 import (
+	"strings"
+
 	"github.com/smgdkngt/dobase/cli/internal/api"
 	. "github.com/smgdkngt/dobase/cli/internal/command"
 )
@@ -9,7 +11,7 @@ func app() []*Definition {
 	return []*Definition{
 		New("app install", "Make Dobase an app of its own here, or bring that app up to date", nil,
 			[]Flag{
-				F("electron", "PATH", "An Electron of your own to run it in: its zip, or on Linux its program (default: the system's, else the newest release)"),
+				F("electron", "PATH", "An Electron of your own to run it in: its zip, or on Linux its program; pass default to reset (default: the system's, else the newest release)"),
 				Switch("no-open", "Install or update the app without opening it"),
 			}, installApp),
 		New("app open", "Open the app `dobase app install` made", nil, nil, openApp),
@@ -27,7 +29,11 @@ func installApp(ctx *Ctx, args *Args) error {
 		tell = func(string) {}
 	}
 	_, had := InstalledApp(server)
-	app, err := InstallApp(server, args.Value("electron"), tell)
+	electron, electronSet := args.Flag("electron")
+	if electronSet && strings.TrimSpace(electron) == "" {
+		electron = "default"
+	}
+	app, err := InstallApp(server, electron, tell)
 	if err != nil {
 		return err
 	}
