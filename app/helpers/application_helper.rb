@@ -269,7 +269,9 @@ module ApplicationHelper
   # other there, and what any of them changes.
   def main_attributes
     data = @tool&.persisted? ? presence_attributes[:data] : {}
-    live = "live" if data.any? && "#{controller_path}##{action_name}".in?(LIVE_PAGES)
+    # The mail board drawn around a reply (a reply in its panel, reloaded) is the board:
+    # the reply marks itself busy, so nothing is drawn while it is open.
+    live = "live" if data.any? && ("#{controller_path}##{action_name}".in?(LIVE_PAGES) || (@from_board && @composing))
     { data: data.merge(controller: [ data[:controller], live, "arrow-keys" ].compact.join(" "), arrow_keys_main_value: true) }
   end
 

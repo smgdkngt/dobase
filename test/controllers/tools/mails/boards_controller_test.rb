@@ -200,6 +200,7 @@ module Tools
         assert_response :success
         assert_select "form.compose [data-mail-board-close]"
         assert_select "form.compose [data-mail-board-close]:not([data-turbo-frame='_top'])", count: 0
+        assert_select "main[data-controller~='live']"
 
         # Archive from panel closes panel and offers board undo
         post tool_mail_archive_path(@tool, unread), params: { folder: "inbox", from: "board" }
