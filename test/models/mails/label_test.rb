@@ -12,6 +12,20 @@ module Mails
       @message = mails_messages(:inbox_read)
     end
 
+    test "flags come from the server as bytes, and become labels and a status all the same" do
+      flags = [ :Seen, "Offerte".b, "$Klaar".b, "Caf\xC3\xA9".b, "bad\xFF".b ]
+
+      extracted = Label.extract_from_flags(flags)
+      assert_equal [ "done" ], extracted[:statuses]
+      assert extracted[:keywords].all? { |keyword| keyword.encoding == Encoding::UTF_8 && keyword.valid_encoding? }
+
+      Label.import_from_imap(@account, @message.thread_key, extracted[:keywords])
+      names = Label.where(mail_account_id: @account.id, thread_key: @message.thread_key).pluck(:name)
+      assert_includes names, "Offerte"
+      assert_includes names, "Café"
+      assert_equal "Cafe", Label.to_imap_atom("Caf\xC3\xA9".b)
+    end
+
     test "to_imap_atom maps readable names to valid RFC 3501 IMAP atoms" do
       assert_equal "Urgent", Label.to_imap_atom("Urgent")
       assert_equal "Needs_review", Label.to_imap_atom("  Needs   review  ")

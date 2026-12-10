@@ -64,7 +64,7 @@ module Mails
     # with no ASCII characters left receive a deterministic `u-<hash>` atom so they still
     # round-trip cleanly on IMAP servers.
     def self.to_imap_atom(name)
-      raw = name.to_s.strip
+      raw = text(name).strip
       return nil if raw.empty?
 
       transliterated = ActiveSupport::Inflector.transliterate(raw, "")
@@ -114,6 +114,15 @@ module Mails
     end
 
     # Splits an IMAP FLAGS array into status keywords (in order) and custom keywords.
+    # A flag from the server comes as bytes (ASCII-8BIT); a keyword is ASCII, or UTF-8
+    # where a server allows more. What isn't text becomes nothing.
+    def self.text(value)
+      string = value.to_s
+      return string if string.encoding == Encoding::UTF_8 && string.valid_encoding?
+
+      string.dup.force_encoding(Encoding::UTF_8).scrub("")
+    end
+
     def self.extract_from_flags(flags)
       statuses = []
       keywords = []
@@ -123,7 +132,7 @@ module Mails
       Array(flags).each do |flag|
         next if ignored_flag?(flag)
 
-        raw = flag.to_s.strip
+        raw = text(flag).strip
         if (mapped = status_for_keyword(raw))
           unless seen_statuses.include?(mapped)
             seen_statuses.add(mapped)
