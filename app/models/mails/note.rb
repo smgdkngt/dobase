@@ -7,6 +7,8 @@ module Mails
     include PostedVia
 
     STATUSES = %w[picked_up waiting_on_us waiting_on_other done].freeze
+    CLEAR_STATUS = "none"
+    ACCEPTED_STATUSES = (STATUSES + [ CLEAR_STATUS ]).freeze
     MAX_BODY_LENGTH = 2000
 
     belongs_to :account, class_name: "Mails::Account", foreign_key: "mail_account_id"
@@ -19,7 +21,7 @@ module Mails
     validates :thread_key, presence: true
     validates :user, presence: true, on: :create
     validates :body, presence: true, length: { maximum: MAX_BODY_LENGTH }
-    validates :status, inclusion: { in: STATUSES }, allow_nil: true
+    validates :status, inclusion: { in: ACCEPTED_STATUSES }, allow_nil: true
 
     scope :chronological, -> { order(:created_at, :id) }
     scope :with_status, -> { where.not(status: nil) }
@@ -51,11 +53,48 @@ module Mails
       ActiveRecord::Associations::Preloader.new(records: notes, associations: :user).call if notes.any?
 
       notes.group_by(&:thread_key).transform_values do |thread_notes|
+        status_note = thread_notes.find { |note| note.status.present? }
+        status = status_note&.active_status
         {
           latest_note: thread_notes.first,
-          status: thread_notes.find { |note| note.status.present? }&.status
+          status: status,
+          status_note: (status_note if status)
         }
       end
+    end
+
+    # The newest note in a chronological list that carries a status (including "none")
+    def self.status_note_from(notes)
+      notes.reverse_each.find { |note| note.status.present? }
+    end
+
+    # True when the conversation has an active status and a newer incoming message
+    # (not from the account itself, not a draft) arrived after the note that set it.
+    def self.status_stale?(status_note, messages, account:)
+      return false unless status_note&.active_status
+
+      newest_incoming = if messages.is_a?(ActiveRecord::Relation)
+        messages.not_draft
+          .where("LOWER(COALESCE(from_address, '')) != ?", account.email_address.to_s.downcase)
+          .reorder(Arel.sql("COALESCE(sent_at, created_at) DESC"), id: :desc)
+          .first
+      else
+        messages
+          .reject { |message| message.draft? || message.from_address.to_s.casecmp?(account.email_address.to_s) }
+          .max_by { |message| message.sent_at || message.created_at || Time.at(0) }
+      end
+
+      incoming_at = newest_incoming&.sent_at || newest_incoming&.created_at
+      incoming_at.present? && incoming_at > status_note.created_at
+    end
+
+    def clears_status?
+      status == CLEAR_STATUS
+    end
+
+    # The conversation status this note sets, or nil if it clears or leaves it unchanged
+    def active_status
+      status unless status.blank? || clears_status?
     end
 
     # The first non-blank line of the note, stripped of simple markdown markers, for the list

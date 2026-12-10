@@ -9,10 +9,7 @@
       <span class="mail-notes-internal"><%= _("Internal only") %></span>
     </div>
     <% if @conversation_status.present? %>
-      <%= render "components/badge",
-            text: mail_note_status_label(@conversation_status),
-            variant: mail_note_status_variant(@conversation_status),
-            size: :sm %>
+      <%= mail_note_status_chip(@conversation_status, stale: @conversation_status_stale) %>
     <% end %>
   </header>
 

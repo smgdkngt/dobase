@@ -1703,3 +1703,7 @@ fa:
     "Status": "وضعیت"
     "Waiting on other": "در انتظار طرف مقابل"
     "Waiting on us": "در انتظار ما"
+    "Clear status": "پاک کردن وضعیت"
+    "Notes can't be added to a draft.": "نمی‌توان به پیش‌نویس یادداشت اضافه کرد."
+    "Status cleared": "وضعیت پاک شد"
+    "new reply": "پاسخ جدید"

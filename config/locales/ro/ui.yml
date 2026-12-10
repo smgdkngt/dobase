@@ -1882,3 +1882,7 @@ ro:
     "Status": "Stare"
     "Waiting on other": "Așteaptă celălalt"
     "Waiting on us": "Așteaptă de la noi"
+    "Clear status": "Șterge starea"
+    "Notes can't be added to a draft.": "Nu se pot adăuga note la o ciornă."
+    "Status cleared": "Stare ștearsă"
+    "new reply": "răspuns nou"

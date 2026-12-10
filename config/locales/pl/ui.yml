@@ -1943,3 +1943,7 @@ pl:
     "Status": "Status"
     "Waiting on other": "Czeka na drugą stronę"
     "Waiting on us": "Czeka na nas"
+    "Clear status": "Wyczyść status"
+    "Notes can't be added to a draft.": "Nie można dodać notatek do szkicu."
+    "Status cleared": "Status wyczyszczony"
+    "new reply": "nowa odpowiedź"

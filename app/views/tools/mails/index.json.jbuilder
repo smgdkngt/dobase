@@ -29,7 +29,7 @@ json.custom_folders @custom_folders
 
 json.conversations @conversations do |conversation|
   json.extract! conversation, :id, :thread_id, :subject, :from, :from_address, :preview, :sent_at,
-    :read, :starred, :draft, :has_attachments, :unread_count, :participants, :folder, :status
+    :read, :starred, :draft, :has_attachments, :unread_count, :participants, :folder, :status, :status_stale
   json.messages_count conversation[:count]
   if (note = conversation[:latest_note])
     json.latest_note do

@@ -1821,3 +1821,7 @@ nb:
     "Status": "Status"
     "Waiting on other": "Venter på andre"
     "Waiting on us": "Venter på oss"
+    "Clear status": "Fjern status"
+    "Notes can't be added to a draft.": "Notater kan ikke legges til i et utkast."
+    "Status cleared": "Status fjernet"
+    "new reply": "nytt svar"

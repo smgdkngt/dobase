@@ -10,12 +10,15 @@ module Tools
 
       before_action :require_mail_account
       before_action :set_message
+      before_action :reject_draft, only: :create
       before_action :set_note, only: :destroy
       before_action :ensure_author_or_owner, only: :destroy
 
       def index
         @notes = @message.notes.includes(:user).to_a
-        @status = @notes.reverse.find { |note| note.status.present? }&.status
+        status_note = ::Mails::Note.status_note_from(@notes)
+        @status = status_note&.active_status
+        @status_stale = ::Mails::Note.status_stale?(status_note, @message.conversation, account: @mail_account)
 
         respond_to do |format|
           format.html { redirect_to tool_mail_path(@tool, @message, folder: params[:folder].presence) }
@@ -65,6 +68,16 @@ module Tools
       def set_message
         @mail_account = @tool.mail_account
         @message = @mail_account.messages.find(params[:mail_id])
+      end
+
+      def reject_draft
+        return unless @message.draft?
+
+        error = _("Notes can't be added to a draft.")
+        respond_to do |format|
+          format.html { redirect_back_or_to tool_mails_path(@tool, folder: params[:folder].presence || "drafts"), alert: error }
+          format.json { render json: { errors: [ error ] }, status: :unprocessable_entity }
+        end
       end
 
       def set_note

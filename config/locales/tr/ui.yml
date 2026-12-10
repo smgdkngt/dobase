@@ -1821,3 +1821,7 @@ tr:
     "Status": "Durum"
     "Waiting on other": "Karşı taraf bekleniyor"
     "Waiting on us": "Bizi bekliyor"
+    "Clear status": "Durumu temizle"
+    "Notes can't be added to a draft.": "Taslağa not eklenemez."
+    "Status cleared": "Durum temizlendi"
+    "new reply": "yeni yanıt"

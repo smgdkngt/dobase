@@ -122,10 +122,7 @@
       <div class="mail-reading-title-row">
         <h1 class="reading-title mail-subject" dir="auto"><%= @selected_message.normalized_subject.presence || _("(No subject)") %></h1>
         <% if @conversation_status.present? %>
-          <%= render "components/badge",
-                text: mail_note_status_label(@conversation_status),
-                variant: mail_note_status_variant(@conversation_status),
-                size: :sm %>
+          <%= mail_note_status_chip(@conversation_status, stale: @conversation_status_stale) %>
         <% end %>
       </div>
       <p class="reading-meta"><%= [ senders.to_sentence.presence, n_("%{count} message", "%{count} messages", @conversation_messages.size) ].compact.join(" · ") %></p>
@@ -137,7 +134,7 @@
             open: index == @conversation_messages.length - 1 || unread_ids.include?(msg.id),
             names: recipient_names %>
     <% end %>
-    <%= render "tools/mails/notes" %>
+    <%= render "tools/mails/notes" unless @selected_message.draft? %>
   </div>
 </div>
 

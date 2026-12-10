@@ -52,6 +52,7 @@ move mail to the trash when the mail server has a trash folder, see [Trash](#tra
       "participants": ["Rachel Kim"],
       "folder": "inbox",
       "status": "picked_up",
+      "status_stale": false,
       "messages_count": 1,
       "latest_note": {
         "id": 9,
@@ -121,6 +122,7 @@ a conversation this way doesn't mark it read.
   "thread_id": "<004@moonshot-snacks.com>",
   "subject": "Seed Round Follow-up",
   "status": "picked_up",
+  "status_stale": false,
   "account": { "email_address": "sophie@moonshot-snacks.com", "display_name": null },
   "messages": [
     {
@@ -204,8 +206,10 @@ a conversation this way doesn't mark it read.
 - Mail sent from the compose page is in Sent with `"sending": true` until the
   mail server has taken it. Mail it refuses becomes a draft again.
 - `status` is the conversation's current note status (`picked_up`, `waiting_on_us`,
-  `waiting_on_other`, `done`, or `null`), and `notes` lists its internal notes
-  oldest first. See [Notes](#notes).
+  `waiting_on_other`, `done`, or `null`), `status_stale` is `true` when the
+  newest incoming message (not from the account itself, not a draft) is newer
+  than the note that set `status`, and `notes` lists its internal notes oldest
+  first. See [Notes](#notes).
 
 ## Notes
 
@@ -215,13 +219,16 @@ never included in outgoing email and never synced to the IMAP server.
 
 `GET /tools/:tool_id/mails/:id/notes` lists the conversation's notes, oldest
 first, along with its derived `status` (the status of the newest note that set
-one, or `null`). Allowed with a read-only token:
+one, or `null` if none or cleared with `none`) and `status_stale` (`true` when
+the newest incoming message — not from the account itself, not a draft — arrived
+after the note that set `status`). Allowed with a read-only token:
 
 ```json
 {
   "mail_id": 4,
   "thread_key": "<004@moonshot-snacks.com>",
   "status": "picked_up",
+  "status_stale": false,
   "notes": [
     {
       "id": 9,
@@ -246,8 +253,10 @@ created note:
 
 - `body` is required plain text or short Markdown, up to 2000 characters.
 - `status` is optional: `picked_up`, `waiting_on_us`, `waiting_on_other`,
-  `done`, or omitted/`null` to leave the conversation's status unchanged.
-- Validation errors return `422` with `{"errors": [...]}`.
+  `done`, `none` (clears the conversation's status until a newer note sets one),
+  or omitted/`null` to leave the conversation's status unchanged.
+- Validation errors and attempts to add a note to a draft return `422` with
+  `{"errors": [...]}`.
 
 `DELETE /tools/:tool_id/mails/:id/notes/:note_id` deletes a note and returns
 `204`. Only the note's author or a tool owner may delete it (`403` otherwise).

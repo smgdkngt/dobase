@@ -1758,3 +1758,7 @@ ja:
     "Status": "ステータス"
     "Waiting on other": "相手待ち"
     "Waiting on us": "こちら待ち"
+    "Clear status": "ステータスをクリア"
+    "Notes can't be added to a draft.": "下書きにはメモを追加できません。"
+    "Status cleared": "ステータスをクリア済み"
+    "new reply": "新しい返信"

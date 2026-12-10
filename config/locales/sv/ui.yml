@@ -1821,3 +1821,7 @@ sv:
     "Status": "Status"
     "Waiting on other": "Väntar på andra"
     "Waiting on us": "Väntar på oss"
+    "Clear status": "Rensa status"
+    "Notes can't be added to a draft.": "Anteckningar kan inte läggas till i ett utkast."
+    "Status cleared": "Status rensad"
+    "new reply": "nytt svar"

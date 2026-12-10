@@ -44,6 +44,7 @@ module Mails
     scope :in_thread, ->(thread_id) { where(thread_id: thread_id).order(sent_at: :asc) }
 
     before_save :set_thread_id
+    after_save :follow_thread_key_change, if: -> { saved_change_to_thread_id? || saved_change_to_message_id? }
 
     # What the search index holds of a message
     SEARCHED = %w[subject from_name from_address to_addresses cc_addresses bcc_addresses recipient_names body_plain].freeze
@@ -317,9 +318,9 @@ module Mails
       account.notes.where(thread_key: thread_key).chronological
     end
 
-    # The conversation's status: set by the newest note that carries one
+    # The conversation's status: set by the newest note that carries one (nil when cleared with "none")
     def note_status
-      notes.with_status.last&.status
+      notes.with_status.last&.active_status
     end
 
     # The conversation as it reads: a message that is in several folders on the
@@ -528,6 +529,26 @@ module Mails
 
       # No threading headers — use own message_id so replies referencing it will match
       self.thread_id = message_id.presence || Digest::MD5.hexdigest("#{mail_account_id}:#{normalized_subject.downcase}")
+    end
+
+    # When a resync recomputes a message's thread_key (e.g. a reply that arrived before its
+    # parent is later linked to the root thread), move its notes along — unless another message
+    # of the account still uses the old key (which would split that conversation's notes).
+    def follow_thread_key_change
+      old_thread_id = saved_change_to_thread_id? ? thread_id_before_last_save : thread_id
+      old_message_id = saved_change_to_message_id? ? message_id_before_last_save : message_id
+      old_key = old_thread_id.presence || old_message_id
+      new_key = thread_key
+      return if old_key.blank? || new_key.blank? || old_key == new_key
+      return unless account.notes.where(thread_key: old_key).exists?
+
+      still_used = account.messages
+        .where(thread_id: old_key)
+        .or(account.messages.where(thread_id: [ nil, "" ], message_id: old_key))
+        .exists?
+      return if still_used
+
+      account.notes.where(thread_key: old_key).update_all(thread_key: new_key)
     end
   end
 end

@@ -1943,3 +1943,7 @@ cs:
     "Status": "Stav"
     "Waiting on other": "Čeká na druhou stranu"
     "Waiting on us": "Čeká na nás"
+    "Clear status": "Vymazat stav"
+    "Notes can't be added to a draft.": "K konceptu nelze přidat poznámky."
+    "Status cleared": "Stav vymazán"
+    "new reply": "nová odpověď"

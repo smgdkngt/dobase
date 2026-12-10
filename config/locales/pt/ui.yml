@@ -1821,3 +1821,7 @@ pt:
     "Status": "Status"
     "Waiting on other": "Aguardando retorno"
     "Waiting on us": "Aguardando nossa resposta"
+    "Clear status": "Limpar status"
+    "Notes can't be added to a draft.": "Não é possível adicionar notas a um rascunho."
+    "Status cleared": "Status limpo"
+    "new reply": "nova resposta"

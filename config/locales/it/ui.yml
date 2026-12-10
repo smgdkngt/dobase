@@ -1821,3 +1821,7 @@ it:
     "Status": "Stato"
     "Waiting on other": "In attesa dell'altro"
     "Waiting on us": "In attesa di noi"
+    "Clear status": "Rimuovi stato"
+    "Notes can't be added to a draft.": "Impossibile aggiungere note a una bozza."
+    "Status cleared": "Stato rimosso"
+    "new reply": "nuova risposta"

@@ -33,7 +33,9 @@ module Tools
             # A discarded draft is out of its conversation: it only shows when it's opened from the trash
             @conversation_messages = @message.conversation_without_copies.reject { |message| message.draft? && message.trashed? && message != @message }
             @conversation_notes = @message.notes.includes(:user).to_a
-            @conversation_status = @conversation_notes.reverse.find { |note| note.status.present? }&.status
+            status_note = ::Mails::Note.status_note_from(@conversation_notes)
+            @conversation_status = status_note&.active_status
+            @conversation_status_stale = ::Mails::Note.status_stale?(status_note, @conversation_messages, account: @mail_account)
             unread = @message.conversation.unread.to_a
             # What was unread opens, beside the last message: read now, it would be closed
             @unread_message_ids = unread.map(&:id)
@@ -53,7 +55,9 @@ module Tools
         format.json do
           @conversation_messages = @message.conversation_without_copies(@message.conversation.includes(:calendar_invites, attachments: { file_attachment: :blob }))
           @conversation_notes = @message.notes.includes(:user).to_a
-          @conversation_status = @conversation_notes.reverse.find { |note| note.status.present? }&.status
+          status_note = ::Mails::Note.status_note_from(@conversation_notes)
+          @conversation_status = status_note&.active_status
+          @conversation_status_stale = ::Mails::Note.status_stale?(status_note, @conversation_messages, account: @mail_account)
         end
       end
     end
@@ -255,6 +259,7 @@ module Tools
         next unless latest
 
         note_summary = note_summaries[latest.thread_key]
+        status_stale = ::Mails::Note.status_stale?(note_summary&.dig(:status_note), thread_messages, account: @mail_account)
 
         {
           id: latest.id,
@@ -273,6 +278,7 @@ module Tools
           folder: @mail_account.view_of(latest),
           participants: thread_messages.map { |message| [ message.from_name, message.from_address ] }.uniq.map { |name, address| name.presence || address }.first(3),
           status: note_summary&.dig(:status),
+          status_stale: status_stale,
           latest_note: note_summary&.dig(:latest_note)
         }
       end

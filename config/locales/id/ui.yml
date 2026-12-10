@@ -1758,3 +1758,7 @@ id:
     "Status": "Status"
     "Waiting on other": "Menunggu pihak lain"
     "Waiting on us": "Menunggu kami"
+    "Clear status": "Hapus status"
+    "Notes can't be added to a draft.": "Catatan tidak dapat ditambahkan ke draf."
+    "Status cleared": "Status dihapus"
+    "new reply": "balasan baru"

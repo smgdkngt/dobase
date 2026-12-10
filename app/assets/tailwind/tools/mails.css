@@ -711,6 +711,18 @@
     @apply inline-flex items-center gap-1 min-w-0 text-xs text-text-tertiary italic;
   }
 
+  .mail-note-status {
+    @apply inline-flex items-center gap-1 shrink-0;
+  }
+
+  .mail-note-status.is-stale .badge {
+    @apply opacity-70;
+  }
+
+  .mail-note-stale-hint {
+    @apply text-xs text-text-tertiary whitespace-nowrap;
+  }
+
   /* Internal notes panel under the messages in a conversation: own surface & border so it
      never reads as part of the email thread */
   .mail-notes {

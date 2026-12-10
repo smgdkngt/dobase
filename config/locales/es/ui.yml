@@ -1821,3 +1821,7 @@ es:
     "Status": "Estado"
     "Waiting on other": "Esperando respuesta"
     "Waiting on us": "Esperando por nosotros"
+    "Clear status": "Borrar estado"
+    "Notes can't be added to a draft.": "No se pueden añadir notas a un borrador."
+    "Status cleared": "Estado borrado"
+    "new reply": "nueva respuesta"

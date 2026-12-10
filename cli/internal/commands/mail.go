@@ -66,7 +66,7 @@ func mail() []*Definition {
 		New("mail note", "Add an internal note (and optional status) to a conversation; never emailed or synced to IMAP",
 			[]string{"TOOL/MESSAGE", "TEXT"},
 			[]Flag{
-				F("status", "STATUS", "Conversation status: picked-up, waiting-on-us, waiting-on-other, done (or opgepakt, wacht-op-ons, wacht-op-ander, klaar)"),
+				F("status", "STATUS", "Conversation status: picked-up, waiting-on-us, waiting-on-other, done, none (or opgepakt, wacht-op-ons, wacht-op-ander, klaar, geen, clear)"),
 			}, addMailNote),
 		New("mail notes", "List the internal notes on a conversation", []string{"TOOL/MESSAGE"}, nil, listMailNotes),
 		New("mail read", "Mark messages as read, here and on the mail server", []string{"TOOL/MESSAGE..."}, nil, readMail),
@@ -412,7 +412,7 @@ func showMail(ctx *Ctx, args *Args) error {
 	return ctx.Output(conversation, func() error {
 		messages := conversation.Get("messages").Items()
 		ctx.Sayf("%s (%s)", conversation.Get("subject").S(), Count(int64(len(messages)), "message"))
-		if status := mailNoteStatusLabel(conversation.Get("status").S()); status != "" {
+		if status := mailNoteStatusDisplay(conversation); status != "" {
 			ctx.Field("Status", status)
 		}
 
@@ -523,7 +523,7 @@ func listMailNotes(ctx *Ctx, args *Args) error {
 		return err
 	}
 	return ctx.Output(result, func() error {
-		if status := mailNoteStatusLabel(result.Get("status").S()); status != "" {
+		if status := mailNoteStatusDisplay(result); status != "" {
 			ctx.Sayf("Status: %s", status)
 		}
 		notes := result.Get("notes").Items()
@@ -562,8 +562,10 @@ func parseMailNoteStatus(raw string) (string, error) {
 		return "waiting_on_other", nil
 	case "done", "klaar":
 		return "done", nil
+	case "none", "geen", "clear":
+		return "none", nil
 	default:
-		return "", api.Usagef("Unknown status %s. Use picked-up, waiting-on-us, waiting-on-other or done (or opgepakt, wacht-op-ons, wacht-op-ander, klaar).", Quoted(raw))
+		return "", api.Usagef("Unknown status %s. Use picked-up, waiting-on-us, waiting-on-other, done or none (or opgepakt, wacht-op-ons, wacht-op-ander, klaar, geen, clear).", Quoted(raw))
 	}
 }
 
@@ -577,9 +579,19 @@ func mailNoteStatusLabel(status string) string {
 		return "waiting on other"
 	case "done":
 		return "done"
+	case "none":
+		return "status cleared"
 	default:
 		return status
 	}
+}
+
+func mailNoteStatusDisplay(v api.Value) string {
+	status := mailNoteStatusLabel(v.Get("status").S())
+	if status != "" && v.Get("status_stale").Truthy() {
+		return status + " (new reply)"
+	}
+	return status
 }
 
 func originalMail(ctx *Ctx, args *Args) error {
@@ -1623,7 +1635,7 @@ func mailRecipients(email api.Value) string {
 
 func mailConversationSummary(conversation api.Value) string {
 	messages := conversation.Get("messages_count").Int()
-	status := mailNoteStatusLabel(conversation.Get("status").S())
+	status := mailNoteStatusDisplay(conversation)
 	return Join("  ",
 		If(status != "", "["+status+"]"),
 		If(!conversation.Get("read").Truthy(), "unread"),

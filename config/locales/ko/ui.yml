@@ -1758,3 +1758,7 @@ ko:
     "Status": "상태"
     "Waiting on other": "상대 대기 중"
     "Waiting on us": "우리 대기 중"
+    "Clear status": "상태 지우기"
+    "Notes can't be added to a draft.": "임시보관함에는 메모를 추가할 수 없습니다."
+    "Status cleared": "상태 지워짐"
+    "new reply": "새 답장"

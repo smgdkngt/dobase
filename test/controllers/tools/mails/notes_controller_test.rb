@@ -148,6 +148,145 @@ module Tools
         assert_redirected_to tool_mail_path(@tool, @message, folder: "inbox")
         assert_not ::Mails::Note.exists?(note.id)
       end
+
+      test "javascript links and markdown images in notes are not rendered as links or images" do
+        sign_in_as @user
+
+        post tool_mail_notes_path(@tool, @message, folder: "inbox"),
+          params: { body: "[click me](javascript:alert(1)) ![tracker](https://evil.example/pixel.png) [safe](https://example.com)" }
+        assert_redirected_to tool_mail_path(@tool, @message, folder: "inbox")
+
+        follow_redirect!
+        assert_response :success
+        assert_select ".mail-notes .mail-note-body a[href='https://example.com'][target='_blank']", text: "safe"
+        assert_select ".mail-notes .mail-note-body a", count: 1
+        assert_select ".mail-notes .mail-note-body img", count: 0
+        assert_no_match(/javascript:/i, response.body)
+      end
+
+      test "deleting a note id from another conversation or another mail tool returns 404" do
+        other_message = mails_messages(:inbox_unread)
+        other_conv_note = @account.notes.create!(thread_key: other_message.thread_key, user: @user, body: "Other thread")
+
+        delete tool_mail_note_path(@tool, @message, other_conv_note), headers: @headers, as: :json
+        assert_response :not_found
+        assert ::Mails::Note.exists?(other_conv_note.id)
+
+        other_account = mails_accounts(:other)
+        other_tool_note = other_account.notes.create!(thread_key: mails_messages(:other_inbox).thread_key, user: @other, body: "Other tool")
+
+        delete tool_mail_note_path(@tool, @message, other_tool_note), headers: @headers, as: :json
+        assert_response :not_found
+        assert ::Mails::Note.exists?(other_tool_note.id)
+      end
+
+      test "creating a note on a draft is rejected with 422" do
+        draft = mails_messages(:draft_message)
+
+        assert_no_difference "::Mails::Note.count" do
+          post tool_mail_notes_path(@tool, draft),
+            params: { body: "Note on draft", status: "picked_up" },
+            headers: @headers, as: :json
+        end
+        assert_response :unprocessable_entity
+        assert_equal [ "Notes can't be added to a draft." ], response.parsed_body["errors"]
+
+        sign_in_as @user
+        assert_no_difference "::Mails::Note.count" do
+          post tool_mail_notes_path(@tool, draft, folder: "drafts"),
+            params: { body: "Note on draft" }
+        end
+        assert_redirected_to tool_mails_path(@tool, folder: "drafts")
+        assert_equal "Notes can't be added to a draft.", flash[:alert]
+      end
+
+      test "status none clears conversation status in JSON and HTML" do
+        post tool_mail_notes_path(@tool, @message),
+          params: { body: "Picked up", status: "picked_up" },
+          headers: @headers, as: :json
+        assert_response :created
+
+        post tool_mail_notes_path(@tool, @message),
+          params: { body: "Back to triage", status: "none" },
+          headers: @headers, as: :json
+        assert_response :created
+        assert_equal "none", response.parsed_body["status"]
+
+        get tool_mail_path(@tool, @message), headers: @headers, as: :json
+        assert_response :success
+        assert_nil response.parsed_body["status"]
+        assert_equal false, response.parsed_body["status_stale"]
+
+        get tool_mails_path(@tool), headers: @headers, as: :json
+        assert_response :success
+        conv = response.parsed_body["conversations"].find { |c| c["thread_id"] == @message.thread_id }
+        assert_nil conv["status"]
+        assert_equal false, conv["status_stale"]
+
+        get tool_mail_notes_path(@tool, @message), headers: @headers, as: :json
+        assert_response :success
+        assert_nil response.parsed_body["status"]
+        assert_equal false, response.parsed_body["status_stale"]
+
+        sign_in_as @user
+        get tool_mail_path(@tool, @message, folder: "inbox")
+        assert_response :success
+        assert_select ".mail-reading-head .badge", count: 0
+        assert_select ".mail-notes-header .badge", count: 0
+        assert_select ".mail-note .badge", text: "Status cleared"
+        assert_select "select[name=status] option[value=none]", text: "Clear status"
+      end
+
+      test "stale status is exposed in JSON index/show/notes and rendered dimmed with new reply hint in HTML" do
+        @account.notes.create!(
+          thread_key: @message.thread_key,
+          user: @user,
+          body: "Waiting on reports",
+          status: "waiting_on_other",
+          created_at: 30.minutes.ago
+        )
+
+        # Fresh before any newer incoming reply
+        get tool_mail_path(@tool, @message), headers: @headers, as: :json
+        assert_equal false, response.parsed_body["status_stale"]
+
+        # New incoming reply arrives after the status note
+        @account.messages.create!(
+          message_id: "<newer-reply@example.com>",
+          thread_id: @message.thread_id,
+          folder: "INBOX",
+          from_address: "reports@example.com",
+          from_name: "Reports Bot",
+          subject: "Re: Your weekly report",
+          body_plain: "Here is the update.",
+          sent_at: 5.minutes.ago
+        )
+
+        get tool_mails_path(@tool), headers: @headers, as: :json
+        assert_response :success
+        conv = response.parsed_body["conversations"].find { |c| c["thread_id"] == @message.thread_id }
+        assert_equal "waiting_on_other", conv["status"]
+        assert_equal true, conv["status_stale"]
+
+        get tool_mail_path(@tool, @message), headers: @headers, as: :json
+        assert_response :success
+        assert_equal "waiting_on_other", response.parsed_body["status"]
+        assert_equal true, response.parsed_body["status_stale"]
+
+        get tool_mail_notes_path(@tool, @message), headers: @headers, as: :json
+        assert_response :success
+        assert_equal true, response.parsed_body["status_stale"]
+
+        sign_in_as @user
+        get tool_mail_path(@tool, @message, folder: "inbox")
+        assert_response :success
+        assert_select ".mail-list-note .mail-note-status.is-stale .badge.badge-muted", text: "Waiting on other"
+        assert_select ".mail-list-note .mail-note-stale-hint", text: "· new reply"
+        assert_select ".mail-reading-head .mail-note-status.is-stale .badge.badge-muted", text: "Waiting on other"
+        assert_select ".mail-reading-head .mail-note-stale-hint", text: "· new reply"
+        assert_select ".mail-notes-header .mail-note-status.is-stale .badge.badge-muted", text: "Waiting on other"
+        assert_select ".mail-notes-header .mail-note-stale-hint", text: "· new reply"
+      end
     end
   end
 end

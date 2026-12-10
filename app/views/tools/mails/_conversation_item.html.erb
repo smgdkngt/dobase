@@ -57,10 +57,7 @@
     <% if conversation[:status].present? || conversation[:latest_note].present? %>
       <span class="mail-list-note">
         <% if conversation[:status].present? %>
-          <%= render "components/badge",
-                text: mail_note_status_label(conversation[:status]),
-                variant: mail_note_status_variant(conversation[:status]),
-                size: :sm %>
+          <%= mail_note_status_chip(conversation[:status], stale: conversation[:status_stale]) %>
         <% end %>
         <% if conversation[:latest_note].present? %>
           <span class="mail-list-note-text" dir="auto">

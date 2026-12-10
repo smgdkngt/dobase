@@ -389,7 +389,12 @@ class McpWriteToolsTest < ActionDispatch::IntegrationTest
 
     listed = call!("mail_notes", tool_id: mail.id, mail_id: message.id)
     assert_equal "picked_up", listed["status"]
+    assert_equal false, listed["status_stale"]
     assert_equal [ created["id"] ], listed["notes"].pluck("id")
+
+    cleared = call!("mail_note", tool_id: mail.id, mail_id: message.id, text: "Back to queue", status: "none")
+    assert_equal "none", cleared["status"]
+    assert_nil call!("mail_notes", tool_id: mail.id, mail_id: message.id)["status"]
   end
 
   test "mail: junk where the server has a junk folder" do

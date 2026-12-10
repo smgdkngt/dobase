@@ -216,21 +216,37 @@ module MailsHelper
 
   def mail_note_status_label(status)
     case status
-    when "picked_up"        then _("Picked up")
-    when "waiting_on_us"    then _("Waiting on us")
-    when "waiting_on_other" then _("Waiting on other")
-    when "done"             then _("Done")
+    when "picked_up"            then _("Picked up")
+    when "waiting_on_us"        then _("Waiting on us")
+    when "waiting_on_other"     then _("Waiting on other")
+    when "done"                 then _("Done")
+    when ::Mails::Note::CLEAR_STATUS then _("Status cleared")
     end
   end
 
-  def mail_note_status_variant(status)
+  def mail_note_status_variant(status, stale: false)
+    return :muted if stale
+
     MAIL_NOTE_STATUS_VARIANTS.fetch(status, :muted)
+  end
+
+  def mail_note_status_chip(status, stale: false)
+    badge = render("components/badge",
+      text: mail_note_status_label(status),
+      variant: mail_note_status_variant(status, stale: stale),
+      size: :sm)
+    return badge unless stale
+
+    tag.span(class: "mail-note-status is-stale") do
+      badge + tag.span("· #{_("new reply")}", class: "mail-note-stale-hint")
+    end
   end
 
   def mail_note_status_options
     [
       [ _("No status change"), "" ],
-      *::Mails::Note::STATUSES.map { |status| [ mail_note_status_label(status), status ] }
+      *::Mails::Note::STATUSES.map { |status| [ mail_note_status_label(status), status ] },
+      [ _("Clear status"), ::Mails::Note::CLEAR_STATUS ]
     ]
   end
 
@@ -246,6 +262,15 @@ module MailsHelper
     ).strip
 
     safe = sanitize(html, tags: MAIL_NOTE_TAGS, attributes: MAIL_NOTE_ATTRIBUTES)
-    externalize_links(safe, rel: "noopener noreferrer")
+    fragment = Nokogiri::HTML5.fragment(safe.to_s)
+    fragment.css("a").each do |link|
+      if link["href"].blank?
+        link.replace(link.children)
+      else
+        link["target"] = "_blank"
+        link["rel"] = "noopener noreferrer"
+      end
+    end
+    fragment.to_html.html_safe
   end
 end

@@ -572,7 +572,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_10_100000) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["mail_account_id", "thread_key", "created_at"], name: "idx_on_mail_account_id_thread_key_created_at_70cb9916a7"
-    t.index ["mail_account_id"], name: "index_mail_notes_on_mail_account_id"
     t.index ["user_id"], name: "index_mail_notes_on_user_id"
   end
 

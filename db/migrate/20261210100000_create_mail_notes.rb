@@ -3,7 +3,7 @@
 class CreateMailNotes < ActiveRecord::Migration[8.1]
   def change
     create_table :mail_notes do |t|
-      t.references :mail_account, null: false, foreign_key: { on_delete: :cascade }
+      t.references :mail_account, null: false, index: false, foreign_key: { on_delete: :cascade }
       t.string :thread_key, null: false
       t.references :user, foreign_key: { on_delete: :nullify }
       t.text :body, null: false

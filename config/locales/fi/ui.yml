@@ -1821,3 +1821,7 @@ fi:
     "Status": "Tila"
     "Waiting on other": "Odottaa toista osapuolta"
     "Waiting on us": "Odottaa meitä"
+    "Clear status": "Tyhjennä tila"
+    "Notes can't be added to a draft.": "Luonnokseen ei voi lisätä muistiinpanoja."
+    "Status cleared": "Tila tyhjennetty"
+    "new reply": "uusi vastaus"

@@ -2020,3 +2020,7 @@ ar:
     "Status": "الحالة"
     "Waiting on other": "بانتظار الطرف الآخر"
     "Waiting on us": "بانتظارنا"
+    "Clear status": "مسح الحالة"
+    "Notes can't be added to a draft.": "لا يمكن إضافة ملاحظات إلى مسودة."
+    "Status cleared": "تم مسح الحالة"
+    "new reply": "رد جديد"

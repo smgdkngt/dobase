@@ -1821,3 +1821,7 @@ fr:
     "Status": "Statut"
     "Waiting on other": "En attente de l'autre partie"
     "Waiting on us": "En attente de nous"
+    "Clear status": "Effacer le statut"
+    "Notes can't be added to a draft.": "Impossible d'ajouter des notes à un brouillon."
+    "Status cleared": "Statut effacé"
+    "new reply": "nouvelle réponse"

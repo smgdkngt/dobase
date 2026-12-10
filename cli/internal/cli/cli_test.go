@@ -1154,6 +1154,9 @@ func TestMailNoteNotesShowAndList(t *testing.T) {
 		{"waiting-on-other", "waiting_on_other"},
 		{"klaar", "done"},
 		{"done", "done"},
+		{"none", "none"},
+		{"geen", "none"},
+		{"clear", "none"},
 	}
 	for i, tc := range cases {
 		if err := invoke(ctx, "mail note", "8/310", "Status update", "--status", tc[0]); err != nil {
@@ -1219,5 +1222,96 @@ func TestMailNoteNotesShowAndList(t *testing.T) {
 	}
 	if !strings.Contains(out.String(), "[picked up]") {
 		t.Errorf("mail list missing status chip:\n%s", out.String())
+	}
+
+	// Stale status shows "(new reply)" in mail list, mail show and mail notes
+	staleResponses := `{
+  "/tools": [{"id": 8, "name": "Mail", "type": "mail"}],
+  "/tools/8/mails": {
+    "account": {"email_address": "sem@example.com"},
+    "folder": "inbox",
+    "page": 1,
+    "total_pages": 1,
+    "total_count": 1,
+    "counts": {"inbox_unread": 1, "drafts": 0, "trash": 0},
+    "folders": ["inbox"],
+    "custom_folders": [],
+    "conversations": [
+      {
+        "id": 310,
+        "from": "Ann",
+        "subject": "Fix DNS",
+        "sent_at": "2026-10-05T09:15:00Z",
+        "read": false,
+        "messages_count": 2,
+        "status": "waiting_on_other",
+        "status_stale": true
+      }
+    ]
+  },
+  "/tools/8/mails/310": {
+    "id": 310,
+    "thread_id": "<310@example.com>",
+    "subject": "Fix DNS",
+    "status": "waiting_on_other",
+    "status_stale": true,
+    "account": {"email_address": "sem@example.com"},
+    "messages": [
+      {
+        "id": 310,
+        "subject": "Fix DNS",
+        "from_name": "Ann",
+        "from_address": "ann@example.com",
+        "to": ["sem@example.com"],
+        "cc": [],
+        "sent_at": "2026-10-05T09:15:00Z",
+        "read": false,
+        "folder": "INBOX",
+        "body": "Follow-up reply.",
+        "attachments": [],
+        "calendar_invites": [],
+        "url": "https://dobase.test/tools/8/mails/310"
+      }
+    ],
+    "notes": [
+      {"id": 9, "body": "Waiting on Ann", "status": "waiting_on_other", "by": "Claude for Sem", "created_at": "2026-10-05T09:05:00Z"}
+    ]
+  },
+  "/tools/8/mails/310/notes": {
+    "mail_id": 310,
+    "thread_key": "<310@example.com>",
+    "status": "waiting_on_other",
+    "status_stale": true,
+    "notes": [
+      {"id": 9, "body": "Waiting on Ann", "status": "waiting_on_other", "by": "Claude for Sem", "created_at": "2026-10-05T09:05:00Z"}
+    ]
+  }
+}`
+	staleFake := newFakeAPI(staleResponses, nil)
+	staleCtx := command.NewCtx(&config.Config{}, &out, false, "test")
+	staleCtx.SetAPI(staleFake)
+
+	out.Reset()
+	if err := invoke(staleCtx, "mail list", "8"); err != nil {
+		t.Fatalf("mail list stale: %v", err)
+	}
+	if !strings.Contains(out.String(), "[waiting on other (new reply)]") {
+		t.Errorf("mail list stale missing (new reply):\n%s", out.String())
+	}
+
+	out.Reset()
+	if err := invoke(staleCtx, "mail show", "8/310"); err != nil {
+		t.Fatalf("mail show stale: %v", err)
+	}
+	if !strings.Contains(out.String(), "waiting on other (new reply)") {
+		t.Errorf("mail show stale missing (new reply):\n%s", out.String())
+	}
+
+	out.Reset()
+	if err := invoke(staleCtx, "mail notes", "8/310"); err != nil {
+		t.Fatalf("mail notes stale: %v", err)
+	}
+	if !strings.Contains(out.String(), "Status: waiting on other (new reply)") {
+		t.Errorf("mail notes stale missing (new reply):\n%s", out.String())
 	}
 }

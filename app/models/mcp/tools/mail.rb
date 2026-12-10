@@ -159,11 +159,11 @@ module Mcp
       end
 
       tool "mail_note", "Add a note to a mail conversation",
-        "Adds an internal note to a mail conversation, with an optional status (picked_up, waiting_on_us, waiting_on_other, done). " \
+        "Adds an internal note to a mail conversation, with an optional status (picked_up, waiting_on_us, waiting_on_other, done, or none to clear the status). " \
         "Notes are internal to Dobase and never sent by email or synced to IMAP.",
         params: message.merge(
           text: text("The note, plain text or short Markdown (up to 2000 characters)", required: true),
-          status: choice(::Mails::Note::STATUSES, "Optional conversation status")
+          status: choice(::Mails::Note::ACCEPTED_STATUSES, "Optional conversation status (none clears the status)")
         ) do
         post Mail.path(self, "/notes"), { body: arg(:text), status: arg(:status) }.compact
       end

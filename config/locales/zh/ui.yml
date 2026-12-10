@@ -1758,3 +1758,7 @@ zh:
     "Status": "状态"
     "Waiting on other": "等待对方"
     "Waiting on us": "等待我们"
+    "Clear status": "清除状态"
+    "Notes can't be added to a draft.": "无法向草稿添加备注。"
+    "Status cleared": "状态已清除"
+    "new reply": "新回复"

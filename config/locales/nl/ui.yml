@@ -1821,3 +1821,7 @@ nl:
     "Status": "Status"
     "Waiting on other": "Wacht op ander"
     "Waiting on us": "Wacht op ons"
+    "Clear status": "Status wissen"
+    "Notes can't be added to a draft.": "Notities kunnen niet aan een concept worden toegevoegd."
+    "Status cleared": "Status gewist"
+    "new reply": "nieuw antwoord"

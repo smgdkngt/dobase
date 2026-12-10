@@ -1821,3 +1821,7 @@ hi:
     "Status": "स्थिति"
     "Waiting on other": "दूसरे की प्रतीक्षा में"
     "Waiting on us": "हमारी प्रतीक्षा में"
+    "Clear status": "स्थिति हटाएँ"
+    "Notes can't be added to a draft.": "ड्राफ़्ट में नोट्स नहीं जोड़े जा सकते।"
+    "Status cleared": "स्थिति हटाई गई"
+    "new reply": "नया उत्तर"

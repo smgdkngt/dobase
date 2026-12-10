@@ -149,5 +149,183 @@ module Mails
       assert_equal before_received, Event.where(kind: "mail.received").count
       assert @message.reload.read?
     end
+
+    test "notes follow when a reply with only In-Reply-To is later linked to the root thread" do
+      reply = @account.messages.create!(
+        message_id: "<reply-late@example.com>",
+        in_reply_to: "<mid-late@example.com>",
+        folder: "INBOX",
+        subject: "Re: Delayed thread",
+        from_address: "client@example.com",
+        sent_at: 5.minutes.ago
+      )
+      assert_equal "<mid-late@example.com>", reply.thread_key
+
+      note = @account.notes.create!(thread_key: reply.thread_key, user: @user, body: "Following up", status: "picked_up")
+
+      root = @account.messages.create!(
+        message_id: "<root-late@example.com>",
+        folder: "INBOX",
+        subject: "Delayed thread",
+        from_address: "client@example.com",
+        sent_at: 20.minutes.ago
+      )
+      @account.messages.create!(
+        message_id: "<mid-late@example.com>",
+        in_reply_to: root.message_id,
+        folder: "INBOX",
+        subject: "Re: Delayed thread",
+        from_address: "client@example.com",
+        sent_at: 10.minutes.ago
+      )
+
+      # Resync recomputes thread_id by clearing it before save
+      reply.update!(thread_id: nil)
+
+      assert_equal root.thread_key, reply.thread_key
+      assert_equal root.thread_key, note.reload.thread_key
+      assert_equal [ note ], reply.notes.to_a
+      assert_equal [ note ], root.notes.to_a
+    end
+
+    test "merging two conversations preserves notes from both" do
+      root = @account.messages.create!(
+        message_id: "<merge-root@example.com>",
+        folder: "INBOX",
+        subject: "Merge thread",
+        from_address: "client@example.com",
+        sent_at: 30.minutes.ago
+      )
+      root_note = @account.notes.create!(thread_key: root.thread_key, user: @user, body: "Root note", status: "picked_up", created_at: 25.minutes.ago)
+
+      orphan = @account.messages.create!(
+        message_id: "<merge-leaf@example.com>",
+        in_reply_to: "<merge-mid@example.com>",
+        folder: "INBOX",
+        subject: "Re: Merge thread",
+        from_address: "client@example.com",
+        sent_at: 15.minutes.ago
+      )
+      orphan_note = @account.notes.create!(thread_key: orphan.thread_key, user: @user, body: "Orphan note", status: "waiting_on_other", created_at: 10.minutes.ago)
+
+      @account.messages.create!(
+        message_id: "<merge-mid@example.com>",
+        in_reply_to: root.message_id,
+        folder: "INBOX",
+        subject: "Re: Merge thread",
+        from_address: "client@example.com",
+        sent_at: 20.minutes.ago
+      )
+
+      orphan.update!(thread_id: nil)
+
+      assert_equal root.thread_key, orphan.thread_key
+      assert_equal [ root_note, orphan_note ], root.notes.to_a
+      assert_equal "waiting_on_other", root.note_status
+    end
+
+    test "changing one message's thread_key does not steal notes while another message still uses the old key" do
+      staying = @account.messages.create!(
+        message_id: "<stay-1@example.com>",
+        thread_id: "shared-old-thread",
+        folder: "INBOX",
+        subject: "Shared",
+        from_address: "client@example.com",
+        sent_at: 20.minutes.ago
+      )
+      moving = @account.messages.create!(
+        message_id: "<move-1@example.com>",
+        thread_id: "shared-old-thread",
+        folder: "INBOX",
+        subject: "Shared",
+        from_address: "client@example.com",
+        sent_at: 10.minutes.ago
+      )
+      note = @account.notes.create!(thread_key: "shared-old-thread", user: @user, body: "Belongs to thread")
+
+      moving.update!(thread_id: "brand-new-thread")
+
+      assert_equal "shared-old-thread", note.reload.thread_key
+      assert_equal [ note ], staying.notes.to_a
+      assert_empty moving.notes.to_a
+    end
+
+    test "status can be cleared with none until a newer note sets one" do
+      @account.notes.create!(thread_key: @message.thread_key, user: @user, body: "Picked up", status: "picked_up", created_at: 5.minutes.ago)
+      cleared = @account.notes.create!(thread_key: @message.thread_key, user: @user, body: "Resetting", status: "none", created_at: 4.minutes.ago)
+      @account.notes.create!(thread_key: @message.thread_key, user: @user, body: "Plain note", status: nil, created_at: 3.minutes.ago)
+
+      assert_nil @message.note_status
+      summaries = Note.summaries_for(@account, [ @message.thread_key ])
+      assert_nil summaries.dig(@message.thread_key, :status)
+      assert_nil summaries.dig(@message.thread_key, :status_note)
+
+      reopened = @account.notes.create!(thread_key: @message.thread_key, user: @user, body: "Back on it", status: "waiting_on_us", created_at: 2.minutes.ago)
+      assert_equal "waiting_on_us", @message.note_status
+
+      reopened.destroy!
+      assert_nil @message.note_status
+
+      cleared.destroy!
+      assert_equal "picked_up", @message.note_status
+    end
+
+    test "status_stale? is true only when a newer incoming non-draft message arrives after the status note" do
+      # inbox_read (reports@example.com, 2h ago) and sent_message (testuser@example.com, 1h ago) share thread-002
+      status_note = @account.notes.create!(
+        thread_key: @message.thread_key,
+        user: @user,
+        body: "Waiting on customer",
+        status: "waiting_on_other",
+        created_at: 90.minutes.ago
+      )
+
+      # Own sent reply is newer than status_note, so status is NOT stale
+      assert_not Note.status_stale?(status_note, @message.conversation.to_a, account: @account)
+
+      # A draft reply is also ignored
+      @account.messages.create!(
+        message_id: "<draft-reply-002@local>",
+        thread_id: @message.thread_id,
+        folder: "Drafts",
+        draft: true,
+        from_address: "someone-else@example.com",
+        subject: "Re: Your weekly report",
+        sent_at: 10.minutes.ago
+      )
+      assert_not Note.status_stale?(status_note, @message.conversation.to_a, account: @account)
+
+      # A newer incoming reply from another sender makes status stale
+      @account.messages.create!(
+        message_id: "<incoming-reply-002@example.com>",
+        thread_id: @message.thread_id,
+        folder: "INBOX",
+        from_address: "reports@example.com",
+        subject: "Re: Your weekly report",
+        sent_at: 5.minutes.ago
+      )
+      assert Note.status_stale?(status_note, @message.conversation.to_a, account: @account)
+      assert Note.status_stale?(status_note, @message.conversation, account: @account)
+
+      # A newer status note makes it fresh again
+      fresh_note = @account.notes.create!(
+        thread_key: @message.thread_key,
+        user: @user,
+        body: "Saw the reply",
+        status: "picked_up",
+        created_at: 1.minute.ago
+      )
+      assert_not Note.status_stale?(fresh_note, @message.conversation.to_a, account: @account)
+
+      # Clearing status is never stale
+      cleared_note = @account.notes.create!(
+        thread_key: @message.thread_key,
+        user: @user,
+        body: "Clearing",
+        status: "none",
+        created_at: 2.hours.ago
+      )
+      assert_not Note.status_stale?(cleared_note, @message.conversation.to_a, account: @account)
+    end
   end
 end
