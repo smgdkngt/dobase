@@ -1852,3 +1852,6 @@ hi:
     "%{count} conversations":
       one: "%{count} बातचीत"
       other: "%{count} बातचीत"
+    "Only conversations from the inbox or archive can be moved to New.": "केवल इनबॉक्स या आर्काइव की बातचीत को नया में ले जाया जा सकता है।"
+    "%{author} cleared the status": "%{author} ने स्थिति हटाई"
+    "%{author} set the status to %{status}": "%{author} ने स्थिति %{status} पर सेट की"

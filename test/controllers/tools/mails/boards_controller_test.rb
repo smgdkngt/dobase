@@ -31,13 +31,44 @@ module Tools
         get tool_path(@tool)
         assert_redirected_to tool_mails_board_path(@tool)
 
-        # Switching back to list remembers "list"
+        # Plain GET on mail list (e.g. back arrow, folder, notification link) does NOT overwrite board preference
         get tool_mails_path(@tool)
         assert_response :success
+        assert_equal "board", @tool.collaborators.find_by!(user: @user).mail_view
+
+        get tool_mails_path(@tool, folder: "sent")
+        assert_response :success
+        assert_equal "board", @tool.collaborators.find_by!(user: @user).mail_view
+
+        # Switching back to list via the view switcher (?view=list) remembers "list" and redirects cleanly
+        get tool_mails_path(@tool, view: "list")
+        assert_redirected_to tool_mails_path(@tool)
         assert_equal "list", @tool.collaborators.find_by!(user: @user).mail_view
 
         get tool_path(@tool)
         assert_redirected_to tool_mails_path(@tool)
+      end
+
+      test "board card menu omits Move to New for sent-only cards and offers it for archived inbox cards" do
+        sent_only = @account.messages.create!(
+          message_id: "<menu-sent-only@example.com>",
+          thread_id: "thread-menu-sent-only",
+          folder: "Sent",
+          from_address: @account.email_address,
+          subject: "Sent only menu test",
+          sent_at: 1.hour.ago
+        )
+        @account.notes.create!(thread_key: sent_only.thread_key, user: @user, body: "", status: "waiting_on_other")
+
+        archived = mails_messages(:archived_message)
+        @account.notes.create!(thread_key: archived.thread_key, user: @user, body: "", status: "picked_up")
+
+        sign_in_as @user
+        get tool_mails_board_path(@tool)
+        assert_response :success
+
+        assert_select "#mail-board-card-#{sent_only.id} [role=menuitem]", text: "Move to New", count: 0
+        assert_select "#mail-board-card-#{archived.id} [role=menuitem]", text: "Move to New", count: 1
       end
 
       test "searching mail list does not overwrite board preference" do

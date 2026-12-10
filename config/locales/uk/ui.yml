@@ -1976,3 +1976,6 @@ uk:
       few: "%{count} розмови"
       many: "%{count} розмов"
       other: "%{count} розмови"
+    "Only conversations from the inbox or archive can be moved to New.": "До «Нове» можна перемістити лише розмови з «Вхідні» або архіву."
+    "%{author} cleared the status": "%{author} очистив(ла) статус"
+    "%{author} set the status to %{status}": "%{author} встановив(ла) статус %{status}"

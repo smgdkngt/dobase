@@ -1852,3 +1852,6 @@ fi:
     "%{count} conversations":
       one: "%{count} keskustelu"
       other: "%{count} keskustelua"
+    "Only conversations from the inbox or archive can be moved to New.": "Vain Saapuneet- tai arkistokeskustelut voidaan siirtää Uusi-sarakkeeseen."
+    "%{author} cleared the status": "%{author} tyhjensi tilan"
+    "%{author} set the status to %{status}": "%{author} asetti tilaksi %{status}"

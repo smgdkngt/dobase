@@ -1896,3 +1896,6 @@ he:
       one: "%{count} שיחה"
       two: "שתי שיחות"
       other: "%{count} שיחות"
+    "Only conversations from the inbox or archive can be moved to New.": "ניתן להעביר לחדש רק שיחות מהדואר הנכנס או מהארכיון."
+    "%{author} cleared the status": "%{author} ניקה את הסטטוס"
+    "%{author} set the status to %{status}": "%{author} הגדיר את הסטטוס ל-%{status}"

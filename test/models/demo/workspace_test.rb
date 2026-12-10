@@ -54,6 +54,15 @@ class Demo::WorkspaceTest < ActiveSupport::TestCase
     assert_operator @owner.owned_tools.find_by!(name: "Calendar").calendar_account.events.count, :>=, 17
   end
 
+  test "demo mail board Done column stays populated just after midnight" do
+    travel_to Time.zone.local(2031, 5, 4, 0, 15) do
+      Demo::Workspace.new(@owner).build
+      mail_account = @owner.owned_tools.find_by!(name: "Mail").mail_account
+      done_col = Mails::Board.new(mail_account).columns.find { |c| c.key == "done" }
+      assert_equal 1, done_col.conversations.size
+    end
+  end
+
   test "shares the team tools with the teammates it is given" do
     teammates = %w[Ann Bob Cy].map { |name| User.create!(first_name: name, last_name: "Mate", email_address: "#{name.downcase}@example.com", password: "password123") }
 

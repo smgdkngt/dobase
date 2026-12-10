@@ -29,6 +29,30 @@ module Mails
       column.to_s == "new" ? Note::CLEAR_STATUS : column.to_s
     end
 
+    def self.in_inbox?(thread_messages)
+      thread_messages.any? { |m| !m.trashed? && !m.draft? && !m.archived? && (m.folder.blank? || m.folder == "INBOX") }
+    end
+
+    def self.unarchivable_for_new(account, thread_messages)
+      eligible = thread_messages.reject { |m| m.trashed? || m.draft? }
+      archived_other_ids = eligible
+        .select { |m| m.archived? && m.folder.present? && m.folder != "INBOX" && !account.in_archive_folder?(m) }
+        .filter_map(&:message_id)
+        .to_set
+
+      eligible.select do |m|
+        if account.in_archive_folder?(m)
+          m.message_id.blank? || !archived_other_ids.include?(m.message_id)
+        else
+          m.archived? && (m.folder.blank? || m.folder == "INBOX")
+        end
+      end
+    end
+
+    def self.can_move_to_new?(account, thread_messages)
+      in_inbox?(thread_messages) || unarchivable_for_new(account, thread_messages).any?
+    end
+
     def self.column_label(column)
       case column.to_s
       when "new"              then Translation.translate("New")
@@ -70,13 +94,22 @@ module Mails
     attr_reader :account
 
     def load_columns
-      status_by_thread, active_status_keys = resolve_thread_statuses
+      day_start = @now.in_time_zone.beginning_of_day
+      status_by_thread, active_status_keys, done_at_by_thread, synced_done_keys = resolve_thread_statuses(day_start)
 
       summaries_by_column = COLUMNS.index_with { [] }
 
-      # Column "new": unarchived inbox threads without any active status
+      # Column "new": unarchived inbox threads without any active status, plus Done
+      # threads that received a newer unarchived message in the inbox
       inbox_summaries = summarize_threads(account.messages.inbox.not_archived)
-      summaries_by_column["new"] = inbox_summaries.reject { |summary| active_status_keys.include?(summary.thread_id) }
+      inbox_summaries.each do |summary|
+        if !active_status_keys.include?(summary.thread_id)
+          summaries_by_column["new"] << summary
+        elsif (done_at = done_at_by_thread[summary.thread_id]) && summary.latest_at.present? && summary.latest_at > done_at
+          summaries_by_column["new"] << summary
+          status_by_thread.delete(summary.thread_id)
+        end
+      end
 
       # Status columns: eligible messages across every folder except Trash and Junk
       wanted_keys = status_by_thread.keys
@@ -86,14 +119,19 @@ module Mails
         end
         status_summaries.each do |summary|
           col = status_by_thread[summary.thread_id]
-          summaries_by_column[col] << summary if col
+          next unless col
+          if col == "done" && synced_done_keys.include?(summary.thread_id)
+            next unless summary.latest_at.present? && summary.latest_at >= day_start
+          end
+
+          summaries_by_column[col] << summary
         end
       end
 
       sliced_by_column = {}
       totals_by_column = {}
       COLUMNS.each do |col_key|
-        sorted = summaries_by_column[col_key].sort_by { |summary| summary.latest_at.to_s }.reverse
+        sorted = summaries_by_column[col_key].sort_by { |summary| summary.latest_at || Time.at(0) }.reverse
         totals_by_column[col_key] = sorted.size
         sliced_by_column[col_key] = sorted.first(limit_for(col_key))
       end
@@ -118,7 +156,7 @@ module Mails
     # Resolves effective statuses across the whole account in two indexed queries:
     # 1. Latest status-bearing note per thread_key (including "none" which clears status)
     # 2. Active IMAP-synced statuses from mail_thread_statuses for threads without a status note
-    def resolve_thread_statuses
+    def resolve_thread_statuses(day_start)
       latest_status_notes = Note.find_by_sql([ <<~SQL.squish, account.id ])
         SELECT id, thread_key, status, created_at
         FROM (
@@ -132,17 +170,21 @@ module Mails
 
       synced_rows = account.thread_statuses.active.pluck(:thread_key, :status, :updated_at)
 
-      day_start = @now.in_time_zone.beginning_of_day
       note_status_keys = Set.new
       active_status_keys = Set.new
       status_by_thread = {}
+      done_at_by_thread = {}
+      synced_done_keys = Set.new
 
       latest_status_notes.each do |note|
         note_status_keys.add(note.thread_key)
         next if note.clears_status?
 
         active_status_keys.add(note.thread_key)
-        next if note.status == "done" && (note.created_at.nil? || note.created_at < day_start)
+        if note.status == "done"
+          done_at_by_thread[note.thread_key] = note.created_at
+          next if note.created_at.nil? || note.created_at < day_start
+        end
 
         status_by_thread[note.thread_key] = note.status
       end
@@ -151,12 +193,16 @@ module Mails
         next if note_status_keys.include?(thread_key)
 
         active_status_keys.add(thread_key)
-        next if status == "done" && (updated_at.nil? || updated_at < day_start)
+        if status == "done"
+          done_at_by_thread[thread_key] = updated_at
+          next if updated_at.nil? || updated_at < day_start
+          synced_done_keys.add(thread_key)
+        end
 
         status_by_thread[thread_key] = status
       end
 
-      [ status_by_thread, active_status_keys ]
+      [ status_by_thread, active_status_keys, done_at_by_thread, synced_done_keys ]
     end
 
     def eligible_messages_scope
@@ -165,15 +211,16 @@ module Mails
     end
 
     def summarize_threads(scope)
+      time_type = Message.type_for_attribute(:sent_at)
       scope.group(:thread_id).pluck(
         :thread_id,
-        Arel.sql("MAX(mail_messages.sent_at)"),
+        Arel.sql("MAX(COALESCE(mail_messages.sent_at, mail_messages.created_at))"),
         Arel.sql("COUNT(DISTINCT mail_messages.message_id)"),
         Arel.sql("COUNT(DISTINCT #{MESSAGE}) - COUNT(DISTINCT CASE WHEN mail_messages.read = 1 THEN #{MESSAGE} END)"),
         Arel.sql("MAX(CASE WHEN mail_messages.starred = 1 AND mail_messages.trashed = 0 AND mail_messages.draft = 0 THEN 1 ELSE 0 END)"),
         Arel.sql("MAX(CASE WHEN mail_messages.has_attachments = 1 THEN 1 ELSE 0 END)")
       ).map do |thread_id, latest_at, count, unread, starred, attachments|
-        ThreadSummary.new(thread_id, latest_at, count, unread.to_i, starred == 1, attachments == 1)
+        ThreadSummary.new(thread_id, time_type.cast(latest_at), count, unread.to_i, starred == 1, attachments == 1)
       end
     end
 
@@ -227,6 +274,7 @@ module Mails
         count: summary.count,
         unread_count: summary.unread_count,
         folder: account.view_of(primary),
+        can_move_to_new: self.class.can_move_to_new?(account, thread_messages),
         status: resolved_status,
         status_stale: status_stale,
         latest_note: note_summary&.dig(:latest_note),

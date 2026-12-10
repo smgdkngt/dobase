@@ -5,7 +5,7 @@
   <%= render "components/menu_item", text: _("Open"), icon: "mail-open",
         href: tool_mail_path(tool, id, folder: card[:folder], from: "board") %>
   <%= render "components/menu_divider" %>
-  <% ::Mails::Board::COLUMNS.reject { |key| key == column_key }.each do |target_key| %>
+  <% ::Mails::Board::COLUMNS.reject { |key| key == column_key || (key == "new" && !card[:can_move_to_new]) }.each do |target_key| %>
     <%= render "components/menu_item",
           text: _("Move to %{label}", label: mail_board_column_label(target_key)),
           icon: "arrow-right",

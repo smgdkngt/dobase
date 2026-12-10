@@ -96,6 +96,7 @@ export default class extends Controller {
             itemId: evt.item.dataset.sortId,
             fromId: evt.from.dataset.groupId,
             toId: evt.to.dataset.groupId,
+            revert: () => this._restoreItem(evt.item, evt.from, evt.oldIndex),
             waitUntil: (promise) => pending.push(promise)
           }
         })
@@ -141,7 +142,7 @@ export default class extends Controller {
     const from = this.element
     const there = Array.from(to.querySelectorAll(":scope > [data-sort-id]"))
     there[index] ? there[index].before(item) : there.length ? there.at(-1).after(item) : to.prepend(item)
-    this._moved(item, from, to)
+    this._moved(item, from, to, index)
     return true
   }
 
@@ -160,13 +161,18 @@ export default class extends Controller {
       .sort((a, b) => Math.abs(a.rect.left - here.left) - Math.abs(b.rect.left - here.left))[0]?.list || null
   }
 
-  async _moved(item, from, to) {
-    play("drop")
+  async _moved(item, from, to, oldIndex) {
     this.element.setAttribute("data-live-busy", "")
     try {
       const pending = []
       this.dispatch("move", {
-        detail: { itemId: item.dataset.sortId, fromId: from.dataset.groupId, toId: to.dataset.groupId, waitUntil: (promise) => pending.push(promise) }
+        detail: {
+          itemId: item.dataset.sortId,
+          fromId: from.dataset.groupId,
+          toId: to.dataset.groupId,
+          revert: () => this._restoreItem(item, from, oldIndex),
+          waitUntil: (promise) => pending.push(promise)
+        }
       })
       await Promise.all(pending)
 
@@ -174,6 +180,17 @@ export default class extends Controller {
       this._saveContainerOrder(from)
     } finally {
       this.element.removeAttribute("data-live-busy")
+    }
+  }
+
+  _restoreItem(item, from, oldIndex) {
+    const siblings = Array.from(from.querySelectorAll(":scope > [data-sort-id]")).filter((el) => el !== item)
+    if (typeof oldIndex === "number" && siblings[oldIndex]) {
+      siblings[oldIndex].before(item)
+    } else if (siblings.length) {
+      siblings.at(-1).after(item)
+    } else {
+      from.prepend(item)
     }
   }
 

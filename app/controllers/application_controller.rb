@@ -98,6 +98,10 @@ class ApplicationController < ActionController::Base
   def page_locale
     return I18n.default_locale if access_token_request? || request.format.json?
 
+    browser_locale
+  end
+
+  def browser_locale
     chosen = current_user&.locale if user_signed_in?
     Translation.supported(chosen) || Translation.supported(cookies[:locale]) ||
       Translation.from_accept_language(request.headers["Accept-Language"]) || I18n.default_locale

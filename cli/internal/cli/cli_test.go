@@ -1132,9 +1132,10 @@ func TestMailNoteNotesShowAndList(t *testing.T) {
   "/tools/8/mails/310/notes": {
     "mail_id": 310,
     "thread_key": "<310@example.com>",
-    "status": "picked_up",
+    "status": "waiting_on_other",
     "notes": [
-      {"id": 9, "body": "Opgepakt door Domein Eilers · fix in review", "status": "picked_up", "by": "Claude for Sem", "via": "Claude", "agent": true, "created_at": "2026-10-05T09:05:00Z"}
+      {"id": 9, "body": "Opgepakt door Domein Eilers · fix in review", "status": "picked_up", "by": "Claude for Sem", "via": "Claude", "agent": true, "created_at": "2026-10-05T09:05:00Z"},
+      {"id": 10, "body": "", "status": "waiting_on_other", "by": "Sem", "created_at": "2026-10-05T09:10:00Z"}
     ]
   }
 }`
@@ -1183,13 +1184,17 @@ func TestMailNoteNotesShowAndList(t *testing.T) {
 		t.Errorf("unknown status: got %v, want usage error", err)
 	}
 
-	// mail notes lists status and notes
+	// mail notes lists status and notes (including status-only notes without blank body lines)
 	out.Reset()
 	if err := invoke(ctx, "mail notes", "8/310"); err != nil {
 		t.Fatalf("mail notes: %v", err)
 	}
-	if !strings.Contains(out.String(), "Status: picked up") || !strings.Contains(out.String(), "Opgepakt door Domein Eilers") || !strings.Contains(out.String(), "Claude for Sem") {
-		t.Errorf("mail notes output:\n%s", out.String())
+	gotNotes := out.String()
+	if !strings.Contains(gotNotes, "Status: waiting on other") || !strings.Contains(gotNotes, "Opgepakt door Domein Eilers") || !strings.Contains(gotNotes, "Claude for Sem") || !strings.Contains(gotNotes, "[waiting on other] [note 10]") {
+		t.Errorf("mail notes output:\n%s", gotNotes)
+	}
+	if strings.HasSuffix(gotNotes, "\n\n") {
+		t.Errorf("status-only note should not print a trailing blank line:\n%q", gotNotes)
 	}
 
 	// mail notes --json outputs API JSON directly

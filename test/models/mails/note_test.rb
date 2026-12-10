@@ -102,10 +102,19 @@ module Mails
       assert_equal "picked_up", @message.note_status
     end
 
-    test "validations enforce body presence, length limit and allowed statuses" do
+    test "validations enforce body presence unless status is set, length limit and allowed statuses" do
       blank = @account.notes.new(thread_key: @message.thread_key, user: @user, body: "   ")
       assert_not blank.valid?
       assert_includes blank.errors[:body], "can't be blank"
+
+      status_only = @account.notes.new(thread_key: @message.thread_key, user: @user, body: "   ", status: "picked_up")
+      assert status_only.valid?
+      assert_equal "", status_only.body
+      assert status_only.status_only?
+
+      omitted_body = @account.notes.create!(thread_key: @message.thread_key, user: @user, status: "waiting_on_us")
+      assert_equal "", omitted_body.body
+      assert omitted_body.status_only?
 
       too_long = @account.notes.new(thread_key: @message.thread_key, user: @user, body: "a" * (Note::MAX_BODY_LENGTH + 1))
       assert_not too_long.valid?
@@ -116,6 +125,25 @@ module Mails
       valid_blank_status = @account.notes.new(thread_key: @message.thread_key, user: @user, body: "Hi", status: "")
       assert valid_blank_status.valid?
       assert_nil valid_blank_status.status
+    end
+
+    test "summaries_for keeps the newest note with text when followed by a status-only note" do
+      msg1 = mails_messages(:inbox_unread)
+      msg2 = mails_messages(:inbox_read)
+
+      text_note = @account.notes.create!(thread_key: msg1.thread_key, user: @user, body: "Real context note", status: "picked_up", created_at: 5.minutes.ago)
+      move_note = @account.notes.create!(thread_key: msg1.thread_key, user: @user, body: "", status: "waiting_on_other", created_at: 1.minute.ago)
+      only_status = @account.notes.create!(thread_key: msg2.thread_key, user: @user, body: "", status: "done", created_at: 1.minute.ago)
+
+      summaries = Note.summaries_for(@account, [ msg1.thread_key, msg2.thread_key ])
+
+      assert_equal text_note, summaries.dig(msg1.thread_key, :latest_note)
+      assert_equal "waiting_on_other", summaries.dig(msg1.thread_key, :status)
+      assert_equal move_note, summaries.dig(msg1.thread_key, :status_note)
+
+      assert_nil summaries.dig(msg2.thread_key, :latest_note)
+      assert_equal "done", summaries.dig(msg2.thread_key, :status)
+      assert_equal only_status, summaries.dig(msg2.thread_key, :status_note)
     end
 
     test "summaries_for loads latest note and latest status for many threads in one note query" do

@@ -18,9 +18,12 @@ module Mails
     normalizes :body, with: ->(value) { value.to_s.strip }
     normalizes :status, with: ->(value) { value.to_s.strip.presence }
 
+    before_validation { self.body = "" if body.nil? }
+
     validates :thread_key, presence: true
     validates :user, presence: true, on: :create
-    validates :body, presence: true, length: { maximum: MAX_BODY_LENGTH }
+    validates :body, presence: true, unless: -> { status.present? }
+    validates :body, length: { maximum: MAX_BODY_LENGTH }
     validates :status, inclusion: { in: ACCEPTED_STATUSES }, allow_nil: true
 
     scope :chronological, -> { order(:created_at, :id) }
@@ -31,8 +34,8 @@ module Mails
     after_create_commit :sync_status_keyword_on_create, if: -> { status.present? }
     after_destroy_commit :sync_status_keyword_on_destroy, if: -> { status.present? }
 
-    # Loads the newest note and newest non-nil status for each thread_key on a list page
-    # in one query against the [mail_account_id, thread_key, created_at] index (plus one
+    # Loads the newest note with text and newest non-nil status for each thread_key on a list
+    # page in one query against the [mail_account_id, thread_key, created_at] index (plus one
     # batched user preload when any notes exist). Never touches mail_messages.
     def self.summaries_for(account, thread_keys)
       keys = thread_keys.compact_blank.uniq
@@ -42,7 +45,9 @@ module Mails
         SELECT mail_notes.* FROM mail_notes
         INNER JOIN (
           SELECT id,
-            ROW_NUMBER() OVER (PARTITION BY thread_key ORDER BY created_at DESC, id DESC) AS rn_note,
+            CASE WHEN TRIM(body) != ''
+              THEN ROW_NUMBER() OVER (PARTITION BY thread_key, (TRIM(body) != '') ORDER BY created_at DESC, id DESC)
+            END AS rn_note,
             CASE WHEN status IS NOT NULL
               THEN ROW_NUMBER() OVER (PARTITION BY thread_key, (status IS NOT NULL) ORDER BY created_at DESC, id DESC)
             END AS rn_status
@@ -57,8 +62,9 @@ module Mails
 
       notes.group_by(&:thread_key).transform_values do |thread_notes|
         status_note = thread_notes.find { |note| note.status.present? }
+        latest_note = thread_notes.find { |note| note.body.present? }
         {
-          latest_note: thread_notes.first,
+          latest_note: latest_note,
           status: status_note&.active_status,
           status_note: status_note
         }
@@ -103,6 +109,10 @@ module Mails
 
     def clears_status?
       status == CLEAR_STATUS
+    end
+
+    def status_only?
+      body.blank? && status.present?
     end
 
     # The conversation status this note sets, or nil if it clears or leaves it unchanged

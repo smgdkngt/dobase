@@ -239,6 +239,19 @@ module MailsHelper
     end
   end
 
+  def mail_note_status_change_text(note)
+    author = tag.span(mail_note_author(note), class: "font-semibold text-text-primary")
+    if note.clears_status?
+      _("%{author} cleared the status", author: author)
+    else
+      badge = render("components/badge",
+        text: mail_note_status_label(note.status),
+        variant: mail_note_status_variant(note.status),
+        size: :sm)
+      _("%{author} set the status to %{status}", author: author, status: badge)
+    end
+  end
+
   def mail_note_status_variant(status, stale: false)
     return :muted if stale
 

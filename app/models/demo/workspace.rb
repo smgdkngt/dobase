@@ -706,7 +706,7 @@ module Demo
         user: owner,
         body: "Filed receipt #FD-2026-4821 in Team Files",
         status: "done",
-        created_at: 1.hour.ago
+        created_at: Time.current
       )
 
       tool

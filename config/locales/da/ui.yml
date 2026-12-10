@@ -1852,3 +1852,6 @@ da:
     "%{count} conversations":
       one: "%{count} samtale"
       other: "%{count} samtaler"
+    "Only conversations from the inbox or archive can be moved to New.": "Kun samtaler fra indbakken eller arkivet kan flyttes til Ny."
+    "%{author} cleared the status": "%{author} ryddede status"
+    "%{author} set the status to %{status}": "%{author} satte status til %{status}"

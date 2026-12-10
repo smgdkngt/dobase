@@ -42,6 +42,13 @@ class Collaborator < ApplicationRecord
     update_column(:last_seen_at, Time.current)
   end
 
+  def remember_mail_view!(view)
+    return unless view.in?(MAIL_VIEWS)
+    return if view == "list" && mail_view.nil?
+
+    update_column(:mail_view, view) if mail_view != view
+  end
+
   private
 
   # The sidebar order is per person, so a tool you gain access to lands at the

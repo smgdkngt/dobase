@@ -1,6 +1,6 @@
 <%# List | Board view switcher in the mail topbar. Locals: tool, current (:list or :board) %>
 <nav class="mail-view-switch" aria-label="<%= _("Mailbox view") %>">
-  <%= link_to tool_mails_path(tool),
+  <%= link_to tool_mails_path(tool, view: "list"),
         class: "mail-view-switch-link",
         title: _("List"),
         aria: { current: ("page" if current == :list) } do %>

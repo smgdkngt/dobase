@@ -3,17 +3,24 @@
 <%= tag.div class: "mail-note group", id: dom_id(note), data: { context_menu: (true if can_delete) } do %>
   <%= render "shared/avatar", user: note.user, agent: note.agent?, size: :sm %>
   <div class="flex-1 min-w-0">
-    <div class="mail-note-meta">
-      <%= render "shared/posted_by", record: note %>
-      <% if note.status.present? %>
-        <%= render "components/badge",
-              text: mail_note_status_label(note.status),
-              variant: mail_note_status_variant(note.status),
-              size: :sm %>
-      <% end %>
-      <%= local_time_tag note.created_at, day: true, title: format_datetime(note.created_at, year: true), class: "text-xs text-text-tertiary" %>
-    </div>
-    <div class="mail-note-body" dir="auto"><%= mail_note_html(note.body) %></div>
+    <% if note.status_only? %>
+      <div class="mail-note-meta">
+        <span class="text-sm text-text-secondary" dir="auto"><%= mail_note_status_change_text(note) %></span>
+        <%= local_time_tag note.created_at, day: true, title: format_datetime(note.created_at, year: true), class: "text-xs text-text-tertiary" %>
+      </div>
+    <% else %>
+      <div class="mail-note-meta">
+        <%= render "shared/posted_by", record: note %>
+        <% if note.status.present? %>
+          <%= render "components/badge",
+                text: mail_note_status_label(note.status),
+                variant: mail_note_status_variant(note.status),
+                size: :sm %>
+        <% end %>
+        <%= local_time_tag note.created_at, day: true, title: format_datetime(note.created_at, year: true), class: "text-xs text-text-tertiary" %>
+      </div>
+      <div class="mail-note-body" dir="auto"><%= mail_note_html(note.body) %></div>
+    <% end %>
   </div>
   <% if can_delete %>
     <%= render "components/icon_button",

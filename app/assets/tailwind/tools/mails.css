@@ -1336,10 +1336,6 @@ body:has(.mail-layout) .flash-toast {
 
   /* Mail board view: five status columns (wide) or tabbed single column (narrow / phone) */
   .mail-board-layout {
-    --mail-board-column-width: 272px;
-  }
-
-  .mail-board-layout {
     @variant narrow {
       @apply h-full;
     }
@@ -1389,14 +1385,16 @@ body:has(.mail-layout) .flash-toast {
   }
 
   .mail-board-column {
-    @apply flex flex-col max-h-full shrink-0;
-    min-width: var(--mail-board-column-width);
-    max-width: var(--mail-board-column-width);
+    @apply flex flex-col max-h-full;
+    flex: 1 1 0;
+    min-width: 13rem;
+    max-width: 20rem;
   }
 
   .mail-board-column {
     @variant narrow {
       @apply hidden min-w-0 max-w-none w-full;
+      flex: none;
     }
   }
 

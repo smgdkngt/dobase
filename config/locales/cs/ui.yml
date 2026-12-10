@@ -1976,3 +1976,6 @@ cs:
       few: "%{count} konverzace"
       many: "%{count} konverzace"
       other: "%{count} konverzací"
+    "Only conversations from the inbox or archive can be moved to New.": "Do Nové lze přesunout pouze konverzace z doručené pošty nebo archivu."
+    "%{author} cleared the status": "%{author} vymazal stav"
+    "%{author} set the status to %{status}": "%{author} nastavil stav na %{status}"

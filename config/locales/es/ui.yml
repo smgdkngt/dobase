@@ -1852,3 +1852,6 @@ es:
     "%{count} conversations":
       one: "%{count} conversación"
       other: "%{count} conversaciones"
+    "Only conversations from the inbox or archive can be moved to New.": "Solo las conversaciones de la bandeja de entrada o del archivo pueden moverse a Nuevo."
+    "%{author} cleared the status": "%{author} borró el estado"
+    "%{author} set the status to %{status}": "%{author} cambió el estado a %{status}"

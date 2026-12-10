@@ -102,10 +102,57 @@ class MailBoardTest < ApplicationSystemTestCase
     find("[role=menuitem]", text: "Move to Waiting on us").click
 
     assert_db_change -> { unread.note_status == "waiting_on_us" }
+    # The board draws itself again with the card in its new column
+    assert_no_selector "#mail-board-panel-#{@tool.id}-new #mail-board-card-#{unread.id}", visible: :all
 
     # Switch to Waiting on us tab and verify the conversation is there
     find(".mail-board-tab[data-column='waiting_on_us']").click
     assert_selector "#mail-board-panel-#{@tool.id}-waiting_on_us[data-active='true']", visible: true
     assert_selector "#mail-board-panel-#{@tool.id}-waiting_on_us #mail-board-card-#{unread.id}", text: "Welcome to Dobase"
+  end
+
+  test "dragging a sent-only card to New reverts it with an alert, and moving preserves an existing note" do
+    unread = mails_messages(:inbox_unread)
+    @account.notes.create!(thread_key: unread.thread_key, user: @user, body: "Waiting on design feedback", status: "picked_up")
+
+    sent_only = @account.messages.create!(
+      message_id: "<system-sent-only@example.com>",
+      thread_id: "thread-system-sent-only",
+      folder: "Sent",
+      from_address: @account.email_address,
+      from_name: "Test User",
+      subject: "Sent only proposal",
+      sent_at: 1.hour.ago
+    )
+    @account.notes.create!(thread_key: sent_only.thread_key, user: @user, body: "", status: "waiting_on_other")
+
+    visit tool_mails_board_path(@tool)
+    wait_for_turbo
+    wait_for_stimulus "mail-board"
+    wait_for_stimulus "sortable", "#mail-board-column-#{@tool.id}-new"
+    wait_for_stimulus "sortable", "#mail-board-column-#{@tool.id}-picked_up"
+    wait_for_stimulus "sortable", "#mail-board-column-#{@tool.id}-waiting_on_us"
+    wait_for_stimulus "sortable", "#mail-board-column-#{@tool.id}-waiting_on_other"
+
+    # Drag picked_up card with note to waiting_on_us -> preserves text note on card and shows status-only entry in conversation
+    dragged = find("#mail-board-card-#{unread.id}").native
+    target = find("#mail-board-column-#{@tool.id}-waiting_on_us").native
+    page.driver.browser.action.click_and_hold(dragged).move_by(10, 0).move_by(20, 0).move_to(target, 0, 10).move_by(5, 0).release.perform
+
+    assert_db_change -> { unread.note_status == "waiting_on_us" }
+    assert_selector "#mail-board-column-#{@tool.id}-waiting_on_us #mail-board-card-#{unread.id} .mail-board-card-note-text", text: "Waiting on design feedback"
+
+    # Drag sent-only card to New -> rejected, card returns to waiting_on_other, alert shown
+    sent_card = find("#mail-board-card-#{sent_only.id}").native
+    new_col = find("#mail-board-column-#{@tool.id}-new").native
+    page.driver.browser.action.click_and_hold(sent_card).move_by(-10, 0).move_by(-20, 0).move_to(new_col, 0, 10).move_by(-5, 0).release.perform
+
+    assert_selector ".flash-alert", text: "Only conversations from the inbox or archive can be moved to New."
+    assert_selector "#mail-board-column-#{@tool.id}-waiting_on_other #mail-board-card-#{sent_only.id}"
+    assert_equal "waiting_on_other", sent_only.note_status
+
+    # Open the moved card and verify the status-only note renders in the notes panel
+    find("#mail-board-card-#{unread.id}").click
+    assert_selector ".mail-note", text: /#{@user.name} set the status to\s+Waiting on us/
   end
 end

@@ -327,12 +327,14 @@ module Mails
         message.record_event(:archived)
       end
 
-      if archive_folder.present?
-        on_server.each { |folder, uids| ImapSyncJob.perform_later(id, "move_to_folder", uids, folder, archive_folder) }
-        by_message_id.each { |folder, message_id| ImapSyncJob.perform_later(id, "move_to_folder_by_message_id", nil, folder, archive_folder, message_id) }
-      else
-        on_server.each { |folder, uids| ImapSyncJob.perform_later(id, "mark_as_read", uids, folder) }
-        by_message_id.each { |folder, message_id| ImapSyncJob.perform_later(id, "set_flag_by_message_id", nil, folder, "Seen", true, message_id) }
+      ActiveRecord.after_all_transactions_commit do
+        if archive_folder.present?
+          on_server.each { |folder, uids| ImapSyncJob.perform_later(id, "move_to_folder", uids, folder, archive_folder) }
+          by_message_id.each { |folder, message_id| ImapSyncJob.perform_later(id, "move_to_folder_by_message_id", nil, folder, archive_folder, message_id) }
+        else
+          on_server.each { |folder, uids| ImapSyncJob.perform_later(id, "mark_as_read", uids, folder) }
+          by_message_id.each { |folder, message_id| ImapSyncJob.perform_later(id, "set_flag_by_message_id", nil, folder, "Seen", true, message_id) }
+        end
       end
       targets
     end
@@ -352,8 +354,10 @@ module Mails
         unarchive_on_server(message) if archive_folder.present?
         message.record_event(:unarchived)
       end
-      unread_on_server.each { |folder, uids| ImapSyncJob.perform_later(id, "mark_as_unread", uids, folder) }
-      unread_by_message_id.each { |folder, message_id| ImapSyncJob.perform_later(id, "set_flag_by_message_id", nil, folder, "Seen", false, message_id) }
+      ActiveRecord.after_all_transactions_commit do
+        unread_on_server.each { |folder, uids| ImapSyncJob.perform_later(id, "mark_as_unread", uids, folder) }
+        unread_by_message_id.each { |folder, message_id| ImapSyncJob.perform_later(id, "set_flag_by_message_id", nil, folder, "Seen", false, message_id) }
+      end
 
       to_move = []
       in_archive_folder.each do |message|
@@ -371,8 +375,10 @@ module Mails
           message.move_to_folder!("INBOX", on_server: false)
           message.record_event(:unarchived, moved_from: was_in)
         end
-        move_uids.each { |folder, uids| ImapSyncJob.perform_later(id, "move_to_folder", uids, folder, "INBOX") }
-        move_by_message_id.each { |folder, message_id| ImapSyncJob.perform_later(id, "move_to_folder_by_message_id", nil, folder, "INBOX", message_id) }
+        ActiveRecord.after_all_transactions_commit do
+          move_uids.each { |folder, uids| ImapSyncJob.perform_later(id, "move_to_folder", uids, folder, "INBOX") }
+          move_by_message_id.each { |folder, message_id| ImapSyncJob.perform_later(id, "move_to_folder_by_message_id", nil, folder, "INBOX", message_id) }
+        end
       end
       archived_here + to_move
     end
@@ -577,8 +583,12 @@ module Mails
       # Archiving moved the message, which gave it a new UID in the archive folder. The UID we
       # have can be another message's there, so it's moved back to the folder it was archived
       # from by its Message-ID, and the next sync gives it its new UID there.
-      ImapSyncJob.perform_later(id, "move_to_folder_by_message_id", nil, archive_folder, message.folder || "INBOX", message.message_id)
+      folder = message.folder || "INBOX"
+      message_id = message.message_id
       message.update!(uid: nil) if message.uid.present?
+      ActiveRecord.after_all_transactions_commit do
+        ImapSyncJob.perform_later(id, "move_to_folder_by_message_id", nil, archive_folder, folder, message_id)
+      end
     end
 
     def set_flag(messages, flag, on)

@@ -72,7 +72,7 @@ module Tools
         assert_not ::Mails::Note.exists?(second["id"])
       end
 
-      test "JSON API returns 422 on validation errors" do
+      test "JSON API returns 422 on validation errors and allows status-only notes" do
         post tool_mail_notes_path(@tool, @message), params: { body: "" }, headers: @headers, as: :json
         assert_response :unprocessable_entity
         assert_kind_of Array, response.parsed_body["errors"]
@@ -80,6 +80,17 @@ module Tools
         post tool_mail_notes_path(@tool, @message), params: { body: "Note", status: "bogus" }, headers: @headers, as: :json
         assert_response :unprocessable_entity
         assert_kind_of Array, response.parsed_body["errors"]
+
+        post tool_mail_notes_path(@tool, @message), params: { body: "", status: "picked_up" }, headers: @headers, as: :json
+        assert_response :created
+        assert_equal "", response.parsed_body["body"]
+        assert_equal "picked_up", response.parsed_body["status"]
+
+        get tool_mail_notes_path(@tool, @message), headers: @headers, as: :json
+        assert_response :success
+        listed = response.parsed_body["notes"].last
+        assert_equal "", listed["body"]
+        assert_equal "picked_up", listed["status"]
       end
 
       test "read-only token can list notes but cannot create or delete them" do

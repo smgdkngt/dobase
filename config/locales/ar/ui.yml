@@ -2055,3 +2055,6 @@ ar:
       few: "%{count} محادثات"
       many: "%{count} محادثة"
       other: "%{count} محادثة"
+    "Only conversations from the inbox or archive can be moved to New.": "يمكن نقل المحادثات من البريد الوارد أو الأرشيف فقط إلى جديد."
+    "%{author} cleared the status": "مسح %{author} الحالة"
+    "%{author} set the status to %{status}": "ضبط %{author} الحالة على %{status}"

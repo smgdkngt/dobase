@@ -597,7 +597,9 @@ func printMailNotes(ctx *Ctx, notes []api.Value) {
 		status := mailNoteStatusLabel(note.Get("status").S())
 		ctx.Sayf("  %s · %s%s [note %s]", author, Moment(note.Get("created_at")),
 			If(status != "", " ["+status+"]"), note.Get("id").S())
-		ctx.Paragraph(note.Get("body").S(), 4)
+		if body := strings.TrimSpace(note.Get("body").S()); body != "" {
+			ctx.Paragraph(body, 4)
+		}
 	}
 }
 

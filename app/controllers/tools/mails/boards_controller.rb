@@ -10,7 +10,7 @@ module Tools
 
       def show
         @mail_account = @tool.mail_account
-        remember_mail_view("board") if request.format.html? && !access_token_request?
+        @tool.collaborators.find_by(user: current_user)&.remember_mail_view!("board") if request.format.html? && !access_token_request?
 
         @board = ::Mails::Board.new(@mail_account, more: params[:more], limit: params[:limit])
         @columns = @board.columns
@@ -32,11 +32,6 @@ module Tools
           end
           format.json { render json: { error: "Mail account not configured" }, status: :not_found }
         end
-      end
-
-      def remember_mail_view(view)
-        collaborator = @tool.collaborators.find_by(user: current_user)
-        collaborator.update_column(:mail_view, view) if collaborator && collaborator.mail_view != view
       end
     end
   end

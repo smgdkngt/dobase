@@ -1,5 +1,5 @@
 import { Controller } from "@hotwired/stimulus"
-import { apiPost } from "services/api"
+import { csrfToken } from "services/api"
 import { showFlash } from "services/flash"
 import { pageAddress, visitPage } from "services/tile"
 
@@ -10,7 +10,8 @@ export default class extends Controller {
   static values = {
     toolId: String,
     activeColumn: { type: String, default: "new" },
-    moveError: { type: String, default: "Could not move conversation" }
+    moveError: { type: String, default: "Could not move conversation" },
+    notInInboxError: { type: String, default: "Only conversations from the inbox or archive can be moved to New." }
   }
 
   connect() {
@@ -60,27 +61,51 @@ export default class extends Controller {
   }
 
   moved(event) {
-    const { itemId, fromId, toId, waitUntil } = event.detail || {}
+    const { itemId, fromId, toId, revert, waitUntil } = event.detail || {}
     if (!itemId || !toId || fromId === toId) return
 
     const card = this.element.querySelector(`[data-sort-id="${CSS.escape(String(itemId))}"]`)
     const url = card?.dataset.moveUrl
     if (!url) return
 
-    const promise = this._commitMove(url, toId)
+    const promise = this._commitMove(url, toId, revert)
     if (typeof waitUntil === "function") waitUntil(promise)
   }
 
-  async _commitMove(url, column) {
+  async _commitMove(url, column, revert) {
     this.element.setAttribute("data-live-busy", "")
-    let result = null
+    let ok = false
+    let data = null
     try {
-      result = await apiPost(url, { column })
+      const res = await Turbo.fetch(url, {
+        method: "POST",
+        headers: {
+          "Accept": "application/json",
+          "Content-Type": "application/json",
+          "X-CSRF-Token": csrfToken()
+        },
+        body: JSON.stringify({ column })
+      })
+      ok = res.ok
+      const text = await res.text()
+      if (text) {
+        try { data = JSON.parse(text) } catch { data = null }
+      }
+    } catch (e) {
+      console.error("Mail board move error:", e)
     } finally {
       this.element.removeAttribute("data-live-busy")
     }
 
-    if (!result) showFlash("alert", this.moveErrorValue)
+    if (!ok) {
+      if (typeof revert === "function") revert()
+      const message = data?.error_code === "not_in_inbox"
+        ? this.notInInboxErrorValue
+        : (data?.errors?.[0] || this.moveErrorValue)
+      showFlash(message, "alert")
+      return
+    }
+
     visitPage(this.element)
   }
 

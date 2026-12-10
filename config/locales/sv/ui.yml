@@ -1852,3 +1852,6 @@ sv:
     "%{count} conversations":
       one: "%{count} konversation"
       other: "%{count} konversationer"
+    "Only conversations from the inbox or archive can be moved to New.": "Endast konversationer från inkorgen eller arkivet kan flyttas till Ny."
+    "%{author} cleared the status": "%{author} rensade status"
+    "%{author} set the status to %{status}": "%{author} satte status till %{status}"
