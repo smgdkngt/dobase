@@ -26,7 +26,8 @@ On Windows, download `dobase-x86_64-pc-windows-msvc.zip` from the
 [latest release](https://github.com/smgdkngt/dobase/releases/latest) and put
 `dobase.exe` somewhere on your `PATH`.
 
-`dobase --version` shows which release you have.
+`dobase --version` shows which release you have. Run `dobase update` to update
+to the latest release (and refresh the installed desktop app, if you have one).
 
 Then sign in:
 
@@ -192,11 +193,12 @@ app when you click it in another program: the browser hands it on (it may ask
 the first time) and keeps a tab with a way to open it there instead. The pages may notify you, and use the
 camera, the microphone and the screen for calls; macOS asks about each once.
 
-Run `dobase app install` again to bring the app up to date: it gets the newest
-Electron and keeps the sign-in. Do that every month or two when the app keeps
-its own Electron, since that is a browser engine with security fixes of its own.
-`--electron` takes an Electron you got yourself: its zip, or on Linux its
-program. macOS and Linux; on Windows, install Dobase from the browser's menu.
+Run `dobase update` to update both the CLI and the app together (or
+`dobase app install` to refresh only the app): it gets the newest Electron and
+keeps the sign-in. The app and the CLI also check your server's manifest once a
+day and let you know when they fall behind. `--electron` takes an Electron you
+got yourself: its zip, or on Linux its program. macOS and Linux; on Windows,
+install Dobase from the browser's menu.
 
 ## With Claude Code
 

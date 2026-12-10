@@ -279,11 +279,15 @@ export default class extends Controller {
   }
 
   // The installed app's icon counts unread mail and notifications together, like a mail
-  // program's dock icon (the Badging API; the browser ignores it outside an installed app)
+  // program's dock icon (the Electron shell's bridge when present, else the Badging API)
   updateAppBadge() {
+    const count = this.unreadCountValue + this.unreadMailCountValue
+    if (window.dobaseApp?.setBadge) {
+      window.dobaseApp.setBadge(count)
+      return
+    }
     if (!("setAppBadge" in navigator)) return
 
-    const count = this.unreadCountValue + this.unreadMailCountValue
     const badged = count > 0 ? navigator.setAppBadge(count) : navigator.clearAppBadge()
     badged.catch(() => {})
   }

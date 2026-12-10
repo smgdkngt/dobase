@@ -1,10 +1,13 @@
 // Dobase as an app of its own: the server's pages in windows of this app, and
 // every other address handed to the system. `dobase app install` puts this
 // beside an Electron, with a config.json that names the server.
-const { app, BrowserWindow, Menu, clipboard, desktopCapturer, dialog, nativeTheme, screen, session, shell, systemPreferences } = require("electron")
+const { app, BrowserWindow, Menu, clipboard, desktopCapturer, dialog, ipcMain, nativeTheme, net, screen, session, shell, systemPreferences } = require("electron")
+const { spawn } = require("node:child_process")
 const fs = require("node:fs")
 const path = require("node:path")
 const { inside, page, outward } = require("./links")
+const { buildMenuTemplate } = require("./menu")
+const { checkClients, shouldCheck } = require("./updates")
 
 const config = JSON.parse(fs.readFileSync(path.join(__dirname, "config.json"), "utf8"))
 const mac = process.platform === "darwin"
@@ -18,6 +21,7 @@ if (process.platform === "linux") app.setDesktopName("dobase.desktop")
 // What the pages may ask for. The camera and the microphone are for calls.
 const allowed = new Set(["notifications", "media", "display-capture", "fullscreen", "clipboard-read", "clipboard-sanitized-write", "speaker-selection"])
 const kept = path.join(config.data, "window.json")
+const updateStamp = path.join(config.data, "update-check.json")
 // A Mac's window gives the page the strip its buttons are in, as high as the
 // workspace's bar. Until a page turns out not to keep that strip free.
 const stripHeight = 36
@@ -34,7 +38,13 @@ if (app.requestSingleInstanceLock()) {
     show(link)
   })
   app.on("second-instance", (event, argv) => show(linkIn(argv)))
-  app.on("window-all-closed", () => app.quit())
+  // On macOS closing the last window leaves the app running for notifications and the Dock
+  app.on("window-all-closed", () => {
+    if (!mac) app.quit()
+  })
+  app.on("activate", () => {
+    if (started && BrowserWindow.getAllWindows().length === 0) open()
+  })
   app.whenReady().then(start)
 } else {
   app.quit()
@@ -42,9 +52,43 @@ if (app.requestSingleInstanceLock()) {
 
 function start() {
   started = true
-  Menu.setApplicationMenu(Menu.buildFromTemplate([
-    ...(mac ? [{ role: "appMenu" }] : []), { role: "fileMenu" }, { role: "editMenu" }, { role: "viewMenu" }, { role: "windowMenu" },
-  ]))
+  Menu.setApplicationMenu(Menu.buildFromTemplate(buildMenuTemplate({
+    name: config.name,
+    mac,
+    actions: {
+      settings: openSettings,
+      checkForUpdates: () => checkForUpdates({ manual: true }),
+      newWindow: () => open(),
+      print: printActiveWindow,
+      find: openFindBar,
+      back: () => navigateHistory("back"),
+      forward: () => navigateHistory("forward"),
+    },
+  })))
+
+  // Unread badge from notifications_controller.js via preload.js
+  ipcMain.on("dobase:badge", (event, count) => {
+    if (!ours(event.sender.getURL())) return
+    const n = Number.isFinite(Number(count)) ? Math.max(0, Math.floor(Number(count))) : 0
+    if (mac && app.dock) app.dock.setBadge(n > 0 ? String(n) : "")
+    else app.setBadgeCount(n)
+  })
+
+  // Find-in-page bar inside the shell (preload.js)
+  ipcMain.on("dobase:find", (event, options) => {
+    const text = typeof options?.text === "string" ? options.text : ""
+    if (!text) {
+      event.sender.stopFindInPage("clearSelection")
+      return
+    }
+    event.sender.findInPage(text, {
+      forward: options.forward !== false,
+      findNext: Boolean(options.findNext),
+    })
+  })
+  ipcMain.on("dobase:find-stop", (event) => {
+    event.sender.stopFindInPage("clearSelection")
+  })
 
   const pages = session.defaultSession
   pages.setPermissionCheckHandler((contents, permission, origin) => allowed.has(permission) && ours(origin))
@@ -68,6 +112,140 @@ function start() {
   })
 
   open(page(config.server, waiting))
+  // Check whether this app is behind what the server expects, after the first window opens
+  checkForUpdates({ manual: false })
+}
+
+function activeWindow() {
+  const win = BrowserWindow.getFocusedWindow() || latest
+  return win && !win.isDestroyed() ? win : null
+}
+
+function openSettings() {
+  const profile = config.server.replace(/\/*$/, "") + "/profile/edit"
+  const win = activeWindow()
+  if (win) {
+    win.webContents.loadURL(profile)
+    if (win.isMinimized()) win.restore()
+    win.focus()
+  } else {
+    open(profile)
+  }
+}
+
+function printActiveWindow() {
+  const win = activeWindow()
+  if (win) win.webContents.print()
+}
+
+function openFindBar() {
+  const win = activeWindow()
+  if (win) win.webContents.send("dobase:find-open")
+}
+
+function navigateHistory(direction) {
+  const win = activeWindow()
+  if (!win) return
+  const contents = win.webContents
+  const nav = contents.navigationHistory
+  if (direction === "back") {
+    if (nav ? nav.canGoBack() : contents.canGoBack()) {
+      if (nav) nav.goBack()
+      else contents.goBack()
+    }
+  } else if (nav ? nav.canGoForward() : contents.canGoForward()) {
+    if (nav) nav.goForward()
+    else contents.goForward()
+  }
+}
+
+function readLastUpdateCheck() {
+  try {
+    const saved = JSON.parse(fs.readFileSync(updateStamp, "utf8"))
+    return typeof saved.checkedAt === "number" ? saved.checkedAt : null
+  } catch {
+    return null
+  }
+}
+
+function writeLastUpdateCheck(now) {
+  try {
+    fs.writeFileSync(updateStamp, JSON.stringify({ checkedAt: now }) + "\n")
+  } catch {}
+}
+
+async function checkForUpdates({ manual }) {
+  const now = Date.now()
+  if (!manual && !shouldCheck(readLastUpdateCheck(), now)) return
+  writeLastUpdateCheck(now)
+
+  const manifestURL = config.server.replace(/\/*$/, "") + "/manifest"
+  let manifest
+  try {
+    const response = await net.fetch(manifestURL, {
+      headers: { Accept: "application/json" },
+      signal: AbortSignal.timeout(5000),
+    })
+    if (!response.ok) throw new Error(`HTTP ${response.status}`)
+    manifest = await response.json()
+  } catch (error) {
+    if (manual) {
+      const parent = activeWindow()
+      const options = {
+        type: "warning", buttons: ["OK"], defaultId: 0,
+        message: "Could not check for updates",
+        detail: `${manifestURL}\n${error && error.message ? error.message : String(error)}`,
+      }
+      if (parent) await dialog.showMessageBox(parent, options)
+      else await dialog.showMessageBox(options)
+    }
+    return
+  }
+
+  const status = checkClients({ cli: config.cli, electron: process.versions.electron }, manifest.dobase_clients)
+  const parent = activeWindow()
+  if (status.outdated) {
+    const options = {
+      type: "info", buttons: ["Update", "Later"], defaultId: 0, cancelId: 1,
+      message: `A newer version of ${config.name} is available`,
+      detail: `Your desktop app is older than what ${config.server} expects. Updating will run \`dobase update\` and reopen the app.`,
+    }
+    const { response } = parent ? await dialog.showMessageBox(parent, options) : await dialog.showMessageBox(options)
+    if (response === 0) runUpdate()
+  } else if (manual) {
+    const parts = [`Electron ${process.versions.electron}`]
+    if (config.cli) parts.push(`CLI ${config.cli}`)
+    const options = {
+      type: "info", buttons: ["OK"], defaultId: 0,
+      message: `${config.name} is up to date`,
+      detail: parts.join(" · "),
+    }
+    if (parent) await dialog.showMessageBox(parent, options)
+    else await dialog.showMessageBox(options)
+  }
+}
+
+function runUpdate() {
+  const cli = config.cliPath && fs.existsSync(config.cliPath) ? config.cliPath : "dobase"
+  const child = spawn(cli, ["update"], {
+    detached: true,
+    stdio: "ignore",
+    env: { ...process.env, DOBASE_APP_UPDATE: "1" },
+  })
+  child.once("spawn", () => {
+    child.unref()
+    app.quit()
+  })
+  child.once("error", () => {
+    const parent = activeWindow()
+    const options = {
+      type: "warning", buttons: ["OK"], defaultId: 0,
+      message: "Could not start `dobase update`",
+      detail: "Run `dobase update` in your terminal to update the CLI and desktop app.",
+    }
+    if (parent) dialog.showMessageBox(parent, options)
+    else dialog.showMessageBox(options)
+  })
 }
 
 // show is the app being asked for: on a page, or just to come forward.
@@ -107,6 +285,11 @@ function open(address, where = place()) {
   })
 
   const contents = window.webContents
+  contents.on("found-in-page", (event, result) => {
+    if (!window.isDestroyed()) {
+      contents.send("dobase:find-result", { active: result.activeMatchOrdinal, matches: result.matches })
+    }
+  })
   // Another page of the server gets a window of its own, the rest goes to the system
   contents.setWindowOpenHandler(({ url }) => {
     if (ours(url)) open(url)

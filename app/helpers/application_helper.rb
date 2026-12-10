@@ -3,6 +3,7 @@ module ApplicationHelper
 
   def app_name = Rails.application.config.x.app.name
   def app_logo_path = Rails.application.config.x.app.logo_path
+  def dobase_clients = Rails.application.config.x.clients
   def web_push_enabled? = PushNotifications.configured?
   def vapid_public_key = PushNotifications.public_key
 

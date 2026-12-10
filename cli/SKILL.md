@@ -12,6 +12,7 @@ else to install.
 ```bash
 dobase whoami                            # who and where; says whether the token can write
 dobase help                              # every command; `dobase help card` or `dobase help events` shows flags
+dobase update                            # update the CLI (and desktop app, if installed) to the latest release
 ```
 
 If `dobase` isn't found, ask the user to install it (`cli/README.md` in the

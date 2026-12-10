@@ -37,7 +37,7 @@ type App struct {
 
 // The app's scripts: what Electron is started on.
 //
-//go:embed shell/main.js shell/links.js shell/preload.js
+//go:embed shell/main.js shell/links.js shell/preload.js shell/menu.js shell/updates.js
 var shell embed.FS
 
 // What a Mac knows the app by.
@@ -136,6 +136,13 @@ func InstallApp(server, electron string, tell func(string)) (App, error) {
 func InstalledApp(server string) (App, bool) {
 	app, found := readApp()
 	return app, found && server != "" && app.Server == strings.TrimRight(server, "/")
+}
+
+// AnyInstalledApp is the desktop app installed here, regardless of server.
+// Apps of the earlier browser kind are excluded.
+func AnyInstalledApp() (App, bool) {
+	app, found := readApp()
+	return app, found && app.earlier == nil
 }
 
 // Show opens the app, on link when there is one; a running app gets another
@@ -377,7 +384,7 @@ func (a App) writeCode() error {
 	}
 	files := map[string][]byte{
 		"package.json": []byte(api.Object("name", "dobase", "productName", a.Name, "version", "1.0.0", "main", "main.js").Pretty() + "\n"),
-		"config.json":  []byte(api.Object("server", a.Server, "name", a.Name, "data", a.Data).Pretty() + "\n"),
+		"config.json":  []byte(api.Object("server", a.Server, "name", a.Name, "data", a.Data, "cli", Version, "cliPath", cliBinaryPath()).Pretty() + "\n"),
 	}
 	scripts, _ := shell.ReadDir("shell")
 	for _, script := range scripts {

@@ -39,5 +39,9 @@
   "scope": "/",
   "description": "<%= app_name %>.",
   "theme_color": "<%= current_theme_payload[:chrome_color] || "#f5f5f7" %>",
-  "background_color": "<%= current_theme_payload[:chrome_color] || "#f5f5f7" %>"
+  "background_color": "<%= current_theme_payload[:chrome_color] || "#f5f5f7" %>",
+  "dobase_clients": {
+    "cli": "<%= dobase_clients["cli"] %>",
+    "electron": <%= dobase_clients["electron"] %>
+  }
 }

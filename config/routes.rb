@@ -4,7 +4,7 @@ Rails.application.routes.draw do
   get "up" => "rails/health#show", as: :rails_health_check
 
   # PWA
-  get "manifest" => "rails/pwa#manifest", as: :pwa_manifest
+  get "manifest" => "rails/pwa#manifest", as: :pwa_manifest, defaults: { format: :json }
   get "service-worker" => "rails/pwa#service_worker", as: :pwa_service_worker unless Rails.env.test?
   resource :protocol_link, only: :show, path: "open" # web+dobase:// links, see the manifest
   get "app(/*path)", to: "app_links#show", as: :app_link, format: false # the other way: a page handed to the app

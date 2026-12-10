@@ -7,9 +7,16 @@ import { Script } from "node:vm"
 // are of the older kind there (require, module.exports) and so are read as that
 const shell = new URL("../../cli/internal/command/shell/", import.meta.url)
 const script = (/** @type {string} */ name) => new Script(`(function (require, module, exports, __dirname) {${readFileSync(new URL(name, shell), "utf8")}\n})`, { filename: name })
-const links = { exports: /** @type {Record<string, (...given: any[]) => any>} */ ({}) }
-script("links.js").runInThisContext()(null, links, links.exports, "")
-const { inside, page, outward } = links.exports
+/** @param {string} name */
+function loadShell(name) {
+  const mod = { exports: /** @type {Record<string, any>} */ ({}) }
+  script(name).runInThisContext()(null, mod, mod.exports, "")
+  return mod.exports
+}
+
+const { inside, page, outward } = loadShell("links.js")
+const { DAY_MS, parseCalVer, versionOlder, majorVersion, checkClients, shouldCheck } = loadShell("updates.js")
+const { buildMenuTemplate } = loadShell("menu.js")
 
 test("the server's own pages are inside, everything else is not", () => {
   for (const address of ["https://dobase.test/", "https://dobase.test/tools/8/board?card=3#top", "https://dobase.test"]) {
@@ -51,6 +58,88 @@ test("only pages, letters and numbers to call are handed to the system", () => {
   for (const address of ["file:///etc/passwd", "javascript:alert(1)", "smb://server/share", "vscode://open", "", "example.com", null]) assert.ok(!outward(address), String(address))
 })
 
+test("CalVer and Electron versions are compared against dobase_clients", () => {
+  assert.deepEqual(parseCalVer("2026.12.09"), [2026, 12, 9])
+  assert.equal(parseCalVer("dev"), null)
+  assert.equal(versionOlder("2026.09.24", "2026.12.09"), true)
+  assert.equal(versionOlder("2026.12.09", "2026.12.09"), false)
+  assert.equal(versionOlder("2026.12.10", "2026.12.09"), false)
+  assert.equal(versionOlder("dev", "2026.12.09"), false)
+  assert.equal(majorVersion("44.6.0"), 44)
+  assert.equal(majorVersion(44), 44)
+  assert.equal(majorVersion("unknown"), null)
+
+  assert.equal(checkClients({ cli: "2026.12.09", electron: "44.6.0" }, { cli: "2026.12.09", electron: 44 }).outdated, false)
+  assert.equal(checkClients({ cli: "2026.09.24", electron: "44.6.0" }, { cli: "2026.12.09", electron: 44 }).cliOutdated, true)
+  assert.equal(checkClients({ cli: "2026.12.09", electron: "43.2.1" }, { cli: "2026.12.09", electron: 44 }).electronOutdated, true)
+  assert.equal(checkClients({ cli: "dev", electron: "44.6.0" }, { cli: "2026.12.09", electron: 44 }).outdated, false)
+  assert.equal(checkClients({ cli: "dev", electron: "43.0.0" }, { cli: "2026.12.09", electron: 44 }).outdated, true)
+  assert.equal(checkClients({ cli: "2026.09.24", electron: "43.0.0" }, null).outdated, false)
+})
+
+test("update check runs at most once per day", () => {
+  const now = 1_700_000_000_000
+  assert.equal(shouldCheck(null, now), true)
+  assert.equal(shouldCheck(undefined, now), true)
+  assert.equal(shouldCheck(now - DAY_MS + 1, now), false)
+  assert.equal(shouldCheck(now - DAY_MS, now), true)
+})
+
+test("macOS menu has app menu with Settings and Check for Updates, plus File, Edit, View, Window", () => {
+  /** @type {string[]} */
+  const called = []
+  const actions = {
+    settings: () => called.push("settings"),
+    checkForUpdates: () => called.push("updates"),
+    newWindow: () => called.push("newWindow"),
+    print: () => called.push("print"),
+    find: () => called.push("find"),
+    back: () => called.push("back"),
+    forward: () => called.push("forward"),
+  }
+  const template = buildMenuTemplate({ name: "Our Tools", mac: true, actions })
+  assert.deepEqual(template.map((/** @type {any} */ m) => m.label || m.role), ["Our Tools", "File", "Edit", "View", "windowMenu"])
+
+  const appItems = template[0].submenu
+  const settings = appItems.find((/** @type {any} */ i) => i.label === "Settings…")
+  const updates = appItems.find((/** @type {any} */ i) => i.label === "Check for Updates…")
+  assert.equal(settings.accelerator, "CmdOrCtrl+,")
+  assert.ok(updates)
+  settings.click()
+  updates.click()
+
+  const fileItems = template[1].submenu
+  assert.equal(fileItems.find((/** @type {any} */ i) => i.label === "New Window").accelerator, "CmdOrCtrl+N")
+  assert.equal(fileItems.find((/** @type {any} */ i) => i.role === "close").label, "Close Window")
+  assert.equal(fileItems.find((/** @type {any} */ i) => i.label === "Print…").accelerator, "CmdOrCtrl+P")
+
+  const editItems = template[2].submenu
+  assert.equal(editItems.find((/** @type {any} */ i) => i.label === "Find…").accelerator, "CmdOrCtrl+F")
+
+  const viewItems = template[3].submenu
+  assert.equal(viewItems.find((/** @type {any} */ i) => i.label === "Back").accelerator, "CmdOrCtrl+[")
+  assert.equal(viewItems.find((/** @type {any} */ i) => i.label === "Forward").accelerator, "CmdOrCtrl+]")
+  assert.ok(viewItems.some((/** @type {any} */ i) => i.role === "reload"))
+  assert.ok(viewItems.some((/** @type {any} */ i) => i.role === "zoomIn"))
+  assert.ok(viewItems.some((/** @type {any} */ i) => i.role === "togglefullscreen"))
+
+  fileItems.find((/** @type {any} */ i) => i.label === "New Window").click()
+  fileItems.find((/** @type {any} */ i) => i.label === "Print…").click()
+  editItems.find((/** @type {any} */ i) => i.label === "Find…").click()
+  viewItems.find((/** @type {any} */ i) => i.label === "Back").click()
+  viewItems.find((/** @type {any} */ i) => i.label === "Forward").click()
+  assert.deepEqual(called, ["settings", "updates", "newWindow", "print", "find", "back", "forward"])
+})
+
+test("Linux menu omits app menu and puts Settings and Check for Updates in File", () => {
+  const template = buildMenuTemplate({ name: "Dobase", mac: false, actions: {} })
+  assert.deepEqual(template.map((/** @type {any} */ m) => m.label || m.role), ["File", "Edit", "View", "windowMenu"])
+  const fileItems = template[0].submenu
+  assert.equal(fileItems.find((/** @type {any} */ i) => i.label === "Settings…").accelerator, "CmdOrCtrl+,")
+  assert.ok(fileItems.find((/** @type {any} */ i) => i.label === "Check for Updates…"))
+  assert.ok(fileItems.find((/** @type {any} */ i) => i.role === "quit"))
+})
+
 test("the scripts are ones Electron can read", () => {
-  for (const name of ["main.js", "preload.js", "links.js"]) assert.doesNotThrow(() => script(name), name)
+  for (const name of ["main.js", "preload.js", "links.js", "menu.js", "updates.js"]) assert.doesNotThrow(() => script(name), name)
 })

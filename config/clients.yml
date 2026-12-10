@@ -1,0 +1,14 @@
+# Minimum client versions this server expects.
+# Served publicly in /manifest under "dobase_clients" so the CLI and desktop
+# app can tell when they are behind.
+
+# Oldest CLI release (CalVer YYYY.MM.DD) that works with this server.
+# Bump this when the server drops or changes something older CLIs rely on,
+# or on a release you want users to move up to.
+cli: "2026.12.07.1"
+
+# Lowest Electron major version accepted by the desktop app.
+# Keep this at the current stable Electron major minus 1 (Electron supports
+# the latest three majors with Chromium security fixes). Bump it whenever a
+# new Electron major settles so installed apps pick up security updates.
+electron: 44

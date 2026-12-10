@@ -8,6 +8,7 @@ import (
 	"slices"
 	"sort"
 	"strings"
+	"time"
 
 	"golang.org/x/term"
 
@@ -31,7 +32,13 @@ read from stdin. --json prints the raw API response instead of text. After
 "--" everything is an argument, for a TEXT such as "--force".
 ` + "`dobase help NOUN`" + ` or ` + "`dobase help COMMAND`" + ` shows its options.`
 
+var stderrIsTerminal = func(w io.Writer) bool {
+	f, ok := w.(*os.File)
+	return ok && term.IsTerminal(int(f.Fd()))
+}
+
 func init() {
+	command.Version = Version
 	commands.RunApp = func(ctx *command.Ctx) error { return tui.Run(ctx.Config, ctx.UserAgent) }
 }
 
@@ -75,13 +82,28 @@ func Run(argv []string, out, errOut io.Writer) int {
 		return 2
 	}
 
+	command.Version = Version
 	args, err := definition.Parse(rest)
+	var updateNotice <-chan string
 	if err == nil {
-		ctx := command.NewCtx(&config.Config{}, out, json, userAgent())
+		cfg := &config.Config{}
+		if !json && Version != "dev" && definition.Name != "update" && stderrIsTerminal(errOut) {
+			updateNotice = command.StartUpdateCheck(cfg.URL(), Version)
+		}
+		ctx := command.NewCtx(cfg, out, json, userAgent())
 		ctx.Err = errOut
 		err = definition.Run(ctx, args)
 		// The command's session on the server ends with the command
 		ctx.Close()
+	}
+	if updateNotice != nil {
+		select {
+		case msg := <-updateNotice:
+			if msg != "" {
+				fmt.Fprintln(errOut, msg)
+			}
+		case <-time.After(300 * time.Millisecond):
+		}
 	}
 	if err == nil {
 		return 0

@@ -311,11 +311,13 @@ func TestInstallAppMakesAMacAppOfElectronWithTheServersNameAndIcon(t *testing.T)
 		t.Errorf("the icon starts with %q", icon[:4])
 	}
 	main, _ := shell.ReadFile("shell/main.js")
-	if read(t, app.Code, "main.js") != string(main) || read(t, app.Code, "links.js") == "" || read(t, app.Code, "preload.js") == "" {
+	if read(t, app.Code, "main.js") != string(main) || read(t, app.Code, "links.js") == "" || read(t, app.Code, "preload.js") == "" ||
+		read(t, app.Code, "menu.js") == "" || read(t, app.Code, "updates.js") == "" {
 		t.Error("the app's scripts are not the ones this was built with")
 	}
 	config := api.MustParse(read(t, app.Code, "config.json"))
-	if config.Get("server").S() != server || config.Get("name").S() != "Our Tools" || config.Get("data").S() != data {
+	if config.Get("server").S() != server || config.Get("name").S() != "Our Tools" || config.Get("data").S() != data ||
+		config.Get("cli").S() != Version || config.Get("cliPath").S() == "" {
 		t.Errorf("config %s", config.JSON())
 	}
 	if pack := api.MustParse(read(t, app.Code, "package.json")); pack.Get("main").S() != "main.js" {

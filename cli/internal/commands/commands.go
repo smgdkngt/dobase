@@ -9,6 +9,7 @@ func Definitions() []*command.Definition {
 	var all []*command.Definition
 	for _, noun := range [][]*command.Definition{
 		account(),
+		update(),
 		app(),
 		assigned(),
 		boards(),

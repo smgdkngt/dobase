@@ -27,6 +27,16 @@ func Path() string {
 	return filepath.Join(base, "dobase", "config.json")
 }
 
+// StateDir is where the CLI keeps state such as event bookmarks and update checks.
+func StateDir() string {
+	base := os.Getenv("XDG_STATE_HOME")
+	if base == "" {
+		home, _ := os.UserHomeDir()
+		base = filepath.Join(home, ".local", "state")
+	}
+	return filepath.Join(base, "dobase")
+}
+
 // URL is the server, without a trailing slash, or "".
 func (c *Config) URL() string {
 	url := os.Getenv("DOBASE_URL")
