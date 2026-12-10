@@ -1,14 +1,18 @@
-<%# Locals: card, tool, column_key %>
+<%# Locals: card, tool, column_key, selected_message %>
 <%
   labels = card[:labels] || []
-  card_href = tool_mail_path(tool, card[:id], folder: card[:folder], from: "board")
+  is_selected = local_assigns[:selected_message]&.thread_id == card[:thread_id]
+  card_href = tool_mails_board_path(tool, open: card[:id], folder: card[:folder])
 %>
-<%= tag.div class: [ "mail-board-card", ("unread" unless card[:read]) ],
+<%= tag.div class: [ "mail-board-card", ("unread" unless card[:read]), ("selected" if is_selected) ],
       id: "mail-board-card-#{card[:id]}",
       tabindex: 0,
+      aria: { current: ("true" if is_selected) },
       data: {
         sort_id: card[:id],
+        card_id: card[:id],
         move_url: tool_mail_board_move_path(tool, card[:id]),
+        mail_board_target: "card",
         arrow_keys_target: "item",
         context_menu: true,
         action: "click->mail-board#openCard"
@@ -17,7 +21,7 @@
 
   <div class="mail-board-card-top">
     <% unless card[:read] %>
-      <span class="mail-board-card-dot" aria-label="<%= _("Unread") %>"></span>
+      <span class="mail-board-card-dot" data-unread-dot aria-label="<%= _("Unread") %>"></span>
     <% end %>
     <span class="mail-board-card-from" dir="auto"><%= card[:from] %></span>
     <% if card[:count] > 1 %>
@@ -25,10 +29,10 @@
     <% end %>
     <span class="mail-board-card-meta">
       <% if card[:has_attachments] %>
-        <%= render "shared/icon", name: "paperclip", size: 11 %>
+        <%= render "shared/icon", name: "paperclip", size: 12 %>
       <% end %>
       <% if card[:starred] %>
-        <%= render "shared/icon", name: "star", size: 11, class: "mail-list-star", label: _("Starred") %>
+        <%= render "shared/icon", name: "star", size: 12, class: "mail-list-star", label: _("Starred") %>
       <% end %>
       <%= local_time_tag card[:sent_at], day: true, title: format_datetime(card[:sent_at], year: true), class: "mail-board-card-time" %>
     </span>
@@ -46,7 +50,16 @@
         class: "mail-board-card-subject",
         tabindex: -1,
         dir: "auto",
-        data: { mail_board_card_link: true } %>
+        data: {
+          mail_board_card_link: true,
+          turbo_frame: mail_frame_id(tool),
+          action: "click->mail-board#selectCard",
+          mail_board_card_id_param: card[:id]
+        } %>
+
+  <% if card[:preview].present? %>
+    <p class="mail-board-card-snippet" dir="auto"><%= card[:preview] %></p>
+  <% end %>
 
   <% if (note = card[:latest_note]) %>
     <div class="mail-board-card-note" dir="auto">

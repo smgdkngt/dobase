@@ -1,0 +1,5 @@
+<turbo-frame id="<%= mail_frame_id %>" class="mail-content mail-board-panel" data-mail-frame data-mail-board-target="panel" target="_top" data-turbo-action="advance">
+  <% if @selected_message && @conversation_messages %>
+    <%= render "tools/mails/mail_detail" %>
+  <% end %>
+</turbo-frame>

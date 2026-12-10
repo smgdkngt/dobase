@@ -1,11 +1,23 @@
 <%# The compose form, in the reading pane. Expected instance variables: @heading, @to, @cc, @bcc,
     @subject, @body, @draft, @in_reply_to, @quoted_message, @quote_html, @forward_attachments, @mail_account,
     @current_folder %>
-<% folder_path = tool_mails_path(@tool, folder: @current_folder) %>
+<%
+  folder_path = if @from_board
+    tool_mails_board_path(@tool, open: @return_open_id.presence, folder: (@current_folder if @return_open_id.present?))
+  else
+    tool_mails_path(@tool, folder: @current_folder)
+  end
+  close_data = { action: "click->compose#leave" }
+  if @from_board
+    close_data[:turbo_frame] = mail_frame_id(@tool)
+    close_data[:mail_board_close] = true
+  end
+%>
 
 <%= form_with url: tool_mails_path(@tool), method: :post, multipart: true, class: "compose",
       data: {
         controller: "compose",
+        live_busy: "",
         compose_unsent_value: @unsent,
         compose_draft_url_value: (tool_mail_path(@tool, @draft, format: :json) if @draft),
         compose_drafts_url_value: tool_mail_drafts_path(@tool),
@@ -19,6 +31,10 @@
       } do %>
   <%# Where the page goes back to once the mail is on its way %>
   <%= hidden_field_tag :folder, @current_folder %>
+  <% if @from_board %>
+    <%= hidden_field_tag :from, "board" %>
+    <%= hidden_field_tag :open, @return_open_id if @return_open_id.present? %>
+  <% end %>
   <% if @draft %>
     <%= hidden_field_tag :draft_id, @draft.id, data: { compose_target: "draftId" } %>
   <% end %>
@@ -27,11 +43,11 @@
   <% end %>
 
   <div class="compose-header">
-    <%= link_to folder_path, class: "compose-back", title: _("Back"), "aria-label": _("Back"), data: { action: "click->compose#leave" } do %>
+    <%= link_to folder_path, class: "compose-back", title: _("Back"), "aria-label": _("Back"), data: close_data do %>
       <%= render "shared/icon", name: "arrow-left", size: 18 %>
     <% end %>
     <h1 class="flex-1 min-w-0 truncate text-base font-semibold text-text-primary"><%= _(@heading) %></h1>
-    <%= render "components/icon_button", icon: "x", title: _("Close"), href: folder_path, class: "narrow:hidden", data: { action: "click->compose#leave" } %>
+    <%= render "components/icon_button", icon: "x", title: _("Close"), href: folder_path, class: "narrow:hidden", data: close_data %>
   </div>
 
   <div class="compose-body">
@@ -137,12 +153,13 @@
       <span class="ms-auto"></span>
       <% if @draft %>
         <%= render "components/icon_button", icon: "trash-2", title: _("Delete draft"),
-              href: tool_mail_path(@tool, @draft), method: :delete, turbo_confirm: _("Delete this draft?"),
+              href: tool_mail_path(@tool, @draft, from: ("board" if @from_board), open: (@return_open_id if @from_board), folder: (@current_folder if @from_board)),
+              method: :delete, turbo_confirm: _("Delete this draft?"),
               data: { action: "click->compose#discard", compose_target: "discard" } %>
       <% else %>
         <%# Once the form has saved itself as a draft, this deletes that draft (compose_controller.js) %>
         <%= render "components/icon_button", icon: "trash-2", title: _("Discard"),
-              href: folder_path, data: { action: "click->compose#discard", compose_target: "discard" } %>
+              href: folder_path, data: { action: "click->compose#discard", compose_target: "discard", turbo_frame: (mail_frame_id(@tool) if @from_board) }.compact %>
       <% end %>
     </div>
   </div>

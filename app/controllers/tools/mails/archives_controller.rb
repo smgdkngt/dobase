@@ -38,7 +38,8 @@ module Tools
         respond_to do |format|
           format.html do
             if params[:from] == "board"
-              redirect_to tool_mails_board_path(@tool, column: params[:tab].presence), notice: _("Email unarchived.")
+              open_id = params[:open].present? ? @message&.id : nil
+              redirect_to tool_mails_board_path(@tool, column: params[:tab].presence, open: open_id, folder: ("inbox" if open_id)), notice: _("Email unarchived.")
             else
               redirect_to_next_mail_or_fallback(next_msg, folder: "archive", notice: _("Email unarchived."))
             end

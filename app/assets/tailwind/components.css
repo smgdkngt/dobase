@@ -1846,6 +1846,23 @@ rhino-editor .trix-content a[href] {
     outline-offset: -2px;
     background-color: color-mix(in srgb, var(--color-accent) 8%, transparent);
   }
+
+  /* SortableJS drag feedback shared by task boards and mail boards (sortable_controller.js) */
+  .sortable-ghost {
+    opacity: 0.4;
+    outline: 1.5px dashed var(--color-accent);
+    outline-offset: -1.5px;
+  }
+
+  .sortable-chosen {
+    box-shadow: var(--shadow-md);
+  }
+
+  [data-sortable-drop-target] {
+    background-color: color-mix(in srgb, var(--color-accent) 6%, transparent);
+    outline: 2px solid var(--color-accent);
+    outline-offset: -2px;
+  }
 }
 
 [dir="rtl"] .icon-directional {

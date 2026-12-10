@@ -4,6 +4,7 @@ module Tools
   class MailsController < ApplicationController
     include ToolScoped
     include NextMailNavigation
+    include MailConversation
 
     # The compose form and deleting mail for good stay in the browser.
     allow_access_tokens only: %i[index show create]
@@ -33,24 +34,7 @@ module Tools
           if @message.draft? && !@message.trashed?
             redirect_to new_tool_mail_path(@tool, draft_id: @message.id, folder: params[:folder])
           else
-            @selected_message = @message
-            @current_folder = params[:folder] || "inbox"
-            @from_board = params[:from] == "board"
-            # A discarded draft is out of its conversation: it only shows when it's opened from the trash
-            @conversation_messages = @message.conversation_without_copies.reject { |message| message.draft? && message.trashed? && message != @message }
-            @conversation_notes = @message.notes.includes(:user).to_a
-            status_note = ::Mails::Note.status_note_from(@conversation_notes)
-            @conversation_status = ::Mails::Note.resolve_status(status_note) { @message.synced_status }
-            @conversation_status_stale = ::Mails::Note.status_stale?(status_note, @conversation_messages, account: @mail_account)
-            @conversation_labels = @message.labels.to_a
-            unread = @message.conversation.unread.to_a
-            # What was unread opens, beside the last message: read now, it would be closed
-            @unread_message_ids = unread.map(&:id)
-            unread.each(&:mark_as_read!)
-            # Read here is read in every window that has this mailbox open
-            announce_a_change if unread.any?
-            # Read by now, which is what its "Mark unread" button goes by
-            @message.reload if unread.any?
+            load_conversation_detail(@message, folder: params[:folder] || "inbox", from_board: params[:from] == "board")
 
             unless turbo_frame_request?
               load_index_data
@@ -140,16 +124,27 @@ module Tools
         # A moment to take it back in (Tools::Mails::SendingsController)
         SendMailJob.set(wait: SendMailJob::UNDO_TIME).perform_later(message, Current.user, sending: message.message_id)
         folder = params[:folder].presence || "inbox"
-        redirect_to tool_mail_path(@tool, opened_in_folder(message, folder), folder: folder)
+        opened = opened_in_folder(message, folder)
+        if params[:from] == "board"
+          redirect_to tool_mails_board_path(@tool, open: opened.id, folder: folder)
+        else
+          redirect_to tool_mail_path(@tool, opened, folder: folder)
+        end
       end
     end
 
     def destroy
       if @message.draft?
         @tool.mail_account.discard(@message)
-        # Discarded where it shows in its conversation, the conversation stays open
-        answered = @message.conversation.not_draft.last if params[:from] == "conversation"
-        redirect_to answered ? tool_mail_path(@tool, answered, folder: params[:folder]) : tool_mails_path(@tool, folder: "drafts"), notice: _("Draft deleted.")
+        if params[:from] == "board" || params[:board].present?
+          answered = @message.conversation.not_draft.last if params[:from] == "conversation"
+          open_id = answered&.id || params[:open].presence
+          redirect_to tool_mails_board_path(@tool, open: open_id, folder: (params[:folder].presence if open_id)), notice: _("Draft deleted.")
+        else
+          # Discarded where it shows in its conversation, the conversation stays open
+          answered = @message.conversation.not_draft.last if params[:from] == "conversation"
+          redirect_to answered ? tool_mail_path(@tool, answered, folder: params[:folder]) : tool_mails_path(@tool, folder: "drafts"), notice: _("Draft deleted.")
+        end
         return
       end
 
@@ -157,10 +152,18 @@ module Tools
       next_msg = find_next_message(@message, folder)
       if @message.trashed?
         @tool.mail_account.delete_for_good(with_their_conversations([ @message ], folder: "trash"))
-        redirect_to_next_mail_or_fallback(next_msg, folder: folder, notice: _("Email permanently deleted."))
+        if params[:from] == "board"
+          redirect_to tool_mails_board_path(@tool), notice: _("Email permanently deleted.")
+        else
+          redirect_to_next_mail_or_fallback(next_msg, folder: folder, notice: _("Email permanently deleted."))
+        end
       else
         undoable(:put_back, with_their_conversations([ @message ], folder: folder)) { @tool.mail_account.trash(_1) }
-        redirect_to_next_mail_or_fallback(next_msg, folder: folder, notice: _("Email moved to trash."))
+        if params[:from] == "board"
+          redirect_to tool_mails_board_path(@tool), notice: _("Email moved to trash.")
+        else
+          redirect_to_next_mail_or_fallback(next_msg, folder: folder, notice: _("Email moved to trash."))
+        end
       end
     end
 
@@ -209,8 +212,20 @@ module Tools
       @composing = true
       @heading = "Edit Draft" if @draft
       @current_folder = params[:folder] || "inbox"
-      load_index_data
-      render :index, status: status
+      @from_board = params[:from] == "board"
+      @return_open_id = params[:open].presence
+      if turbo_frame_request?
+        render :new, status: status
+      elsif @from_board
+        @board = ::Mails::Board.new(@mail_account)
+        @columns = @board.columns
+        @active_column = ::Mails::Board::COLUMNS.first
+        @account_labels = ::Mails::Label.account_names(@mail_account)
+        render "tools/mails/boards/show", status: status
+      else
+        load_index_data
+        render :index, status: status
+      end
     end
 
     def set_message

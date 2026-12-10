@@ -51,6 +51,10 @@ export default class extends Controller {
       onStart: () => {
         dragInProgress = true
         this.element.setAttribute("data-live-busy", "")
+        this._markGroupDragging(true)
+      },
+      onMove: (evt) => {
+        this._markDropTarget(evt.to)
       },
       onEnd: this.onEnd.bind(this)
     }
@@ -73,6 +77,8 @@ export default class extends Controller {
   }
 
   async onEnd(evt) {
+    this._markDropTarget(null)
+    this._markGroupDragging(false)
     // Defer resetting dragInProgress until after MutationObserver callbacks
     // have been processed. SortableJS DOM cleanup (ghost removal, class changes)
     // triggers Stimulus disconnect/connect via MutationObserver. If we reset
@@ -192,6 +198,33 @@ export default class extends Controller {
     } else {
       from.prepend(item)
     }
+  }
+
+  _groupLists() {
+    if (!this.hasGroupValue) return [ this.element ]
+
+    const page = tileOf(this.element) || this.element.closest("main") || document
+    return Array.from(page.querySelectorAll(`[data-controller~='sortable'][data-sortable-group-value='${this.groupValue}']`))
+  }
+
+  _markGroupDragging(active) {
+    this._groupLists().forEach((list) => {
+      if (active) {
+        list.setAttribute("data-sortable-active-group", "")
+      } else {
+        list.removeAttribute("data-sortable-active-group")
+      }
+    })
+  }
+
+  _markDropTarget(target) {
+    this._groupLists().forEach((list) => {
+      if (list === target) {
+        list.setAttribute("data-sortable-drop-target", "")
+      } else {
+        list.removeAttribute("data-sortable-drop-target")
+      }
+    })
   }
 
   _saveContainerOrder(container) {

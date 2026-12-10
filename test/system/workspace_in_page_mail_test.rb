@@ -294,6 +294,31 @@ class WorkspaceInPageMailTest < ApplicationSystemTestCase
     assert_no_selector "#mail-folder-menu-#{@tool.id}:popover-open"
   end
 
+  test "on the mail board in a tile a card opens in the side panel and the tile address follows" do
+    within("#{MAIL} .mail-view-switch") { click_on "Board" }
+    assert_selector "#{MAIL} .mail-board-column", count: 5
+    wait_for_stimulus "mail-board"
+
+    find("#{MAIL} #mail-board-card-#{@message.id}").click
+    assert_selector "#{MAIL} .mail-board-column", count: 5
+    assert_selector "#{MAIL} .mail-board-panel .mail-subject", text: "Welcome to Dobase"
+    assert_selector "#{MAIL} #mail-board-card-#{@message.id}.selected[aria-current='true']"
+    assert_current_path workspace_path
+    assert_db_change -> { state = WorkspaceLayout.find_by(user: users(:one))&.state.to_json.to_s; state.include?("mails/board?") && state.include?("open=#{@message.id}") }
+
+    # Reloading the workspace reopens the tile on the board with the conversation open
+    visit workspace_path
+    wait_for_stimulus "workspace"
+    assert_selector "#{MAIL} .mail-board-column", count: 5
+    assert_selector "#{MAIL} .mail-board-panel .mail-subject", text: "Welcome to Dobase"
+
+    # Closing the panel with x updates the tile address back to the board without leaving it
+    find("#{MAIL} .mail-board-panel a[title='Close']").click
+    assert_no_selector "#{MAIL} .mail-board-panel .mail-detail-header", visible: true
+    assert_selector "#{MAIL} .mail-board-column", count: 5
+    assert_db_change -> { !WorkspaceLayout.find_by(user: users(:one))&.state.to_json.to_s.include?("open=#{@message.id}") }
+  end
+
   private
 
   def beside_another_tile

@@ -268,6 +268,7 @@ module Mails
         subject: latest_overall.normalized_subject.presence || "(No subject)",
         from: primary.display_from,
         from_address: primary.from_address,
+        preview: latest_overall.preview,
         sent_at: displayed_date.sent_at || displayed_date.created_at,
         read: summary.unread_count.zero?,
         starred: summary.starred,
@@ -284,7 +285,10 @@ module Mails
     end
 
     def board_columns
-      (Message.column_names - %w[body_html body_plain quote_html list_unsubscribe]).map { |column| "mail_messages.#{column}" }
+      [
+        *(Message.column_names - %w[body_html body_plain quote_html list_unsubscribe]).map { |column| "mail_messages.#{column}" },
+        Arel.sql("substr(mail_messages.body_plain, 1, 1000) AS body_plain")
+      ]
     end
   end
 end

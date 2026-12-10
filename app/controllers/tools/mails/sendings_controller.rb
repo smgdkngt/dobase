@@ -22,9 +22,10 @@ module Tools
         if message.take_back!
           # It left the server's Drafts when it was sent off: there it is again
           SyncDraftJob.perform_later(message.id)
-          redirect_to new_tool_mail_path(@tool, draft_id: message.id, folder: folder)
+          redirect_to new_tool_mail_path(@tool, draft_id: message.id, folder: folder, from: params[:from].presence, open: params[:open].presence)
         else
-          redirect_back_or_to tool_mail_path(@tool, message, folder: folder), alert: _("Too late to undo: it's on its way.")
+          fallback = params[:from] == "board" ? tool_mails_board_path(@tool, open: message.id, folder: folder) : tool_mail_path(@tool, message, folder: folder)
+          redirect_back_or_to fallback, alert: _("Too late to undo: it's on its way.")
         end
       end
     end

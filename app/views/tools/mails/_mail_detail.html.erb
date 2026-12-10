@@ -6,75 +6,117 @@
   reply_draft = @conversation_messages.find { |message| message.draft? && !message.trashed? && message.in_reply_to == last_message.message_id }
   has_multiple_recipients = last_message.to_addresses_list.length > 1 || last_message.cc_addresses_list.any?
   recipient_names = @tool.mail_account.names_in(@conversation_messages)
+  from_board = @from_board ? "board" : nil
+  board_open = @from_board ? @selected_message.id : nil
+  compose_frame_data = @from_board ? { turbo_frame: mail_frame_id(@tool) } : {}
+  current_column = @conversation_status.presence || "new"
+  status_menu_id = "mail-board-status-menu-#{@tool.id}"
 %>
-<div class="mail-detail-header bg-surface border-b border-border-light px-4 py-3 flex items-center justify-between gap-4">
+<div class="mail-detail-header bg-surface border-b border-border-light px-4 py-3 flex items-center justify-between gap-4"
+     data-open-message-id="<%= @selected_message.id %>">
   <% if @from_board %>
     <%= link_to tool_mails_board_path(@tool),
-        class: "mail-detail-back flex items-center justify-center w-8 h-8 -ms-1 rounded-lg hover:bg-background-tertiary transition-colors shrink-0",
+        class: "mail-detail-back hidden narrow:flex items-center justify-center w-8 h-8 -ms-1 rounded-lg hover:bg-background-tertiary transition-colors shrink-0",
         title: _("Back to board"),
         aria: { label: _("Back to board") },
-        data: { arrow_keys_target: "back" } do %>
+        data: { turbo_frame: mail_frame_id(@tool), mail_board_close: true, action: "click->mail-board#beforeClose", arrow_keys_target: "back" } do %>
       <%= render "shared/icon", name: "arrow-left", size: 18, class: "text-text-secondary" %>
     <% end %>
+    <% can_move_new = ::Mails::Board.can_move_to_new?(@tool.mail_account, @conversation_messages) %>
+    <div class="mail-board-status-picker">
+      <button type="button"
+              class="mail-board-status-trigger"
+              commandfor="<%= status_menu_id %>"
+              command="toggle-popover"
+              aria-haspopup="menu"
+              aria-label="<%= _("Status: %{status}", status: mail_board_column_label(current_column)) %>"
+              style="anchor-name: --<%= status_menu_id %>">
+        <span class="truncate"><%= mail_board_column_label(current_column) %></span>
+        <%= render "shared/icon", name: "chevron-down", size: 13, class: "text-text-tertiary shrink-0" %>
+      </button>
+      <%= form_with url: tool_mail_board_move_path(@tool, @selected_message, open: @selected_message.id, folder: @current_folder),
+            method: :post,
+            data: { turbo_frame: "_top" } do %>
+        <div id="<%= status_menu_id %>"
+             popover="auto"
+             role="menu"
+             class="popover-menu mail-board-status-menu"
+             style="position-anchor: --<%= status_menu_id %>;">
+          <% ::Mails::Board::COLUMNS.reject { |key| key == "new" && !can_move_new }.each do |col_key| %>
+            <%= tag.button type: :submit,
+                  name: "column",
+                  value: col_key,
+                  role: "menuitem",
+                  class: "dropdown-item context-menu-item",
+                  aria: { current: ("true" if col_key == current_column) } do %>
+              <span class="flex-1 min-w-0 truncate"><%= mail_board_column_label(col_key) %></span>
+              <%= render "shared/icon", name: "check", size: 14, class: "text-text-secondary" if col_key == current_column %>
+            <% end %>
+          <% end %>
+        </div>
+      <% end %>
+    </div>
   <% else %>
     <%= link_to tool_mails_path(@tool, folder: @current_folder),
         class: "mail-detail-back hidden narrow:flex items-center justify-center w-8 h-8 -ms-1 rounded-lg hover:bg-background-tertiary transition-colors shrink-0",
         aria: { label: _("Back to the list") } do %>
       <%= render "shared/icon", name: "arrow-left", size: 18, class: "text-text-secondary" %>
     <% end %>
+    <span class="mail-detail-crumb" dir="auto"><%= mail_view_name(@current_folder) %></span>
   <% end %>
-  <span class="mail-detail-crumb" dir="auto"><%= mail_view_name(@current_folder) %></span>
   <div class="mail-detail-actions">
     <span hidden>
-      <%= link_to _("Reply (r)"), new_tool_mail_path(@tool, reply_to: last_message.id, folder: @current_folder), title: _("Reply (r)"), data: { controller: "hotkey", hotkey: "r" } %>
+      <%= link_to _("Reply (r)"), new_tool_mail_path(@tool, reply_to: last_message.id, folder: @current_folder, from: from_board, open: board_open), title: _("Reply (r)"), data: { controller: "hotkey", hotkey: "r", **compose_frame_data } %>
       <% if has_multiple_recipients %>
-        <%= link_to _("Reply All (a)"), new_tool_mail_path(@tool, reply_to: last_message.id, folder: @current_folder, reply_all: true), title: _("Reply All (a)"), data: { controller: "hotkey", hotkey: "a" } %>
+        <%= link_to _("Reply All (a)"), new_tool_mail_path(@tool, reply_to: last_message.id, folder: @current_folder, reply_all: true, from: from_board, open: board_open), title: _("Reply All (a)"), data: { controller: "hotkey", hotkey: "a", **compose_frame_data } %>
       <% end %>
-      <%= link_to _("Forward (f)"), new_tool_mail_path(@tool, forward: last_message.id, folder: @current_folder), title: _("Forward (f)"), data: { controller: "hotkey", hotkey: "f" } %>
+      <%= link_to _("Forward (f)"), new_tool_mail_path(@tool, forward: last_message.id, folder: @current_folder, from: from_board, open: board_open), title: _("Forward (f)"), data: { controller: "hotkey", hotkey: "f", **compose_frame_data } %>
       <%= render "components/icon_button", icon: "star", title: _("Star (s)"),
             href: tool_mail_star_path(@tool, @selected_message),
             method: @selected_message.starred? ? :delete : :post,
             pressed: @selected_message.starred?,
             data: { controller: "hotkey pressed", hotkey: "s", action: "click->pressed#flip" } %>
       <% read_label = @selected_message.read? ? _("Mark unread (u)") : _("Mark read") %>
-      <%= link_to read_label, tool_mail_read_path(@tool, @selected_message, folder: @current_folder), title: read_label,
+      <%= link_to read_label, tool_mail_read_path(@tool, @selected_message, folder: @current_folder, from: from_board), title: read_label,
             data: { controller: "hotkey", hotkey: "u", turbo_method: @selected_message.read? ? :delete : :post } %>
     </span>
-    <%# Where the list and the conversation take turns (a phone, a tile): on to the one
-        after it in the list, or back to the one before, without going by the list %>
-    <span class="hidden narrow:flex items-center gap-1 me-auto">
-      <%= render "components/icon_button", icon: "chevron-up", title: _("Previous conversation (k)"),
-            data: { action: "click->mail-keyboard#stepPrevious" } %>
-      <%= render "components/icon_button", icon: "chevron-down", title: _("Next conversation (j)"),
-            data: { action: "click->mail-keyboard#stepNext" } %>
-    </span>
+    <% unless @from_board %>
+      <%# Where the list and the conversation take turns (a phone, a tile): on to the one
+          after it in the list, or back to the one before, without going by the list %>
+      <span class="hidden narrow:flex items-center gap-1 me-auto">
+        <%= render "components/icon_button", icon: "chevron-up", title: _("Previous conversation (k)"),
+              data: { action: "click->mail-keyboard#stepPrevious" } %>
+        <%= render "components/icon_button", icon: "chevron-down", title: _("Next conversation (j)"),
+              data: { action: "click->mail-keyboard#stepNext" } %>
+      </span>
+    <% end %>
     <% if @current_folder == "trash" %>
       <%= render "components/icon_button", icon: "rotate-ccw", title: _("Restore"),
-          href: tool_mail_trash_path(@tool, @selected_message), method: :delete,
+          href: tool_mail_trash_path(@tool, @selected_message, from: from_board), method: :delete,
           data: { turbo_frame: "_top" } %>
     <% elsif @current_folder == "junk" %>
       <%= render "components/button", text: _("Not junk"), icon: "shield-check", size: :sm, variant: :secondary,
-          href: tool_mail_junk_path(@tool, @selected_message), method: :delete,
+          href: tool_mail_junk_path(@tool, @selected_message, from: from_board), method: :delete,
           title: _("Move to the inbox (e)"),
           data: { controller: "hotkey", hotkey: "e", turbo_frame: "_top" } %>
     <% elsif @current_folder == "archive" %>
       <%= render "components/icon_button", icon: "archive-restore", title: _("Unarchive (e)"),
-          href: tool_mail_archive_path(@tool, @selected_message), method: :delete,
+          href: tool_mail_archive_path(@tool, @selected_message, from: from_board, open: board_open), method: :delete,
           data: { controller: "hotkey", hotkey: "e", turbo_frame: "_top" } %>
     <% else %>
       <%= render "components/icon_button", icon: "archive", title: _("Archive (e)"),
-          href: tool_mail_archive_path(@tool, @selected_message, folder: @current_folder), method: :post,
+          href: tool_mail_archive_path(@tool, @selected_message, folder: @current_folder, from: from_board), method: :post,
           data: { controller: "hotkey", hotkey: "e", turbo_frame: "_top", sound: "tuck" } %>
     <% end %>
     <%# Where # takes Shift, as on US keyboards, the browser reports Shift+# %>
     <% if @current_folder == "trash" %>
       <%= render "components/icon_button", icon: "trash-2", title: _("Delete forever"), variant: :danger,
-          href: tool_mail_path(@tool, @selected_message, folder: @current_folder), method: :delete,
+          href: tool_mail_path(@tool, @selected_message, folder: @current_folder, from: from_board), method: :delete,
           turbo_confirm: _("Permanently delete this email?"),
           data: { controller: "hotkey", hotkey: "#,Shift+#", turbo_confirm_button: _("Delete forever"), turbo_frame: "_top" } %>
     <% else %>
       <%= render "components/icon_button", icon: "trash-2", title: _("Delete (#)"),
-          href: tool_mail_trash_path(@tool, @selected_message, folder: @current_folder), method: :post,
+          href: tool_mail_trash_path(@tool, @selected_message, folder: @current_folder, from: from_board), method: :post,
           data: { controller: "hotkey", hotkey: "#,Shift+#", turbo_frame: "_top", sound: "trash" } %>
     <% end %>
     <%= tag.div class: "mail-detail-more", data: { context_menu: true } do %>
@@ -82,19 +124,22 @@
             aria: { haspopup: "menu", expanded: "false" }, data: { action: "context-menu#show" } %>
       <%= render "components/context_menu", label: _("More actions") do %>
         <%= render "components/menu_item", text: _("Reply"), icon: "reply", shortcut: "r",
-              href: new_tool_mail_path(@tool, reply_to: last_message.id, folder: @current_folder) %>
+              href: new_tool_mail_path(@tool, reply_to: last_message.id, folder: @current_folder, from: from_board, open: board_open),
+              data: compose_frame_data.presence %>
         <% if has_multiple_recipients %>
           <%= render "components/menu_item", text: _("Reply All"), icon: "reply-all", shortcut: "a",
-                href: new_tool_mail_path(@tool, reply_to: last_message.id, folder: @current_folder, reply_all: true) %>
+                href: new_tool_mail_path(@tool, reply_to: last_message.id, folder: @current_folder, reply_all: true, from: from_board, open: board_open),
+                data: compose_frame_data.presence %>
         <% end %>
         <%= render "components/menu_item", text: _("Forward"), icon: "forward", shortcut: "f",
-              href: new_tool_mail_path(@tool, forward: last_message.id, folder: @current_folder) %>
+              href: new_tool_mail_path(@tool, forward: last_message.id, folder: @current_folder, from: from_board, open: board_open),
+              data: compose_frame_data.presence %>
         <%= render "components/menu_divider" %>
         <%= render "components/menu_item", text: @selected_message.starred? ? _("Unstar") : _("Star"), icon: "star", shortcut: "s",
               href: tool_mail_star_path(@tool, @selected_message), method: @selected_message.starred? ? :delete : :post %>
         <%= render "components/menu_item", text: @selected_message.read? ? _("Mark unread") : _("Mark read"), icon: @selected_message.read? ? "mail" : "mail-open",
               shortcut: "u",
-              href: tool_mail_read_path(@tool, @selected_message, folder: @current_folder), method: @selected_message.read? ? :delete : :post %>
+              href: tool_mail_read_path(@tool, @selected_message, folder: @current_folder, from: from_board), method: @selected_message.read? ? :delete : :post %>
         <%= render "components/menu_item", text: _("Labels…"), icon: "tag",
               data: {
                 action: "mail-labels#open",
@@ -106,25 +151,31 @@
           <% move_folders = [ [ "INBOX", "inbox", _("Inbox") ], [ "Sent", "send", _("Sent") ] ] + (@custom_folders || []).map { |folder| [ folder, "folder", mail_folder_name(folder) ] } %>
           <% move_folders.reject { |folder, _, _| folder.casecmp?(@current_folder.to_s) }.each do |folder, icon, label| %>
             <%= render "components/menu_item", text: _("Move to %{label}", label: label), icon: icon,
-                  href: tool_mail_move_path(@tool, @selected_message, folder: folder, current_folder: @current_folder), method: :post, data: { turbo_frame: "_top" } %>
+                  href: tool_mail_move_path(@tool, @selected_message, folder: folder, current_folder: @current_folder, from: from_board), method: :post, data: { turbo_frame: "_top" } %>
           <% end %>
           <% if @tool.mail_account.junk_folder? && @current_folder != "junk" %>
             <%= render "components/menu_item", text: _("Junk"), icon: "shield-alert",
-                  href: tool_mail_junk_path(@tool, @selected_message, folder: @current_folder), method: :post, data: { turbo_frame: "_top" } %>
+                  href: tool_mail_junk_path(@tool, @selected_message, folder: @current_folder, from: from_board), method: :post, data: { turbo_frame: "_top" } %>
           <% end %>
         <% end %>
         <%= render "components/menu_divider" %>
         <%= render "components/menu_item", text: _("Copy link"), icon: "link", data: { copy: tool_mail_url(@tool, @selected_message) } %>
         <% if @current_folder == "trash" %>
           <%= render "components/menu_item", text: _("Delete forever"), icon: "trash-2", variant: :danger,
-                href: tool_mail_path(@tool, @selected_message, folder: @current_folder), method: :delete,
+                href: tool_mail_path(@tool, @selected_message, folder: @current_folder, from: from_board), method: :delete,
                 turbo_confirm: _("Permanently delete this email?"), data: { turbo_confirm_button: _("Delete forever"), turbo_frame: "_top" } %>
         <% else %>
           <%= render "components/menu_item", text: _("Delete"), icon: "trash-2", shortcut: "#", variant: :danger,
-                href: tool_mail_trash_path(@tool, @selected_message, folder: @current_folder), method: :post,
+                href: tool_mail_trash_path(@tool, @selected_message, folder: @current_folder, from: from_board), method: :post,
                 data: { turbo_frame: "_top", sound: "trash" } %>
         <% end %>
       <% end %>
+    <% end %>
+    <% if @from_board %>
+      <%= render "components/icon_button", icon: "x", title: _("Close"),
+            href: tool_mails_board_path(@tool),
+            class: "narrow:hidden",
+            data: { turbo_frame: mail_frame_id(@tool), mail_board_close: true, action: "click->mail-board#beforeClose" } %>
     <% end %>
   </div>
 </div>
@@ -173,7 +224,9 @@
 
 <div class="mail-reply-bar bg-surface border-t border-border-light p-3.5">
   <div class="mail-reply-row">
-    <%= link_to new_tool_mail_path(@tool, reply_to: last_message.id, folder: @current_folder), class: "flex items-center gap-3 px-3.5 py-2.5 bg-background-secondary border border-border-light rounded-lg no-underline transition-all hover:border-accent hover:shadow-md flex-1" do %>
+    <%= link_to new_tool_mail_path(@tool, reply_to: last_message.id, folder: @current_folder, from: from_board, open: board_open),
+          class: "flex items-center gap-3 px-3.5 py-2.5 bg-background-secondary border border-border-light rounded-lg no-underline transition-all hover:border-accent hover:shadow-md flex-1",
+          data: compose_frame_data.presence do %>
       <%= render "shared/icon", name: "reply", size: 16, class: "text-text-tertiary" %>
       <span class="text-[0.8125rem] text-text-tertiary"><%= reply_draft ? _("Continue your reply…") : _("Reply…") %></span>
     <% end %>
@@ -183,9 +236,11 @@
           icon: "reply-all",
           size: :sm,
           variant: :secondary,
-          href: new_tool_mail_path(@tool, reply_to: last_message.id, folder: @current_folder, reply_all: true) %>
+          href: new_tool_mail_path(@tool, reply_to: last_message.id, folder: @current_folder, reply_all: true, from: from_board, open: board_open),
+          data: compose_frame_data.presence %>
     <% end %>
     <%= render "components/icon_button", icon: "forward", title: _("Forward"),
-        href: new_tool_mail_path(@tool, forward: last_message.id, folder: @current_folder) %>
+        href: new_tool_mail_path(@tool, forward: last_message.id, folder: @current_folder, from: from_board, open: board_open),
+        data: compose_frame_data.presence %>
   </div>
 </div>

@@ -53,13 +53,13 @@ module Tools
 
         if @archived && !access_token_request?
           token = undo.token
-          offer_undo(tool_undo_path(@tool), params: { undo: token }) if token
+          offer_undo(tool_undo_path(@tool), params: { undo: token, from: "board" }) if token
         end
 
         respond_to do |format|
           format.html do
             options = @archived ? { notice: _("Email archived.") } : {}
-            redirect_to tool_mails_board_path(@tool, column: params[:tab].presence), **options
+            redirect_to tool_mails_board_path(@tool, column: params[:tab].presence, open: params[:open].presence, folder: params[:folder].presence), **options
           end
           format.json do
             if @archived && !access_token_request?
@@ -95,7 +95,7 @@ module Tools
 
       def render_move_error(error, error_code: nil)
         respond_to do |format|
-          format.html { redirect_to tool_mails_board_path(@tool, column: params[:tab].presence), alert: error }
+          format.html { redirect_to tool_mails_board_path(@tool, column: params[:tab].presence, open: params[:open].presence, folder: params[:folder].presence), alert: error }
           format.json do
             payload = { errors: [ error ] }
             payload[:error_code] = error_code if error_code

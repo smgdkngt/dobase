@@ -1,9 +1,16 @@
-<%# Locals: column, tool, board, active_column %>
+<%# Locals: column, tool, board, active_column, selected_message %>
 <%
   label = mail_board_column_label(column.key)
   active = column.key == active_column
   more_limit = params[:more] == column.key ? board.next_limit_for(column.key) : nil
-  more_href = tool_mails_board_path(tool, more: column.key, limit: more_limit, column: (column.key if params[:column].present?))
+  more_href = tool_mails_board_path(
+    tool,
+    more: column.key,
+    limit: more_limit,
+    column: (column.key if params[:column].present?),
+    open: params[:open].presence,
+    folder: (params[:folder].presence if params[:open].present?)
+  )
 %>
 <section class="mail-board-column"
          id="mail-board-panel-<%= tool.id %>-<%= column.key %>"
@@ -27,9 +34,11 @@
     <% if column.conversations.any? %>
       <%= render partial: "tools/mails/boards/card",
             collection: column.conversations, as: :card,
-            locals: { tool: tool, column_key: column.key } %>
+            locals: { tool: tool, column_key: column.key, selected_message: local_assigns[:selected_message] } %>
     <% else %>
-      <p class="mail-board-column-empty"><%= _("No conversations") %></p>
+      <div class="mail-board-column-empty">
+        <p class="mail-board-column-empty-title"><%= _("No conversations") %></p>
+      </div>
     <% end %>
 
     <% if column.has_more %>

@@ -8,7 +8,7 @@ module NextMailNavigation
   def undoable(kind, messages, &)
     undo = ::Mails::Undo.record(@tool.mail_account, kind, messages, user: Current.user, &)
     token = undo.token if request.format.html?
-    offer_undo(tool_undo_path(@tool), params: { undo: token }) if token
+    offer_undo(tool_undo_path(@tool), params: { undo: token, from: ("board" if params[:from] == "board") }.compact) if token
     undo.places
   end
 

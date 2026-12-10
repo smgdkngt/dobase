@@ -21,7 +21,13 @@ module Tools
         @message.mark_as_unread!
 
         respond_to do |format|
-          format.html { redirect_to tool_mails_path(@tool, folder: params[:folder].presence) }
+          format.html do
+            if params[:from] == "board"
+              redirect_to tool_mails_board_path(@tool)
+            else
+              redirect_to tool_mails_path(@tool, folder: params[:folder].presence)
+            end
+          end
           format.json { render "tools/mails/message" }
         end
       end

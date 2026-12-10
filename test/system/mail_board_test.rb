@@ -68,20 +68,111 @@ class MailBoardTest < ApplicationSystemTestCase
     assert_selector "#mail-board-column-#{@tool.id}-new #mail-board-card-#{unread.id}"
   end
 
-  test "opening a card opens the conversation with a back link to the board" do
+  test "opening a card keeps the board, updates the address, reloads open, and closes with Esc and x" do
     unread = mails_messages(:inbox_unread)
+    read = mails_messages(:inbox_read)
 
     visit tool_mails_board_path(@tool)
     wait_for_turbo
     wait_for_stimulus "mail-board"
 
     find("#mail-board-card-#{unread.id}").click
-    assert_selector ".mail-subject", text: "Welcome to Dobase"
-    assert_selector "a[aria-label='Back to board']"
-
-    find("a[aria-label='Back to board']").click
-    assert_current_path tool_mails_board_path(@tool)
     assert_selector ".mail-board-column", count: 5
+    assert_selector ".mail-board-panel .mail-subject", text: "Welcome to Dobase"
+    assert_selector "#mail-board-card-#{unread.id}.selected[aria-current='true']"
+    assert_includes current_url, "open=#{unread.id}"
+
+    # Opening a second card updates the panel and URL; Back returns to the previous open card
+    find("#mail-board-card-#{read.id}").click
+    assert_selector ".mail-board-panel .mail-subject", text: "Your weekly report"
+    assert_selector "#mail-board-card-#{read.id}.selected[aria-current='true']"
+    assert_includes current_url, "open=#{read.id}"
+
+    # Reload reopens the panel with the conversation
+    visit current_url
+    wait_for_turbo
+    wait_for_stimulus "mail-board"
+    assert_selector ".mail-board-column", count: 5
+    assert_selector ".mail-board-panel .mail-subject", text: "Your weekly report"
+    assert_selector "#mail-board-card-#{read.id}.selected[aria-current='true']"
+
+    # Esc closes the panel and returns keyboard focus to the card
+    page.send_keys(:escape)
+    assert_no_selector ".mail-board-panel .mail-detail-header", visible: true
+    assert_selector ".mail-board-column", count: 5
+    assert_equal "mail-board-card-#{read.id}", page.evaluate_script("document.activeElement?.id")
+    assert_not_includes current_url, "open="
+
+    # Reopen and close with the x button
+    find("#mail-board-card-#{unread.id}").click
+    assert_selector ".mail-board-panel .mail-subject", text: "Welcome to Dobase"
+    find(".mail-board-panel a[title='Close']").click
+    assert_no_selector ".mail-board-panel .mail-detail-header", visible: true
+    assert_selector ".mail-board-column", count: 5
+    assert_equal "mail-board-card-#{unread.id}", page.evaluate_script("document.activeElement?.id")
+  end
+
+  test "status change in the panel moves the card while the panel stays, and archive removes both" do
+    unread = mails_messages(:inbox_unread)
+
+    visit tool_mails_board_path(@tool, open: unread.id, folder: "inbox")
+    wait_for_turbo
+    wait_for_stimulus "mail-board"
+
+    assert_selector "#mail-board-column-#{@tool.id}-new #mail-board-card-#{unread.id}.selected"
+    assert_selector ".mail-board-panel .mail-subject", text: "Welcome to Dobase"
+
+    # Change status via the panel's status picker -> card moves to Picked up while panel stays open
+    find(".mail-board-panel .mail-board-status-trigger").click
+    find("#mail-board-status-menu-#{@tool.id} [role=menuitem]", text: "Picked up").click
+
+    assert_db_change -> { unread.note_status == "picked_up" }
+    assert_selector "#mail-board-column-#{@tool.id}-picked_up #mail-board-card-#{unread.id}.selected"
+    assert_selector ".mail-board-panel .mail-subject", text: "Welcome to Dobase"
+    assert_selector ".mail-board-panel .mail-reading-head .badge", text: "Picked up"
+
+    # Clear back to New via notes panel -> card moves back to New while panel stays open
+    within(".mail-board-panel .mail-notes") do
+      fill_in "Add a note", with: "Back to triage"
+      select "Clear status", from: "Status"
+      click_button "Add note"
+    end
+    assert_db_change -> { unread.note_status.nil? }
+    assert_selector "#mail-board-column-#{@tool.id}-new #mail-board-card-#{unread.id}.selected"
+    assert_selector ".mail-board-panel .mail-subject", text: "Welcome to Dobase"
+
+    # Archive from the panel -> card is gone, panel closes, undo notice shows
+    find(".mail-board-panel a[title='Archive (e)']").click
+    assert_db_change -> { unread.reload.archived? }
+    assert_no_selector "#mail-board-card-#{unread.id}"
+    assert_no_selector ".mail-board-panel .mail-detail-header", visible: true
+    assert_selector ".flash-notice", text: "Email archived."
+  end
+
+  test "on a phone opening a card shows a full-screen sheet and back returns to the same column tab" do
+    unread = mails_messages(:inbox_unread)
+    @account.notes.create!(thread_key: unread.thread_key, user: @user, body: "Needs reply", status: "waiting_on_us")
+    page.current_window.resize_to(390, 844)
+
+    visit tool_mails_board_path(@tool)
+    wait_for_turbo
+    wait_for_stimulus "mail-board"
+
+    find(".mail-board-tab[data-column='waiting_on_us']").click
+    assert_selector "#mail-board-panel-#{@tool.id}-waiting_on_us[data-active='true']", visible: true
+    assert_selector "#mail-board-panel-#{@tool.id}-waiting_on_us #mail-board-card-#{unread.id}"
+
+    find("#mail-board-card-#{unread.id}").click
+    assert_selector ".mail-board-panel .mail-subject", text: "Welcome to Dobase"
+    assert_no_selector ".mail-board-tabs", visible: true
+
+    # Panel's back arrow returns to the same column tab
+    find(".mail-board-panel a[aria-label='Back to board']").click
+    assert_no_selector ".mail-board-panel .mail-detail-header", visible: true
+    assert_selector ".mail-board-tab[data-column='waiting_on_us'][aria-selected='true']", visible: true
+    assert_selector "#mail-board-panel-#{@tool.id}-waiting_on_us[data-active='true']", visible: true
+  ensure
+    page.current_window.resize_to(1400, 1400)
   end
 
   test "on a phone the board shows column tabs and moves conversations via the Move to menu" do

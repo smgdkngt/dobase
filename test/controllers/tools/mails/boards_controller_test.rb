@@ -137,6 +137,71 @@ module Tools
         get tool_mails_board_path(unconnected), headers: api_headers(@user), as: :json
         assert_response :not_found
       end
+
+      test "renders board with open conversation in side panel, marks unread read, and answers frame requests" do
+        unread = mails_messages(:inbox_unread)
+        sign_in_as @user
+
+        # Full page with ?open= renders both the 5 columns (with selected card) and the panel
+        get tool_mails_board_path(@tool, open: unread.id, folder: "inbox")
+        assert_response :success
+        assert_select ".mail-board-column", count: 5
+        assert_select "#mail-board-card-#{unread.id}.selected[aria-current='true']"
+        assert_select "#mail-board-card-#{unread.id} .mail-board-card-snippet", text: /Welcome/
+        assert_select "turbo-frame#mail-content-#{@tool.id} .mail-subject", text: "Welcome to Dobase"
+        assert_select "turbo-frame#mail-content-#{@tool.id} a[title='Close']"
+        assert_select "turbo-frame#mail-content-#{@tool.id} a[aria-label='Back to board']"
+        assert_select "turbo-frame#mail-content-#{@tool.id} .mail-board-status-trigger", text: /New/
+        assert unread.reload.read?
+
+        # Frame request with ?open= renders only the panel frame
+        get tool_mails_board_path(@tool, open: unread.id, folder: "inbox"),
+          headers: { "Turbo-Frame" => "mail-content-#{@tool.id}" }
+        assert_response :success
+        assert_select ".mail-board-column", count: 0
+        assert_select "turbo-frame#mail-content-#{@tool.id} .mail-subject", text: "Welcome to Dobase"
+
+        # Frame request without ?open= renders an empty panel frame (closing the panel)
+        get tool_mails_board_path(@tool),
+          headers: { "Turbo-Frame" => "mail-content-#{@tool.id}" }
+        assert_response :success
+        assert_select "turbo-frame#mail-content-#{@tool.id}"
+        assert_select ".mail-detail-header", count: 0
+
+        # Unknown ?open= renders the board cleanly without crashing
+        get tool_mails_board_path(@tool, open: 999_999)
+        assert_response :success
+        assert_select ".mail-board-column", count: 5
+        assert_select ".mail-detail-header", count: 0
+      end
+
+      test "panel actions keep the board on status/note/move/reply and close on archive/trash with undo" do
+        unread = mails_messages(:inbox_unread)
+        sign_in_as @user
+
+        # Status change via board_move with open: stays on board with panel open
+        post tool_mail_board_move_path(@tool, unread), params: { column: "picked_up", open: unread.id, folder: "inbox" }
+        assert_redirected_to tool_mails_board_path(@tool, open: unread.id, folder: "inbox")
+
+        # Note with status from board stays on board with panel open
+        post tool_mail_notes_path(@tool, unread), params: { body: "On it", status: "waiting_on_us", from: "board", folder: "inbox" }
+        assert_redirected_to tool_mails_board_path(@tool, open: unread.id, folder: "inbox")
+
+        # Reply in panel frame renders compose with data-live-busy
+        get new_tool_mail_path(@tool, reply_to: unread.id, folder: "inbox", from: "board", open: unread.id),
+          headers: { "Turbo-Frame" => "mail-content-#{@tool.id}" }
+        assert_response :success
+        assert_select "turbo-frame#mail-content-#{@tool.id} form.compose[data-live-busy]"
+
+        # Archive from panel closes panel and offers board undo
+        post tool_mail_archive_path(@tool, unread), params: { folder: "inbox", from: "board" }
+        assert_redirected_to tool_mails_board_path(@tool)
+        assert_equal "board", flash[:undo].dig("params", "from")
+
+        # Undo returns to the board with the conversation reopened
+        post tool_undo_path(@tool), params: flash[:undo]["params"]
+        assert_redirected_to tool_mails_board_path(@tool, open: unread.id, folder: "inbox")
+      end
     end
   end
 end

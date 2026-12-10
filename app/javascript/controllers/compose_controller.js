@@ -78,6 +78,17 @@ export default class extends Controller {
       this._save()
       e.preventDefault()
     }
+    this._mailFrame = this.element.closest("[data-mail-frame]")
+    this._panelClosing = (e) => {
+      if (!this._mustAsk()) return
+      if (confirm(_("You have an unsent message. Discard it?"))) {
+        this._submitting = true
+        clearTimeout(this._saveTimer)
+      } else {
+        e.preventDefault()
+      }
+    }
+    this._mailFrame?.addEventListener("mail-board:closing", this._panelClosing)
     this._tile?.addEventListener("tile:leaving", this._tileLeaving)
     window.addEventListener("beforeunload", this._beforeUnload)
     window.addEventListener("pagehide", this._pageHide)
@@ -140,6 +151,7 @@ export default class extends Controller {
   disconnect() {
     clearTimeout(this._saveTimer)
     this._presence?.removeEventListener("presence:changed", this._changed)
+    this._mailFrame?.removeEventListener("mail-board:closing", this._panelClosing)
     this._tile?.removeEventListener("tile:leaving", this._tileLeaving)
     window.removeEventListener("beforeunload", this._beforeUnload)
     window.removeEventListener("pagehide", this._pageHide)
@@ -274,11 +286,20 @@ export default class extends Controller {
     }
     if (this.hasDiscardTarget) {
       const trash = this.discardTarget
-      trash.href = `${this.mailsUrlValue}/${draft.id}`
+      const params = new URLSearchParams()
+      const from = this.element.querySelector("input[name='from']")?.value
+      const open = this.element.querySelector("input[name='open']")?.value
+      const folder = this.element.querySelector("input[name='folder']")?.value
+      if (from) params.set("from", from)
+      if (open) params.set("open", open)
+      if (from && folder) params.set("folder", folder)
+      const query = params.toString()
+      trash.href = `${this.mailsUrlValue}/${draft.id}${query ? `?${query}` : ""}`
       trash.dataset.turboMethod = "delete"
       trash.dataset.turboConfirm = _("Delete this draft?")
       trash.title = _("Delete draft")
       trash.setAttribute("aria-label", _("Delete draft"))
+      delete trash.dataset.turboFrame
     }
     this._carryOnDraft(draft.attachments || [])
   }
@@ -374,7 +395,15 @@ export default class extends Controller {
   async leave(event) {
     if (this._doneLeaving || event.defaultPrevented) return
     if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
-    if (this.files.length > 0 || !this._mustAsk()) return
+    if (this.files.length > 0) {
+      const frame = event.currentTarget.dataset.turboFrame
+      if (frame && frame !== "_top" && !confirm(_("You have an unsent message. Discard it?"))) {
+        event.preventDefault()
+        event.stopPropagation()
+      }
+      return
+    }
+    if (!this._mustAsk()) return
 
     event.preventDefault()
     event.stopPropagation()

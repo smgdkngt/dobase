@@ -36,10 +36,10 @@ module Tools
 
         respond_to do |format|
           if @note.save
-            format.html { redirect_to tool_mail_path(@tool, @message, folder: params[:folder].presence, from: params[:from].presence) }
+            format.html { redirect_to note_return_path }
             format.json { render :show, status: :created }
           else
-            format.html { redirect_to tool_mail_path(@tool, @message, folder: params[:folder].presence, from: params[:from].presence), alert: @note.errors.full_messages.to_sentence }
+            format.html { redirect_to note_return_path, alert: @note.errors.full_messages.to_sentence }
             format.json { render json: { errors: @note.errors.full_messages }, status: :unprocessable_entity }
           end
         end
@@ -49,12 +49,20 @@ module Tools
         @note.destroy!
 
         respond_to do |format|
-          format.html { redirect_to tool_mail_path(@tool, @message, folder: params[:folder].presence, from: params[:from].presence) }
+          format.html { redirect_to note_return_path }
           format.json { head :no_content }
         end
       end
 
       private
+
+      def note_return_path
+        if params[:from] == "board"
+          tool_mails_board_path(@tool, open: @message.id, folder: params[:folder].presence)
+        else
+          tool_mail_path(@tool, @message, folder: params[:folder].presence, from: params[:from].presence)
+        end
+      end
 
       def require_mail_account
         return if @tool.mail_account

@@ -18,7 +18,13 @@ module Tools
         undoable(:put_back, with_their_conversations([ @message ], folder: folder)) { @tool.mail_account.mark_as_junk(_1) }
 
         respond_to do |format|
-          format.html { redirect_to_next_mail_or_fallback(next_msg, folder: folder, notice: _("Moved to Junk.")) }
+          format.html do
+            if params[:from] == "board"
+              redirect_to tool_mails_board_path(@tool), notice: _("Moved to Junk.")
+            else
+              redirect_to_next_mail_or_fallback(next_msg, folder: folder, notice: _("Moved to Junk."))
+            end
+          end
           format.json { render "tools/mails/message" }
         end
       end
@@ -29,7 +35,13 @@ module Tools
         undoable(:put_back, with_their_conversations([ @message ], folder: "junk")) { @tool.mail_account.not_junk(_1) }
 
         respond_to do |format|
-          format.html { redirect_to_next_mail_or_fallback(next_msg, folder: "junk", notice: _("Moved to the inbox.")) }
+          format.html do
+            if params[:from] == "board"
+              redirect_to tool_mails_board_path(@tool), notice: _("Moved to the inbox.")
+            else
+              redirect_to_next_mail_or_fallback(next_msg, folder: "junk", notice: _("Moved to the inbox."))
+            end
+          end
           format.json { render "tools/mails/message" }
         end
       end

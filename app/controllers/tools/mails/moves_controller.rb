@@ -30,7 +30,15 @@ module Tools
         undoable(:put_back, moving) { @tool.mail_account.move(_1, target_folder) }
 
         respond_to do |format|
-          format.html { redirect_to_next_mail_or_fallback(next_msg, folder: current_folder, notice: _("Moved to %{mail_folder_name}.", mail_folder_name: helpers.mail_folder_name(target_folder))) }
+          format.html do
+            notice = _("Moved to %{mail_folder_name}.", mail_folder_name: helpers.mail_folder_name(target_folder))
+            if params[:from] == "board"
+              folder_view = @tool.mail_account.view_of(@message.reload)
+              redirect_to tool_mails_board_path(@tool, open: @message.id, folder: folder_view), notice: notice
+            else
+              redirect_to_next_mail_or_fallback(next_msg, folder: current_folder, notice: notice)
+            end
+          end
           format.json { render "tools/mails/message" }
         end
       end

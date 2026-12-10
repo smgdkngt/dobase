@@ -1,5 +1,10 @@
-<% content_for :title, [ @tool.name, app_name ].compact.join(" - ") %>
+<% content_for :title, [ (_(@heading) if @composing), @tool.name, app_name ].compact.join(" - ") %>
 <% content_for :page_title, "" %>
+<% if @composing %>
+  <%# A failed send renders the compose form again at the same address. Morphing it would empty
+      the recipient tags and the editor without starting their controllers again. %>
+  <% content_for :turbo_refresh_method, "replace" %>
+<% end %>
 
 <% content_for :command_palette_actions do %>
   <%= render "shared/command_palette_action", key: "c", description: _("Compose"), icon: "edit" %>
@@ -12,6 +17,7 @@
     <div class="shortcut-list">
       <%= render "shared/shortcut_row", key: "← → ↑ ↓", description: _("Go from card to card") %>
       <%= render "shared/shortcut_row", key: "Enter", description: _("Open message") %>
+      <%= render "shared/shortcut_row", key: "Esc", description: _("Close") %>
       <%= render "shared/shortcut_row", key: "Shift+← →", description: _("Move conversation to another column") %>
       <%= render "shared/shortcut_row", key: "c", description: _("Compose") %>
       <%= render "shared/shortcut_row", key: "/", description: _("Search") %>
@@ -35,14 +41,17 @@
 %>
 
 <div class="tool-layout mail-board-layout flex flex-col h-screen overflow-hidden"
-     data-controller="mail-board mail-refresh sync-status"
+     data-controller="mail-board mail-refresh mail-labels mail-save-attachments sync-status"
      data-mail-board-tool-id-value="<%= @tool.id %>"
+     data-mail-board-board-url-value="<%= tool_mails_board_path(@tool) %>"
      data-mail-board-active-column-value="<%= @active_column %>"
      data-mail-board-move-error-value="<%= _("Could not move conversation") %>"
      data-mail-board-not-in-inbox-error-value="<%= _("Only conversations from the inbox or archive can be moved to New.") %>"
+     data-mail-labels-account-labels-value="<%= (@account_labels || []).to_json %>"
+     data-mail-labels-error-message-value="<%= _("Could not update label") %>"
      data-sync-status-url-value="<%= tool_sync_path(@tool) %>"
      data-sync-status-syncing-value="<%= @mail_account.syncing? %>"
-     data-mail-refresh-interval-value="<%= @mail_account.authentication_failed? ? 0 : (@mail_account.auto_refresh_interval || 60) %>"
+     data-mail-refresh-interval-value="<%= @mail_account.authentication_failed? || @composing ? 0 : (@mail_account.auto_refresh_interval || 60) %>"
      data-mail-refresh-url-value="<%= tool_sync_path(@tool) %>"
      data-action="sortable:move->mail-board#moved pull-to-refresh->mail-refresh#pulled turbo:before-morph-attribute->mail-board#keepState">
 
@@ -65,8 +74,8 @@
         text: _("Compose"),
         icon: "edit",
         size: :sm,
-        href: new_tool_mail_path(@tool),
-        data: { controller: "hotkey", hotkey: "c" } %>
+        href: new_tool_mail_path(@tool, from: "board"),
+        data: { controller: "hotkey", hotkey: "c", turbo_frame: mail_frame_id(@tool) } %>
   <% end %>
 
   <% if @mail_account.sync_error? %>
@@ -106,10 +115,29 @@
   </div>
 
   <div class="mail-board-body">
-    <div class="mail-board-columns tool-scroll-area" id="mail-board-columns-<%= @tool.id %>">
+    <div class="mail-board-columns tool-scroll-area"
+         id="mail-board-columns-<%= @tool.id %>"
+         data-mail-board-target="columns">
       <%= render partial: "tools/mails/boards/column",
             collection: @columns, as: :column,
-            locals: { tool: @tool, board: @board, active_column: @active_column } %>
+            locals: { tool: @tool, board: @board, active_column: @active_column, selected_message: @selected_message } %>
     </div>
+
+    <turbo-frame id="<%= mail_frame_id %>"
+                 class="mail-content mail-board-panel"
+                 data-mail-frame
+                 data-mail-board-target="panel"
+                 target="_top"
+                 data-turbo-action="advance">
+      <% if @composing %>
+        <%= render "tools/mails/compose" %>
+      <% elsif @selected_message && @conversation_messages %>
+        <%= render "tools/mails/mail_detail" %>
+      <% end %>
+    </turbo-frame>
   </div>
+
+  <%= render "tools/mails/original_dialog" %>
+  <%= render "tools/mails/labels_modal" %>
+  <%= render "tools/mails/save_attachments_modal" if mail_target_files_tools.any? %>
 </div>

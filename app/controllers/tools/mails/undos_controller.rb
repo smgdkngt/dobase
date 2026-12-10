@@ -28,7 +28,9 @@ module Tools
 
         # One conversation opens where it is again, more than one show in their folder's list
         folder = account.view_of(message)
-        if undone.distinct.count(:thread_id) <= 1
+        if params[:from] == "board"
+          redirect_to tool_mails_board_path(@tool, open: (message.id if undone.distinct.count(:thread_id) <= 1), folder: (folder if undone.distinct.count(:thread_id) <= 1)), notice: _("Undone.")
+        elsif undone.distinct.count(:thread_id) <= 1
           redirect_to tool_mail_path(@tool, message, folder: folder), notice: _("Undone.")
         else
           redirect_to tool_mails_path(@tool, folder: folder), notice: _("Undone.")

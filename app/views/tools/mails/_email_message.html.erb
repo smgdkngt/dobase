@@ -6,6 +6,9 @@
   recipients = mail_recipients(email_message, names)
   has_multiple_recipients = email_message.to_addresses_list.length > 1 || email_message.cc_addresses_list.any?
   can_save_attachments = saveable_attachments.any? && !email_message.trashed? && !Demo.enabled? && mail_target_files_tools.any?
+  from_board = @from_board ? "board" : nil
+  board_open = @from_board ? @selected_message&.id : nil
+  compose_frame = @from_board ? mail_frame_id(@tool) : "_top"
 %>
 <%# Closed, a message is one line: who wrote it, how it starts and when. Open, the sender's
     address and everyone it went to are under that line, and the mail under them. What the
@@ -65,7 +68,7 @@
         <div class="mail-sending-note">
           <span class="flex-1"><%= _("Sending in a moment.") %></span>
           <%= render "components/button", text: _("Undo"), icon: "undo-2", variant: :secondary, size: :sm, title: _("Undo Send (z)"),
-                href: tool_mail_sending_path(@tool, email_message, folder: @current_folder), method: :delete,
+                href: tool_mail_sending_path(@tool, email_message, folder: @current_folder, from: from_board, open: board_open), method: :delete,
                 data: { turbo_frame: "_top", controller: "hotkey", hotkey: "z" } %>
         </div>
       <% end %>
@@ -73,10 +76,10 @@
         <div class="mail-draft-note">
           <span class="flex-1"><%= _("Not sent yet.") %></span>
           <%= render "components/button", text: _("Discard"), variant: :ghost, size: :sm,
-                href: tool_mail_path(@tool, email_message, from: "conversation", folder: @current_folder), method: :delete,
+                href: tool_mail_path(@tool, email_message, from: "conversation", folder: @current_folder, board: (1 if @from_board), open: board_open), method: :delete,
                 turbo_confirm: _("Discard this draft?"), data: { turbo_frame: "_top" } %>
           <%= render "components/button", text: _("Edit draft"), icon: "edit", size: :sm,
-                href: new_tool_mail_path(@tool, draft_id: email_message.id, folder: @current_folder), data: { turbo_frame: "_top" } %>
+                href: new_tool_mail_path(@tool, draft_id: email_message.id, folder: @current_folder, from: from_board, open: board_open), data: { turbo_frame: compose_frame } %>
         </div>
       <% end %>
       <% invitations = email_message.calendar_invites.reject(&:reply?) %>
@@ -131,20 +134,20 @@
   <%= render "components/context_menu", label: _("Message from %{sender}", sender: email_message.display_from) do %>
     <% if email_message.draft? && !email_message.trashed? %>
       <%= render "components/menu_item", text: _("Edit draft"), icon: "edit",
-            href: new_tool_mail_path(@tool, draft_id: email_message.id, folder: @current_folder),
-            data: { turbo_frame: "_top" } %>
+            href: new_tool_mail_path(@tool, draft_id: email_message.id, folder: @current_folder, from: from_board, open: board_open),
+            data: { turbo_frame: compose_frame } %>
     <% else %>
       <%= render "components/menu_item", text: _("Reply"), icon: "reply",
-            href: new_tool_mail_path(@tool, reply_to: email_message.id, folder: @current_folder),
-            data: { turbo_frame: "_top" } %>
+            href: new_tool_mail_path(@tool, reply_to: email_message.id, folder: @current_folder, from: from_board, open: board_open),
+            data: { turbo_frame: compose_frame } %>
       <% if has_multiple_recipients %>
         <%= render "components/menu_item", text: _("Reply All"), icon: "reply-all",
-              href: new_tool_mail_path(@tool, reply_to: email_message.id, folder: @current_folder, reply_all: true),
-              data: { turbo_frame: "_top" } %>
+              href: new_tool_mail_path(@tool, reply_to: email_message.id, folder: @current_folder, reply_all: true, from: from_board, open: board_open),
+              data: { turbo_frame: compose_frame } %>
       <% end %>
       <%= render "components/menu_item", text: _("Forward"), icon: "forward",
-            href: new_tool_mail_path(@tool, forward: email_message.id, folder: @current_folder),
-            data: { turbo_frame: "_top" } %>
+            href: new_tool_mail_path(@tool, forward: email_message.id, folder: @current_folder, from: from_board, open: board_open),
+            data: { turbo_frame: compose_frame } %>
     <% end %>
     <%= render "components/menu_divider" %>
     <%= render "components/menu_item", text: _("Print"), icon: "printer",

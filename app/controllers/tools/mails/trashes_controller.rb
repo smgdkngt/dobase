@@ -36,7 +36,13 @@ module Tools
         @tool.mail_account.restore(@message.draft? ? [ @message ] : with_their_conversations([ @message ], folder: "trash"))
 
         respond_to do |format|
-          format.html { redirect_to_next_mail_or_fallback(next_msg, folder: "trash", notice: _("Email restored.")) }
+          format.html do
+            if params[:from] == "board"
+              redirect_to tool_mails_board_path(@tool, column: params[:tab].presence), notice: _("Email restored.")
+            else
+              redirect_to_next_mail_or_fallback(next_msg, folder: "trash", notice: _("Email restored."))
+            end
+          end
           format.json { render "tools/mails/message" }
         end
       end
