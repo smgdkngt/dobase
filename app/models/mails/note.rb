@@ -81,17 +81,19 @@ module Mails
 
     # True when the conversation has an active status and a newer incoming message
     # (not from the account itself, not a draft) arrived after the note that set it.
+    # Mail in Sent is the account's own, also when sent from an alias or another program.
     def self.status_stale?(status_note, messages, account:)
       return false unless status_note&.active_status
 
       newest_incoming = if messages.is_a?(ActiveRecord::Relation)
         messages.not_draft
           .where("LOWER(COALESCE(from_address, '')) != ?", account.email_address.to_s.downcase)
+          .where.not(folder: "Sent")
           .reorder(Arel.sql("COALESCE(sent_at, created_at) DESC"), id: :desc)
           .first
       else
         messages
-          .reject { |message| message.draft? || message.from_address.to_s.casecmp?(account.email_address.to_s) }
+          .reject { |message| message.draft? || message.folder == "Sent" || message.from_address.to_s.casecmp?(account.email_address.to_s) }
           .max_by { |message| message.sent_at || message.created_at || Time.at(0) }
       end
 

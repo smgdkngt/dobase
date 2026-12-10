@@ -36,8 +36,10 @@ class MailLabelsTest < ApplicationSystemTestCase
     find(".mail-reading-labels a.mail-label-chip", text: "Needs review").click
     wait_for_turbo
 
-    assert_selector "#conversation-#{@message.id}"
-    assert_no_selector "#conversation-#{@other_message.id}"
+    assert_selector "[id^='conversation-']", text: /weekly report/i
+    assert_selector "[id^='conversation-']", text: @message.normalized_subject.delete_prefix("Your ").capitalize
+    assert_selector "[id^='conversation-'] .mail-label-list-chip", text: "Needs review"
+    assert_no_selector "[id^='conversation-']", text: @other_message.subject
     assert_equal 'label:"Needs review"', find(".mail-search input[name='q']").value
   end
 

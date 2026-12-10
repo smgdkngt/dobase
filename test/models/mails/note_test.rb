@@ -301,6 +301,18 @@ module Mails
       )
       assert_not Note.status_stale?(status_note, @message.conversation.to_a, account: @account)
 
+      # Mail in Sent from an alias or another mail program is the account's own too
+      @account.messages.create!(
+        message_id: "<alias-reply-002@example.com>",
+        thread_id: @message.thread_id,
+        folder: "Sent",
+        from_address: "alias@example.com",
+        subject: "Re: Your weekly report",
+        sent_at: 8.minutes.ago
+      )
+      assert_not Note.status_stale?(status_note, @message.conversation.to_a, account: @account)
+      assert_not Note.status_stale?(status_note, @message.conversation, account: @account)
+
       # A newer incoming reply from another sender makes status stale
       @account.messages.create!(
         message_id: "<incoming-reply-002@example.com>",
