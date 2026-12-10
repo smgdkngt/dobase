@@ -1,0 +1,52 @@
+<%# Internal notes panel on a mail conversation (never emailed or synced to IMAP).
+    Expected: @selected_message, @conversation_notes, @conversation_status, @tool, @current_folder %>
+<% notes = @conversation_notes || [] %>
+<section class="mail-notes" aria-labelledby="mail-notes-heading-<%= @tool.id %>">
+  <header class="mail-notes-header">
+    <div class="mail-notes-title">
+      <%= render "shared/icon", name: "sticky-note", size: 15, class: "text-text-secondary" %>
+      <h2 id="mail-notes-heading-<%= @tool.id %>" class="text-sm font-semibold text-text-primary"><%= _("Notes") %></h2>
+      <span class="mail-notes-internal"><%= _("Internal only") %></span>
+    </div>
+    <% if @conversation_status.present? %>
+      <%= render "components/badge",
+            text: mail_note_status_label(@conversation_status),
+            variant: mail_note_status_variant(@conversation_status),
+            size: :sm %>
+    <% end %>
+  </header>
+
+  <% if notes.any? %>
+    <div class="mail-notes-list">
+      <% notes.each do |note| %>
+        <%= render "tools/mails/note", note: note %>
+      <% end %>
+    </div>
+  <% end %>
+
+  <%= form_with url: tool_mail_notes_path(@tool, @selected_message, folder: @current_folder),
+        method: :post,
+        class: "mail-note-form",
+        data: { turbo_frame: "_top" } do %>
+    <label for="mail-note-body-<%= @tool.id %>" class="sr-only"><%= _("Add a note") %></label>
+    <textarea
+      id="mail-note-body-<%= @tool.id %>"
+      name="body"
+      rows="2"
+      maxlength="<%= Mails::Note::MAX_BODY_LENGTH %>"
+      required
+      dir="auto"
+      placeholder="<%= _("Add an internal note…") %>"
+      class="input mail-note-textarea"
+    ></textarea>
+    <div class="mail-note-form-actions">
+      <label for="mail-note-status-<%= @tool.id %>" class="sr-only"><%= _("Status") %></label>
+      <select id="mail-note-status-<%= @tool.id %>" name="status" class="input mail-note-status-select">
+        <% mail_note_status_options.each do |label, value| %>
+          <option value="<%= value %>"><%= label %></option>
+        <% end %>
+      </select>
+      <%= render "components/button", text: _("Add note"), type: :submit, size: :sm, variant: :secondary %>
+    </div>
+  <% end %>
+</section>

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_09_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_10_100000) do
   create_table "access_tokens", force: :cascade do |t|
     t.datetime "created_at", null: false
     t.datetime "last_used_at"
@@ -561,6 +561,21 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_120000) do
     t.index ["trashed_at"], name: "index_mail_messages_on_trashed_at"
   end
 
+  create_table "mail_notes", force: :cascade do |t|
+    t.integer "mail_account_id", null: false
+    t.string "thread_key", null: false
+    t.integer "user_id"
+    t.text "body", null: false
+    t.string "status"
+    t.string "via"
+    t.boolean "agent", default: false, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["mail_account_id", "thread_key", "created_at"], name: "idx_on_mail_account_id_thread_key_created_at_70cb9916a7"
+    t.index ["mail_account_id"], name: "index_mail_notes_on_mail_account_id"
+    t.index ["user_id"], name: "index_mail_notes_on_user_id"
+  end
+
   create_table "mail_trusted_senders", force: :cascade do |t|
     t.integer "mail_account_id", null: false
     t.string "email_address", null: false
@@ -925,6 +940,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_120000) do
   add_foreign_key "mail_attachments", "mail_messages"
   add_foreign_key "mail_contacts", "mail_accounts"
   add_foreign_key "mail_messages", "mail_accounts"
+  add_foreign_key "mail_notes", "mail_accounts", on_delete: :cascade
+  add_foreign_key "mail_notes", "users", on_delete: :nullify
   add_foreign_key "mail_trusted_senders", "mail_accounts"
   add_foreign_key "mcp_tool_calls", "access_tokens", on_delete: :nullify
   add_foreign_key "mcp_tool_calls", "users", on_delete: :cascade

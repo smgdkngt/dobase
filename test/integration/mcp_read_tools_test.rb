@@ -86,6 +86,11 @@ class McpReadToolsTest < ActionDispatch::IntegrationTest
     assert_not mails_messages(:inbox_unread).reload.read?, "reading through MCP doesn't mark mail read"
 
     assert_kind_of Array, mcp_call(@token, @session, "mail_contacts", tool_id: mail.id, query: "a")["items"]
+
+    note = mails_accounts(:primary).notes.create!(thread_key: mails_messages(:inbox_unread).thread_key, user: @user, body: "Tracked", status: "picked_up")
+    notes = mcp_call(@token, @session, "mail_notes", tool_id: mail.id, mail_id: mails_messages(:inbox_unread).id)
+    assert_equal "picked_up", notes["status"]
+    assert_equal [ note.id ], notes["notes"].pluck("id")
   end
 
   test "mail is searched in every folder, or in the one a listing names" do

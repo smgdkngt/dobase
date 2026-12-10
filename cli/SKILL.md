@@ -199,7 +199,7 @@ event:
   outside, like mail arriving. `--skip-own` leaves out what was done with the
   token you run with, so your own work doesn't wake you.
 - Kinds: `mail.received`, `mail.sent`, `mail.moved`, `mail.archived`,
-  `mail.unarchived`, `mail.deleted`, `mail.draft_discarded`, `card.created`,
+  `mail.unarchived`, `mail.deleted`, `mail.draft_discarded`, `mail.noted`, `card.created`,
   `card.updated`, `card.moved`, `card.commented`, `card.comment_edited`,
   `card.archived`, `card.unarchived`, `card.deleted`, `chat.message`,
   `file.created`, `calendar.event_created`, `calendar.event_updated`,
@@ -235,6 +235,8 @@ server, and sending sends real email.
 dobase mail list inbox                   # --folder sent|starred|archive|drafts|junk|NAME, --search Q (in that folder), --page N
 dobase mail search inbox harbour fees    # every folder at once (not trash/junk), best match first; operators from:, to:, has:attachment, is:unread, is:read, is:starred, before:, after: or --from, --to, --has-attachment, --unread, --read, --starred, --before, --after, --folder F, --newest
 dobase mail show 8/310                   # the whole conversation as text; --html for bodies
+dobase mail notes 8/310                  # internal notes and status on the conversation
+dobase mail note 8/310 "Picked up · fix in review" --status picked-up  # internal note (never emailed); statuses: picked-up, waiting-on-us, waiting-on-other, done (or Dutch equivalents)
 dobase mail original 8/310               # raw RFC 5322 source from the IMAP server (first 512 KB); --save PATH writes the whole .eml
 dobase mail archive 8/310 8/311          # one or many refs; also: read, unread, star, unstar, unarchive
 dobase mail move 8/310 8/311 Receipts    # INBOX, Sent or a custom folder
@@ -297,6 +299,12 @@ takes the whole conversation in the inbox (or `--folder NAME`) along, like
 `mail archive`; `mail discard` takes only the draft. Both are undone with
 `mail restore`. The CLI can't delete mail for good or empty the trash, and on
 a mail server without a trash folder it can't trash either: archive instead.
+
+Use `mail note` to leave a short internal status note on a conversation when you
+pick it up (`--status picked-up`), need input from the user (`waiting-on-us`),
+are waiting for an external reply (`waiting-on-other`), or finish handling it
+(`done`). Notes stay inside Dobase (never emailed or synced to IMAP) and follow
+the conversation across replies, archiving and moves.
 
 For bulk actions beyond 200 messages, the MCP `mail_bulk` tool (and
 `POST /tools/:tool_id/bulk`) accepts `select_all: true` with `folder` and/or a

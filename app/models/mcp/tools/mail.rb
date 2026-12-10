@@ -152,6 +152,22 @@ module Mcp
         get Mail.path(self, "/original")
       end
 
+      tool "mail_notes", "List conversation notes",
+        "Internal notes on a mail conversation, oldest first, with its current status. Notes are internal to Dobase and never leave it.",
+        params: message, read_only: true do
+        get Mail.path(self, "/notes")
+      end
+
+      tool "mail_note", "Add a note to a mail conversation",
+        "Adds an internal note to a mail conversation, with an optional status (picked_up, waiting_on_us, waiting_on_other, done). " \
+        "Notes are internal to Dobase and never sent by email or synced to IMAP.",
+        params: message.merge(
+          text: text("The note, plain text or short Markdown (up to 2000 characters)", required: true),
+          status: choice(::Mails::Note::STATUSES, "Optional conversation status")
+        ) do
+        post Mail.path(self, "/notes"), { body: arg(:text), status: arg(:status) }.compact
+      end
+
       tool "mail_contacts", "Find people to mail",
         "People you have mailed, contacts and senders whose name or address contains query, or all remembered contacts when query is omitted.",
         params: { tool_id: tool_id("mail"), query: text("Part of a name or address") },

@@ -22,7 +22,7 @@
 # an event.
 class Event < ApplicationRecord
   KINDS = %w[
-    mail.received mail.sent mail.moved mail.archived mail.unarchived mail.deleted mail.draft_discarded
+    mail.received mail.sent mail.moved mail.archived mail.unarchived mail.deleted mail.draft_discarded mail.noted
     card.created card.updated card.moved card.commented card.comment_edited card.archived card.unarchived card.deleted
     chat.message
     file.created

@@ -229,6 +229,7 @@ Rails.application.routes.draw do
           resource :original, only: :show
           # Mail that is being sent, taken back before it went out: a draft again
           resource :sending, only: :destroy
+          resources :notes, only: %i[index create destroy]
         end
       end
 

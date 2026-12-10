@@ -29,7 +29,20 @@ json.custom_folders @custom_folders
 
 json.conversations @conversations do |conversation|
   json.extract! conversation, :id, :thread_id, :subject, :from, :from_address, :preview, :sent_at,
-    :read, :starred, :draft, :has_attachments, :unread_count, :participants, :folder
+    :read, :starred, :draft, :has_attachments, :unread_count, :participants, :folder, :status
   json.messages_count conversation[:count]
+  if (note = conversation[:latest_note])
+    json.latest_note do
+      json.id note.id
+      json.text note.first_line
+      json.status note.status
+      json.by note.byline
+      json.via note.via
+      json.agent note.agent
+      json.created_at note.created_at
+    end
+  else
+    json.latest_note nil
+  end
   json.url conversation[:draft] ? new_tool_mail_url(@tool, draft_id: conversation[:id]) : tool_mail_url(@tool, conversation[:id], folder: (@searching ? conversation[:folder] : @current_folder))
 end

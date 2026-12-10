@@ -51,7 +51,17 @@ move mail to the trash when the mail server has a trash folder, see [Trash](#tra
       "unread_count": 1,
       "participants": ["Rachel Kim"],
       "folder": "inbox",
+      "status": "picked_up",
       "messages_count": 1,
+      "latest_note": {
+        "id": 9,
+        "text": "Picked up by support · reply drafted",
+        "status": "picked_up",
+        "by": "Claude for Sophie",
+        "via": "Claude",
+        "agent": true,
+        "created_at": "2026-09-14T11:10:00.000Z"
+      },
       "url": "https://dobase.example.com/tools/8/mails/4?folder=inbox"
     }
   ]
@@ -110,6 +120,7 @@ a conversation this way doesn't mark it read.
   "id": 4,
   "thread_id": "<004@moonshot-snacks.com>",
   "subject": "Seed Round Follow-up",
+  "status": "picked_up",
   "account": { "email_address": "sophie@moonshot-snacks.com", "display_name": null },
   "messages": [
     {
@@ -160,6 +171,18 @@ a conversation this way doesn't mark it read.
       "calendar_invites": [],
       "url": "https://dobase.example.com/tools/8/mails/7"
     }
+  ],
+  "notes": [
+    {
+      "id": 9,
+      "body": "Picked up by support · reply drafted",
+      "status": "picked_up",
+      "via": "Claude",
+      "agent": true,
+      "created_at": "2026-09-14T11:10:00.000Z",
+      "by": "Claude for Sophie",
+      "user": { "id": 1, "name": "Sophie Chen", "email_address": "sophie@moonshot-snacks.com" }
+    }
   ]
 }
 ```
@@ -180,6 +203,54 @@ a conversation this way doesn't mark it read.
 - Drafts have `"draft": true`, and their `url` opens them in the compose form.
 - Mail sent from the compose page is in Sent with `"sending": true` until the
   mail server has taken it. Mail it refuses becomes a draft again.
+- `status` is the conversation's current note status (`picked_up`, `waiting_on_us`,
+  `waiting_on_other`, `done`, or `null`), and `notes` lists its internal notes
+  oldest first. See [Notes](#notes).
+
+## Notes
+
+Internal notes attached to a conversation (keyed by thread, so they survive
+archiving, moving, replies and full resyncs). Notes never leave Dobase: they are
+never included in outgoing email and never synced to the IMAP server.
+
+`GET /tools/:tool_id/mails/:id/notes` lists the conversation's notes, oldest
+first, along with its derived `status` (the status of the newest note that set
+one, or `null`). Allowed with a read-only token:
+
+```json
+{
+  "mail_id": 4,
+  "thread_key": "<004@moonshot-snacks.com>",
+  "status": "picked_up",
+  "notes": [
+    {
+      "id": 9,
+      "body": "Picked up by support · reply drafted",
+      "status": "picked_up",
+      "via": "Claude",
+      "agent": true,
+      "created_at": "2026-09-14T11:10:00.000Z",
+      "by": "Claude for Sophie",
+      "user": { "id": 1, "name": "Sophie Chen", "email_address": "sophie@moonshot-snacks.com" }
+    }
+  ]
+}
+```
+
+`POST /tools/:tool_id/mails/:id/notes` adds a note and returns `201` with the
+created note:
+
+```json
+{ "body": "Picked up · fix in review", "status": "picked_up" }
+```
+
+- `body` is required plain text or short Markdown, up to 2000 characters.
+- `status` is optional: `picked_up`, `waiting_on_us`, `waiting_on_other`,
+  `done`, or omitted/`null` to leave the conversation's status unchanged.
+- Validation errors return `422` with `{"errors": [...]}`.
+
+`DELETE /tools/:tool_id/mails/:id/notes/:note_id` deletes a note and returns
+`204`. Only the note's author or a tool owner may delete it (`403` otherwise).
 
 ### Original
 

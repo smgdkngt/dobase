@@ -330,6 +330,10 @@
     }
   }
 
+  .mail-reading-title-row {
+    @apply flex flex-wrap items-center gap-2;
+  }
+
 
   .mail-detail-actions {
     @apply flex items-center gap-1 shrink-0;
@@ -696,6 +700,107 @@
 
   .mail-list-preview {
     @apply col-start-2 col-span-2 mt-0.5 truncate text-xs text-text-tertiary;
+  }
+
+  /* Internal note status & latest line under the preview, visually apart from the email text */
+  .mail-list-note {
+    @apply col-start-2 col-span-2 mt-1 flex items-center gap-1.5 min-w-0;
+  }
+
+  .mail-list-note-text {
+    @apply inline-flex items-center gap-1 min-w-0 text-xs text-text-tertiary italic;
+  }
+
+  /* Internal notes panel under the messages in a conversation: own surface & border so it
+     never reads as part of the email thread */
+  .mail-notes {
+    @apply mt-6 p-4 rounded-xl bg-background-secondary border border-border-light;
+
+    @variant narrow {
+      @apply mt-4 p-3;
+    }
+  }
+
+  .mail-notes-header {
+    @apply flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-border-light;
+  }
+
+  .mail-notes-title {
+    @apply flex items-center gap-2 min-w-0;
+  }
+
+  .mail-notes-internal {
+    @apply text-xs text-text-tertiary;
+  }
+
+  .mail-notes-list {
+    @apply flex flex-col gap-3 py-3 border-b border-border-light;
+  }
+
+  .mail-note {
+    @apply flex items-start gap-2.5 p-2.5 rounded-lg bg-surface border border-border-light;
+  }
+
+  .mail-note-meta {
+    @apply flex flex-wrap items-baseline gap-x-2 gap-y-0.5 mb-1;
+  }
+
+  .mail-note-body {
+    @apply text-sm text-text-primary leading-relaxed break-words;
+  }
+
+  .mail-note-body p + p {
+    @apply mt-1.5;
+  }
+
+  .mail-note-body a {
+    @apply text-accent underline;
+    overflow-wrap: anywhere;
+  }
+
+  .mail-note-body code {
+    @apply px-1 py-0.5 rounded bg-background-secondary font-mono text-xs;
+  }
+
+  .mail-note-body pre {
+    @apply my-1.5 p-2 rounded-md bg-background-secondary font-mono text-xs overflow-x-auto;
+  }
+
+  .mail-note-body pre code {
+    @apply p-0 bg-transparent;
+  }
+
+  .mail-note-body ul,
+  .mail-note-body ol {
+    @apply my-1.5 ps-5;
+  }
+
+  .mail-note-body ul {
+    @apply list-disc;
+  }
+
+  .mail-note-body ol {
+    @apply list-decimal;
+  }
+
+  .mail-note-body blockquote {
+    @apply my-1.5 ps-3 border-s-2 border-border text-text-secondary;
+  }
+
+  .mail-note-form {
+    @apply mt-3 flex flex-col gap-2;
+  }
+
+  .mail-note-textarea {
+    @apply w-full min-h-[3.25rem] resize-y text-sm bg-surface;
+  }
+
+  .mail-note-form-actions {
+    @apply flex flex-wrap items-center justify-end gap-2;
+  }
+
+  .mail-note-status-select {
+    @apply w-auto min-w-0 max-w-full text-xs py-1.5 bg-surface;
   }
 
   .mail-folder-count {

@@ -298,6 +298,9 @@ var readTools = map[string]func(a api.Value) string{
 	"mail_original": func(a api.Value) string {
 		return "/tools/" + a.Get("tool_id").S() + "/mails/" + a.Get("mail_id").S() + "/original"
 	},
+	"mail_notes": func(a api.Value) string {
+		return "/tools/" + a.Get("tool_id").S() + "/mails/" + a.Get("mail_id").S() + "/notes"
+	},
 	"mail_contacts":    func(a api.Value) string { return "/tools/" + a.Get("tool_id").S() + "/mails_contacts" },
 	"mail_sync_status": func(a api.Value) string { return "/tools/" + a.Get("tool_id").S() + "/sync" },
 	"appointment_list": func(a api.Value) string { return "/tools/" + a.Get("tool_id").S() + "/calendar" },
@@ -1067,5 +1070,154 @@ func TestMailOriginal(t *testing.T) {
 	}
 	if err := invoke(ctx, "mail original", "8/310", "--save", file); err == nil {
 		t.Errorf("expected error without --force on existing file")
+	}
+}
+
+func TestMailNoteNotesShowAndList(t *testing.T) {
+	responses := `{
+  "/tools": [{"id": 8, "name": "Mail", "type": "mail"}],
+  "/tools/8/mails": {
+    "account": {"email_address": "sem@example.com"},
+    "folder": "inbox",
+    "page": 1,
+    "total_pages": 1,
+    "total_count": 1,
+    "counts": {"inbox_unread": 1, "drafts": 0, "trash": 0},
+    "folders": ["inbox"],
+    "custom_folders": [],
+    "conversations": [
+      {
+        "id": 310,
+        "thread_id": "<310@example.com>",
+        "subject": "Fix DNS",
+        "from": "Ann",
+        "sent_at": "2026-10-05T09:00:00Z",
+        "read": false,
+        "starred": false,
+        "draft": false,
+        "has_attachments": false,
+        "messages_count": 1,
+        "status": "picked_up",
+        "latest_note": {"id": 9, "text": "Opgepakt door Domein Eilers", "status": "picked_up", "by": "Claude for Sem", "created_at": "2026-10-05T09:05:00Z"}
+      }
+    ]
+  },
+  "/tools/8/mails/310": {
+    "id": 310,
+    "thread_id": "<310@example.com>",
+    "subject": "Fix DNS",
+    "status": "picked_up",
+    "account": {"email_address": "sem@example.com"},
+    "messages": [
+      {
+        "id": 310,
+        "subject": "Fix DNS",
+        "from_name": "Ann",
+        "from_address": "ann@example.com",
+        "to": ["sem@example.com"],
+        "cc": [],
+        "sent_at": "2026-10-05T09:00:00Z",
+        "read": true,
+        "folder": "INBOX",
+        "body": "Please check DNS.",
+        "attachments": [],
+        "calendar_invites": [],
+        "url": "https://dobase.test/tools/8/mails/310"
+      }
+    ],
+    "notes": [
+      {"id": 9, "body": "Opgepakt door Domein Eilers · fix in review", "status": "picked_up", "by": "Claude for Sem", "via": "Claude", "agent": true, "created_at": "2026-10-05T09:05:00Z"}
+    ]
+  },
+  "/tools/8/mails/310/notes": {
+    "mail_id": 310,
+    "thread_key": "<310@example.com>",
+    "status": "picked_up",
+    "notes": [
+      {"id": 9, "body": "Opgepakt door Domein Eilers · fix in review", "status": "picked_up", "by": "Claude for Sem", "via": "Claude", "agent": true, "created_at": "2026-10-05T09:05:00Z"}
+    ]
+  }
+}`
+	var sent []api.Value
+	fake := newFakeAPI(responses, &sent)
+	var out bytes.Buffer
+	ctx := command.NewCtx(&config.Config{}, &out, false, "test")
+	ctx.SetAPI(fake)
+
+	// Dutch and English status values are both accepted and normalized to API values
+	cases := [][2]string{
+		{"opgepakt", "picked_up"},
+		{"picked-up", "picked_up"},
+		{"wacht-op-ons", "waiting_on_us"},
+		{"waiting-on-us", "waiting_on_us"},
+		{"wacht-op-ander", "waiting_on_other"},
+		{"waiting-on-other", "waiting_on_other"},
+		{"klaar", "done"},
+		{"done", "done"},
+	}
+	for i, tc := range cases {
+		if err := invoke(ctx, "mail note", "8/310", "Status update", "--status", tc[0]); err != nil {
+			t.Fatalf("mail note --status %s: %v", tc[0], err)
+		}
+		if got := sent[i].Get("status").S(); got != tc[1] {
+			t.Errorf("status %q sent as %q, want %q", tc[0], got, tc[1])
+		}
+		if got := fake.requests[i]; got != "mail_note" {
+			t.Errorf("request = %q, want mail_note", got)
+		}
+	}
+
+	// Note without status omits status
+	if err := invoke(ctx, "mail note", "8/310", "Just a note"); err != nil {
+		t.Fatalf("mail note without status: %v", err)
+	}
+	if !sent[len(sent)-1].Get("status").IsNull() {
+		t.Errorf("expected null status, got %v", sent[len(sent)-1].Get("status"))
+	}
+
+	// Unknown status returns usage error
+	if err := invoke(ctx, "mail note", "8/310", "Bad", "--status", "bogus"); api.KindOf(err) != api.Usage {
+		t.Errorf("unknown status: got %v, want usage error", err)
+	}
+
+	// mail notes lists status and notes
+	out.Reset()
+	if err := invoke(ctx, "mail notes", "8/310"); err != nil {
+		t.Fatalf("mail notes: %v", err)
+	}
+	if !strings.Contains(out.String(), "Status: picked up") || !strings.Contains(out.String(), "Opgepakt door Domein Eilers") || !strings.Contains(out.String(), "Claude for Sem") {
+		t.Errorf("mail notes output:\n%s", out.String())
+	}
+
+	// mail notes --json outputs API JSON directly
+	out.Reset()
+	jsonCtx := command.NewCtx(&config.Config{}, &out, true, "test")
+	jsonCtx.SetAPI(fake)
+	if err := invoke(jsonCtx, "mail notes", "8/310"); err != nil {
+		t.Fatalf("mail notes --json: %v", err)
+	}
+	if !strings.Contains(out.String(), `"thread_key": "<310@example.com>"`) {
+		t.Errorf("mail notes --json output:\n%s", out.String())
+	}
+
+	// mail show prints status at top and notes at bottom
+	out.Reset()
+	if err := invoke(ctx, "mail show", "8/310"); err != nil {
+		t.Fatalf("mail show: %v", err)
+	}
+	shown := out.String()
+	statusIdx := strings.Index(shown, "picked up")
+	notesIdx := strings.Index(shown, "Notes (1):")
+	if statusIdx < 0 || notesIdx < 0 || statusIdx > notesIdx {
+		t.Errorf("mail show missing status at top or notes at bottom:\n%s", shown)
+	}
+
+	// mail list prints status chip in the conversation row
+	out.Reset()
+	if err := invoke(ctx, "mail list", "8"); err != nil {
+		t.Fatalf("mail list: %v", err)
+	}
+	if !strings.Contains(out.String(), "[picked up]") {
+		t.Errorf("mail list missing status chip:\n%s", out.String())
 	}
 }

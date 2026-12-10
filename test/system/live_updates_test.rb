@@ -236,6 +236,22 @@ class LiveUpdatesTest < ApplicationSystemTestCase
     assert_same_page
   end
 
+  test "a note added through the API appears in the open mailbox list and open conversation" do
+    tool = tools(:my_mail)
+    read = mails_messages(:inbox_read)
+    open_live tool_mail_path(tool, read)
+    assert_no_selector ".mail-note"
+
+    through_the_api :post, tool_mail_notes_path(tool, read),
+      body: "Picked up by agent · fix in review", status: "picked_up"
+
+    assert_selector ".mail-notes .mail-note", text: "Picked up by agent · fix in review"
+    assert_selector ".mail-reading-head .badge", text: "Picked up"
+    assert_selector "#conversation-#{read.id} .mail-list-note .badge", text: "Picked up"
+    assert_selector "#conversation-#{read.id} .mail-list-note-text", text: "Picked up by agent · fix in review"
+    assert_same_page
+  end
+
   test "mail that is ticked stays ticked, and the list catches up when it is let go" do
     tool = tools(:my_mail)
     read = mails_messages(:inbox_read)

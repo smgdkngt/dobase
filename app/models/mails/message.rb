@@ -305,6 +305,23 @@ module Mails
       account.messages.in_thread(thread_id)
     end
 
+    # Stable identifier for this conversation across archiving, moves, replies and resyncs
+    def thread_key
+      thread_id.presence || message_id
+    end
+
+    # Internal notes attached to this conversation (never emailed or synced to IMAP)
+    def notes
+      return Mails::Note.none if thread_key.blank?
+
+      account.notes.where(thread_key: thread_key).chronological
+    end
+
+    # The conversation's status: set by the newest note that carries one
+    def note_status
+      notes.with_status.last&.status
+    end
+
     # The conversation as it reads: a message that is in several folders on the
     # server once, this message's copy for its own
     def conversation_without_copies(scope = conversation)

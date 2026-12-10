@@ -63,6 +63,12 @@ func mail() []*Definition {
 				F("save", "PATH", "Write the .eml file to PATH (a directory uses the message's filename)"),
 				Switch("force", "Overwrite an existing file"),
 			}, originalMail),
+		New("mail note", "Add an internal note (and optional status) to a conversation; never emailed or synced to IMAP",
+			[]string{"TOOL/MESSAGE", "TEXT"},
+			[]Flag{
+				F("status", "STATUS", "Conversation status: picked-up, waiting-on-us, waiting-on-other, done (or opgepakt, wacht-op-ons, wacht-op-ander, klaar)"),
+			}, addMailNote),
+		New("mail notes", "List the internal notes on a conversation", []string{"TOOL/MESSAGE"}, nil, listMailNotes),
 		New("mail read", "Mark messages as read, here and on the mail server", []string{"TOOL/MESSAGE..."}, nil, readMail),
 		New("mail unread", "Mark messages as unread, here and on the mail server", []string{"TOOL/MESSAGE..."}, nil, unreadMail),
 		New("mail star", "Star messages (flagged on the mail server)", []string{"TOOL/MESSAGE..."}, nil, starMail),
@@ -406,6 +412,9 @@ func showMail(ctx *Ctx, args *Args) error {
 	return ctx.Output(conversation, func() error {
 		messages := conversation.Get("messages").Items()
 		ctx.Sayf("%s (%s)", conversation.Get("subject").S(), Count(int64(len(messages)), "message"))
+		if status := mailNoteStatusLabel(conversation.Get("status").S()); status != "" {
+			ctx.Field("Status", status)
+		}
 
 		for _, message := range messages {
 			ctx.Blank()
@@ -460,8 +469,117 @@ func showMail(ctx *Ctx, args *Args) error {
 					Moment(invite.Get("ends_at")), If(location != "", ", "+location), invite.Get("status").S(), inviteID)
 			}
 		}
+		if notes := conversation.Get("notes").Items(); len(notes) > 0 {
+			ctx.Blank()
+			ctx.Sayf("Notes (%d):", len(notes))
+			printMailNotes(ctx, notes)
+		}
 		return nil
 	})
+}
+
+func addMailNote(ctx *Ctx, args *Args) error {
+	tool, id, err := ctx.ToolAndID(args.At(0), "mail", "message")
+	if err != nil {
+		return err
+	}
+	text, err := ctx.Text(args.At(1))
+	if err != nil {
+		return err
+	}
+	if isBlank(text) {
+		return api.Usagef("The note text is empty.")
+	}
+	params := map[string]any{
+		"tool_id": tool.Get("id"),
+		"mail_id": id,
+		"text":    text,
+	}
+	if rawStatus, ok := args.Flag("status"); ok && strings.TrimSpace(rawStatus) != "" {
+		status, err := parseMailNoteStatus(rawStatus)
+		if err != nil {
+			return err
+		}
+		params["status"] = status
+	}
+	note, err := ctx.Call("mail_note", params)
+	if err != nil {
+		return err
+	}
+	return ctx.Output(note, func() error {
+		status := mailNoteStatusLabel(note.Get("status").S())
+		ctx.Sayf("Added note %s to %s/%d%s.", note.Get("id").S(), tool.Get("id").S(), id, If(status != "", " ["+status+"]"))
+		return nil
+	})
+}
+
+func listMailNotes(ctx *Ctx, args *Args) error {
+	tool, id, err := ctx.ToolAndID(args.At(0), "mail", "message")
+	if err != nil {
+		return err
+	}
+	result, err := ctx.Call("mail_notes", toolArgs("tool_id", tool.Get("id"), "mail_id", id))
+	if err != nil {
+		return err
+	}
+	return ctx.Output(result, func() error {
+		if status := mailNoteStatusLabel(result.Get("status").S()); status != "" {
+			ctx.Sayf("Status: %s", status)
+		}
+		notes := result.Get("notes").Items()
+		if len(notes) == 0 {
+			ctx.Say("  (no notes)")
+			return nil
+		}
+		printMailNotes(ctx, notes)
+		return nil
+	})
+}
+
+func printMailNotes(ctx *Ctx, notes []api.Value) {
+	for _, note := range notes {
+		author := note.Get("by").S()
+		if author == "" {
+			author = Poster(note, "Former member")
+		}
+		status := mailNoteStatusLabel(note.Get("status").S())
+		ctx.Sayf("  %s · %s%s [note %s]", author, Moment(note.Get("created_at")),
+			If(status != "", " ["+status+"]"), note.Get("id").S())
+		ctx.Paragraph(note.Get("body").S(), 4)
+	}
+}
+
+func parseMailNoteStatus(raw string) (string, error) {
+	key := strings.ToLower(strings.TrimSpace(raw))
+	key = strings.ReplaceAll(key, "_", "-")
+	key = strings.ReplaceAll(key, " ", "-")
+	switch key {
+	case "picked-up", "opgepakt":
+		return "picked_up", nil
+	case "waiting-on-us", "wacht-op-ons":
+		return "waiting_on_us", nil
+	case "waiting-on-other", "wacht-op-ander":
+		return "waiting_on_other", nil
+	case "done", "klaar":
+		return "done", nil
+	default:
+		return "", api.Usagef("Unknown status %s. Use picked-up, waiting-on-us, waiting-on-other or done (or opgepakt, wacht-op-ons, wacht-op-ander, klaar).", Quoted(raw))
+	}
+}
+
+func mailNoteStatusLabel(status string) string {
+	switch status {
+	case "picked_up":
+		return "picked up"
+	case "waiting_on_us":
+		return "waiting on us"
+	case "waiting_on_other":
+		return "waiting on other"
+	case "done":
+		return "done"
+	default:
+		return status
+	}
 }
 
 func originalMail(ctx *Ctx, args *Args) error {
@@ -1505,7 +1623,9 @@ func mailRecipients(email api.Value) string {
 
 func mailConversationSummary(conversation api.Value) string {
 	messages := conversation.Get("messages_count").Int()
+	status := mailNoteStatusLabel(conversation.Get("status").S())
 	return Join("  ",
+		If(status != "", "["+status+"]"),
 		If(!conversation.Get("read").Truthy(), "unread"),
 		If(conversation.Get("starred").Truthy(), "starred"),
 		If(messages > 1, Count(messages, "message")),

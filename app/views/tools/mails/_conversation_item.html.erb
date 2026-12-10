@@ -54,5 +54,21 @@
     <% if conversation[:preview].present? %>
       <span class="mail-list-preview" dir="auto"><%= conversation[:preview] %></span>
     <% end %>
+    <% if conversation[:status].present? || conversation[:latest_note].present? %>
+      <span class="mail-list-note">
+        <% if conversation[:status].present? %>
+          <%= render "components/badge",
+                text: mail_note_status_label(conversation[:status]),
+                variant: mail_note_status_variant(conversation[:status]),
+                size: :sm %>
+        <% end %>
+        <% if conversation[:latest_note].present? %>
+          <span class="mail-list-note-text" dir="auto">
+            <%= render "shared/icon", name: "sticky-note", size: 11, class: "shrink-0" %>
+            <span class="truncate"><%= conversation[:latest_note].first_line %></span>
+          </span>
+        <% end %>
+      </span>
+    <% end %>
   <% end %>
 <% end %>

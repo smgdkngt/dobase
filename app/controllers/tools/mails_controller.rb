@@ -32,6 +32,8 @@ module Tools
             @current_folder = params[:folder] || "inbox"
             # A discarded draft is out of its conversation: it only shows when it's opened from the trash
             @conversation_messages = @message.conversation_without_copies.reject { |message| message.draft? && message.trashed? && message != @message }
+            @conversation_notes = @message.notes.includes(:user).to_a
+            @conversation_status = @conversation_notes.reverse.find { |note| note.status.present? }&.status
             unread = @message.conversation.unread.to_a
             # What was unread opens, beside the last message: read now, it would be closed
             @unread_message_ids = unread.map(&:id)
@@ -50,6 +52,8 @@ module Tools
         # Reading through the API leaves the conversation unread; it has its own read endpoints.
         format.json do
           @conversation_messages = @message.conversation_without_copies(@message.conversation.includes(:calendar_invites, attachments: { file_attachment: :blob }))
+          @conversation_notes = @message.notes.includes(:user).to_a
+          @conversation_status = @conversation_notes.reverse.find { |note| note.status.present? }&.status
         end
       end
     end
@@ -242,11 +246,15 @@ module Tools
       # index and opens every row to find the threads on this page
       messages = scope.where(thread_id: threads.map(&:thread_id)).select(*list_columns)
         .sort_by { |message| message.sent_at || Time.at(0) }.reverse.group_by(&:thread_id)
+      thread_keys = threads.filter_map { |thread| messages[thread.thread_id]&.first&.thread_key }
+      note_summaries = ::Mails::Note.summaries_for(@mail_account, thread_keys)
 
       threads.filter_map do |thread|
         thread_messages = messages[thread.thread_id]
         latest = thread_messages&.first
         next unless latest
+
+        note_summary = note_summaries[latest.thread_key]
 
         {
           id: latest.id,
@@ -263,7 +271,9 @@ module Tools
           unread_count: thread.unread_count,
           draft: latest.draft? && !latest.trashed?,
           folder: @mail_account.view_of(latest),
-          participants: thread_messages.map { |message| [ message.from_name, message.from_address ] }.uniq.map { |name, address| name.presence || address }.first(3)
+          participants: thread_messages.map { |message| [ message.from_name, message.from_address ] }.uniq.map { |name, address| name.presence || address }.first(3),
+          status: note_summary&.dig(:status),
+          latest_note: note_summary&.dig(:latest_note)
         }
       end
     end

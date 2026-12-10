@@ -11,6 +11,7 @@ module Mails
     has_many :attachments, through: :messages
     has_many :contacts, class_name: "Mails::Contact", foreign_key: "mail_account_id", dependent: :destroy
     has_many :trusted_senders, class_name: "Mails::TrustedSender", foreign_key: "mail_account_id", dependent: :delete_all
+    has_many :notes, class_name: "Mails::Note", foreign_key: "mail_account_id", dependent: :delete_all
 
     validates :email_address, presence: true, format: { with: URI::MailTo::EMAIL_REGEXP, allow_blank: true }
     validates :imap_host, presence: true

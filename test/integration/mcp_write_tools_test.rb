@@ -377,6 +377,21 @@ class McpWriteToolsTest < ActionDispatch::IntegrationTest
     assert_not Mails::Contact.exists?(contact.id)
   end
 
+  test "mail: internal notes are added and read through MCP" do
+    mail = tools(:my_mail)
+    message = mails_messages(:inbox_read)
+
+    created = call!("mail_note", tool_id: mail.id, mail_id: message.id, text: "Picked up · fix in review", status: "picked_up")
+    assert_equal "Picked up · fix in review", created["body"]
+    assert_equal "picked_up", created["status"]
+    assert_equal "Claude", created["via"]
+    assert_equal true, created["agent"]
+
+    listed = call!("mail_notes", tool_id: mail.id, mail_id: message.id)
+    assert_equal "picked_up", listed["status"]
+    assert_equal [ created["id"] ], listed["notes"].pluck("id")
+  end
+
   test "mail: junk where the server has a junk folder" do
     mail = tools(:my_mail)
     message = mails_messages(:inbox_read)

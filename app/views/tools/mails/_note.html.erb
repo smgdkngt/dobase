@@ -1,0 +1,36 @@
+<%# One internal note on a mail conversation. Locals: note %>
+<% can_delete = note.user_id == current_user.id || @tool.owned_by?(current_user) %>
+<%= tag.div class: "mail-note group", id: dom_id(note), data: { context_menu: (true if can_delete) } do %>
+  <%= render "shared/avatar", user: note.user, agent: note.agent?, size: :sm %>
+  <div class="flex-1 min-w-0">
+    <div class="mail-note-meta">
+      <%= render "shared/posted_by", record: note %>
+      <% if note.status.present? %>
+        <%= render "components/badge",
+              text: mail_note_status_label(note.status),
+              variant: mail_note_status_variant(note.status),
+              size: :sm %>
+      <% end %>
+      <%= local_time_tag note.created_at, day: true, title: format_datetime(note.created_at, year: true), class: "text-xs text-text-tertiary" %>
+    </div>
+    <div class="mail-note-body" dir="auto"><%= mail_note_html(note.body) %></div>
+  </div>
+  <% if can_delete %>
+    <%= render "components/icon_button",
+          icon: "more-horizontal",
+          title: _("Note actions"),
+          size: :sm,
+          class: "self-start",
+          data: { action: "context-menu#show" } %>
+    <%= render "components/context_menu", label: _("Note") do %>
+      <%= render "components/menu_item",
+            text: _("Delete note"),
+            icon: "trash-2",
+            variant: :danger,
+            href: tool_mail_note_path(@tool, @selected_message, note, folder: @current_folder),
+            method: :delete,
+            turbo_confirm: _("Delete this note?"),
+            data: { turbo_confirm_button: _("Delete"), turbo_frame: "_top" } %>
+    <% end %>
+  <% end %>
+<% end %>

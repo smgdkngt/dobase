@@ -243,6 +243,33 @@ class EventsWrittenTest < ActiveSupport::TestCase
     assert_empty events_of { calendar.destroy! }
   end
 
+  test "a note on a mail conversation writes mail.noted with the latest message, subject, excerpt, status and byline" do
+    account = mails_accounts(:primary)
+    latest = mails_messages(:sent_message) # newer message in thread-002 (inbox_read + sent_message)
+    note = nil
+
+    events = events_of do
+      note = account.notes.create!(
+        thread_key: latest.thread_key,
+        user: users(:one),
+        body: "Picked up by Domein Eilers. #{"Detail " * 30}",
+        status: "picked_up",
+        via: "Claude",
+        agent: true
+      )
+    end
+
+    event = events.sole
+    assert_equal [ "mail.noted", tools(:my_mail).id, latest.id ], event.values_at(:kind, :tool_id, :record_id)
+    assert_equal latest.id, event.data["mail_id"]
+    assert_equal note.id, event.data["note_id"]
+    assert_equal "Weekly report", event.data["subject"]
+    assert_equal 140, event.data["excerpt"].length
+    assert event.data["excerpt"].start_with?("Picked up by Domein Eilers.")
+    assert_equal "picked_up", event.data["status"]
+    assert_equal "Claude for #{users(:one).first_name}", event.data["by"]
+  end
+
   private
     def events_of
       before = Event.maximum(:id).to_i

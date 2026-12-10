@@ -203,4 +203,49 @@ module MailsHelper
       .joins(:tool_type).where(tool_types: { slug: "files" })
       .includes(:tool_type).to_a
   end
+
+  MAIL_NOTE_STATUS_VARIANTS = {
+    "picked_up" => :default,
+    "waiting_on_us" => :warning,
+    "waiting_on_other" => :muted,
+    "done" => :success
+  }.freeze
+
+  MAIL_NOTE_TAGS = %w[p br strong em del code pre blockquote ul ol li a].freeze
+  MAIL_NOTE_ATTRIBUTES = %w[href title].freeze
+
+  def mail_note_status_label(status)
+    case status
+    when "picked_up"        then _("Picked up")
+    when "waiting_on_us"    then _("Waiting on us")
+    when "waiting_on_other" then _("Waiting on other")
+    when "done"             then _("Done")
+    end
+  end
+
+  def mail_note_status_variant(status)
+    MAIL_NOTE_STATUS_VARIANTS.fetch(status, :muted)
+  end
+
+  def mail_note_status_options
+    [
+      [ _("No status change"), "" ],
+      *::Mails::Note::STATUSES.map { |status| [ mail_note_status_label(status), status ] }
+    ]
+  end
+
+  # Short markdown on an internal mail note, rendered safely without raw HTML or external images
+  def mail_note_html(text)
+    html = Commonmarker.to_html(
+      text.to_s,
+      options: {
+        render: { unsafe: false, escape: true, hardbreaks: true },
+        extension: { header_ids: nil, strikethrough: true, autolink: true, table: false, tasklist: false }
+      },
+      plugins: Markdown::COMMONMARKER_PLUGINS
+    ).strip
+
+    safe = sanitize(html, tags: MAIL_NOTE_TAGS, attributes: MAIL_NOTE_ATTRIBUTES)
+    externalize_links(safe, rel: "noopener noreferrer")
+  end
 end
