@@ -29,14 +29,6 @@
       <% read_label = @selected_message.read? ? _("Mark unread (u)") : _("Mark read") %>
       <%= link_to read_label, tool_mail_read_path(@tool, @selected_message, folder: @current_folder), title: read_label,
             data: { controller: "hotkey", hotkey: "u", turbo_method: @selected_message.read? ? :delete : :post } %>
-      <%# Where # takes Shift, as on US keyboards, the browser reports Shift+# %>
-      <% if @current_folder == "trash" %>
-        <%= link_to _("Delete forever"), tool_mail_path(@tool, @selected_message, folder: @current_folder), title: _("Delete forever"),
-              data: { controller: "hotkey", hotkey: "#,Shift+#", turbo_method: :delete, turbo_confirm: _("Permanently delete this email?"), turbo_confirm_button: _("Delete forever"), turbo_frame: "_top" } %>
-      <% else %>
-        <%= link_to _("Delete (#)"), tool_mail_trash_path(@tool, @selected_message, folder: @current_folder), title: _("Delete (#)"),
-              data: { controller: "hotkey", hotkey: "#,Shift+#", turbo_method: :post, turbo_frame: "_top", sound: "trash" } %>
-      <% end %>
     </span>
     <%# Where the list and the conversation take turns (a phone, a tile): on to the one
         after it in the list, or back to the one before, without going by the list %>
@@ -63,6 +55,17 @@
       <%= render "components/icon_button", icon: "archive", title: _("Archive (e)"),
           href: tool_mail_archive_path(@tool, @selected_message, folder: @current_folder), method: :post,
           data: { controller: "hotkey", hotkey: "e", turbo_frame: "_top", sound: "tuck" } %>
+    <% end %>
+    <%# Where # takes Shift, as on US keyboards, the browser reports Shift+# %>
+    <% if @current_folder == "trash" %>
+      <%= render "components/icon_button", icon: "trash-2", title: _("Delete forever"), variant: :danger,
+          href: tool_mail_path(@tool, @selected_message, folder: @current_folder), method: :delete,
+          turbo_confirm: _("Permanently delete this email?"),
+          data: { controller: "hotkey", hotkey: "#,Shift+#", turbo_confirm_button: _("Delete forever"), turbo_frame: "_top" } %>
+    <% else %>
+      <%= render "components/icon_button", icon: "trash-2", title: _("Delete (#)"),
+          href: tool_mail_trash_path(@tool, @selected_message, folder: @current_folder), method: :post,
+          data: { controller: "hotkey", hotkey: "#,Shift+#", turbo_frame: "_top", sound: "trash" } %>
     <% end %>
     <%= tag.div class: "mail-detail-more", data: { context_menu: true } do %>
       <%= render "components/icon_button", icon: "more-horizontal", title: _("More actions"),

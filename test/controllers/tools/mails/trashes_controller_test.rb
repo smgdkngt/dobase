@@ -91,6 +91,26 @@ module Tools
         delete tool_empty_trash_path(@tool)
         assert ::Mails::Message.where(mail_account_id: mails_accounts(:primary).id).trashed.none?
       end
+
+      test "detail toolbar shows a visible Delete button next to Archive, and Delete forever in trash" do
+        msg = mails_messages(:inbox_unread)
+        get tool_mail_path(@tool, msg, folder: "inbox")
+        assert_response :success
+        assert_select "[data-hotkey='#,Shift+#']", count: 1
+        assert_select ".mail-detail-actions > span[hidden] [data-hotkey='#,Shift+#']", count: 0
+        assert_select ".mail-detail-actions > a.icon-btn[title='Delete (#)'][href=?][data-turbo-method='post'][data-controller='hotkey'][data-hotkey='#,Shift+#'][data-turbo-frame='_top'][data-sound='trash']",
+          tool_mail_trash_path(@tool, msg, folder: "inbox")
+        assert_select ".mail-detail-more template a[href=?]", tool_mail_trash_path(@tool, msg, folder: "inbox"), text: /Delete/
+
+        trashed = mails_messages(:trashed_message)
+        get tool_mail_path(@tool, trashed, folder: "trash")
+        assert_response :success
+        assert_select "[data-hotkey='#,Shift+#']", count: 1
+        assert_select ".mail-detail-actions > a.icon-btn[title='Restore']"
+        assert_select ".mail-detail-actions > a.icon-btn.icon-btn-danger[title='Delete forever'][href=?][data-turbo-method='delete'][data-controller='hotkey'][data-hotkey='#,Shift+#'][data-turbo-confirm='Permanently delete this email?'][data-turbo-confirm-button='Delete forever'][data-turbo-frame='_top']",
+          tool_mail_path(@tool, trashed, folder: "trash")
+        assert_select ".mail-detail-more template a[href=?]", tool_mail_path(@tool, trashed, folder: "trash"), text: /Delete forever/
+      end
     end
   end
 end

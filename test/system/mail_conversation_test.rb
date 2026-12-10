@@ -93,6 +93,63 @@ class MailConversationTest < ApplicationSystemTestCase
     page.driver.browser.manage.window.resize_to(1400, 1400)
   end
 
+  test "the detail toolbar has a Delete button that trashes the mail and offers Undo" do
+    message = mails_messages(:inbox_unread)
+    visit tool_mail_path(@tool, message, folder: "inbox")
+    wait_for_turbo
+
+    assert_selector ".mail-detail-actions a[title='Delete (#)']", visible: true
+    assert_selector "[data-hotkey='#,Shift+#']", count: 1, visible: :all
+
+    find(".mail-detail-actions a[title='Delete (#)']").click
+
+    assert_db_change -> { message.reload.trashed? }
+    assert_selector ".flash-toast .flash", text: "Email moved to trash."
+
+    within(".flash-toast .flash", text: "Email moved to trash.") { click_on "Undo" }
+
+    assert_selector ".flash-toast .flash", text: "Undone."
+    assert_db_change -> { !message.reload.trashed? }
+    assert_selector ".mail-subject", text: message.subject
+  end
+
+  test "in the trash folder the detail toolbar shows Delete forever" do
+    message = mails_messages(:trashed_message)
+    visit tool_mail_path(@tool, message, folder: "trash")
+    wait_for_turbo
+
+    assert_selector ".mail-detail-actions a[title='Restore']", visible: true
+    assert_selector ".mail-detail-actions a.icon-btn-danger[title='Delete forever']", visible: true
+    assert_selector "[data-hotkey='#,Shift+#']", count: 1, visible: :all
+
+    find(".mail-detail-actions a[title='Delete forever']").click
+    within("dialog#turbo-confirm-dialog[open]") do
+      assert_text "Permanently delete this email?"
+      click_on "Delete forever"
+    end
+
+    assert_db_change -> { !Mails::Message.exists?(message.id) }
+  end
+
+  test "on a phone the detail toolbar shows Delete without overflowing" do
+    page.driver.browser.manage.window.resize_to(390, 844)
+    message = mails_messages(:inbox_unread)
+    visit tool_mail_path(@tool, message, folder: "inbox")
+    wait_for_turbo
+
+    assert_selector ".mail-detail-actions a[title='Delete (#)']", visible: true
+    assert_operator page.evaluate_script("document.querySelector('.mail-detail-header').scrollWidth"), :<=, 390
+    button_right = page.evaluate_script("document.querySelector(\".mail-detail-actions a[title='Delete (#)']\").getBoundingClientRect().right")
+    assert_operator button_right, :<=, 390
+
+    find(".mail-detail-actions a[title='Delete (#)']").click
+
+    assert_db_change -> { message.reload.trashed? }
+    assert_selector ".flash-toast .flash", text: "Email moved to trash."
+  ensure
+    page.driver.browser.manage.window.resize_to(1400, 1400)
+  end
+
   private
 
   def height_of(selector)
