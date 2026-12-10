@@ -292,6 +292,11 @@
               <h3 class="text-sm font-semibold text-text-primary mb-3"><%= _("Archive Folder") %></h3>
               <%= f.text_field :archive_folder, class: "input", "aria-label": _("Archive folder"), placeholder: _("Archive") %>
               <p class="help-text"><%= _("IMAP folder to move archived emails to. Left blank, the server's archive folder is used, or archiving only marks mail as read if it has none.") %></p>
+              <label class="flex items-center gap-2 mt-3 cursor-pointer">
+                <%= f.check_box :archive_on_done, class: "w-4 h-4 rounded border-border text-accent" %>
+                <span class="text-sm text-text-primary"><%= _("Archive when moved to Done") %></span>
+              </label>
+              <p class="help-text"><%= _("Automatically archive conversations when moving them to Done on the mail board.") %></p>
             </div>
 
             <%# Auto-refresh %>

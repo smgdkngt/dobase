@@ -224,6 +224,21 @@ module MailsHelper
     end
   end
 
+  def mail_board_column_label(column_key)
+    ::Mails::Board.column_label(column_key)
+  end
+
+  def mail_note_author(note)
+    if note.agent?
+      owner = note.user&.first_name || _("a former member")
+      "#{poster_name(note)} #{_("for %{name}", name: owner)}"
+    elsif note.via.present?
+      "#{poster_name(note)} #{_("via %{via}", via: note.via)}"
+    else
+      author_name(note.user)
+    end
+  end
+
   def mail_note_status_variant(status, stale: false)
     return :muted if stale
 

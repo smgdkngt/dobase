@@ -13,7 +13,8 @@ export default class extends Controller {
     url: String,
     paramName: { type: String, default: "ids" },
     animation: { type: Number, default: 150 },
-    enabled: { type: Boolean, default: true }
+    enabled: { type: Boolean, default: true },
+    reorder: { type: Boolean, default: true }
   }
 
   connect() {
@@ -46,7 +47,11 @@ export default class extends Controller {
       dataIdAttr: "data-sort-id",
       fallbackOnBody: true,
       swapThreshold: 0.65,
-      onStart: () => { dragInProgress = true },
+      sort: this.reorderValue,
+      onStart: () => {
+        dragInProgress = true
+        this.element.setAttribute("data-live-busy", "")
+      },
       onEnd: this.onEnd.bind(this)
     }
     if (this.hasGroupValue) opts.group = this.groupValue
@@ -74,30 +79,38 @@ export default class extends Controller {
     // dragInProgress synchronously, those callbacks see it as false and
     // incorrectly destroy card sortable instances inside moved columns.
     requestAnimationFrame(() => { dragInProgress = false })
+    if (evt.from === evt.to && !this.reorderValue) {
+      this.element.removeAttribute("data-live-busy")
+      return
+    }
     if (evt.from !== evt.to || evt.oldIndex !== evt.newIndex) play("drop")
 
-    if (evt.from !== evt.to) {
-      // Whoever hears the move may have to tell the server first (the sidebar moves the
-      // tool to its new group). The order is only saved once that is done: saved earlier,
-      // it would not include an item the server doesn't know to be there yet.
-      const pending = []
-      this.dispatch("move", {
-        detail: {
-          itemId: evt.item.dataset.sortId,
-          fromId: evt.from.dataset.groupId,
-          toId: evt.to.dataset.groupId,
-          waitUntil: (promise) => pending.push(promise)
-        }
-      })
-      await Promise.all(pending)
-    }
+    try {
+      if (evt.from !== evt.to) {
+        // Whoever hears the move may have to tell the server first (the sidebar moves the
+        // tool to its new group). The order is only saved once that is done: saved earlier,
+        // it would not include an item the server doesn't know to be there yet.
+        const pending = []
+        this.dispatch("move", {
+          detail: {
+            itemId: evt.item.dataset.sortId,
+            fromId: evt.from.dataset.groupId,
+            toId: evt.to.dataset.groupId,
+            waitUntil: (promise) => pending.push(promise)
+          }
+        })
+        await Promise.all(pending)
+      }
 
-    // Save the order of the target container
-    this._saveContainerOrder(evt.to)
+      // Save the order of the target container
+      this._saveContainerOrder(evt.to)
 
-    // Also save the source container if item moved between containers
-    if (evt.from !== evt.to) {
-      this._saveContainerOrder(evt.from)
+      // Also save the source container if item moved between containers
+      if (evt.from !== evt.to) {
+        this._saveContainerOrder(evt.from)
+      }
+    } finally {
+      this.element.removeAttribute("data-live-busy")
     }
   }
 
@@ -113,6 +126,7 @@ export default class extends Controller {
     if (index < 0) return false
 
     if (side === "up" || side === "down") {
+      if (!this.reorderValue) return false
       const other = siblings[index + (side === "up" ? -1 : 1)]
       if (!other) return false
 
@@ -147,14 +161,20 @@ export default class extends Controller {
   }
 
   async _moved(item, from, to) {
-    const pending = []
-    this.dispatch("move", {
-      detail: { itemId: item.dataset.sortId, fromId: from.dataset.groupId, toId: to.dataset.groupId, waitUntil: (promise) => pending.push(promise) }
-    })
-    await Promise.all(pending)
+    play("drop")
+    this.element.setAttribute("data-live-busy", "")
+    try {
+      const pending = []
+      this.dispatch("move", {
+        detail: { itemId: item.dataset.sortId, fromId: from.dataset.groupId, toId: to.dataset.groupId, waitUntil: (promise) => pending.push(promise) }
+      })
+      await Promise.all(pending)
 
-    this._saveContainerOrder(to)
-    this._saveContainerOrder(from)
+      this._saveContainerOrder(to)
+      this._saveContainerOrder(from)
+    } finally {
+      this.element.removeAttribute("data-live-busy")
+    }
   }
 
   _saveContainerOrder(container) {

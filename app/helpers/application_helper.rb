@@ -261,7 +261,7 @@ module ApplicationHelper
   LIVE_PAGES = %w[
     tools/boards#show tools/todos#show tools/files#show tools/files/trashes#show
     tools/docs#show tools/docs/documents#show tools/docs/trashes#show tools/calendars#show
-    tools/mails#index tools/mails#show
+    tools/mails#index tools/mails#show tools/mails/boards#show
   ].freeze
 
   # What <main> carries on every page: the arrow keys go through whatever the page

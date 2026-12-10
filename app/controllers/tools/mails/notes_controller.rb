@@ -36,10 +36,10 @@ module Tools
 
         respond_to do |format|
           if @note.save
-            format.html { redirect_to tool_mail_path(@tool, @message, folder: params[:folder].presence) }
+            format.html { redirect_to tool_mail_path(@tool, @message, folder: params[:folder].presence, from: params[:from].presence) }
             format.json { render :show, status: :created }
           else
-            format.html { redirect_to tool_mail_path(@tool, @message, folder: params[:folder].presence), alert: @note.errors.full_messages.to_sentence }
+            format.html { redirect_to tool_mail_path(@tool, @message, folder: params[:folder].presence, from: params[:from].presence), alert: @note.errors.full_messages.to_sentence }
             format.json { render json: { errors: @note.errors.full_messages }, status: :unprocessable_entity }
           end
         end
@@ -49,7 +49,7 @@ module Tools
         @note.destroy!
 
         respond_to do |format|
-          format.html { redirect_to tool_mail_path(@tool, @message, folder: params[:folder].presence) }
+          format.html { redirect_to tool_mail_path(@tool, @message, folder: params[:folder].presence, from: params[:from].presence) }
           format.json { head :no_content }
         end
       end

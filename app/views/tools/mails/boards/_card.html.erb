@@ -1,0 +1,81 @@
+<%# Locals: card, tool, column_key %>
+<%
+  labels = card[:labels] || []
+  card_href = tool_mail_path(tool, card[:id], folder: card[:folder], from: "board")
+%>
+<%= tag.div class: [ "mail-board-card", ("unread" unless card[:read]) ],
+      id: "mail-board-card-#{card[:id]}",
+      tabindex: 0,
+      data: {
+        sort_id: card[:id],
+        move_url: tool_mail_board_move_path(tool, card[:id]),
+        arrow_keys_target: "item",
+        context_menu: true,
+        action: "click->mail-board#openCard"
+      } do %>
+  <%= render "tools/mails/boards/card_menu", card: card, tool: tool, column_key: column_key %>
+
+  <div class="mail-board-card-top">
+    <% unless card[:read] %>
+      <span class="mail-board-card-dot" aria-label="<%= _("Unread") %>"></span>
+    <% end %>
+    <span class="mail-board-card-from" dir="auto"><%= card[:from] %></span>
+    <% if card[:count] > 1 %>
+      <span class="mail-board-card-count"><%= Translation.digits(card[:count]) %></span>
+    <% end %>
+    <span class="mail-board-card-meta">
+      <% if card[:has_attachments] %>
+        <%= render "shared/icon", name: "paperclip", size: 11 %>
+      <% end %>
+      <% if card[:starred] %>
+        <%= render "shared/icon", name: "star", size: 11, class: "mail-list-star", label: _("Starred") %>
+      <% end %>
+      <%= local_time_tag card[:sent_at], day: true, title: format_datetime(card[:sent_at], year: true), class: "mail-board-card-time" %>
+    </span>
+    <button type="button"
+            class="mail-board-card-menu-btn"
+            tabindex="-1"
+            aria-label="<%= _("Move or manage conversation") %>"
+            aria-haspopup="menu"
+            data-action="context-menu#show">
+      <%= render "shared/icon", name: "more-horizontal", size: 14 %>
+    </button>
+  </div>
+
+  <%= link_to card[:subject], card_href,
+        class: "mail-board-card-subject",
+        tabindex: -1,
+        dir: "auto",
+        data: { mail_board_card_link: true } %>
+
+  <% if (note = card[:latest_note]) %>
+    <div class="mail-board-card-note" dir="auto">
+      <%= render "shared/icon", name: "sticky-note", size: 11, class: "shrink-0 mt-0.5 text-text-tertiary" %>
+      <span class="mail-board-card-note-content">
+        <span class="mail-board-card-note-author"><%= mail_note_author(note) %>:</span>
+        <span class="mail-board-card-note-text"><%= note.first_line %></span>
+      </span>
+    </div>
+  <% end %>
+
+  <% if card[:status_stale] || labels.any? %>
+    <div class="mail-board-card-footer">
+      <% if card[:status_stale] %>
+        <span class="mail-board-card-stale"><%= _("new reply") %></span>
+      <% end %>
+      <% labels.first(2).each do |label_name| %>
+        <%= render "components/badge",
+              text: label_name,
+              variant: :muted,
+              size: :sm,
+              icon: "tag",
+              icon_size: 10,
+              class: "mail-label-chip mail-label-list-chip",
+              dir: "auto" %>
+      <% end %>
+      <% if labels.size > 2 %>
+        <%= render "components/badge", text: "+#{Translation.digits(labels.size - 2)}", variant: :muted, size: :sm %>
+      <% end %>
+    </div>
+  <% end %>
+<% end %>

@@ -23,6 +23,8 @@
       <%= render "tools/mails/folder_links", folders: folders, rail: false %>
     </div>
   </div>
+
+  <%= render "tools/mails/view_switch", tool: @tool, current: :list %>
 <% end %>
 <%
   overflow = capture do

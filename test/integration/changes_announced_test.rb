@@ -241,6 +241,7 @@ class ChangesAnnouncedTest < ActionDispatch::IntegrationTest
       announced(tool) { delete tool_mail_trusted_sender_path(tool, message) },
       announced(tool) { post tool_mail_notes_path(tool, message), params: { body: "Picked up", status: "picked_up" }, as: :json },
       announced(tool) { delete tool_mail_note_path(tool, message, message.notes.last), as: :json },
+      announced(tool) { post tool_mail_board_move_path(tool, message), params: { column: "waiting_on_us" }, as: :json },
       announced(tool) { post tool_mail_labels_path(tool, message), params: { name: "Urgent" }, as: :json },
       announced(tool) { delete tool_mail_label_path(tool, message, "Urgent"), as: :json },
       announced(tool) { post tool_bulk_path(tool), params: { message_ids: [ mails_messages(:starred_message).id ], action_type: "archive" } },

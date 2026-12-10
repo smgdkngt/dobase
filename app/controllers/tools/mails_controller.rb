@@ -16,6 +16,7 @@ module Tools
 
     def index
       @mail_account = @tool.mail_account
+      remember_mail_view("list") if request.format.html? && !access_token_request? && !::Mails::SearchQuery.params_present?(params)
       # A folder of the account's own is asked for by the server's name or by the one it shows under
       @current_folder = @mail_account.custom_folder_shown_as(params[:folder]) || params[:folder] || "inbox"
       load_index_data
@@ -30,6 +31,7 @@ module Tools
           else
             @selected_message = @message
             @current_folder = params[:folder] || "inbox"
+            @from_board = params[:from] == "board"
             # A discarded draft is out of its conversation: it only shows when it's opened from the trash
             @conversation_messages = @message.conversation_without_copies.reject { |message| message.draft? && message.trashed? && message != @message }
             @conversation_notes = @message.notes.includes(:user).to_a
@@ -210,6 +212,14 @@ module Tools
     def set_message
       @mail_account = @tool.mail_account
       @message = @mail_account.messages.find(params[:id])
+    end
+
+    def remember_mail_view(view)
+      collaborator = @tool.collaborators.find_by(user: current_user)
+      return unless collaborator
+      return if view == "list" && collaborator.mail_view.nil?
+
+      collaborator.update_column(:mail_view, view) if collaborator.mail_view != view
     end
 
     def load_index_data

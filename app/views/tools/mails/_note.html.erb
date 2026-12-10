@@ -27,7 +27,7 @@
             text: _("Delete note"),
             icon: "trash-2",
             variant: :danger,
-            href: tool_mail_note_path(@tool, @selected_message, note, folder: @current_folder),
+            href: tool_mail_note_path(@tool, @selected_message, note, folder: @current_folder, from: ("board" if @from_board)),
             method: :delete,
             turbo_confirm: _("Delete this note?"),
             data: { turbo_confirm_button: _("Delete"), turbo_frame: "_top" } %>

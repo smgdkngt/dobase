@@ -1309,6 +1309,238 @@ body:has(.mail-layout) .flash-toast {
   .mail-print-attachments {
     @apply mt-6 pt-4 border-t border-border-light;
   }
+
+  /* List | Board view switcher in the mail topbar */
+  .mail-view-switch {
+    @apply inline-flex items-center shrink-0 rounded-lg bg-background-secondary p-0.5 text-xs;
+  }
+
+  .mail-view-switch-link {
+    @apply inline-flex items-center gap-1 px-2 py-1 rounded-md text-text-secondary no-underline transition-colors
+           hover:text-text-primary;
+  }
+
+  .mail-view-switch-link[aria-current="page"] {
+    @apply bg-surface text-text-primary font-medium shadow-xs;
+  }
+
+  @container tool-topbar (max-width: 26rem) {
+    .mail-view-switch-label {
+      @apply sr-only;
+    }
+
+    .mail-view-switch-link {
+      @apply px-1.5;
+    }
+  }
+
+  /* Mail board view: five status columns (wide) or tabbed single column (narrow / phone) */
+  .mail-board-layout {
+    --mail-board-column-width: 272px;
+  }
+
+  .mail-board-layout {
+    @variant narrow {
+      @apply h-full;
+    }
+  }
+
+  .mail-board-tabs {
+    @apply hidden;
+  }
+
+  .mail-board-tabs {
+    @variant narrow {
+      @apply flex items-center gap-1 px-3 py-2 border-b border-border-light bg-surface overflow-x-auto shrink-0;
+      scrollbar-width: none;
+    }
+  }
+
+  .mail-board-tab {
+    @apply inline-flex items-center gap-1.5 shrink-0 px-2.5 py-1.5 rounded-lg text-xs font-medium text-text-secondary
+           transition-colors hover:bg-background-tertiary hover:text-text-primary cursor-pointer;
+  }
+
+  .mail-board-tab[aria-selected="true"] {
+    @apply text-accent font-semibold;
+    background: color-mix(in srgb, var(--color-accent) 12%, var(--color-surface));
+  }
+
+  .mail-board-tab-count {
+    @apply text-[0.6875rem] tabular-nums text-text-tertiary;
+  }
+
+  .mail-board-tab[aria-selected="true"] .mail-board-tab-count {
+    @apply text-accent;
+  }
+
+  .mail-board-body {
+    @apply relative flex flex-1 min-h-0;
+  }
+
+  .mail-board-columns {
+    @apply flex flex-1 min-w-0 items-stretch overflow-x-auto overflow-y-hidden gap-4 px-5 pt-2 pb-5;
+  }
+
+  .mail-board-columns {
+    @variant narrow {
+      @apply overflow-x-hidden px-3 pt-2 pb-4;
+    }
+  }
+
+  .mail-board-column {
+    @apply flex flex-col max-h-full shrink-0;
+    min-width: var(--mail-board-column-width);
+    max-width: var(--mail-board-column-width);
+  }
+
+  .mail-board-column {
+    @variant narrow {
+      @apply hidden min-w-0 max-w-none w-full;
+    }
+  }
+
+  .mail-board-column[data-active="true"] {
+    @variant narrow {
+      @apply flex;
+    }
+  }
+
+  .mail-board-column-head {
+    @apply flex items-center gap-2 h-8 px-1 mb-1 shrink-0;
+  }
+
+  .mail-board-column-head {
+    @variant narrow {
+      @apply hidden;
+    }
+  }
+
+  .mail-board-column-title {
+    @apply min-w-0 truncate text-text-primary;
+    font-size: var(--font-size-base);
+    font-weight: var(--font-weight-semibold);
+  }
+
+  .mail-board-column-count {
+    @apply text-xs text-text-tertiary tabular-nums;
+  }
+
+  .mail-board-column-cards {
+    @apply flex flex-col flex-1 gap-2 min-h-16 overflow-y-auto rounded-md;
+    scrollbar-width: thin;
+    padding: 0.125rem;
+    margin: -0.125rem;
+  }
+
+  .mail-board-column-empty {
+    @apply px-2 py-4 text-xs text-text-tertiary text-center;
+  }
+
+  .mail-board-show-more {
+    @apply flex items-center justify-center w-full py-2 px-3 rounded-lg text-xs font-medium text-text-secondary
+           no-underline transition-colors hover:bg-background-tertiary hover:text-text-primary;
+  }
+
+  .mail-board-card {
+    @apply relative flex flex-col gap-1.5 rounded-lg px-3 py-2.5 text-text-primary cursor-grab transition-colors;
+    background: var(--color-background-secondary);
+  }
+
+  .mail-board-card {
+    @variant narrow {
+      @apply cursor-pointer;
+    }
+  }
+
+  .mail-board-card:active {
+    @apply cursor-grabbing;
+  }
+
+  .mail-board-card:hover {
+    background: var(--color-background-tertiary);
+  }
+
+  .mail-board-card-top {
+    @apply flex items-center gap-1.5 min-w-0 text-xs text-text-secondary;
+  }
+
+  .mail-board-card-dot {
+    @apply size-2 rounded-full bg-accent shrink-0;
+  }
+
+  .mail-board-card-from {
+    @apply truncate min-w-0;
+  }
+
+  .mail-board-card.unread .mail-board-card-from {
+    @apply font-semibold text-text-primary;
+  }
+
+  .mail-board-card-count {
+    @apply text-[0.6875rem] text-text-tertiary tabular-nums shrink-0;
+  }
+
+  .mail-board-card-meta {
+    @apply ms-auto flex items-center gap-1 shrink-0 text-[0.6875rem] text-text-tertiary;
+  }
+
+  .mail-board-card-time {
+    @apply whitespace-nowrap tabular-nums;
+  }
+
+  .mail-board-card-menu-btn {
+    @apply inline-grid place-items-center size-6 -me-1 rounded-md text-text-tertiary shrink-0
+           opacity-0 transition-opacity hover:bg-surface hover:text-text-primary cursor-pointer;
+  }
+
+  .mail-board-card:is(:hover, :focus-within, [data-context-menu-open]) .mail-board-card-menu-btn {
+    @apply opacity-100;
+  }
+
+  .mail-board-card-menu-btn {
+    @variant narrow {
+      @apply opacity-100 size-7;
+    }
+  }
+
+  @media (pointer: coarse) {
+    .mail-board-card-menu-btn {
+      @apply opacity-100 size-8;
+    }
+  }
+
+  .mail-board-card-subject {
+    @apply text-sm text-text-primary no-underline line-clamp-2 leading-snug;
+  }
+
+  .mail-board-card.unread .mail-board-card-subject {
+    @apply font-semibold;
+  }
+
+  .mail-board-card-note {
+    @apply flex items-start gap-1.5 text-xs text-text-secondary leading-snug;
+  }
+
+  .mail-board-card-note-content {
+    @apply min-w-0 line-clamp-2;
+  }
+
+  .mail-board-card-note-author {
+    @apply font-medium text-text-primary;
+  }
+
+  .mail-board-card-note-text {
+    @apply text-text-secondary;
+  }
+
+  .mail-board-card-footer {
+    @apply flex flex-wrap items-center gap-1 pt-0.5;
+  }
+
+  .mail-board-card-stale {
+    @apply inline-flex items-center px-1.5 py-0.5 rounded text-[0.6875rem] font-medium text-warning bg-warning-light;
+  }
 }
 
 @media print {

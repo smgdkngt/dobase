@@ -1,0 +1,114 @@
+<% content_for :title, [ @tool.name, app_name ].compact.join(" - ") %>
+<% content_for :page_title, "" %>
+
+<% content_for :command_palette_actions do %>
+  <%= render "shared/command_palette_action", key: "c", description: _("Compose"), icon: "edit" %>
+  <%= render "shared/command_palette_action", key: "/", description: _("Search"), icon: "search" %>
+<% end %>
+
+<% content_for :keyboard_shortcuts do %>
+  <div>
+    <h3 class="text-xs font-semibold text-text-secondary uppercase tracking-wider mb-2"><%= _("Mail") %></h3>
+    <div class="shortcut-list">
+      <%= render "shared/shortcut_row", key: "← → ↑ ↓", description: _("Go from card to card") %>
+      <%= render "shared/shortcut_row", key: "Enter", description: _("Open message") %>
+      <%= render "shared/shortcut_row", key: "Shift+← →", description: _("Move conversation to another column") %>
+      <%= render "shared/shortcut_row", key: "c", description: _("Compose") %>
+      <%= render "shared/shortcut_row", key: "/", description: _("Search") %>
+    </div>
+  </div>
+<% end %>
+
+<%
+  title_html = capture do
+    concat tag.h1(@tool.name, class: "tool-topbar-title mail-topbar-title", dir: "auto")
+    concat render("tools/mails/view_switch", tool: @tool, current: :board)
+  end
+
+  overflow = capture do
+    concat render("components/menu_item", text: _("Sync now"), icon: "refresh-cw", href: tool_sync_path(@tool), method: :post, data: { action: "click->sync-status#sync" })
+    if @tool.owned_by?(current_user)
+      concat render("components/menu_divider")
+      concat render("components/menu_item", text: _("Mailbox settings"), icon: "settings", href: edit_tool_path(@tool, tab: "email"))
+    end
+  end
+%>
+
+<div class="tool-layout mail-board-layout flex flex-col h-screen overflow-hidden"
+     data-controller="mail-board mail-refresh sync-status"
+     data-mail-board-tool-id-value="<%= @tool.id %>"
+     data-mail-board-active-column-value="<%= @active_column %>"
+     data-mail-board-move-error-value="<%= _("Could not move conversation") %>"
+     data-sync-status-url-value="<%= tool_sync_path(@tool) %>"
+     data-sync-status-syncing-value="<%= @mail_account.syncing? %>"
+     data-mail-refresh-interval-value="<%= @mail_account.authentication_failed? ? 0 : (@mail_account.auto_refresh_interval || 60) %>"
+     data-mail-refresh-url-value="<%= tool_sync_path(@tool) %>"
+     data-action="sortable:move->mail-board#moved pull-to-refresh->mail-refresh#pulled turbo:before-morph-attribute->mail-board#keepState">
+
+  <%= render "components/tool_topbar", title_html: title_html, title: @tool.name, tool: @tool, overflow: overflow, class: "mail-topbar" do %>
+    <%= render "components/sync_status", account: @mail_account, label: _("Mail sync:") %>
+
+    <div class="mail-search"
+         style="anchor-name: --mail-board-search-<%= @tool.id %>"
+         data-controller="mail-search"
+         data-action="focusout->mail-search#maybeClose keydown->mail-search#keyed">
+      <%= render "components/search",
+          url: tool_mails_path(@tool),
+          placeholder: _("Search all mail…"),
+          collapsed: true,
+          data: { mail_search_target: "form" },
+          input_data: { "controller": "hotkey", "hotkey": "/", "mail-search-target": "input", "action": "focus->mail-search#open input->mail-search#sync" } %>
+    </div>
+
+    <%= render "components/button",
+        text: _("Compose"),
+        icon: "edit",
+        size: :sm,
+        href: new_tool_mail_path(@tool),
+        data: { controller: "hotkey", hotkey: "c" } %>
+  <% end %>
+
+  <% if @mail_account.sync_error? %>
+    <div class="mail-sync-problem" role="alert">
+      <%= render "shared/icon", name: "alert-circle", size: 16, class: "shrink-0 mt-0.5" %>
+      <div class="min-w-0 flex-1">
+        <p class="mail-sync-problem-text"><%= mail_sync_problem(@mail_account) %></p>
+        <div class="mail-sync-problem-actions">
+          <%= render "components/button", text: _("Try again"), icon: "refresh-cw", size: :sm, variant: :secondary,
+                href: tool_sync_path(@tool), method: :post %>
+          <% if @tool.owned_by?(current_user) %>
+            <%= render "components/button", text: _("Settings"), icon: "settings", size: :sm, variant: :ghost,
+                  href: edit_tool_path(@tool, tab: "email") %>
+          <% end %>
+        </div>
+      </div>
+    </div>
+  <% end %>
+
+  <%# Narrow / phone column switcher tabs %>
+  <div class="mail-board-tabs" role="tablist" aria-label="<%= _("Status columns") %>" data-mail-board-target="tabs">
+    <% @columns.each do |column| %>
+      <% active = column.key == @active_column %>
+      <button type="button"
+              role="tab"
+              class="mail-board-tab"
+              id="mail-board-tab-<%= @tool.id %>-<%= column.key %>"
+              aria-selected="<%= active %>"
+              aria-controls="mail-board-panel-<%= @tool.id %>-<%= column.key %>"
+              data-mail-board-target="tab"
+              data-column="<%= column.key %>"
+              data-action="click->mail-board#selectColumn">
+        <span class="truncate"><%= mail_board_column_label(column.key) %></span>
+        <span class="mail-board-tab-count"><%= Translation.digits(column.total_count) %></span>
+      </button>
+    <% end %>
+  </div>
+
+  <div class="mail-board-body">
+    <div class="mail-board-columns tool-scroll-area" id="mail-board-columns-<%= @tool.id %>">
+      <%= render partial: "tools/mails/boards/column",
+            collection: @columns, as: :column,
+            locals: { tool: @tool, board: @board, active_column: @active_column } %>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,41 @@
+<%# Locals: column, tool, board, active_column %>
+<%
+  label = mail_board_column_label(column.key)
+  active = column.key == active_column
+  more_limit = params[:more] == column.key ? board.next_limit_for(column.key) : nil
+  more_href = tool_mails_board_path(tool, more: column.key, limit: more_limit, column: (column.key if params[:column].present?))
+%>
+<section class="mail-board-column"
+         id="mail-board-panel-<%= tool.id %>-<%= column.key %>"
+         aria-label="<%= label %>"
+         data-mail-board-target="column"
+         data-column="<%= column.key %>"
+         data-active="<%= active %>">
+  <header class="mail-board-column-head">
+    <h2 class="mail-board-column-title" dir="auto"><%= label %></h2>
+    <span class="mail-board-column-count"
+          aria-label="<%= n_("%{count} conversation", "%{count} conversations", column.total_count) %>"><%= Translation.digits(column.total_count) %></span>
+  </header>
+
+  <div class="mail-board-column-cards"
+       id="mail-board-column-<%= tool.id %>-<%= column.key %>"
+       data-controller="sortable"
+       data-sortable-group-value="mail-board-cards-<%= tool.id %>"
+       data-sortable-reorder-value="false"
+       data-group-id="<%= column.key %>"
+       data-mail-board-target="columnList">
+    <% if column.conversations.any? %>
+      <%= render partial: "tools/mails/boards/card",
+            collection: column.conversations, as: :card,
+            locals: { tool: tool, column_key: column.key } %>
+    <% else %>
+      <p class="mail-board-column-empty"><%= _("No conversations") %></p>
+    <% end %>
+
+    <% if column.has_more %>
+      <%= link_to _("Show more"), more_href,
+            class: "mail-board-show-more",
+            data: { arrow_keys_target: "item" } %>
+    <% end %>
+  </div>
+</section>

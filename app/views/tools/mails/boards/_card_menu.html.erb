@@ -1,0 +1,30 @@
+<%# Context menu for a conversation card on the mail board.
+    Locals: card, tool, column_key %>
+<% id = card[:id] %>
+<%= render "components/context_menu", label: _("Conversation: %{subject}", subject: card[:subject].presence || _("(no subject)")) do %>
+  <%= render "components/menu_item", text: _("Open"), icon: "mail-open",
+        href: tool_mail_path(tool, id, folder: card[:folder], from: "board") %>
+  <%= render "components/menu_divider" %>
+  <% ::Mails::Board::COLUMNS.reject { |key| key == column_key }.each do |target_key| %>
+    <%= render "components/menu_item",
+          text: _("Move to %{label}", label: mail_board_column_label(target_key)),
+          icon: "arrow-right",
+          href: tool_mail_board_move_path(tool, id, column: target_key, tab: column_key),
+          method: :post %>
+  <% end %>
+  <%= render "components/menu_divider" %>
+  <% if card[:folder] == "archive" %>
+    <%= render "components/menu_item", text: _("Unarchive"), icon: "archive-restore",
+          href: tool_mail_archive_path(tool, id, from: "board", tab: column_key),
+          method: :delete %>
+  <% else %>
+    <%= render "components/menu_item", text: _("Archive"), icon: "archive",
+          href: tool_mail_archive_path(tool, id, folder: card[:folder], from: "board", tab: column_key),
+          method: :post,
+          data: { sound: "tuck" } %>
+  <% end %>
+  <%= render "components/menu_item", text: _("Delete"), icon: "trash-2", variant: :danger,
+        href: tool_mail_trash_path(tool, id, folder: card[:folder], from: "board", tab: column_key),
+        method: :post,
+        data: { sound: "trash" } %>
+<% end %>

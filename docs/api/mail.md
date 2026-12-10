@@ -323,6 +323,96 @@ returns `201`:
 conversation (and from the server when supported) and returns `204`. URL-encode
 `:name` when it contains spaces or special characters.
 
+## Board
+
+The mail board groups conversations into five status columns:
+
+- `new`: inbox conversations (not archived) with no active status
+- `picked_up`, `waiting_on_us`, `waiting_on_other`: conversations with that
+  status from any folder except Trash and Junk
+- `done`: conversations whose status became `done` today (in the viewer's
+  timezone), from any folder except Trash and Junk
+
+Within each column, conversations are ordered newest first. Each column returns
+at most 50 conversations by default.
+
+`GET /tools/:tool_id/mails/board` returns the five columns with their
+conversations. Allowed with a read-only token. Optional parameters:
+
+- `more`: column key (`new`, `picked_up`, `waiting_on_us`, `waiting_on_other`,
+  `done`) to load more conversations in that column (100 by default)
+- `limit`: with `more`, up to 500 conversations for that column
+
+```json
+{
+  "tool": { "id": 8, "name": "Mail", "type": "mail", "url": "...", "created_at": "...", "updated_at": "..." },
+  "account": { "email_address": "sophie@moonshot-snacks.com", "display_name": null, "archive_on_done": false },
+  "url": "https://dobase.example.com/tools/8/mails/board",
+  "columns": [
+    {
+      "key": "new",
+      "name": "New",
+      "total_count": 1,
+      "has_more": false,
+      "conversations": [
+        {
+          "id": 3,
+          "thread_id": "<003@moonshot-snacks.com>",
+          "subject": "Packaging samples ready for pickup",
+          "from": "PrintCo Express",
+          "from_address": "orders@printco-express.com",
+          "sent_at": "2026-09-14T12:00:00.000Z",
+          "read": false,
+          "starred": false,
+          "has_attachments": false,
+          "unread_count": 1,
+          "folder": "inbox",
+          "status": null,
+          "status_stale": false,
+          "labels": [],
+          "messages_count": 1,
+          "latest_note": null,
+          "url": "https://dobase.example.com/tools/8/mails/3?folder=inbox"
+        }
+      ]
+    }
+  ]
+}
+```
+
+`POST /tools/:tool_id/mails/:id/board_move` moves a conversation to a column by
+creating a status note (`Status: <column>`, with `status: "none"` for `new`) and
+syncing its IMAP status keyword. When moving to `done` on an account with
+`archive_on_done` enabled, the conversation is also archived. Returns `200`:
+
+```json
+{ "column": "picked_up" }
+```
+
+```json
+{
+  "mail_id": 3,
+  "thread_key": "<003@moonshot-snacks.com>",
+  "column": "picked_up",
+  "status": "picked_up",
+  "archived": false,
+  "note": {
+    "id": 12,
+    "body": "Status: Picked up",
+    "status": "picked_up",
+    "via": "Claude",
+    "agent": true,
+    "created_at": "2026-09-14T12:15:00.000Z",
+    "by": "Claude for Sophie",
+    "user": { "id": 1, "name": "Sophie Chen", "email_address": "sophie@moonshot-snacks.com" }
+  }
+}
+```
+
+- `column` must be one of `new`, `picked_up`, `waiting_on_us`,
+  `waiting_on_other`, or `done` (`422` otherwise).
+- Drafts return `422`. Read-only tokens return `403`.
+
 ### Original
 
 `GET /tools/:tool_id/mails/:id/original` fetches the raw RFC 5322 source of a

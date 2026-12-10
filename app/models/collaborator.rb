@@ -2,11 +2,13 @@
 
 class Collaborator < ApplicationRecord
   ROLES = %w[owner collaborator].freeze
+  MAIL_VIEWS = %w[list board].freeze
 
   belongs_to :tool
   belongs_to :user
 
   validates :role, presence: true, inclusion: { in: ROLES }
+  validates :mail_view, inclusion: { in: MAIL_VIEWS }, allow_nil: true
   validates :user_id, uniqueness: { scope: :tool_id, message: ->(_object, _data) { Translation.translate("is already a collaborator") } }
 
   before_create :place_last_in_sidebar

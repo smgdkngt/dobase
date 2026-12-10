@@ -126,7 +126,11 @@ class ToolsController < ApplicationController
   def redirect_to_tool_interface
     case @tool.tool_type.slug
     when "mail"
-      redirect_to tool_mails_path(@tool)
+      if @tool.collaborators.find_by(user: current_user)&.mail_view == "board"
+        redirect_to tool_mails_board_path(@tool)
+      else
+        redirect_to tool_mails_path(@tool)
+      end
     when "boards"
       redirect_to tool_board_path(@tool)
     when "files"

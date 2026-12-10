@@ -21,7 +21,7 @@
     </div>
   <% end %>
 
-  <%= form_with url: tool_mail_notes_path(@tool, @selected_message, folder: @current_folder),
+  <%= form_with url: tool_mail_notes_path(@tool, @selected_message, folder: @current_folder, from: ("board" if @from_board)),
         method: :post,
         class: "mail-note-form",
         data: { turbo_frame: "_top" } do %>

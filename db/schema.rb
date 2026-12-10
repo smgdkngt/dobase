@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_10_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_10_131000) do
   create_table "access_tokens", force: :cascade do |t|
     t.datetime "created_at", null: false
     t.datetime "last_used_at"
@@ -281,6 +281,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_10_120000) do
     t.bigint "tool_id", null: false
     t.datetime "updated_at", null: false
     t.bigint "user_id", null: false
+    t.string "mail_view"
     t.index ["tool_id", "user_id"], name: "index_collaborators_on_tool_id_and_user_id", unique: true
     t.index ["tool_id"], name: "index_collaborators_on_tool_id"
     t.index ["user_id", "sidebar_position"], name: "index_collaborators_on_user_id_and_sidebar_position"
@@ -489,6 +490,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_10_120000) do
     t.string "username", null: false
     t.string "folder_prefix"
     t.boolean "supports_keywords"
+    t.boolean "archive_on_done", default: false, null: false
     t.index ["tool_id"], name: "index_mail_accounts_on_tool_id", unique: true
   end
 

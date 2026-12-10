@@ -194,6 +194,8 @@ Rails.application.routes.draw do
         end
       end
 
+      resource :mails_board, only: :show, path: "mails/board", controller: "mails/boards"
+
       resources :mails, only: %i[index show new create destroy]
 
       resources :mail_drafts, only: %i[create update], path: "mails/drafts", controller: "mails/drafts" do
@@ -231,6 +233,7 @@ Rails.application.routes.draw do
           resource :sending, only: :destroy
           resources :notes, only: %i[index create destroy]
           resources :labels, only: %i[create destroy], param: :name, constraints: { name: %r{[^/]+} }, format: false
+          resource :board_move, only: :create
         end
       end
 

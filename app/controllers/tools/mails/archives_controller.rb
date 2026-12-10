@@ -16,7 +16,13 @@ module Tools
         undoable(:unarchive, with_their_conversations([ @message ], folder: folder)) { account.archive(_1) }
 
         respond_to do |format|
-          format.html { redirect_to_next_mail_or_fallback(next_msg, folder: folder, notice: _("Email archived.")) }
+          format.html do
+            if params[:from] == "board"
+              redirect_to tool_mails_board_path(@tool, column: params[:tab].presence), notice: _("Email archived.")
+            else
+              redirect_to_next_mail_or_fallback(next_msg, folder: folder, notice: _("Email archived."))
+            end
+          end
           format.json { render "tools/mails/message" }
         end
       end
@@ -30,7 +36,13 @@ module Tools
         @message = conversation.find { |message| message.persisted? && message.message_id == @message.message_id } if @message.destroyed?
 
         respond_to do |format|
-          format.html { redirect_to_next_mail_or_fallback(next_msg, folder: "archive", notice: _("Email unarchived.")) }
+          format.html do
+            if params[:from] == "board"
+              redirect_to tool_mails_board_path(@tool, column: params[:tab].presence), notice: _("Email unarchived.")
+            else
+              redirect_to_next_mail_or_fallback(next_msg, folder: "archive", notice: _("Email unarchived."))
+            end
+          end
           format.json { render "tools/mails/message" }
         end
       end

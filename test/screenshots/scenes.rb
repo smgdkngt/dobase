@@ -236,6 +236,11 @@ class ScreenshotScenes < ApplicationSystemTestCase
     workspace page_of("Mail", "mails/#{mail("Seed Round Follow-up").id}")
   end
 
+  scene "workspace/mail-board" do
+    workspace page_of("Mail", "mails/board")
+    assert_selector "#{TILE} .mail-board-column", count: 5
+  end
+
   scene "workspace/file" do
     workspace page_of("Team Files", "files/items/#{file("launch-checklist.csv").id}")
   end
@@ -346,6 +351,11 @@ class ScreenshotScenes < ApplicationSystemTestCase
 
   scene "phone/mail-conversation", size: PHONE do
     one_tool page_of("Mail", "mails/#{mail("Seed Round Follow-up").id}")
+  end
+
+  scene "phone/mail-board", size: PHONE do
+    one_tool page_of("Mail", "mails/board")
+    assert_selector ".mail-board-tabs .mail-board-tab", count: 5
   end
 
   scene "phone/file", size: PHONE do

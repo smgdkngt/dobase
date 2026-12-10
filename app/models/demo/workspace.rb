@@ -507,7 +507,8 @@ module Demo
         smtp_auth: "plain",
         sync_status: "synced",
         last_synced_at: Time.current,
-        synced_folders: '["INBOX","Sent","Junk"]'
+        synced_folders: '["INBOX","Sent","Junk"]',
+        supports_keywords: false
       )
 
       # Inbox emails
@@ -663,6 +664,49 @@ module Demo
         sent_at: 1.day.ago,
         read: true,
         starred: false
+      )
+
+      # Status notes and labels so the mail board shows conversations across all five columns
+      mail_account.notes.create!(
+        thread_key: "<004@moonshot-snacks.com>",
+        user: owner,
+        body: "Checking Thursday afternoon with Marcus before sending the invite",
+        status: "picked_up",
+        created_at: 2.hours.ago
+      )
+      mail_account.labels.create!(thread_key: "<004@moonshot-snacks.com>", name: "Investors")
+
+      mail_account.notes.create!(
+        thread_key: "<005@moonshot-snacks.com>",
+        user: author(marcus),
+        body: "Approve March kitchen invoice before the 25th",
+        status: "waiting_on_us",
+        created_at: 3.hours.ago
+      )
+      mail_account.labels.create!(thread_key: "<005@moonshot-snacks.com>", name: "Finance")
+
+      mail_account.notes.create!(
+        thread_key: "<001@moonshot-snacks.com>",
+        user: owner,
+        body: "Sent call times, waiting for Tom to confirm",
+        status: "waiting_on_other",
+        created_at: 10.hours.ago
+      )
+
+      mail_account.notes.create!(
+        thread_key: "<008@moonshot-snacks.com>",
+        user: author(priya),
+        body: "Asked Bulk Foods Supply for delivery timeline",
+        status: "waiting_on_other",
+        created_at: 1.day.ago
+      )
+
+      mail_account.notes.create!(
+        thread_key: "<002@moonshot-snacks.com>",
+        user: owner,
+        body: "Filed receipt #FD-2026-4821 in Team Files",
+        status: "done",
+        created_at: 1.hour.ago
       )
 
       tool

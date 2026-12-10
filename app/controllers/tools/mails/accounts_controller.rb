@@ -68,7 +68,7 @@ module Tools
           :imap_host, :imap_port, :imap_ssl,
           :smtp_host, :smtp_port, :smtp_auth, :smtp_tls,
           :username, :password,
-          :signature, :auto_refresh_interval, :archive_folder
+          :signature, :auto_refresh_interval, :archive_folder, :archive_on_done
         )
       end
     end

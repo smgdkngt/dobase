@@ -19,7 +19,13 @@ module Tools
         undoable(:put_back, @message.draft? ? [ @message ] : with_their_conversations([ @message ], folder: folder)) { @tool.mail_account.trash(_1) }
 
         respond_to do |format|
-          format.html { redirect_to_next_mail_or_fallback(next_msg, folder: folder, notice: _("Email moved to trash.")) }
+          format.html do
+            if params[:from] == "board"
+              redirect_to tool_mails_board_path(@tool, column: params[:tab].presence), notice: _("Email moved to trash.")
+            else
+              redirect_to_next_mail_or_fallback(next_msg, folder: folder, notice: _("Email moved to trash."))
+            end
+          end
           format.json { render "tools/mails/message" }
         end
       end

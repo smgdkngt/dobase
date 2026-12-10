@@ -100,6 +100,16 @@ class ArrowKeysReachTest < ApplicationSystemTestCase
     assert_everything_in_reach minimum: 9
   end
 
+  test "mail board: the columns' cards and the top bar" do
+    account = mails_accounts(:primary)
+    account.update_column(:supports_keywords, false)
+    account.notes.create!(thread_key: mails_messages(:inbox_read).thread_key, user: @user, body: "On it", status: "picked_up")
+    account.notes.create!(thread_key: mails_messages(:starred_message).thread_key, user: @user, body: "Waiting", status: "waiting_on_us")
+
+    visit tool_mails_board_path(tools(:my_mail))
+    assert_everything_in_reach minimum: 6
+  end
+
   test "a room before the call: the microphone, the camera, the way in" do
     visit tool_room_path(tools(:my_room))
     assert_everything_in_reach minimum: 2

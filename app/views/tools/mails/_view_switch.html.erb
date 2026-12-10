@@ -1,0 +1,17 @@
+<%# List | Board view switcher in the mail topbar. Locals: tool, current (:list or :board) %>
+<nav class="mail-view-switch" aria-label="<%= _("Mailbox view") %>">
+  <%= link_to tool_mails_path(tool),
+        class: "mail-view-switch-link",
+        title: _("List"),
+        aria: { current: ("page" if current == :list) } do %>
+    <%= render "shared/icon", name: "list", size: 13 %>
+    <span class="mail-view-switch-label"><%= _("List") %></span>
+  <% end %>
+  <%= link_to tool_mails_board_path(tool),
+        class: "mail-view-switch-link",
+        title: _("Board"),
+        aria: { current: ("page" if current == :board) } do %>
+    <%= render "shared/icon", name: "layout", size: 13 %>
+    <span class="mail-view-switch-label"><%= _("Board") %></span>
+  <% end %>
+</nav>

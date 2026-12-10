@@ -8,10 +8,20 @@
   recipient_names = @tool.mail_account.names_in(@conversation_messages)
 %>
 <div class="mail-detail-header bg-surface border-b border-border-light px-4 py-3 flex items-center justify-between gap-4">
-  <%= link_to tool_mails_path(@tool, folder: @current_folder),
-      class: "mail-detail-back hidden narrow:flex items-center justify-center w-8 h-8 -ms-1 rounded-lg hover:bg-background-tertiary transition-colors shrink-0",
-      aria: { label: _("Back to the list") } do %>
-    <%= render "shared/icon", name: "arrow-left", size: 18, class: "text-text-secondary" %>
+  <% if @from_board %>
+    <%= link_to tool_mails_board_path(@tool),
+        class: "mail-detail-back flex items-center justify-center w-8 h-8 -ms-1 rounded-lg hover:bg-background-tertiary transition-colors shrink-0",
+        title: _("Back to board"),
+        aria: { label: _("Back to board") },
+        data: { arrow_keys_target: "back" } do %>
+      <%= render "shared/icon", name: "arrow-left", size: 18, class: "text-text-secondary" %>
+    <% end %>
+  <% else %>
+    <%= link_to tool_mails_path(@tool, folder: @current_folder),
+        class: "mail-detail-back hidden narrow:flex items-center justify-center w-8 h-8 -ms-1 rounded-lg hover:bg-background-tertiary transition-colors shrink-0",
+        aria: { label: _("Back to the list") } do %>
+      <%= render "shared/icon", name: "arrow-left", size: 18, class: "text-text-secondary" %>
+    <% end %>
   <% end %>
   <span class="mail-detail-crumb" dir="auto"><%= mail_view_name(@current_folder) %></span>
   <div class="mail-detail-actions">

@@ -252,6 +252,23 @@ class LiveUpdatesTest < ApplicationSystemTestCase
     assert_same_page
   end
 
+  test "a status change through the API moves the card on an open mail board" do
+    tool = tools(:my_mail)
+    read = mails_messages(:inbox_read)
+    open_live tool_mails_board_path(tool)
+    assert_selector "#mail-board-column-#{tool.id}-new #mail-board-card-#{read.id}"
+
+    through_the_api :post, tool_mail_notes_path(tool, read),
+      body: "Triaged by agent", status: "waiting_on_us"
+
+    assert_selector "#mail-board-column-#{tool.id}-waiting_on_us #mail-board-card-#{read.id}"
+    assert_selector "#mail-board-card-#{read.id} .mail-board-card-note", text: "Triaged by agent"
+
+    through_the_api :post, tool_mail_board_move_path(tool, read), column: "done"
+    assert_selector "#mail-board-column-#{tool.id}-done #mail-board-card-#{read.id}"
+    assert_same_page
+  end
+
   test "mail that is ticked stays ticked, and the list catches up when it is let go" do
     tool = tools(:my_mail)
     read = mails_messages(:inbox_read)
