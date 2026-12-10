@@ -26,7 +26,10 @@ module Mails
     scope :chronological, -> { order(:created_at, :id) }
     scope :with_status, -> { where.not(status: nil) }
 
+    before_create :capture_previous_status, if: -> { status.present? }
     after_create_commit :record_noted_event
+    after_create_commit :sync_status_keyword_on_create, if: -> { status.present? }
+    after_destroy_commit :sync_status_keyword_on_destroy, if: -> { status.present? }
 
     # Loads the newest note and newest non-nil status for each thread_key on a list page
     # in one query against the [mail_account_id, thread_key, created_at] index (plus one
@@ -54,11 +57,10 @@ module Mails
 
       notes.group_by(&:thread_key).transform_values do |thread_notes|
         status_note = thread_notes.find { |note| note.status.present? }
-        status = status_note&.active_status
         {
           latest_note: thread_notes.first,
-          status: status,
-          status_note: (status_note if status)
+          status: status_note&.active_status,
+          status_note: status_note
         }
       end
     end
@@ -66,6 +68,15 @@ module Mails
     # The newest note in a chronological list that carries a status (including "none")
     def self.status_note_from(notes)
       notes.reverse_each.find { |note| note.status.present? }
+    end
+
+    # Resolves a conversation's status: if any note carries a status (including "none"),
+    # that note wins (returning active_status, so nil for "none"); only when no note sets
+    # a status does it fall back to a status imported from IMAP keywords.
+    def self.resolve_status(status_note, synced_status: nil)
+      return status_note.active_status if status_note
+
+      block_given? ? yield : synced_status
     end
 
     # True when the conversation has an active status and a newer incoming message
@@ -114,6 +125,38 @@ module Mails
     end
 
     private
+
+    def capture_previous_status
+      previous_note = account.notes.where(thread_key: thread_key).with_status.chronological.last
+      @previous_thread_status = self.class.resolve_status(previous_note) { account.thread_statuses.find_by(thread_key: thread_key)&.status }
+    end
+
+    def sync_status_keyword_on_create
+      account.thread_statuses.where(thread_key: thread_key).delete_all
+      if clears_status?
+        account.sync_thread_keywords(thread_key, remove: Label::STATUS_KEYWORDS.values)
+        return
+      end
+
+      new_keyword = Label.status_keyword(status)
+      remove_keywords = if @previous_thread_status.present? && @previous_thread_status != status
+        [ Label.status_keyword(@previous_thread_status) ].compact
+      else
+        []
+      end
+      account.sync_thread_keywords(thread_key, add: [ new_keyword ].compact, remove: remove_keywords)
+    end
+
+    def sync_status_keyword_on_destroy
+      remaining_note = account.notes.where(thread_key: thread_key).with_status.chronological.last
+      current_status = self.class.resolve_status(remaining_note) { account.thread_statuses.find_by(thread_key: thread_key)&.status }
+      destroyed_status = active_status
+      return if current_status == destroyed_status
+
+      remove_keywords = destroyed_status.present? ? [ Label.status_keyword(destroyed_status) ].compact : []
+      add_keywords = current_status.present? ? [ Label.status_keyword(current_status) ].compact : []
+      account.sync_thread_keywords(thread_key, add: add_keywords, remove: remove_keywords)
+    end
 
     def record_noted_event
       message = latest_message

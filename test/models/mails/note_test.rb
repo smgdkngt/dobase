@@ -258,7 +258,13 @@ module Mails
       assert_nil @message.note_status
       summaries = Note.summaries_for(@account, [ @message.thread_key ])
       assert_nil summaries.dig(@message.thread_key, :status)
-      assert_nil summaries.dig(@message.thread_key, :status_note)
+      assert_equal cleared, summaries.dig(@message.thread_key, :status_note)
+      assert_nil Note.resolve_status(summaries.dig(@message.thread_key, :status_note), synced_status: "done")
+
+      # Even if a synced ThreadStatus row exists, status "none" wins and stays nil
+      @account.thread_statuses.create!(thread_key: @message.thread_key, status: "waiting_on_us")
+      assert_nil @message.note_status
+      @account.thread_statuses.where(thread_key: @message.thread_key).delete_all
 
       reopened = @account.notes.create!(thread_key: @message.thread_key, user: @user, body: "Back on it", status: "waiting_on_us", created_at: 2.minutes.ago)
       assert_equal "waiting_on_us", @message.note_status

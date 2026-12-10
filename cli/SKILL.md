@@ -232,11 +232,12 @@ A mail tool is a real mailbox. Flags, archiving and moves are copied to the mail
 server, and sending sends real email.
 
 ```bash
-dobase mail list inbox                   # --folder sent|starred|archive|drafts|junk|NAME, --search Q (in that folder), --page N
-dobase mail search inbox harbour fees    # every folder at once (not trash/junk), best match first; operators from:, to:, has:attachment, is:unread, is:read, is:starred, before:, after: or --from, --to, --has-attachment, --unread, --read, --starred, --before, --after, --folder F, --newest
-dobase mail show 8/310                   # the whole conversation as text; --html for bodies
+dobase mail list inbox                   # --folder sent|starred|archive|drafts|junk|NAME, --search Q (in that folder), --label NAME, --page N
+dobase mail search inbox harbour fees    # every folder at once (not trash/junk), best match first; operators from:, to:, label:, has:attachment, is:unread, is:read, is:starred, before:, after: or --from, --to, --label, --has-attachment, --unread, --read, --starred, --before, --after, --folder F, --newest
+dobase mail show 8/310                   # the whole conversation as text (with status, labels and notes); --html for bodies
 dobase mail notes 8/310                  # internal notes and status on the conversation
-dobase mail note 8/310 "Picked up · fix in review" --status picked-up  # internal note (never emailed); statuses: picked-up, waiting-on-us, waiting-on-other, done, none (or Dutch equivalents)
+dobase mail note 8/310 "Picked up · fix in review" --status picked-up  # internal note (text never emailed); statuses: picked-up, waiting-on-us, waiting-on-other, done, none (or Dutch equivalents; sync as IMAP keywords $Opgepakt, $WachtOpOns, $WachtOpAnder, $Klaar)
+dobase mail label 8/310 add Urgent       # add an IMAP label to the conversation; `remove` takes it off
 dobase mail original 8/310               # raw RFC 5322 source from the IMAP server (first 512 KB); --save PATH writes the whole .eml
 dobase mail archive 8/310 8/311          # one or many refs; also: read, unread, star, unstar, unarchive
 dobase mail move 8/310 8/311 Receipts    # INBOX, Sent or a custom folder
@@ -303,10 +304,15 @@ a mail server without a trash folder it can't trash either: archive instead.
 Use `mail note` to leave a short internal status note on a conversation when you
 pick it up (`--status picked-up`), need input from the user (`waiting-on-us`),
 are waiting for an external reply (`waiting-on-other`), finish handling it
-(`done`), or want to clear the status (`none`, `clear`, `geen`). Notes stay
-inside Dobase (never emailed or synced to IMAP) and follow the conversation
-across replies, archiving and moves. A stale status (`status_stale: true`, shown
-as `(new reply)`) means the other side wrote again: look before you trust it.
+(`done`), or want to clear the status (`none`, `clear`, `geen`). Note texts stay
+inside Dobase (never emailed or synced to IMAP), while status syncs to IMAP as a
+keyword (`$Opgepakt`, `$WachtOpOns`, `$WachtOpAnder`, `$Klaar`) when the server
+supports custom keywords (`none` removes any status keyword). A stale status
+(`status_stale: true`, shown as `(new reply)`) means the other side wrote again
+after the note that set it: look before you trust it. Use `mail label` to add or
+remove custom IMAP labels on a conversation, and filter with `--label NAME` on
+`mail list` / `mail search` (or `label:NAME` in a search query). Both notes and
+labels follow the conversation across replies, archiving and moves.
 
 For bulk actions beyond 200 messages, the MCP `mail_bulk` tool (and
 `POST /tools/:tool_id/bulk`) accepts `select_all: true` with `folder` and/or a

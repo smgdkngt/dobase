@@ -81,7 +81,7 @@ module Tools
       assert_response :success
       assert_select ".mail-list-item", 1
       assert_select "#conversation-#{@receipt.id}"
-      assert_select ".mail-search-chip", 7
+      assert_select ".mail-search-chip", 8
       assert_select ".mail-search-sort", 1
 
       get tool_mails_path(@tool, q: "from:port@example.com has:attachment")
@@ -106,6 +106,19 @@ module Tools
       assert_equal [ @receipt.id ], body["conversations"].pluck("id")
       assert_includes body.dig("search", "query"), "from:port@example.com"
       assert_includes body.dig("search", "query"), "has:attachment"
+    end
+
+    test "search filters by label: operator and label param" do
+      @account.add_label(@receipt, "Harbour Tax")
+
+      get tool_mails_path(@tool, q: 'label:"Harbour Tax"')
+      assert_response :success
+      assert_select ".mail-list-item", 1
+      assert_select "#conversation-#{@receipt.id}"
+
+      get tool_mails_path(@tool, label: "Harbour Tax", format: :json)
+      assert_response :success
+      assert_equal [ @receipt.id ], response.parsed_body["conversations"].pluck("id")
     end
   end
 end

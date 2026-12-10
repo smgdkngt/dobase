@@ -230,6 +230,7 @@ Rails.application.routes.draw do
           # Mail that is being sent, taken back before it went out: a draft again
           resource :sending, only: :destroy
           resources :notes, only: %i[index create destroy]
+          resources :labels, only: %i[create destroy], param: :name, constraints: { name: %r{[^/]+} }, format: false
         end
       end
 

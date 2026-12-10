@@ -3,9 +3,9 @@
 module Mails
   class SearchQuery
     TOKEN = /(?:([a-zA-Z]+):(?:"([^"]*)"|(\S+)))|"([^"]*)"|(\S+)/
-    FILTER_PARAMS = %i[from to has_attachment unread read starred before after].freeze
+    FILTER_PARAMS = %i[from to label has_attachment unread read starred before after].freeze
 
-    attr_reader :raw, :from, :to, :has_attachment, :read, :starred, :before, :after, :terms
+    attr_reader :raw, :from, :to, :labels, :has_attachment, :read, :starred, :before, :after, :terms
 
     def self.parse(text)
       new(raw: text.to_s.strip).tap(&:parse_raw!)
@@ -33,6 +33,14 @@ module Mails
 
         query.add_to(cleaned)
         extra_tokens << format_token("to", cleaned)
+      end
+
+      Array(params[:label]).each do |value|
+        cleaned = value.to_s.strip
+        next if cleaned.blank?
+
+        query.add_label(cleaned)
+        extra_tokens << format_token("label", cleaned)
       end
 
       if truthy?(params[:has_attachment])
@@ -93,6 +101,7 @@ module Mails
       @raw = raw.to_s
       @from = []
       @to = []
+      @labels = []
       @has_attachment = false
       @read = nil
       @starred = false
@@ -122,6 +131,10 @@ module Mails
 
     def add_to(value)
       @to << value
+    end
+
+    def add_label(value)
+      @labels << value
     end
 
     def enable_has_attachment
@@ -159,7 +172,7 @@ module Mails
     end
 
     def filters?
-      @from.any? || @to.any? || @has_attachment || !@read.nil? || @starred || @before.any? || @after.any?
+      @from.any? || @to.any? || @labels.any? || @has_attachment || !@read.nil? || @starred || @before.any? || @after.any?
     end
 
     def empty?
@@ -232,10 +245,46 @@ module Mails
         result = matching_ids.any? ? result.where(id: matching_ids) : result.none
       end
 
+      result = apply_labels(result) if @labels.any?
+
       result
     end
 
     private
+
+    def apply_labels(result)
+      @labels.each do |value|
+        if value.ascii_only?
+          candidates = [ value.downcase ]
+          atom = Label.to_imap_atom(value)
+          candidates << atom.downcase if atom.present?
+          candidates << value.tr("_", " ").downcase
+          candidates.uniq!
+
+          result = result.where(
+            "EXISTS (SELECT 1 FROM mail_labels WHERE mail_labels.mail_account_id = mail_messages.mail_account_id " \
+            "AND mail_labels.thread_key = COALESCE(NULLIF(mail_messages.thread_id, ''), mail_messages.message_id) " \
+            "AND LOWER(mail_labels.name) IN (?))",
+            candidates
+          )
+        else
+          needle = value.downcase
+          atom = Label.to_imap_atom(value)&.downcase
+          matching_pairs = Label.where(mail_account_id: result.select(:mail_account_id).distinct)
+            .pluck(:mail_account_id, :thread_key, :name)
+            .select { |_, _, label_name| label_name.downcase == needle || (atom.present? && Label.to_imap_atom(label_name)&.downcase == atom) }
+
+          if matching_pairs.any?
+            clauses = matching_pairs.map { "(mail_messages.mail_account_id = ? AND COALESCE(NULLIF(mail_messages.thread_id, ''), mail_messages.message_id) = ?)" }
+            binds = matching_pairs.flat_map { |account_id, thread_key, _| [ account_id, thread_key ] }
+            result = result.where(clauses.join(" OR "), *binds)
+          else
+            result = result.none
+          end
+        end
+      end
+      result
+    end
 
     def apply_operator(operator, value)
       case operator
@@ -246,6 +295,10 @@ module Mails
       when "to"
         return false if value.blank?
         @to << value.strip
+        true
+      when "label"
+        return false if value.blank?
+        @labels << value.strip
         true
       when "has"
         return false unless %w[attachment attachments].include?(value.downcase)

@@ -45,5 +45,8 @@
       </select>
       <%= render "components/button", text: _("Add note"), type: :submit, size: :sm, variant: :secondary %>
     </div>
+    <% if @mail_account&.keywords_local_only? %>
+      <p class="mail-labels-local-note"><%= _("Labels stay in Dobase: this mail server doesn't keep them.") %></p>
+    <% end %>
   <% end %>
 </section>

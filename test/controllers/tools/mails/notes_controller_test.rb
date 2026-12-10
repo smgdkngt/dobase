@@ -287,6 +287,59 @@ module Tools
         assert_select ".mail-notes-header .mail-note-status.is-stale .badge.badge-muted", text: "Waiting on other"
         assert_select ".mail-notes-header .mail-note-stale-hint", text: "· new reply"
       end
+
+      test "synced IMAP status is never stale and does not override a note with status none" do
+        @account.thread_statuses.create!(thread_key: @message.thread_key, status: "waiting_on_us")
+
+        # Even with a newer incoming reply, a synced IMAP status is not stale
+        @account.messages.create!(
+          message_id: "<synced-newer-reply@example.com>",
+          thread_id: @message.thread_id,
+          folder: "INBOX",
+          from_address: "reports@example.com",
+          subject: "Re: Your weekly report",
+          sent_at: 1.minute.from_now
+        )
+
+        get tool_mails_path(@tool), headers: @headers, as: :json
+        assert_response :success
+        conv = response.parsed_body["conversations"].find { |c| c["thread_id"] == @message.thread_id }
+        assert_equal "waiting_on_us", conv["status"]
+        assert_equal false, conv["status_stale"]
+        assert_equal [], conv["labels"]
+
+        get tool_mail_path(@tool, @message), headers: @headers, as: :json
+        assert_response :success
+        assert_equal "waiting_on_us", response.parsed_body["status"]
+        assert_equal false, response.parsed_body["status_stale"]
+        assert_equal [], response.parsed_body["labels"]
+
+        get tool_mail_notes_path(@tool, @message), headers: @headers, as: :json
+        assert_response :success
+        assert_equal "waiting_on_us", response.parsed_body["status"]
+        assert_equal false, response.parsed_body["status_stale"]
+
+        # Adding a note with status "none" clears status and prevents fallback even if a ThreadStatus row exists
+        post tool_mail_notes_path(@tool, @message),
+          params: { body: "Clearing synced status", status: "none" },
+          headers: @headers, as: :json
+        assert_response :created
+
+        @account.thread_statuses.create!(thread_key: @message.thread_key, status: "waiting_on_us")
+
+        get tool_mails_path(@tool), headers: @headers, as: :json
+        conv = response.parsed_body["conversations"].find { |c| c["thread_id"] == @message.thread_id }
+        assert_nil conv["status"]
+        assert_equal false, conv["status_stale"]
+
+        get tool_mail_path(@tool, @message), headers: @headers, as: :json
+        assert_nil response.parsed_body["status"]
+        assert_equal false, response.parsed_body["status_stale"]
+
+        get tool_mail_notes_path(@tool, @message), headers: @headers, as: :json
+        assert_nil response.parsed_body["status"]
+        assert_equal false, response.parsed_body["status_stale"]
+      end
     end
   end
 end

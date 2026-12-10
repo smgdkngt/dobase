@@ -22,6 +22,12 @@
           href: tool_mail_read_path(tool, id, folder: current_folder), method: conversation[:read] ? :delete : :post, data: { turbo_frame: "_top" } %>
     <%= render "components/menu_item", text: conversation[:starred] ? _("Unstar") : _("Star"), icon: "star",
           href: tool_mail_star_path(tool, id), method: conversation[:starred] ? :delete : :post, data: { turbo_frame: "_top" } %>
+    <%= render "components/menu_item", text: _("Labels…"), icon: "tag",
+          data: {
+            action: "mail-labels#open",
+            labels_url: tool_mail_labels_path(tool, id),
+            current_labels: (conversation[:labels] || []).to_json
+          } %>
     <% unless current_folder == "trash" %>
       <%= render "components/menu_divider" %>
       <% move_folders = [ [ "INBOX", "inbox", _("Inbox") ] ] + (@custom_folders || []).map { |folder| [ folder, "folder", mail_folder_name(folder) ] } %>

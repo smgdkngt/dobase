@@ -40,13 +40,15 @@ func mail() []*Definition {
 			[]Flag{
 				F("folder", "FOLDER", strings.Join(views, ", ")+" or a custom folder"),
 				F("search", "QUERY", "Only conversations in this folder that match (mail search looks in every folder)"),
+				F("label", "LABEL", "Only conversations in this folder with this label"),
 				F("page", "N", "Page (30 conversations per page)"),
 			}, listMail),
-		New("mail search", "Find conversations in every folder (not the trash or junk unless --folder), best match first; supports from:, to:, has:attachment, is:unread, is:read, is:starred, before:, after:", []string{"TOOL", "[QUERY...]"},
+		New("mail search", "Find conversations in every folder (not the trash or junk unless --folder), best match first; supports from:, to:, label:, has:attachment, is:unread, is:read, is:starred, before:, after:", []string{"TOOL", "[QUERY...]"},
 			[]Flag{
 				F("folder", "FOLDER", "Only this folder: "+strings.Join(views, ", ")+" or a custom folder"),
 				F("from", "SENDER", "Only mail from this name or address"),
 				F("to", "RECIPIENT", "Only mail to, cc or bcc this name or address"),
+				F("label", "LABEL", "Only conversations with this label"),
 				Switch("has-attachment", "Only mail with attachments"),
 				Switch("unread", "Only unread mail"),
 				Switch("read", "Only read mail"),
@@ -63,12 +65,13 @@ func mail() []*Definition {
 				F("save", "PATH", "Write the .eml file to PATH (a directory uses the message's filename)"),
 				Switch("force", "Overwrite an existing file"),
 			}, originalMail),
-		New("mail note", "Add an internal note (and optional status) to a conversation; never emailed or synced to IMAP",
+		New("mail note", "Add an internal note (and optional status) to a conversation; note text never leaves Dobase, status syncs as an IMAP keyword when supported",
 			[]string{"TOOL/MESSAGE", "TEXT"},
 			[]Flag{
 				F("status", "STATUS", "Conversation status: picked-up, waiting-on-us, waiting-on-other, done, none (or opgepakt, wacht-op-ons, wacht-op-ander, klaar, geen, clear)"),
 			}, addMailNote),
 		New("mail notes", "List the internal notes on a conversation", []string{"TOOL/MESSAGE"}, nil, listMailNotes),
+		New("mail label", "Add or remove a label (IMAP keyword) on a conversation", []string{"TOOL/MESSAGE", "ACTION", "LABEL"}, nil, labelMail),
 		New("mail read", "Mark messages as read, here and on the mail server", []string{"TOOL/MESSAGE..."}, nil, readMail),
 		New("mail unread", "Mark messages as unread, here and on the mail server", []string{"TOOL/MESSAGE..."}, nil, unreadMail),
 		New("mail star", "Star messages (flagged on the mail server)", []string{"TOOL/MESSAGE..."}, nil, starMail),
@@ -166,6 +169,7 @@ func listMail(ctx *Ctx, args *Args) error {
 	}
 	folder, hasFolder := args.Flag("folder")
 	search, hasSearch := args.Flag("search")
+	label, hasLabel := args.Flag("label")
 	page, hasPage := args.Flag("page")
 
 	// Given flags are sent even when empty
@@ -175,6 +179,9 @@ func listMail(ctx *Ctx, args *Args) error {
 	}
 	if hasSearch {
 		params["query"] = search
+	}
+	if hasLabel {
+		params["label"] = label
 	}
 	if hasPage {
 		if n, err := strconv.ParseInt(strings.TrimSpace(page), 10, 64); err == nil {
@@ -197,7 +204,7 @@ func listMail(ctx *Ctx, args *Args) error {
 				break
 			}
 		}
-		matching := If(hasSearch, " matching "+Quoted(search))
+		matching := If(hasSearch, " matching "+Quoted(search)) + If(hasLabel, " with label "+Quoted(label))
 		ctx.Sayf("%s%s: %s, page %s of %d", view, matching, Count(mailbox.Get("total_count").Int(), "conversation"),
 			mailbox.Get("page").S(), max(mailbox.Get("total_pages").Int(), 1))
 		ctx.Blank()
@@ -232,6 +239,9 @@ func listMail(ctx *Ctx, args *Args) error {
 			if hasSearch {
 				options = append(options, "--search "+shellEscape(search))
 			}
+			if hasLabel {
+				options = append(options, "--label "+shellEscape(label))
+			}
 			options = append(options, "--page "+shellEscape(next))
 			ctx.Sayf("More: dobase mail list %s %s", tool.Get("id").S(), strings.Join(options, " "))
 		}
@@ -249,6 +259,7 @@ func searchMail(ctx *Ctx, args *Args) error {
 	query := strings.TrimSpace(strings.Join(args.Rest(1), " "))
 	from, hasFrom := args.Flag("from")
 	to, hasTo := args.Flag("to")
+	label, hasLabel := args.Flag("label")
 	hasAttachment := args.On("has-attachment")
 	unread := args.On("unread")
 	read := args.On("read")
@@ -256,9 +267,9 @@ func searchMail(ctx *Ctx, args *Args) error {
 	before, hasBefore := args.Flag("before")
 	after, hasAfter := args.Flag("after")
 
-	hasFilters := hasFrom || hasTo || hasAttachment || unread || read || starred || hasBefore || hasAfter
+	hasFilters := hasFrom || hasTo || hasLabel || hasAttachment || unread || read || starred || hasBefore || hasAfter
 	if query == "" && !hasFilters {
-		return fmt.Errorf("Say what to look for: dobase mail search %s WORDS (or filters like --from, --has-attachment, --unread)", args.At(0))
+		return fmt.Errorf("Say what to look for: dobase mail search %s WORDS (or filters like --from, --label, --has-attachment, --unread)", args.At(0))
 	}
 	folder, hasFolder := args.Flag("folder")
 	page, hasPage := args.Flag("page")
@@ -273,6 +284,9 @@ func searchMail(ctx *Ctx, args *Args) error {
 	}
 	if hasTo {
 		params["to"] = to
+	}
+	if hasLabel {
+		params["label"] = label
 	}
 	if hasAttachment {
 		params["has_attachment"] = true
@@ -357,6 +371,9 @@ func searchMail(ctx *Ctx, args *Args) error {
 			if hasTo {
 				options = append(options, "--to "+shellEscape(to))
 			}
+			if hasLabel {
+				options = append(options, "--label "+shellEscape(label))
+			}
 			if hasAttachment {
 				options = append(options, "--has-attachment")
 			}
@@ -414,6 +431,9 @@ func showMail(ctx *Ctx, args *Args) error {
 		ctx.Sayf("%s (%s)", conversation.Get("subject").S(), Count(int64(len(messages)), "message"))
 		if status := mailNoteStatusDisplay(conversation); status != "" {
 			ctx.Field("Status", status)
+		}
+		if labels := mailLabelList(conversation.Get("labels")); labels != "" {
+			ctx.Field("Labels", labels)
 		}
 
 		for _, message := range messages {
@@ -532,6 +552,38 @@ func listMailNotes(ctx *Ctx, args *Args) error {
 			return nil
 		}
 		printMailNotes(ctx, notes)
+		return nil
+	})
+}
+
+func labelMail(ctx *Ctx, args *Args) error {
+	tool, id, err := ctx.ToolAndID(args.At(0), "mail", "message")
+	if err != nil {
+		return err
+	}
+	action := strings.ToLower(strings.TrimSpace(args.At(1)))
+	if action != "add" && action != "remove" {
+		return api.Usagef("Action must be add or remove (got %s).", Quoted(args.At(1)))
+	}
+	label := strings.TrimSpace(args.At(2))
+	if label == "" {
+		return api.Usagef("The label name is empty.")
+	}
+	result, err := ctx.Call("mail_label", toolArgs(
+		"tool_id", tool.Get("id"),
+		"mail_id", id,
+		"action", action,
+		"label", label,
+	))
+	if err != nil {
+		return err
+	}
+	return ctx.Output(result, func() error {
+		if action == "remove" {
+			ctx.Sayf("Removed label %s from %s/%d.", Quoted(label), tool.Get("id").S(), id)
+		} else {
+			ctx.Sayf("Added label %s to %s/%d.", Quoted(result.Get("label").Or(label)), tool.Get("id").S(), id)
+		}
 		return nil
 	})
 }
@@ -1633,11 +1685,23 @@ func mailRecipients(email api.Value) string {
 	)
 }
 
+func mailLabelList(labels api.Value) string {
+	var names []string
+	for _, label := range labels.Items() {
+		if name := label.S(); name != "" {
+			names = append(names, name)
+		}
+	}
+	return strings.Join(names, ", ")
+}
+
 func mailConversationSummary(conversation api.Value) string {
 	messages := conversation.Get("messages_count").Int()
 	status := mailNoteStatusDisplay(conversation)
+	labels := mailLabelList(conversation.Get("labels"))
 	return Join("  ",
 		If(status != "", "["+status+"]"),
+		If(labels != "", "labels: "+labels),
 		If(!conversation.Get("read").Truthy(), "unread"),
 		If(conversation.Get("starred").Truthy(), "starred"),
 		If(messages > 1, Count(messages, "message")),

@@ -14,7 +14,7 @@ class FakeImapServer
   # counts: { folder => how many messages STATUS says it has }, nil for one it won't open; others have none
   # refuses_login: what the server answers a login with, when it turns every login down
   def initialize(folders: [ "INBOX" ], message_ids: {}, messages: {}, capabilities: %w[IMAP4REV1 UIDPLUS], namespace: "", delimiter: "/", counts: {},
-                 refuses_login: nil)
+                 refuses_login: nil, permanent_flags: [ :Seen, :Answered, :Flagged, :Deleted, :Draft, :* ], flags: {})
     @refuses_login = refuses_login
     @tried_logins = []
     @folders = folders
@@ -24,6 +24,8 @@ class FakeImapServer
     @message_ids = message_ids
     @messages = messages
     @capabilities = capabilities
+    @permanent_flags = permanent_flags
+    @flags = flags
     @selected, @searched, @stored, @copied, @appended, @appended_messages, @expunged, @lists, @created, @renamed, @deleted = [], [], [], [], [], [], [], 0, [], [], []
   end
 
@@ -93,11 +95,23 @@ class FakeImapServer
   def uid_store(uids, action, flags) = @stored << [ uids, action, flags ]
   def uid_copy(uids, folder) = @copied << [ uids, folder ]
 
+  def responses(type = nil)
+    if type.to_s.upcase == "PERMANENTFLAGS"
+      @permanent_flags.nil? ? [] : [ @permanent_flags ]
+    else
+      type ? [] : {}
+    end
+  end
+
   # Only fetches whole messages, from the selected folder
   def uid_fetch(uids, _attrs)
     Array(uids).filter_map do |uid|
       raw = @messages[[ @selected.last, uid ]]
-      Net::IMAP::FetchData.new(uid, { "UID" => uid, "BODY[]" => raw }) if raw
+      next unless raw
+
+      attrs = { "UID" => uid, "BODY[]" => raw }
+      attrs["FLAGS"] = @flags[[ @selected.last, uid ]] if @flags.key?([ @selected.last, uid ])
+      Net::IMAP::FetchData.new(uid, attrs)
     end
   end
 

@@ -36,6 +36,12 @@ class ImapSyncJob < ApplicationJob
     when "set_flag_by_message_id"
       flag, on, message_id = args
       service.set_flag_by_message_id(message_id, flag, on, folder: folder)
+    when "update_keywords"
+      add, remove = args
+      service.update_keywords(uid, add: add, remove: remove, folder: folder)
+    when "update_keywords_by_message_id"
+      add, remove, message_id = args
+      service.update_keywords_by_message_id(message_id, add: add, remove: remove, folder: folder)
     when "move_to_folder"
       destination = args.first
       service.move_to_folder(uid, source_folder: folder, destination_folder: destination)

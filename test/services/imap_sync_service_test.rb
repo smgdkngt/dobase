@@ -1148,6 +1148,154 @@ class ImapSyncServiceTest < ActiveSupport::TestCase
     assert_equal [ "kept-2@example.com" ], @account.messages.where(folder: "Projects").pluck(:message_id)
   end
 
+  # --- IMAP Keywords, Labels & PERMANENTFLAGS ---------------------------------
+
+  test "sync imports custom keywords as conversation labels and ignores system flags and non-label mail-client keywords" do
+    raw = mail_with_id("kw-1").to_s
+    flags = [
+      :Seen, :Flagged, :Answered, :Draft, :Deleted, :Recent,
+      "$Junk", "$NotJunk", "$Forwarded", "$MDNSent",
+      "$MailFlagBit0", "$MailFlagBit1", "$MailFlagBit2",
+      "NonJunk", "Junk", "$Phishing",
+      "Urgent", "Project-X"
+    ]
+
+    incoming_message.send(:save_email, fetch_data(41, raw, flags: flags), "INBOX")
+
+    email = @account.messages.find_by!(message_id: "kw-1@example.com")
+    assert email.read?
+    assert email.starred?
+    assert_equal [ "Project-X", "Urgent" ], email.labels.pluck(:name)
+    assert_nil email.note_status
+  end
+
+  test "sync does not duplicate a readable Dobase label when its IMAP atom comes back from the server" do
+    raw = mail_with_id("kw-readable").to_s
+    incoming_message.send(:save_email, fetch_data(42, raw), "INBOX")
+    email = @account.messages.find_by!(message_id: "kw-readable@example.com")
+    @account.add_label(email, "Needs review")
+
+    # Resync with the IMAP atom form (even lowercased by server)
+    incoming_message.send(:save_email, fetch_data(42, raw, flags: [ :Seen, "needs_review" ]), "INBOX")
+
+    assert_equal [ "Needs review" ], email.labels.pluck(:name)
+  end
+
+  test "sync reads status keywords as conversation status when Dobase has no note status, without overwriting a Dobase note status" do
+    raw = mail_with_id("kw-status").to_s
+    incoming_message.send(:save_email, fetch_data(43, raw, flags: [ :Seen, "$WachtOpOns" ]), "INBOX")
+
+    email = @account.messages.find_by!(message_id: "kw-status@example.com")
+    assert_equal "waiting_on_us", email.note_status
+    assert_empty email.labels
+
+    # Another client changes the IMAP keyword to $WachtOpAnder while Dobase still has no note status
+    incoming_message.send(:save_email, fetch_data(43, raw, flags: [ :Seen, "$WachtOpAnder" ]), "INBOX")
+    assert_equal "waiting_on_other", email.note_status
+
+    # Once Dobase has a note status, an older IMAP status keyword does not overwrite it
+    @account.notes.create!(thread_key: email.thread_key, user: users(:one), body: "Finished", status: "done")
+    incoming_message.send(:save_email, fetch_data(43, raw, flags: [ :Seen, "$Opgepakt" ]), "INBOX")
+    assert_equal "done", email.note_status
+  end
+
+  test "status keyword switch removes old status keyword and adds new one without touching Flagged" do
+    message = mails_messages(:inbox_read)
+    server = FakeImapServer.new(folders: [ "INBOX", "Sent" ])
+
+    connect_to_imap(server) do
+      perform_enqueued_jobs(only: ImapSyncJob) do
+        @account.notes.create!(thread_key: message.thread_key, user: users(:one), body: "On it", status: "picked_up")
+      end
+      assert_includes server.stored, [ [ 102 ], "+FLAGS", [ "$Opgepakt" ] ]
+      assert_includes server.stored, [ [ 104 ], "+FLAGS", [ "$Opgepakt" ] ]
+      assert server.stored.none? { |_, _, flags| flags.any? { |f| f == :Flagged || f.to_s.include?("Flagged") || f.to_s.include?("MailFlagBit") } }
+
+      server.stored.clear
+
+      perform_enqueued_jobs(only: ImapSyncJob) do
+        @account.notes.create!(thread_key: message.thread_key, user: users(:one), body: "All set", status: "done")
+      end
+      assert_includes server.stored, [ [ 102 ], "-FLAGS", [ "$Opgepakt" ] ]
+      assert_includes server.stored, [ [ 102 ], "+FLAGS", [ "$Klaar" ] ]
+      assert_includes server.stored, [ [ 104 ], "-FLAGS", [ "$Opgepakt" ] ]
+      assert_includes server.stored, [ [ 104 ], "+FLAGS", [ "$Klaar" ] ]
+      assert server.stored.none? { |_, _, flags| flags.any? { |f| f == :Flagged || f.to_s.include?("Flagged") || f.to_s.include?("MailFlagBit") } }
+
+      server.stored.clear
+
+      # Clearing status with "none" removes all four status keywords without adding any new keyword
+      perform_enqueued_jobs(only: ImapSyncJob) do
+        @account.notes.create!(thread_key: message.thread_key, user: users(:one), body: "Cleared", status: "none")
+      end
+      all_status_keywords = Mails::Label::STATUS_KEYWORDS.values
+      assert_includes server.stored, [ [ 102 ], "-FLAGS", all_status_keywords ]
+      assert_includes server.stored, [ [ 104 ], "-FLAGS", all_status_keywords ]
+      assert server.stored.none? { |_, op, _| op == "+FLAGS" }
+      assert server.stored.none? { |_, _, flags| flags.any? { |f| f == :Flagged || f.to_s.include?("Flagged") || f.to_s.include?("MailFlagBit") } }
+    end
+  end
+
+  test "PERMANENTFLAGS records supports_keywords and writes nothing to a server without wildcard" do
+    server_without = FakeImapServer.new(
+      folders: [ "INBOX" ],
+      permanent_flags: [ :Seen, :Answered, :Flagged, :Deleted, :Draft ]
+    )
+    assert_nil @account.supports_keywords
+
+    connect_to_imap(server_without) do
+      @service.update_keywords([ 102 ], add: [ "Urgent" ], folder: "INBOX")
+    end
+
+    assert_equal false, @account.reload.supports_keywords
+    assert_empty server_without.stored
+
+    # Once recorded as false, update_keywords doesn't even select a folder
+    server_again = FakeImapServer.new(folders: [ "INBOX" ])
+    connect_to_imap(server_again) do
+      @service.update_keywords([ 102 ], add: [ "Urgent" ], folder: "INBOX")
+      @service.update_keywords_by_message_id("<msg-002@example.com>", add: [ "Urgent" ], folder: "INBOX")
+    end
+    assert_empty server_again.selected
+    assert_empty server_again.stored
+
+    # A server that advertises \* updates supports_keywords to true on sync
+    server_with = FakeImapServer.new(
+      folders: [ "INBOX" ],
+      permanent_flags: [ :Seen, :Answered, :Flagged, :Deleted, :Draft, :* ]
+    )
+    connect_to_imap(server_with) { @service.sync_inbox(limit: 10) }
+    assert_equal true, @account.reload.supports_keywords
+  end
+
+  test "label survives moving a message and resyncing from IMAP" do
+    raw = mail_with_id("move-label").to_s
+    incoming_message.send(:save_email, fetch_data(50, raw, flags: [ :Seen ]), "INBOX")
+    email = @account.messages.find_by!(message_id: "move-label@example.com")
+    @account.add_label(email, "Tax 2026")
+
+    # Move the message to Receipts (uid becomes nil until next sync)
+    email.move_to_folder!("Receipts", on_server: false)
+    assert_nil email.reload.uid
+    assert_equal [ "Tax 2026" ], email.labels.pluck(:name)
+
+    # Keyword update after move finds the message by Message-ID in Receipts
+    server = FakeImapServer.new(
+      folders: [ "INBOX", "Receipts" ],
+      message_ids: { [ "Receipts", "<move-label@example.com>" ] => [ 77 ] }
+    )
+    connect_to_imap(server) do
+      perform_enqueued_jobs(only: ImapSyncJob) do
+        @account.add_label(email, "Audited")
+      end
+    end
+    assert_includes server.stored, [ [ 77 ], "+FLAGS", [ "Audited" ] ]
+
+    # Resync in Receipts with server UID 77 keeps both labels without duplication
+    incoming_message.send(:save_email, fetch_data(77, raw, flags: [ :Seen, "Tax_2026", "Audited" ]), "Receipts")
+    assert_equal [ "Audited", "Tax 2026" ], email.reload.labels.pluck(:name)
+  end
+
   private
     def special_folder(folder, folders)
       mailboxes = folders.map { |name, *attributes| Net::IMAP::MailboxList.new(attributes, "/", name) }
@@ -1200,13 +1348,13 @@ class ImapSyncServiceTest < ActiveSupport::TestCase
   end
 
   # to and cc: [mailbox, host] pairs, as the server lists them in the envelope
-  def fetch_data(uid, raw, from_name: "Ann", message_id: "<#{Mail.new(raw).message_id}>", to: [ %w[me example.com] ], cc: nil)
+  def fetch_data(uid, raw, from_name: "Ann", message_id: "<#{Mail.new(raw).message_id}>", to: [ %w[me example.com] ], cc: nil, flags: [])
       to, cc = [ to, cc ].map { |addresses| addresses&.map { |mailbox, host, name = nil| Net::IMAP::Address.new(name, nil, mailbox, host) } }
       envelope = Net::IMAP::Envelope.new(
         nil, Mail.new(raw).subject || "Test", [ Net::IMAP::Address.new(from_name, nil, "ann", "example.com") ], nil, nil,
         to, cc, nil, nil, message_id
       )
-      Net::IMAP::FetchData.new(1, { "UID" => uid, "ENVELOPE" => envelope, "FLAGS" => [], "INTERNALDATE" => Time.current, "BODY[]" => raw })
+      Net::IMAP::FetchData.new(1, { "UID" => uid, "ENVELOPE" => envelope, "FLAGS" => flags, "INTERNALDATE" => Time.current, "BODY[]" => raw })
     end
 
     def reconcile(folder, server_uids)

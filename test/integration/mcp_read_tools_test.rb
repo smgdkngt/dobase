@@ -88,9 +88,17 @@ class McpReadToolsTest < ActionDispatch::IntegrationTest
     assert_kind_of Array, mcp_call(@token, @session, "mail_contacts", tool_id: mail.id, query: "a")["items"]
 
     note = mails_accounts(:primary).notes.create!(thread_key: mails_messages(:inbox_unread).thread_key, user: @user, body: "Tracked", status: "picked_up")
+    mails_accounts(:primary).add_label(mails_messages(:inbox_unread), "VIP")
     notes = mcp_call(@token, @session, "mail_notes", tool_id: mail.id, mail_id: mails_messages(:inbox_unread).id)
     assert_equal "picked_up", notes["status"]
     assert_equal [ note.id ], notes["notes"].pluck("id")
+
+    labeled_show = mcp_call(@token, @session, "mail_show", tool_id: mail.id, mail_id: mails_messages(:inbox_unread).id)
+    assert_equal [ "VIP" ], labeled_show["labels"]
+
+    labeled_list = mcp_call(@token, @session, "mail_list", tool_id: mail.id, label: "VIP")
+    assert_equal [ mails_messages(:inbox_unread).id ], labeled_list["conversations"].pluck("id")
+    assert_equal [ "VIP" ], labeled_list["conversations"].first["labels"]
   end
 
   test "mail is searched in every folder, or in the one a listing names" do

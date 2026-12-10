@@ -17,7 +17,7 @@ module Tools
       def index
         @notes = @message.notes.includes(:user).to_a
         status_note = ::Mails::Note.status_note_from(@notes)
-        @status = status_note&.active_status
+        @status = ::Mails::Note.resolve_status(status_note) { @message.synced_status }
         @status_stale = ::Mails::Note.status_stale?(status_note, @message.conversation, account: @mail_account)
 
         respond_to do |format|

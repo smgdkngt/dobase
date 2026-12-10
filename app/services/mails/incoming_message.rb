@@ -135,6 +135,7 @@ module Mails
       # Mail in the server's trash shows in the trash here
       email.trashed = true if folder_name == Account::TRASH
       email.save!
+      import_keywords(email, flags)
       @events&.arrived(email, msg.attr["INTERNALDATE"]) if is_new_email
 
       # Save attachments for new emails, or existing ones missing attachments
@@ -144,6 +145,12 @@ module Mails
 
       # Detect and create calendar invites for new emails
       detect_calendar_invite(email, calendar_data_of(parsed_mail)) if is_new_email
+    end
+
+    def import_keywords(email, flags)
+      extracted = Label.extract_from_flags(flags)
+      Label.import_from_imap(@account, email.thread_key, extracted[:keywords]) if extracted[:keywords].any?
+      ThreadStatus.record_from_imap(@account, email.thread_key, extracted[:status]) if extracted[:status].present?
     end
 
     def nothing_but_an_id?(envelope, from, parsed, has_attachments)

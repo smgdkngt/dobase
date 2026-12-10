@@ -12,6 +12,8 @@ module Mails
     has_many :contacts, class_name: "Mails::Contact", foreign_key: "mail_account_id", dependent: :destroy
     has_many :trusted_senders, class_name: "Mails::TrustedSender", foreign_key: "mail_account_id", dependent: :delete_all
     has_many :notes, class_name: "Mails::Note", foreign_key: "mail_account_id", dependent: :delete_all
+    has_many :labels, class_name: "Mails::Label", foreign_key: "mail_account_id", dependent: :delete_all
+    has_many :thread_statuses, class_name: "Mails::ThreadStatus", foreign_key: "mail_account_id", dependent: :delete_all
 
     validates :email_address, presence: true, format: { with: URI::MailTo::EMAIL_REGEXP, allow_blank: true }
     validates :imap_host, presence: true
@@ -117,6 +119,80 @@ module Mails
 
     def junk_folder?
       JUNK.in?(server_folders)
+    end
+
+    # Whether the IMAP server keeps custom keywords (PERMANENTFLAGS includes \*).
+    # Nil means we haven't seen PERMANENTFLAGS yet, so we try syncing until told otherwise.
+    def syncs_keywords?
+      supports_keywords != false
+    end
+
+    def keywords_local_only?
+      supports_keywords == false
+    end
+
+    def messages_in_thread(thread_key)
+      return messages.none if thread_key.blank?
+
+      messages.where(thread_id: thread_key).or(messages.where(thread_id: nil, message_id: thread_key))
+    end
+
+    def add_label(message, name)
+      cleaned = name.to_s.squish
+      thread_key = message.thread_key
+      atom = Mails::Label.to_imap_atom(cleaned)
+
+      existing = labels.where(thread_key: thread_key).find do |label|
+        label.name.casecmp?(cleaned) || (atom.present? && label.imap_atom&.casecmp?(atom))
+      end
+      return existing if existing
+
+      label = labels.create!(thread_key: thread_key, name: cleaned)
+      sync_thread_keywords(thread_key, add: [ label.imap_atom ])
+      label
+    end
+
+    def remove_label(message, name)
+      cleaned = name.to_s.squish
+      return nil if cleaned.blank?
+
+      thread_key = message.thread_key
+      atom = Mails::Label.to_imap_atom(cleaned)
+      label = labels.where(thread_key: thread_key).find do |candidate|
+        candidate.name.casecmp?(cleaned) || (atom.present? && candidate.imap_atom&.casecmp?(atom))
+      end
+      return nil unless label
+
+      label_atom = label.imap_atom
+      label.destroy!
+      sync_thread_keywords(thread_key, remove: [ label_atom ])
+      label
+    end
+
+    # Syncs IMAP keywords (labels or status keywords) on every non-draft message of a conversation.
+    # Skips the server completely when PERMANENTFLAGS lacked \*.
+    def sync_thread_keywords(thread_key, add: [], remove: [])
+      return if keywords_local_only?
+
+      add_atoms = Array(add).compact_blank.uniq
+      remove_atoms = Array(remove).compact_blank.uniq
+      return if add_atoms.empty? && remove_atoms.empty?
+
+      targets = messages_in_thread(thread_key).not_draft.to_a
+      return if targets.empty?
+
+      archived, regular = targets.partition { |msg| archived_on_server?(msg) }
+      uids_by_folder(regular).each do |folder, uids|
+        ImapSyncJob.perform_later(id, "update_keywords", uids, folder, add_atoms, remove_atoms)
+      end
+      without_uid_by_folder(regular).each do |folder, message_id|
+        ImapSyncJob.perform_later(id, "update_keywords_by_message_id", nil, folder, add_atoms, remove_atoms, message_id)
+      end
+      archived.each do |msg|
+        next if msg.message_id.blank?
+
+        ImapSyncJob.perform_later(id, "update_keywords_by_message_id", nil, archive_folder, add_atoms, remove_atoms, msg.message_id)
+      end
     end
 
     # Archived mail as the Archive lists it: mail archived here, and the mail in the server's

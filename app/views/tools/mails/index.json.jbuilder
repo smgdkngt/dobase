@@ -26,10 +26,11 @@ if @searching
 end
 json.folders @mail_account.views
 json.custom_folders @custom_folders
+json.labels @account_labels
 
 json.conversations @conversations do |conversation|
   json.extract! conversation, :id, :thread_id, :subject, :from, :from_address, :preview, :sent_at,
-    :read, :starred, :draft, :has_attachments, :unread_count, :participants, :folder, :status, :status_stale
+    :read, :starred, :draft, :has_attachments, :unread_count, :participants, :folder, :status, :status_stale, :labels
   json.messages_count conversation[:count]
   if (note = conversation[:latest_note])
     json.latest_note do

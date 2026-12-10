@@ -250,6 +250,10 @@ module MailsHelper
     ]
   end
 
+  def mail_label_search_path(tool, name)
+    tool_mails_path(tool, q: ::Mails::SearchQuery.format_token("label", name))
+  end
+
   # Short markdown on an internal mail note, rendered safely without raw HTML or external images
   def mail_note_html(text)
     html = Commonmarker.to_html(

@@ -86,28 +86,31 @@ module Mcp
       end
 
       tool "mail_list", "List mail",
-        "The conversations in a mail folder, newest first, 30 a page, with the folder's counts and the account's folders. " \
+        "The conversations in a mail folder, newest first, 30 a page, with the folder's counts, labels and the account's folders. " \
           "To find mail wherever it is, use mail_search.",
         params: {
           tool_id: tool_id("mail"),
           folder: text("The folder: #{FOLDERS}"),
-          query: text("Only mail in this folder matching these words and/or operators (from:, to:, has:attachment, is:unread, is:read, is:starred, before:, after:)"),
+          query: text("Only mail in this folder matching these words and/or operators (from:, to:, label:, has:attachment, is:unread, is:read, is:starred, before:, after:)"),
+          label: text("Only conversations in this folder with this label"),
           page: number("Page number, from 1")
         }, read_only: true do
-        get "/tools/#{arg(:tool_id)}/mails", folder: arg(:folder), q: arg(:query), in: (arg(:folder).presence || "inbox" if arg(:query).present?), page: arg(:page)
+        get "/tools/#{arg(:tool_id)}/mails", folder: arg(:folder), q: arg(:query), label: arg(:label),
+          in: (arg(:folder).presence || "inbox" if arg(:query).present? || arg(:label).present?), page: arg(:page)
       end
 
       tool "mail_search", "Search mail",
         "Finds conversations in every folder of a mailbox (not the trash or junk unless folder says so), best match first " \
           "(or newest first when only filters are given), 30 a page. Every word must be in a message's subject, sender or recipients, " \
           "text or file names, as a word or the start of one; \"quoted words\" as they stand. Supports operators in query " \
-          "(from:, to:, has:attachment, is:unread, is:read, is:starred, before:YYYY-MM-DD, after:YYYY-MM-DD) or as parameters. " \
+          "(from:, to:, label:, has:attachment, is:unread, is:read, is:starred, before:YYYY-MM-DD, after:YYYY-MM-DD) or as parameters. " \
           "Each conversation says the folder it is in.",
         params: {
           tool_id: tool_id("mail"),
-          query: text("What to look for (words and/or operators: from:, to:, has:attachment, is:unread, is:read, is:starred, before:, after:)"),
+          query: text("What to look for (words and/or operators: from:, to:, label:, has:attachment, is:unread, is:read, is:starred, before:, after:)"),
           from: text("Only mail from this name or address"),
           to: text("Only mail to, cc or bcc this name or address"),
+          label: text("Only conversations with this label"),
           has_attachment: flag("Only mail with attachments"),
           unread: flag("Only unread mail"),
           read: flag("Only read mail"),
@@ -121,6 +124,7 @@ module Mcp
         filters = {
           from: arg(:from),
           to: arg(:to),
+          label: arg(:label),
           has_attachment: (true if arg(:has_attachment)),
           unread: (true if arg(:unread)),
           read: (true if arg(:read)),
@@ -128,7 +132,7 @@ module Mcp
           before: arg(:before),
           after: arg(:after)
         }.compact
-        raise Tool::Error, "Give a query or at least one filter (from, to, has_attachment, unread, read, starred, before, after)" if arg(:query).blank? && filters.empty?
+        raise Tool::Error, "Give a query or at least one filter (from, to, label, has_attachment, unread, read, starred, before, after)" if arg(:query).blank? && filters.empty?
 
         get "/tools/#{arg(:tool_id)}/mails", q: arg(:query), **filters, in: arg(:folder), sort: arg(:sort), page: arg(:page)
       end
@@ -160,12 +164,25 @@ module Mcp
 
       tool "mail_note", "Add a note to a mail conversation",
         "Adds an internal note to a mail conversation, with an optional status (picked_up, waiting_on_us, waiting_on_other, done, or none to clear the status). " \
-        "Notes are internal to Dobase and never sent by email or synced to IMAP.",
+        "Note text stays inside Dobase; status also syncs to IMAP as a keyword ($Opgepakt, $WachtOpOns, $WachtOpAnder, $Klaar) when supported (none removes any status keyword).",
         params: message.merge(
           text: text("The note, plain text or short Markdown (up to 2000 characters)", required: true),
           status: choice(::Mails::Note::ACCEPTED_STATUSES, "Optional conversation status (none clears the status)")
         ) do
         post Mail.path(self, "/notes"), { body: arg(:text), status: arg(:status) }.compact
+      end
+
+      tool "mail_label", "Add or remove a label on a mail conversation",
+        "Adds or removes a label (IMAP keyword) on a mail conversation. Labels sync to the mail server when it supports custom keywords (PERMANENTFLAGS \\*).",
+        params: message.merge(
+          action: choice(%w[add remove], "Whether to add or remove the label", required: true),
+          label: text("The label name", required: true)
+        ) do
+        if arg(:action) == "remove"
+          delete Mail.path(self, "/labels/#{ERB::Util.url_encode(arg(:label))}")
+        else
+          post Mail.path(self, "/labels"), name: arg(:label)
+        end
       end
 
       tool "mail_contacts", "Find people to mail",

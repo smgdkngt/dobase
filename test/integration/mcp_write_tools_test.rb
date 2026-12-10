@@ -397,6 +397,26 @@ class McpWriteToolsTest < ActionDispatch::IntegrationTest
     assert_nil call!("mail_notes", tool_id: mail.id, mail_id: message.id)["status"]
   end
 
+  test "mail: labels are added, listed and removed through MCP" do
+    mail = tools(:my_mail)
+    message = mails_messages(:inbox_read)
+
+    added = call!("mail_label", tool_id: mail.id, mail_id: message.id, action: "add", label: "Needs review")
+    assert_equal "Needs review", added["label"]
+    assert_equal "Needs_review", added["imap_keyword"]
+    assert_equal [ "Needs review" ], added["labels"]
+
+    shown = call!("mail_show", tool_id: mail.id, mail_id: message.id)
+    assert_equal [ "Needs review" ], shown["labels"]
+
+    filtered = call!("mail_list", tool_id: mail.id, label: "Needs review")
+    assert_equal [ message.id ], filtered["conversations"].pluck("id")
+
+    removed = call!("mail_label", tool_id: mail.id, mail_id: message.id, action: "remove", label: "Needs review")
+    assert_equal({ "done" => true }, removed)
+    assert_empty message.labels
+  end
+
   test "mail: junk where the server has a junk folder" do
     mail = tools(:my_mail)
     message = mails_messages(:inbox_read)

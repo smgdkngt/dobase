@@ -8,6 +8,8 @@ test("hasOperator detects boolean and value operators outside quotes", () => {
   assert.equal(hasOperator("from:stripe has:attachment invoice", "is:unread"), false)
   assert.equal(hasOperator("from:", "from:"), false)
   assert.equal(hasOperator('from:"Ann Lee" invoice', "from:"), true)
+  assert.equal(hasOperator('label:"Needs review" invoice', "label:"), true)
+  assert.equal(hasOperator("label:", "label:"), false)
   assert.equal(hasOperator('"has:attachment"', "has:attachment"), false)
   assert.equal(hasOperator("IS:STARRED", "is:starred"), true)
 })

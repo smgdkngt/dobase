@@ -35,6 +35,7 @@ move mail to the trash when the mail server has a trash folder, see [Trash](#tra
   "counts": { "inbox_unread": 3, "drafts": 0, "trash": 0, "junk_unread": 1, "folders": { "Receipts": 2 } },
   "folders": ["inbox", "drafts", "starred", "sent", "archive", "junk", "trash"],
   "custom_folders": ["Receipts"],
+  "labels": ["Urgent", "VIP"],
   "conversations": [
     {
       "id": 4,
@@ -53,6 +54,7 @@ move mail to the trash when the mail server has a trash folder, see [Trash](#tra
       "folder": "inbox",
       "status": "picked_up",
       "status_stale": false,
+      "labels": ["Urgent"],
       "messages_count": 1,
       "latest_note": {
         "id": 9,
@@ -90,6 +92,7 @@ passed as separate query parameters:
 
 - `from:stripe` / `from:"Ann Lee"` (param `from`): match sender name or address
 - `to:bob@example.com` (param `to`): match To, Cc, Bcc, or recipient names
+- `label:Urgent` / `label:"Needs review"` (param `label`): match conversations with that label
 - `has:attachment` (param `has_attachment=true`): only messages with attachments
 - `is:unread` (param `unread=true`) / `is:read` (param `read=true`): filter by read state
 - `is:starred` (param `starred=true`): only starred messages
@@ -123,6 +126,7 @@ a conversation this way doesn't mark it read.
   "subject": "Seed Round Follow-up",
   "status": "picked_up",
   "status_stale": false,
+  "labels": ["Urgent"],
   "account": { "email_address": "sophie@moonshot-snacks.com", "display_name": null },
   "messages": [
     {
@@ -205,23 +209,30 @@ a conversation this way doesn't mark it read.
 - Drafts have `"draft": true`, and their `url` opens them in the compose form.
 - Mail sent from the compose page is in Sent with `"sending": true` until the
   mail server has taken it. Mail it refuses becomes a draft again.
-- `status` is the conversation's current note status (`picked_up`, `waiting_on_us`,
+- `status` is the conversation's current status (`picked_up`, `waiting_on_us`,
   `waiting_on_other`, `done`, or `null`), `status_stale` is `true` when the
   newest incoming message (not from the account itself, not a draft) is newer
-  than the note that set `status`, and `notes` lists its internal notes oldest
-  first. See [Notes](#notes).
+  than the note that set `status` (always `false` for a status imported from
+  IMAP keywords), `labels` lists its labels alphabetically, and `notes` lists
+  its internal notes oldest first. See [Notes](#notes) and [Labels](#labels).
 
 ## Notes
 
 Internal notes attached to a conversation (keyed by thread, so they survive
-archiving, moving, replies and full resyncs). Notes never leave Dobase: they are
-never included in outgoing email and never synced to the IMAP server.
+archiving, moving, replies and full resyncs). Note texts never leave Dobase:
+they are never included in outgoing email and never synced to the IMAP server.
+When a note sets a `status`, that status is also synced to the IMAP server as a
+keyword (`$Opgepakt`, `$WachtOpOns`, `$WachtOpAnder`, `$Klaar`) on each message
+of the conversation if the server supports custom keywords (`PERMANENTFLAGS \*`),
+replacing any previous status keyword without touching `\Flagged` (`status: "none"`
+removes all four status keywords without adding a new one).
 
 `GET /tools/:tool_id/mails/:id/notes` lists the conversation's notes, oldest
 first, along with its derived `status` (the status of the newest note that set
-one, or `null` if none or cleared with `none`) and `status_stale` (`true` when
-the newest incoming message — not from the account itself, not a draft — arrived
-after the note that set `status`). Allowed with a read-only token:
+one, `null` if cleared with `none`, or the synced IMAP status keyword when no
+note sets a status) and `status_stale` (`true` when the newest incoming message
+— not from the account itself, not a draft — arrived after the note that set
+`status`; `false` for an IMAP-synced status). Allowed with a read-only token:
 
 ```json
 {
@@ -260,6 +271,48 @@ created note:
 
 `DELETE /tools/:tool_id/mails/:id/notes/:note_id` deletes a note and returns
 `204`. Only the note's author or a tool owner may delete it (`403` otherwise).
+
+## Labels
+
+Labels are arbitrary IMAP keywords attached to a conversation (keyed by thread,
+so they survive archiving, moving, replies and full resyncs). Custom keywords
+found on any message of a conversation during IMAP sync are imported into the
+conversation's labels; system flags (`\Seen`, `\Flagged`, `\Answered`, `\Draft`,
+`\Deleted`, `\Recent`) and mail-client non-label keywords (`$Junk`, `$NotJunk`,
+`$Forwarded`, `$MDNSent`, `$MailFlagBit0/1/2`, `NonJunk`, `Junk`, `$Phishing`)
+are ignored. Status keywords (`$Opgepakt`, `$WachtOpOns`, `$WachtOpAnder`,
+`$Klaar`) set the conversation's `status` when Dobase has no note status for it.
+
+When the server's `PERMANENTFLAGS` includes `\*`, adding or removing a label
+syncs its valid IMAP atom form (spaces replaced with `_`, atom-specials stripped)
+to every non-draft message of the conversation in the background. When the server
+does not support custom keywords, labels stay in Dobase and nothing is written to
+the server (`"synced_to_server": false`).
+
+`POST /tools/:tool_id/mails/:id/labels` adds a label to the conversation and
+returns `201`:
+
+```json
+{ "name": "Needs review" }
+```
+
+```json
+{
+  "mail_id": 4,
+  "thread_key": "<004@moonshot-snacks.com>",
+  "label": "Needs review",
+  "imap_keyword": "Needs_review",
+  "labels": ["Needs review", "Urgent"],
+  "synced_to_server": true
+}
+```
+
+- Validation errors (blank name, reserved system keyword, no valid characters)
+  return `422` with `{"errors": [...]}`.
+
+`DELETE /tools/:tool_id/mails/:id/labels/:name` removes the label from the
+conversation (and from the server when supported) and returns `204`. URL-encode
+`:name` when it contains spaces or special characters.
 
 ### Original
 

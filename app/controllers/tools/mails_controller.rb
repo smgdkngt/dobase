@@ -34,8 +34,9 @@ module Tools
             @conversation_messages = @message.conversation_without_copies.reject { |message| message.draft? && message.trashed? && message != @message }
             @conversation_notes = @message.notes.includes(:user).to_a
             status_note = ::Mails::Note.status_note_from(@conversation_notes)
-            @conversation_status = status_note&.active_status
+            @conversation_status = ::Mails::Note.resolve_status(status_note) { @message.synced_status }
             @conversation_status_stale = ::Mails::Note.status_stale?(status_note, @conversation_messages, account: @mail_account)
+            @conversation_labels = @message.labels.to_a
             unread = @message.conversation.unread.to_a
             # What was unread opens, beside the last message: read now, it would be closed
             @unread_message_ids = unread.map(&:id)
@@ -56,8 +57,9 @@ module Tools
           @conversation_messages = @message.conversation_without_copies(@message.conversation.includes(:calendar_invites, attachments: { file_attachment: :blob }))
           @conversation_notes = @message.notes.includes(:user).to_a
           status_note = ::Mails::Note.status_note_from(@conversation_notes)
-          @conversation_status = status_note&.active_status
+          @conversation_status = ::Mails::Note.resolve_status(status_note) { @message.synced_status }
           @conversation_status_stale = ::Mails::Note.status_stale?(status_note, @conversation_messages, account: @mail_account)
+          @conversation_labels = @message.labels.to_a
         end
       end
     end
@@ -217,6 +219,7 @@ module Tools
       @drafts_count = @mail_account.messages.drafts.count
       @custom_folders = @mail_account.custom_folders
       @manageable_folders = @mail_account.manageable_custom_folders
+      @account_labels = ::Mails::Label.account_names(@mail_account)
       @custom_folder_unread = @custom_folders.any? ? @mail_account.messages.where(folder: @custom_folders).not_archived.not_trashed.not_draft.unread.group(:folder).count : {}
 
       if ::Mails::SearchQuery.params_present?(params)
@@ -252,6 +255,9 @@ module Tools
         .sort_by { |message| message.sent_at || Time.at(0) }.reverse.group_by(&:thread_id)
       thread_keys = threads.filter_map { |thread| messages[thread.thread_id]&.first&.thread_key }
       note_summaries = ::Mails::Note.summaries_for(@mail_account, thread_keys)
+      missing_status_keys = thread_keys.reject { |key| note_summaries.dig(key, :status_note).present? }
+      synced_statuses = ::Mails::ThreadStatus.statuses_for(@mail_account, missing_status_keys)
+      labels_by_thread = ::Mails::Label.names_by_thread(@mail_account, thread_keys)
 
       threads.filter_map do |thread|
         thread_messages = messages[thread.thread_id]
@@ -259,7 +265,9 @@ module Tools
         next unless latest
 
         note_summary = note_summaries[latest.thread_key]
-        status_stale = ::Mails::Note.status_stale?(note_summary&.dig(:status_note), thread_messages, account: @mail_account)
+        status_note = note_summary&.dig(:status_note)
+        status = ::Mails::Note.resolve_status(status_note, synced_status: synced_statuses[latest.thread_key])
+        status_stale = ::Mails::Note.status_stale?(status_note, thread_messages, account: @mail_account)
 
         {
           id: latest.id,
@@ -277,9 +285,10 @@ module Tools
           draft: latest.draft? && !latest.trashed?,
           folder: @mail_account.view_of(latest),
           participants: thread_messages.map { |message| [ message.from_name, message.from_address ] }.uniq.map { |name, address| name.presence || address }.first(3),
-          status: note_summary&.dig(:status),
+          status: status,
           status_stale: status_stale,
-          latest_note: note_summary&.dig(:latest_note)
+          latest_note: note_summary&.dig(:latest_note),
+          labels: labels_by_thread.fetch(latest.thread_key, [])
         }
       end
     end

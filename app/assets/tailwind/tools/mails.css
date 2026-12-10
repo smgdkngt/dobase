@@ -704,7 +704,7 @@
 
   /* Internal note status & latest line under the preview, visually apart from the email text */
   .mail-list-note {
-    @apply col-start-2 col-span-2 mt-1 flex items-center gap-1.5 min-w-0;
+    @apply col-start-2 col-span-2 mt-1 flex flex-wrap items-center gap-1.5 min-w-0;
   }
 
   .mail-list-note-text {
@@ -721,6 +721,44 @@
 
   .mail-note-stale-hint {
     @apply text-xs text-text-tertiary whitespace-nowrap;
+  }
+
+  /* Conversation label chips (detail header & list row) and Labels… modal */
+  .mail-reading-labels {
+    @apply flex flex-wrap items-center gap-1.5 mt-2;
+  }
+
+  .mail-label-chip {
+    @apply inline-flex items-center gap-1 max-w-40;
+  }
+
+  .mail-label-link {
+    @apply no-underline hover:bg-background-tertiary hover:text-text-primary transition-colors;
+  }
+
+  .mail-label-list-chip {
+    @apply max-w-28 cursor-pointer hover:bg-background-tertiary hover:text-text-primary transition-colors;
+  }
+
+  .mail-labels-local-note {
+    @apply text-xs text-text-tertiary;
+  }
+
+  .mail-labels-list {
+    @apply flex flex-col gap-1 mb-3 max-h-56 overflow-y-auto empty:hidden;
+  }
+
+  .mail-label-option {
+    @apply flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-sm text-text-primary
+           hover:bg-background-tertiary transition-colors cursor-pointer select-none min-w-0;
+  }
+
+  .mail-label-checkbox {
+    @apply w-4 h-4 shrink-0 rounded accent-accent;
+  }
+
+  .mail-labels-add-form {
+    @apply flex items-center gap-2;
   }
 
   /* Internal notes panel under the messages in a conversation: own surface & border so it

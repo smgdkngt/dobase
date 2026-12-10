@@ -318,9 +318,24 @@ module Mails
       account.notes.where(thread_key: thread_key).chronological
     end
 
-    # The conversation's status: set by the newest note that carries one (nil when cleared with "none")
+    # Labels (IMAP keywords) attached to this conversation
+    def labels
+      return Mails::Label.none if thread_key.blank?
+
+      account.labels.where(thread_key: thread_key).alphabetical
+    end
+
+    # Conversation status imported from IMAP keywords when no Dobase note sets one
+    def synced_status
+      return nil if thread_key.blank?
+
+      account.thread_statuses.find_by(thread_key: thread_key)&.status
+    end
+
+    # The conversation's status: set by the newest note that carries one (nil when cleared
+    # with "none"); falls back to IMAP status keywords only when no note sets a status.
     def note_status
-      notes.with_status.last&.active_status
+      Note.resolve_status(notes.with_status.last) { synced_status }
     end
 
     # The conversation as it reads: a message that is in several folders on the
@@ -532,15 +547,20 @@ module Mails
     end
 
     # When a resync recomputes a message's thread_key (e.g. a reply that arrived before its
-    # parent is later linked to the root thread), move its notes along — unless another message
-    # of the account still uses the old key (which would split that conversation's notes).
+    # parent is later linked to the root thread), move its notes, labels and synced status
+    # along — unless another message of the account still uses the old key (which would split
+    # that conversation's metadata).
     def follow_thread_key_change
       old_thread_id = saved_change_to_thread_id? ? thread_id_before_last_save : thread_id
       old_message_id = saved_change_to_message_id? ? message_id_before_last_save : message_id
       old_key = old_thread_id.presence || old_message_id
       new_key = thread_key
       return if old_key.blank? || new_key.blank? || old_key == new_key
-      return unless account.notes.where(thread_key: old_key).exists?
+
+      has_notes = account.notes.where(thread_key: old_key).exists?
+      has_labels = account.labels.where(thread_key: old_key).exists?
+      has_thread_status = account.thread_statuses.where(thread_key: old_key).exists?
+      return unless has_notes || has_labels || has_thread_status
 
       still_used = account.messages
         .where(thread_id: old_key)
@@ -548,7 +568,40 @@ module Mails
         .exists?
       return if still_used
 
-      account.notes.where(thread_key: old_key).update_all(thread_key: new_key)
+      account.notes.where(thread_key: old_key).update_all(thread_key: new_key) if has_notes
+      move_labels_to_thread_key(old_key, new_key) if has_labels
+      move_thread_status_to_thread_key(old_key, new_key) if has_thread_status
+    end
+
+    def move_labels_to_thread_key(old_key, new_key)
+      existing = account.labels.where(thread_key: new_key).to_a
+      if existing.empty?
+        account.labels.where(thread_key: old_key).update_all(thread_key: new_key)
+        return
+      end
+
+      existing_names = existing.map { |label| label.name.downcase }.to_set
+      existing_atoms = existing.filter_map { |label| label.imap_atom&.downcase }.to_set
+
+      account.labels.where(thread_key: old_key).find_each do |label|
+        atom = label.imap_atom&.downcase
+        if existing_names.include?(label.name.downcase) || (atom && existing_atoms.include?(atom))
+          label.delete
+        else
+          label.update_column(:thread_key, new_key)
+          existing_names.add(label.name.downcase)
+          existing_atoms.add(atom) if atom
+        end
+      end
+    end
+
+    def move_thread_status_to_thread_key(old_key, new_key)
+      if account.thread_statuses.where(thread_key: new_key).exists? ||
+         account.notes.where(thread_key: new_key).with_status.exists?
+        account.thread_statuses.where(thread_key: old_key).delete_all
+      else
+        account.thread_statuses.where(thread_key: old_key).update_all(thread_key: new_key)
+      end
     end
   end
 end

@@ -853,3 +853,77 @@ func TestAttachmentsRefuseDanglingSymlinkUnlessForced(t *testing.T) {
 		t.Errorf("with --force: got %q, err %v", data, err)
 	}
 }
+
+func TestMailLabelsCommandAndListShowOutput(t *testing.T) {
+	var sent []api.Value
+	var opened []string
+	var out bytes.Buffer
+	fake := newFakeAPI(`{
+		"/tools": [{ "id": 8, "name": "Inbox", "type": "mail" }],
+		"/tools/8/mails": {
+			"account": { "email_address": "me@example.com" },
+			"folder": "inbox",
+			"page": 1,
+			"total_pages": 1,
+			"total_count": 1,
+			"counts": { "inbox_unread": 1 },
+			"folders": ["inbox"],
+			"custom_folders": [],
+			"labels": ["Needs review", "Urgent"],
+			"conversations": [
+				{ "id": 310, "subject": "Plans", "from": "Ann", "sent_at": "2026-10-05T07:03:02Z",
+				  "read": false, "starred": false, "messages_count": 1, "status": "picked_up", "labels": ["Needs review", "Urgent"] }
+			]
+		},
+		"/tools/8/mails/310": {
+			"subject": "Plans",
+			"status": "picked_up",
+			"labels": ["Needs review", "Urgent"],
+			"messages": [
+				{ "id": 310, "subject": "Plans", "from_address": "ann@example.com", "to": ["me@example.com"], "cc": [],
+				  "body": "Let us meet", "attachments": [], "calendar_invites": [] }
+			],
+			"notes": []
+		}
+	}`, &sent)
+	ctx := mailCtx(&out, false, fake, &opened)
+
+	if err := invoke(ctx, "mail label", "8/310", "add", "Urgent"); err != nil {
+		t.Fatal(err)
+	}
+	if err := invoke(ctx, "mail label", "8/310", "remove", "Urgent"); err != nil {
+		t.Fatal(err)
+	}
+	if err := invoke(ctx, "mail label", "8/310", "toggle", "Urgent"); api.KindOf(err) != api.Usage {
+		t.Fatalf("expected usage error for invalid action, got %v", err)
+	}
+	if want := []string{"mail_label", "mail_label"}; !slices.Equal(fake.requests, want) {
+		t.Errorf("requests %v", fake.requests)
+	}
+	if got := sent[0].JSON(); got != `{"action":"add","label":"Urgent","mail_id":310,"tool_id":8}` {
+		t.Errorf("add sent %s", got)
+	}
+	if got := sent[1].JSON(); got != `{"action":"remove","label":"Urgent","mail_id":310,"tool_id":8}` {
+		t.Errorf("remove sent %s", got)
+	}
+
+	out.Reset()
+	if err := invoke(ctx, "mail list", "8", "--label", "Urgent"); err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{`with label "Urgent"`, "labels: Needs review, Urgent", "[picked up]"} {
+		if !strings.Contains(out.String(), want) {
+			t.Errorf("mail list missing %q in:\n%s", want, out.String())
+		}
+	}
+
+	out.Reset()
+	if err := invoke(ctx, "mail show", "8/310"); err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{"Status:     picked up", "Labels:     Needs review, Urgent"} {
+		if !strings.Contains(out.String(), want) {
+			t.Errorf("mail show missing %q in:\n%s", want, out.String())
+		}
+	}
+}

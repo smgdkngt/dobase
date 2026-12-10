@@ -85,6 +85,12 @@
         <%= render "components/menu_item", text: @selected_message.read? ? _("Mark unread") : _("Mark read"), icon: @selected_message.read? ? "mail" : "mail-open",
               shortcut: "u",
               href: tool_mail_read_path(@tool, @selected_message, folder: @current_folder), method: @selected_message.read? ? :delete : :post %>
+        <%= render "components/menu_item", text: _("Labels…"), icon: "tag",
+              data: {
+                action: "mail-labels#open",
+                labels_url: tool_mail_labels_path(@tool, @selected_message),
+                current_labels: (@conversation_labels || []).map(&:name).to_json
+              } %>
         <% unless @current_folder == "trash" %>
           <%= render "components/menu_divider" %>
           <% move_folders = [ [ "INBOX", "inbox", _("Inbox") ], [ "Sent", "send", _("Sent") ] ] + (@custom_folders || []).map { |folder| [ folder, "folder", mail_folder_name(folder) ] } %>
@@ -125,6 +131,20 @@
           <%= mail_note_status_chip(@conversation_status, stale: @conversation_status_stale) %>
         <% end %>
       </div>
+      <% if (@conversation_labels || []).any? %>
+        <div class="mail-reading-labels">
+          <% @conversation_labels.each do |label| %>
+            <%= link_to mail_label_search_path(@tool, label.name),
+                  class: "badge badge-muted badge-sm mail-label-chip mail-label-link",
+                  title: _("Filter by label: %{name}", name: label.name),
+                  data: { turbo_frame: "_top" },
+                  dir: "auto" do %>
+              <%= render "shared/icon", name: "tag", size: 11, class: "shrink-0" %>
+              <span class="truncate"><%= label.name %></span>
+            <% end %>
+          <% end %>
+        </div>
+      <% end %>
       <p class="reading-meta"><%= [ senders.to_sentence.presence, n_("%{count} message", "%{count} messages", @conversation_messages.size) ].compact.join(" · ") %></p>
     </header>
     <% unread_ids = @unread_message_ids || [] %>

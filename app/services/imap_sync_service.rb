@@ -57,6 +57,7 @@ class ImapSyncService
 
     connect do |imap|
       imap.select("INBOX")
+      record_permanent_flags(imap)
       fetch_recent_emails(imap, "INBOX", limit)
     end
 
@@ -73,6 +74,7 @@ class ImapSyncService
       return unless sent_folder
 
       imap.select(sent_folder)
+      record_permanent_flags(imap)
       fetch_recent_emails(imap, "Sent", limit)
       file_sent_mail(imap, sent_folder)
     end
@@ -132,6 +134,44 @@ class ImapSyncService
       select_folder(imap, folder)
       uids = find_by_message_id(imap, message_id)
       imap.uid_store(uids, on ? "+FLAGS" : "-FLAGS", [ flag.to_sym ]) if uids.any?
+    end
+  end
+
+  # Custom IMAP keywords (labels and status keywords). Skips the server when PERMANENTFLAGS
+  # lacked \* (supports_keywords == false). Never touches system flags (\Flagged, \Seen, ...)
+  # or Apple flag bits ($MailFlagBit0-2).
+  def update_keywords(uid, add: [], remove: [], folder: "INBOX")
+    return if @account.keywords_local_only?
+
+    add_atoms = valid_keyword_atoms(add)
+    remove_atoms = valid_keyword_atoms(remove)
+    return if add_atoms.empty? && remove_atoms.empty?
+
+    changing_server("update keywords on IMAP") do |imap|
+      select_folder(imap, folder)
+      next if @account.keywords_local_only?
+
+      imap.uid_store(uid, "-FLAGS", remove_atoms) if remove_atoms.any?
+      imap.uid_store(uid, "+FLAGS", add_atoms) if add_atoms.any?
+    end
+  end
+
+  def update_keywords_by_message_id(message_id, add: [], remove: [], folder:)
+    return if @account.keywords_local_only?
+
+    add_atoms = valid_keyword_atoms(add)
+    remove_atoms = valid_keyword_atoms(remove)
+    return if add_atoms.empty? && remove_atoms.empty?
+
+    changing_server("update keywords on #{message_id} in #{folder}") do |imap|
+      select_folder(imap, folder)
+      next if @account.keywords_local_only?
+
+      uids = find_by_message_id(imap, message_id)
+      next if uids.empty?
+
+      imap.uid_store(uids, "-FLAGS", remove_atoms) if remove_atoms.any?
+      imap.uid_store(uids, "+FLAGS", add_atoms) if add_atoms.any?
     end
   end
 
@@ -485,6 +525,31 @@ class ImapSyncService
 
   def select_folder(imap, folder)
     imap.select(server_folder_names(imap, folder).first)
+    record_permanent_flags(imap)
+  end
+
+  # Records whether the server accepts custom keywords (PERMANENTFLAGS includes \*).
+  def record_permanent_flags(imap)
+    return unless imap.respond_to?(:responses)
+
+    responses = imap.responses("PERMANENTFLAGS")
+    return if responses.blank?
+
+    flags = Array(responses.last)
+    supported = flags.any? { |flag| flag == :* || flag.to_s == "*" || flag.to_s == "\\*" }
+    @account.update_column(:supports_keywords, supported) if @account.supports_keywords != supported
+  end
+
+  def valid_keyword_atoms(keywords)
+    Array(keywords).filter_map do |keyword|
+      next if keyword.is_a?(Symbol)
+
+      atom = keyword.to_s
+      next unless ::Mails::Label.valid_imap_atom?(atom)
+      next if atom.start_with?("\\") || atom.match?(/\A\$MailFlagBit[0-2]\z/i)
+
+      atom
+    end.uniq
   end
 
   # A plain EXPUNGE removes every message flagged \Deleted in the folder, also ones another

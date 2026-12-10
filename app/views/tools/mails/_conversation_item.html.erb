@@ -54,10 +54,24 @@
     <% if conversation[:preview].present? %>
       <span class="mail-list-preview" dir="auto"><%= conversation[:preview] %></span>
     <% end %>
-    <% if conversation[:status].present? || conversation[:latest_note].present? %>
+    <% labels = conversation[:labels] || [] %>
+    <% if conversation[:status].present? || labels.any? || conversation[:latest_note].present? %>
       <span class="mail-list-note">
         <% if conversation[:status].present? %>
           <%= mail_note_status_chip(conversation[:status], stale: conversation[:status_stale]) %>
+        <% end %>
+        <% labels.first(2).each do |label_name| %>
+          <span class="badge badge-muted badge-sm mail-label-chip mail-label-list-chip"
+                data-action="click->mail-labels#filter"
+                data-url="<%= mail_label_search_path(tool, label_name) %>"
+                title="<%= _("Filter by label: %{name}", name: label_name) %>"
+                dir="auto">
+            <%= render "shared/icon", name: "tag", size: 10, class: "shrink-0" %>
+            <span class="truncate"><%= label_name %></span>
+          </span>
+        <% end %>
+        <% if labels.size > 2 %>
+          <%= render "components/badge", text: "+#{labels.size - 2}", variant: :muted, size: :sm %>
         <% end %>
         <% if conversation[:latest_note].present? %>
           <span class="mail-list-note-text" dir="auto">

@@ -11,7 +11,9 @@
 
 <%# Refreshing reloads the page, which would take a message that is being written with it %>
 <div class="tool-layout mail-layout <%= 'mail-detail-open' if @selected_message || @composing %>"
-     data-controller="mail-keyboard mail-refresh mail-save-attachments mail-folders sync-status"
+     data-controller="mail-keyboard mail-refresh mail-save-attachments mail-folders mail-labels sync-status"
+     data-mail-labels-account-labels-value="<%= (@account_labels || []).to_json %>"
+     data-mail-labels-error-message-value="<%= _("Could not update label") %>"
      data-sync-status-url-value="<%= tool_sync_path(@tool) %>"
      data-sync-status-syncing-value="<%= @mail_account.syncing? %>"
      data-action="arrow-keys:went->mail-keyboard#went arrow-keys:edge@window->mail-keyboard#edge pull-to-refresh->mail-refresh#pulled"
@@ -32,5 +34,6 @@
   <%= render "tools/mails/detail_panel" %>
 
   <%= render "tools/mails/original_dialog" %>
+  <%= render "tools/mails/labels_modal" %>
   <%= render "tools/mails/save_attachments_modal" if mail_target_files_tools.any? %>
 </div>
