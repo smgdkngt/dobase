@@ -379,7 +379,7 @@ class ScreenshotScenes < ApplicationSystemTestCase
 
   scene "workspace/mail-selecting" do
     workspace "Mail"
-    rows = all("#{TILE} .mail-list-item a", minimum: 3)
+    rows = all("#{TILE} .mail-list-item a.mail-list-link", minimum: 3)
     rows[0].click(:shift)
     rows[2].click(:shift)
     assert_selector "#{TILE} .mail-list-item[data-picked]", count: 3
