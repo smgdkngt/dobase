@@ -73,7 +73,7 @@
                 title: _("Filter by label: %{name}", name: label_name),
                 class: "mail-label-chip mail-label-link mail-label-list-chip",
                 dir: "auto",
-                data: { turbo_frame: "_top", arrow_keys_target: "item" } %>
+                data: { turbo_frame: "_top" } %>
         <% end %>
         <% if labels.size > 2 %>
           <%= render "components/badge", text: "+#{labels.size - 2}", variant: :muted, size: :sm %>
