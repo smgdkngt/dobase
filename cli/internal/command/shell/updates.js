@@ -1,7 +1,8 @@
 // Pure helpers for checking whether this desktop app is behind what the server
-// expects: CalVer comparison, Electron major check, and once-a-day throttling.
+// expects: CalVer comparison, Electron major check, throttling, and messages.
 
 const DAY_MS = 24 * 60 * 60 * 1000
+const WEEK_MS = 7 * DAY_MS
 
 // parseCalVer turns "2026.12.09" into [2026, 12, 9], or null for non-release builds.
 function parseCalVer(version) {
@@ -59,10 +60,98 @@ function checkClients(current, expected) {
   }
 }
 
-// shouldCheck says whether at least a day has passed since lastCheckedAt (ms).
+// shouldCheck says whether at least intervalMs (default: a day) has passed since lastCheckedAt (ms).
 function shouldCheck(lastCheckedAt, now = Date.now(), intervalMs = DAY_MS) {
   if (typeof lastCheckedAt !== "number" || !Number.isFinite(lastCheckedAt)) return true
   return now - lastCheckedAt >= intervalMs
 }
 
-module.exports = { DAY_MS, parseCalVer, versionOlder, majorVersion, checkClients, shouldCheck }
+// shouldNotifyUpdate decides whether to show an update notice. When only a
+// user-supplied --electron binary is outdated, it notifies at most once a week
+// unless checked manually.
+function shouldNotifyUpdate(status, options = {}) {
+  if (!status || !status.outdated) {
+    return { notify: false, customElectronOnly: false }
+  }
+  const customElectron = typeof options.customElectron === "string" && options.customElectron.trim() !== ""
+  const customElectronOnly = customElectron && status.electronOutdated && !status.cliOutdated
+  if (customElectronOnly && !options.manual) {
+    const now = typeof options.now === "number" ? options.now : Date.now()
+    if (!shouldCheck(options.lastCustomElectronNotifiedAt, now, WEEK_MS)) {
+      return { notify: false, customElectronOnly: true }
+    }
+  }
+  return { notify: true, customElectronOnly }
+}
+
+// updateDialogOptions builds the message box options for an outdated desktop app.
+function updateDialogOptions(status, { name, server, customElectron, electronVersion }) {
+  const appName = name || "Dobase"
+  const customPath = typeof customElectron === "string" ? customElectron.trim() : ""
+  if (customPath && status.electronOutdated && !status.cliOutdated) {
+    return {
+      type: "info",
+      buttons: ["OK"],
+      defaultId: 0,
+      message: `A newer Electron is needed for ${appName}`,
+      detail: `${appName} uses your custom Electron at ${customPath} (Electron ${electronVersion}), which is older than Electron ${status.requiredElectron} expected by ${server}. Update ${customPath} yourself, or reinstall without --electron.`,
+      canAutoUpdate: false,
+    }
+  }
+
+  let detail = `Your desktop app is older than what ${server} expects. Updating will run \`dobase update\` and reopen the app.`
+  if (customPath && status.electronOutdated) {
+    detail += `\n\nNote: your custom Electron at ${customPath} (Electron ${electronVersion}) is older than Electron ${status.requiredElectron} and must be updated by hand.`
+  }
+  return {
+    type: "info",
+    buttons: ["Update", "Later"],
+    defaultId: 0,
+    cancelId: 1,
+    message: `A newer version of ${appName} is available`,
+    detail,
+    canAutoUpdate: true,
+  }
+}
+
+// formatUpdateFailure builds the one-time notice shown on startup after an
+// earlier app-initiated update failed.
+function formatUpdateFailure(failure) {
+  if (!failure || typeof failure.error !== "string" || !failure.error.trim()) return null
+  const reason = failure.error.trim()
+  const log = typeof failure.log === "string" ? failure.log.trim() : ""
+  return {
+    type: "warning",
+    buttons: ["OK"],
+    defaultId: 0,
+    message: "The previous update failed",
+    detail: log ? `${reason}\n\nSee ${log}` : reason,
+  }
+}
+
+// extractCheckFailure turns `dobase update --check` error output into a single
+// readable reason for the dialog.
+function extractCheckFailure(error, stdout, stderr) {
+  const raw = (typeof stderr === "string" && stderr.trim()) || (typeof stdout === "string" && stdout.trim()) || ""
+  if (raw) {
+    return raw.replace(/^Error:\s*/i, "").trim()
+  }
+  if (error && error.code === "ENOENT") {
+    return "Could not find `dobase`. Run `dobase update` in your terminal to update the CLI and desktop app."
+  }
+  return (error && error.message) || String(error || "Unknown error")
+}
+
+module.exports = {
+  DAY_MS,
+  WEEK_MS,
+  parseCalVer,
+  versionOlder,
+  majorVersion,
+  checkClients,
+  shouldCheck,
+  shouldNotifyUpdate,
+  updateDialogOptions,
+  formatUpdateFailure,
+  extractCheckFailure,
+}

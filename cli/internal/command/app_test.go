@@ -312,7 +312,9 @@ func TestInstallAppMakesAMacAppOfElectronWithTheServersNameAndIcon(t *testing.T)
 	}
 	main, _ := shell.ReadFile("shell/main.js")
 	if read(t, app.Code, "main.js") != string(main) || read(t, app.Code, "links.js") == "" || read(t, app.Code, "preload.js") == "" ||
-		read(t, app.Code, "menu.js") == "" || read(t, app.Code, "updates.js") == "" {
+		read(t, app.Code, "menu.js") == "" || read(t, app.Code, "updates.js") == "" ||
+		read(t, app.Code, "find.js") == "" || read(t, app.Code, "find.html") == "" ||
+		read(t, app.Code, "find_preload.js") == "" || read(t, app.Code, "find_view.js") == "" {
 		t.Error("the app's scripts are not the ones this was built with")
 	}
 	config := api.MustParse(read(t, app.Code, "config.json"))
@@ -543,6 +545,89 @@ func TestOnLinuxWithoutAnElectronTheAppKeepsOneOfItsOwn(t *testing.T) {
 	}
 	if _, err := InstallApp(server, mine+".tar", quiet); err == nil {
 		t.Error("something that is neither")
+	}
+}
+
+func TestOnLinuxTooOldSystemElectronFallsBackToDownload(t *testing.T) {
+	fakeSystem(t, "linux", "/usr/bin/electron")
+	downloads := fakeElectron(t, "44.6.0", "amd64")
+	oldVer := electronVersionOf
+	t.Cleanup(func() { electronVersionOf = oldVer })
+
+	lookPath = func(name string) (string, error) { return "/usr/bin/" + name, nil }
+	manifestWithClients := `{"name": "Our Tools", "start_url": "/", "display": "standalone",
+		"dobase_clients": {"cli": "2026.12.07", "electron": 44},
+		"icons": [{"src": "/icon-512.png", "type": "image/png", "sizes": "512x512"}]}`
+	server := dobaseServer(t, manifestWithClients)
+
+	// System Electron 38 is below the server's minimum 44 -> download our own
+	electronVersionOf = func(string) string { return "v38.2.0" }
+	var told []string
+	app, err := InstallApp(server, "", func(s string) { told = append(told, s) })
+	if err != nil {
+		t.Fatal(err)
+	}
+	home, _ := homeDir()
+	wantProgram := filepath.Join(home, ".local", "share", "dobase", "electron", "electron")
+	if app.Program != wantProgram || app.Electron != "44.6.0" || app.CustomElectron != "" || *downloads != 1 {
+		t.Errorf("too-old system electron: app=%+v downloads=%d", app, *downloads)
+	}
+	if !strings.Contains(strings.Join(told, "\n"), "older than Electron 44") {
+		t.Errorf("expected notice about old system Electron, got %q", told)
+	}
+
+	// System Electron 44 meets minimum 44 -> use system Electron, no download
+	electronVersionOf = func(string) string { return "v44.6.0" }
+	app, err = InstallApp(server, "", quiet)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if app.Program != "/usr/bin/electron" || app.Electron != "" || *downloads != 1 {
+		t.Errorf("up-to-date system electron: app=%+v downloads=%d", app, *downloads)
+	}
+}
+
+func TestCustomElectronIsRememberedAcrossUpdatesAndWarnsWhenTooOld(t *testing.T) {
+	fakeSystem(t, "linux")
+	downloads := fakeElectron(t, "44.6.0", "amd64")
+	oldVer := electronVersionOf
+	t.Cleanup(func() { electronVersionOf = oldVer })
+
+	lookPath = func(name string) (string, error) { return name, nil }
+	electronVersionOf = func(string) string { return "v42.1.0" }
+	manifestWithClients := `{"name": "Our Tools", "start_url": "/", "display": "standalone",
+		"dobase_clients": {"cli": "2026.12.07", "electron": 44},
+		"icons": [{"src": "/icon-512.png", "type": "image/png", "sizes": "512x512"}]}`
+	server := dobaseServer(t, manifestWithClients)
+
+	var told []string
+	app, err := InstallApp(server, "/opt/electron/electron", func(s string) { told = append(told, s) })
+	if err != nil {
+		t.Fatal(err)
+	}
+	if app.Program != "/opt/electron/electron" || app.CustomElectron != "/opt/electron/electron" || *downloads != 0 {
+		t.Fatalf("first install: app=%+v downloads=%d", app, *downloads)
+	}
+	if !strings.Contains(strings.Join(told, "\n"), "/opt/electron/electron") || !strings.Contains(strings.Join(told, "\n"), "older than Electron 44") {
+		t.Errorf("expected warning naming custom electron path, got %q", told)
+	}
+	cfg := api.MustParse(read(t, app.Code, "config.json"))
+	if cfg.Get("customElectron").S() != "/opt/electron/electron" {
+		t.Errorf("config.json missing customElectron: %s", cfg.JSON())
+	}
+
+	// Reinstalling without --electron (as `dobase update` does) keeps the custom Electron path
+	told = nil
+	again, err := InstallApp(server, "", func(s string) { told = append(told, s) })
+	if err != nil {
+		t.Fatal(err)
+	}
+	if again.Program != "/opt/electron/electron" || again.CustomElectron != "/opt/electron/electron" || *downloads != 0 {
+		t.Fatalf("update install: app=%+v downloads=%d", again, *downloads)
+	}
+	cfg = api.MustParse(read(t, again.Code, "config.json"))
+	if cfg.Get("customElectron").S() != "/opt/electron/electron" {
+		t.Errorf("config.json lost customElectron on update: %s", cfg.JSON())
 	}
 }
 

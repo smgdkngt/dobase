@@ -8,7 +8,10 @@ import (
 func app() []*Definition {
 	return []*Definition{
 		New("app install", "Make Dobase an app of its own here, or bring that app up to date", nil,
-			[]Flag{F("electron", "PATH", "An Electron of your own to run it in: its zip, or on Linux its program (default: the system's, else the newest release)")}, installApp),
+			[]Flag{
+				F("electron", "PATH", "An Electron of your own to run it in: its zip, or on Linux its program (default: the system's, else the newest release)"),
+				Switch("no-open", "Install or update the app without opening it"),
+			}, installApp),
 		New("app open", "Open the app `dobase app install` made", nil, nil, openApp),
 		New("app remove", "Take that app away again, and the sign-in it kept", nil, nil, removeApp),
 	}
@@ -28,8 +31,10 @@ func installApp(ctx *Ctx, args *Args) error {
 	if err != nil {
 		return err
 	}
-	if err := app.Show(""); err != nil {
-		return api.Failf("%s is installed, but it didn't open: %v", app.Name, err)
+	if !args.On("no-open") {
+		if err := app.Show(""); err != nil {
+			return api.Failf("%s is installed, but it didn't open: %v", app.Name, err)
+		}
 	}
 	return ctx.Output(api.Object("name", app.Name, "url", app.Server, "path", app.Path, "data", app.Data, "electron", app.Electron), func() error {
 		if had {

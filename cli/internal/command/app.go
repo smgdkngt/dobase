@@ -2,6 +2,7 @@ package command
 
 import (
 	"bytes"
+	"context"
 	"embed"
 	"fmt"
 	"image"
@@ -24,26 +25,38 @@ import (
 // the server's icon and a sign-in of its own, so the browser you browse with
 // has no part in it; links to other sites go to that browser.
 type App struct {
-	Server   string // the server it shows
-	Name     string // what the server calls itself
-	Path     string // the app on this system: the bundle on a Mac, the desktop entry elsewhere
-	Program  string // what runs it: the Electron in the bundle, or the system's own
-	Code     string // the app's scripts, which Electron is started on
-	Data     string // where it keeps its sign-in
-	Electron string // the version of the Electron it came with; "" when the system keeps that
+	Server         string // the server it shows
+	Name           string // what the server calls itself
+	Path           string // the app on this system: the bundle on a Mac, the desktop entry elsewhere
+	Program        string // what runs it: the Electron in the bundle, or the system's own
+	Code           string // the app's scripts, which Electron is started on
+	Data           string // where it keeps its sign-in
+	Electron       string // the version of the Electron it came with; "" when the system keeps that
+	CustomElectron string // path explicitly passed via --electron, kept across updates
 	// An app of the earlier kind, kept by a browser. It can only be removed.
 	earlier *browserApp
 }
 
 // The app's scripts: what Electron is started on.
 //
-//go:embed shell/main.js shell/links.js shell/preload.js shell/menu.js shell/updates.js
+//go:embed shell/main.js shell/links.js shell/preload.js shell/menu.js shell/updates.js shell/find.js shell/find.html shell/find_preload.js shell/find_view.js
 var shell embed.FS
 
 // What a Mac knows the app by.
 const bundleID = "co.dobase.app"
 
-var lookPath = exec.LookPath
+var (
+	lookPath          = exec.LookPath
+	electronVersionOf = func(program string) string {
+		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+		out, err := exec.CommandContext(ctx, program, "--version").Output()
+		if err != nil {
+			return ""
+		}
+		return strings.TrimSpace(string(out))
+	}
+)
 
 // appRunning says whether the app has its data open: it keeps a lock there, a
 // link that names its machine and its process.
@@ -96,19 +109,46 @@ func InstallApp(server, electron string, tell func(string)) (App, error) {
 		return App{}, api.PathError(app.Data, err)
 	}
 
-	// The Electron: yours, the system's, or the newest release
+	// The Electron: yours (or remembered from an earlier --electron), the system's
+	// when new enough, or the newest release
+	if electron == "" && had && before.CustomElectron != "" {
+		electron = before.CustomElectron
+	}
+	minElectron := parseMajorVersion(manifest.Get("dobase_clients", "electron").S())
 	archive := ""
 	switch {
 	case strings.HasSuffix(electron, ".zip"):
 		archive = electron
+		app.CustomElectron = electron
 	case electron != "" && goos == "darwin":
 		return App{}, api.Failf("On a Mac --electron takes Electron's zip, which the app is made from.")
 	case electron != "":
 		if app.Program, err = lookPath(electron); err != nil {
 			return App{}, api.Failf("No Electron at %s.", Quoted(electron))
 		}
+		app.CustomElectron = app.Program
+		if minElectron > 0 {
+			if ver := electronVersionOf(app.Program); ver != "" {
+				if major := parseMajorVersion(ver); major > 0 && major < minElectron {
+					tell(fmt.Sprintf("Note: %s (%s) is older than Electron %d, which %s expects. Update it yourself when you can.", app.Program, ver, minElectron, server))
+				}
+			}
+		}
 	case goos != "darwin":
-		app.Program, _ = lookPath("electron")
+		if systemElectron, err := lookPath("electron"); err == nil {
+			tooOld := false
+			if minElectron > 0 {
+				if ver := electronVersionOf(systemElectron); ver != "" {
+					if major := parseMajorVersion(ver); major > 0 && major < minElectron {
+						tooOld = true
+						tell(fmt.Sprintf("System Electron (%s) is older than Electron %d; downloading a newer one…", ver, minElectron))
+					}
+				}
+			}
+			if !tooOld {
+				app.Program = systemElectron
+			}
+		}
 	}
 	if archive == "" && app.Program == "" {
 		if archive, app.Electron, err = fetchElectron(directory, tell); err != nil {
@@ -382,9 +422,13 @@ func (a App) writeCode() error {
 	if err := os.MkdirAll(a.Code, 0o755); err != nil {
 		return api.PathError(a.Code, err)
 	}
+	cfg := api.Object("server", a.Server, "name", a.Name, "data", a.Data, "cli", Version, "cliPath", cliBinaryPath())
+	if a.CustomElectron != "" {
+		cfg = cfg.With("customElectron", a.CustomElectron)
+	}
 	files := map[string][]byte{
 		"package.json": []byte(api.Object("name", "dobase", "productName", a.Name, "version", "1.0.0", "main", "main.js").Pretty() + "\n"),
-		"config.json":  []byte(api.Object("server", a.Server, "name", a.Name, "data", a.Data, "cli", Version, "cliPath", cliBinaryPath()).Pretty() + "\n"),
+		"config.json":  []byte(cfg.Pretty() + "\n"),
 	}
 	scripts, _ := shell.ReadDir("shell")
 	for _, script := range scripts {
@@ -447,8 +491,12 @@ func (a App) save() error {
 	if err != nil {
 		return err
 	}
-	record := api.Object("server", a.Server, "name", a.Name, "path", a.Path, "program", a.Program, "code", a.Code,
-		"data", a.Data, "electron", a.Electron).Pretty()
+	obj := api.Object("server", a.Server, "name", a.Name, "path", a.Path, "program", a.Program, "code", a.Code,
+		"data", a.Data, "electron", a.Electron)
+	if a.CustomElectron != "" {
+		obj = obj.With("custom_electron", a.CustomElectron)
+	}
+	record := obj.Pretty()
 	path := filepath.Join(directory, "app.json")
 	if err := os.WriteFile(path, []byte(record+"\n"), 0o600); err != nil {
 		return api.PathError(path, err)
@@ -470,12 +518,28 @@ func readApp() (App, bool) {
 		return App{}, false
 	}
 	app := App{Server: record.Get("server").S(), Name: record.Get("name").Or("Dobase"), Path: record.Get("path").S(),
-		Program: record.Get("program").S(), Code: record.Get("code").S(), Data: record.Get("data").S(), Electron: record.Get("electron").S()}
+		Program: record.Get("program").S(), Code: record.Get("code").S(), Data: record.Get("data").S(), Electron: record.Get("electron").S(),
+		CustomElectron: record.Get("custom_electron").S()}
 	if browser := record.Get("browser").S(); browser != "" {
 		app.earlier = &browserApp{Browser: browser, Profile: record.Get("profile").S(), Manifest: record.Get("manifest").S()}
 		return app, app.Server != "" && app.earlier.Profile != ""
 	}
 	return app, app.Server != "" && app.Program != "" && app.Code != "" && app.Data != ""
+}
+
+// parseMajorVersion extracts the leading major version number from strings like
+// "v44.6.0", "44.6.0", or "44". Returns 0 if no positive major version is found.
+func parseMajorVersion(version string) int {
+	clean := strings.TrimPrefix(strings.TrimSpace(version), "v")
+	if clean == "" {
+		return 0
+	}
+	head, _, _ := strings.Cut(clean, ".")
+	n, err := strconv.Atoi(head)
+	if err != nil || n <= 0 {
+		return 0
+	}
+	return n
 }
 
 // appDirectory is where the app's sign-in and what is known about it are kept.
