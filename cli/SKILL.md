@@ -209,6 +209,10 @@ event:
   program (then `by` is null). Its `data.in_reply_to` (or `forwards`) is the
   `ref` of the mail it answers: `dobase mail archive` on it files that
   conversation once the answer is out.
+- `mail.noted` carries `data.status` whenever a status was set (`picked_up`,
+  `waiting_on_us`, `waiting_on_other`, `done`, or `none`). An empty
+  `data.excerpt` (`""`) means a status-only change (such as moving a
+  conversation on the mail board) with no note text.
 - `calendar.event_updated` names in `data.changed` what changed (`title`,
   `starts_at`, `ends_at`, `all_day`, `location`, `calendar`, `occurrences`); times are UTC.
 - A listener remembers the last event it printed under its `--name` (`default`

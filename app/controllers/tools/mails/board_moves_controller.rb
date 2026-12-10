@@ -33,10 +33,7 @@ module Tools
         ActiveRecord::Base.transaction do
           @mail_account.unarchive(to_unarchive) if to_unarchive.any?
 
-          if @column == "done" && @mail_account.archive_on_done?
-            archivable = archivable_messages_for_done
-            undo = ::Mails::Undo.record(@mail_account, :unarchive, archivable, user: Current.user) { @mail_account.archive(_1) } if archivable.any?
-          end
+          previous_status = previous_status_for_undo if @column == "done" && @mail_account.archive_on_done?
 
           @note = @mail_account.notes.create!(
             thread_key: @message.thread_key,
@@ -44,6 +41,11 @@ module Tools
             body: "",
             status: status
           )
+
+          if @column == "done" && @mail_account.archive_on_done?
+            archivable = archivable_messages_for_done
+            undo = ::Mails::Undo.record(@mail_account, :unarchive, archivable, user: Current.user, restore_status: previous_status) { @mail_account.archive(_1) } if archivable.any?
+          end
         end
 
         @archived = undo&.any? || false
@@ -75,6 +77,20 @@ module Tools
           .not_trashed.not_draft.not_archived
           .where("mail_messages.folder IS NULL OR mail_messages.folder NOT IN (?)", [ ::Mails::Account::TRASH, ::Mails::Account::JUNK, "Sent" ])
           .to_a
+      end
+
+      def previous_status_for_undo
+        status_note = @message.notes.with_status.last
+        current_status = ::Mails::Note.resolve_status(status_note) { @message.synced_status }
+        return ::Mails::Note::CLEAR_STATUS if current_status.blank?
+
+        if current_status == "done"
+          done_at = status_note ? status_note.created_at : @mail_account.thread_statuses.active.find_by(thread_key: @message.thread_key)&.updated_at
+          latest_inbox_at = @mail_account.messages_in_thread(@message.thread_key).inbox.not_archived.maximum(:created_at)
+          return ::Mails::Note::CLEAR_STATUS if done_at.present? && latest_inbox_at.present? && latest_inbox_at > done_at
+        end
+
+        current_status
       end
 
       def render_move_error(error, error_code: nil)

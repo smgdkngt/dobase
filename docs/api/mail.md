@@ -75,7 +75,8 @@ A conversation's `id` is its newest message in this folder, and its counts only
 include messages in this folder. Use the `id` to show the conversation. Its
 `folder` is where that message is listed: one of `folders` or `custom_folders`.
 `counts.folders` lists unread counts per custom folder when any custom folder
-has unread mail.
+has unread mail. `latest_note` is the conversation's newest note with text
+(status-only notes with an empty `body` are skipped), or `null`.
 
 ### Search
 
@@ -265,7 +266,10 @@ created note:
 { "body": "Picked up · fix in review", "status": "picked_up" }
 ```
 
-- `body` is required plain text or short Markdown, up to 2000 characters.
+- `body` is plain text or short Markdown, up to 2000 characters. It is required
+  unless `status` is given; omitting `body` (or leaving it blank) with a
+  `status` creates a status-only note (`"body": ""`), which `latest_note` on
+  list and board responses skips.
 - `status` is optional: `picked_up`, `waiting_on_us`, `waiting_on_other`,
   `done`, `none` (clears the conversation's status until a newer note sets one),
   or omitted/`null` to leave the conversation's status unchanged.
@@ -327,11 +331,14 @@ conversation (and from the server when supported) and returns `204`. URL-encode
 
 The mail board groups conversations into five status columns:
 
-- `new`: inbox conversations (not archived) with no active status
+- `new`: inbox conversations (not archived) with no active status, plus `done`
+  conversations that received a newer unarchived inbox message (by arrival time
+  in Dobase)
 - `picked_up`, `waiting_on_us`, `waiting_on_other`: conversations with that
   status from any folder except Trash and Junk
 - `done`: conversations whose status became `done` today (in the viewer's
-  timezone), from any folder except Trash and Junk
+  timezone), from any folder except Trash and Junk (unless a newer unarchived
+  inbox message moved them back to `new`)
 
 Within each column, conversations are ordered newest first. Each column returns
 at most 50 conversations by default.
@@ -367,6 +374,7 @@ conversations. Allowed with a read-only token. Optional parameters:
           "has_attachments": false,
           "unread_count": 1,
           "folder": "inbox",
+          "can_move_to_new": true,
           "status": null,
           "status_stale": false,
           "labels": [],
@@ -380,10 +388,18 @@ conversations. Allowed with a read-only token. Optional parameters:
 }
 ```
 
+- `can_move_to_new` is `true` when the conversation is in the inbox or has
+  archived inbox/archive-folder mail that can be unarchived back to the inbox,
+  and `false` for sent-only or custom-folder conversations.
+- `latest_note` is the conversation's newest note with text (status-only notes
+  with an empty `body` are skipped), or `null`.
+
 `POST /tools/:tool_id/mails/:id/board_move` moves a conversation to a column by
-creating a status note (`Status: <column>`, with `status: "none"` for `new`) and
-syncing its IMAP status keyword. When moving to `done` on an account with
-`archive_on_done` enabled, the conversation is also archived. Returns `200`:
+creating a status-only note (`"body": ""`, with `status: "none"` for `new`) and
+syncing its IMAP status keyword. Moving an archived conversation to `new` also
+unarchives its inbox or archive-folder messages back to the inbox. When moving
+to `done` on an account with `archive_on_done` enabled, the conversation is also
+archived. Returns `200`:
 
 ```json
 { "column": "picked_up" }
@@ -398,7 +414,7 @@ syncing its IMAP status keyword. When moving to `done` on an account with
   "archived": false,
   "note": {
     "id": 12,
-    "body": "Status: Picked up",
+    "body": "",
     "status": "picked_up",
     "via": "Claude",
     "agent": true,
@@ -411,6 +427,9 @@ syncing its IMAP status keyword. When moving to `done` on an account with
 
 - `column` must be one of `new`, `picked_up`, `waiting_on_us`,
   `waiting_on_other`, or `done` (`422` otherwise).
+- Moving a conversation that is neither in the inbox nor unarchivable from the
+  archive (e.g. sent-only or custom-folder mail) to `new` returns `422` with
+  `{"errors": [...], "error_code": "not_in_inbox"}`.
 - Drafts return `422`. Read-only tokens return `403`.
 
 ### Original

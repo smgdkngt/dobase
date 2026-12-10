@@ -80,9 +80,9 @@ module Mails
 
     test "done column only includes conversations marked done today and hides older done conversations without new replies" do
       today_msg = mails_messages(:inbox_unread)
-      today_msg.update!(sent_at: 2.days.ago)
+      today_msg.update!(sent_at: 2.days.ago, created_at: 2.days.ago)
       yesterday_msg = mails_messages(:inbox_read)
-      yesterday_msg.update!(sent_at: 2.days.ago)
+      yesterday_msg.update!(sent_at: 2.days.ago, created_at: 2.days.ago)
 
       @account.notes.create!(
         thread_key: today_msg.thread_key,
@@ -108,7 +108,7 @@ module Mails
     test "done conversation with a newer inbox reply returns to new, including with archive_on_done enabled" do
       # Case 1: marked done yesterday (note), receives a new reply in inbox today
       old_done = mails_messages(:inbox_read)
-      old_done.update!(sent_at: 2.days.ago)
+      old_done.update!(sent_at: 2.days.ago, created_at: 2.days.ago)
       @account.notes.create!(
         thread_key: old_done.thread_key,
         user: @user,
@@ -128,7 +128,7 @@ module Mails
 
       # Case 2: marked done today (note), receives a newer reply in inbox today -> moves from Done to New
       today_done = mails_messages(:inbox_unread)
-      today_done.update!(sent_at: 3.hours.ago)
+      today_done.update!(sent_at: 3.hours.ago, created_at: Time.zone.now.beginning_of_day)
       @account.notes.create!(
         thread_key: today_done.thread_key,
         user: @user,
@@ -143,12 +143,13 @@ module Mails
         from_address: "sender@example.com",
         from_name: "Sender",
         subject: "Re: Welcome to Dobase",
-        sent_at: Time.zone.now.beginning_of_day + 5.minutes
+        sent_at: Time.zone.now.beginning_of_day + 5.minutes,
+        created_at: Time.zone.now.beginning_of_day + 5.minutes
       )
 
       # Case 3: synced done status from yesterday receives a newer reply in inbox today
       synced_done = mails_messages(:starred_message)
-      synced_done.update!(sent_at: 2.days.ago)
+      synced_done.update!(sent_at: 2.days.ago, created_at: 2.days.ago)
       ts = @account.thread_statuses.create!(thread_key: synced_done.thread_key, status: "done")
       ts.update_column(:updated_at, Time.zone.now.beginning_of_day - 2.hours)
       @account.messages.create!(
@@ -173,10 +174,45 @@ module Mails
       assert_not_includes done_ids, synced_done.thread_id
     end
 
+    test "done conversation reopens to new based on arrival created_at even when reply sent_at precedes done status" do
+      now = Time.zone.now.beginning_of_day + 12.hours
+      done_at = now - 30.minutes
+
+      reopened = mails_messages(:inbox_read)
+      reopened.update!(sent_at: now - 3.hours, created_at: now - 3.hours)
+      @account.notes.create!(thread_key: reopened.thread_key, user: @user, body: "", status: "done", created_at: done_at)
+
+      # Reply has Date header (sent_at) before the done note, but arrived in Dobase (created_at) after it
+      @account.messages.create!(
+        message_id: "<delayed-reply@example.com>",
+        thread_id: reopened.thread_id,
+        folder: "INBOX",
+        from_address: "reports@example.com",
+        from_name: "Reports",
+        subject: "Re: Your weekly report",
+        sent_at: done_at - 1.hour,
+        created_at: done_at + 10.minutes
+      )
+
+      # Skewed future Date header on an already-present message must NOT reopen a done conversation
+      skewed = mails_messages(:inbox_unread)
+      skewed.update!(sent_at: done_at + 1.hour, created_at: done_at - 2.hours)
+      @account.notes.create!(thread_key: skewed.thread_key, user: @user, body: "", status: "done", created_at: done_at)
+
+      columns = Board.new(@account, now: now).columns.index_by(&:key)
+      new_ids = columns["new"].conversations.map { |c| c[:thread_id] }
+      done_ids = columns["done"].conversations.map { |c| c[:thread_id] }
+
+      assert_includes new_ids, reopened.thread_id
+      assert_not_includes done_ids, reopened.thread_id
+      assert_includes done_ids, skewed.thread_id
+      assert_not_includes new_ids, skewed.thread_id
+    end
+
     test "archived done conversation reappears in new when a reply arrives with archive_on_done enabled" do
       @account.update!(archive_on_done: true)
       original = mails_messages(:inbox_read)
-      original.update!(sent_at: 2.days.ago)
+      original.update!(sent_at: 2.days.ago, created_at: 2.days.ago)
 
       # Yesterday: marked done and archived
       @account.archive([ original ])
@@ -225,7 +261,7 @@ module Mails
       now = Time.zone.now.beginning_of_day + 10.hours
       picked = mails_messages(:inbox_unread)
       done_old_status = mails_messages(:inbox_read)
-      done_old_status.update!(sent_at: now - 3.days)
+      done_old_status.update!(sent_at: now - 3.days, created_at: now - 3.days)
 
       # First sync case: synced done status seen today, but message is from days ago -> hidden from Done
       done_first_sync = @account.messages.create!(
@@ -234,7 +270,8 @@ module Mails
         folder: "INBOX",
         from_address: "old@example.com",
         subject: "Old finished thread",
-        sent_at: now - 3.days
+        sent_at: now - 3.days,
+        created_at: now - 3.days
       )
 
       # Synced done seen today AND conversation has a message from today -> shown in Done
@@ -244,7 +281,8 @@ module Mails
         folder: "INBOX",
         from_address: "fresh@example.com",
         subject: "Finished today on server",
-        sent_at: now - 2.hours
+        sent_at: now - 2.hours,
+        created_at: now - 2.hours
       )
 
       @account.thread_statuses.create!(thread_key: picked.thread_key, status: "waiting_on_us")

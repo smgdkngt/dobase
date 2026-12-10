@@ -83,7 +83,7 @@ In an event:
 | `mail.deleted` | Moved to the trash, gone from the server, or in a folder deleted here | the same; `moved_from` when it went to the trash |
 | `mail.sent` | Sent from here, or sent by another mail program (found in Sent by the sync) | the same, and `to` (addresses); `in_reply_to` or `forwards` (the `ref` of the mail it answers or forwards) |
 | `mail.draft_discarded` | A draft thrown away without being sent | `subject`, `to` (addresses) |
-| `mail.noted` | An internal note was added to a conversation | `mail_id`, `note_id`, `subject`, `excerpt` (140 characters), `status` (when set), `by` |
+| `mail.noted` | An internal note or status change was added to a conversation | `mail_id`, `note_id`, `subject`, `excerpt` (140 characters; `""` for a status-only change with no text), `status` (when set: `picked_up`, `waiting_on_us`, `waiting_on_other`, `done`, or `none`), `by` |
 | `card.created`, `card.archived`, `card.unarchived`, `card.deleted` | | `title`, `column` |
 | `card.updated` | Title, description, due date, assignee or colour changed | `title`, `column`, `changed` (which of those), `assignee` when it changed |
 | `card.moved` | Moved to another column (not within its own) | `title`, `column`, `moved_from` |

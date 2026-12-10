@@ -30,9 +30,9 @@ module Mails
     scope :with_status, -> { where.not(status: nil) }
 
     before_create :capture_previous_status, if: -> { status.present? }
+    after_create :sync_status_keyword_on_create, if: -> { status.present? }
     after_create_commit :record_noted_event
-    after_create_commit :sync_status_keyword_on_create, if: -> { status.present? }
-    after_destroy_commit :sync_status_keyword_on_destroy, if: -> { status.present? }
+    after_destroy :sync_status_keyword_on_destroy, if: -> { status.present? }
 
     # Loads the newest note with text and newest non-nil status for each thread_key on a list
     # page in one query against the [mail_account_id, thread_key, created_at] index (plus one

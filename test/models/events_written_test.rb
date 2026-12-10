@@ -270,6 +270,27 @@ class EventsWrittenTest < ActiveSupport::TestCase
     assert_equal "Claude for #{users(:one).first_name}", event.data["by"]
   end
 
+  test "a status-only note writes mail.noted with an empty excerpt and the status in data" do
+    account = mails_accounts(:primary)
+    message = mails_messages(:inbox_unread)
+    note = nil
+
+    events = events_of do
+      note = account.notes.create!(
+        thread_key: message.thread_key,
+        user: users(:one),
+        body: "",
+        status: "done"
+      )
+    end
+
+    event = events.sole
+    assert_equal [ "mail.noted", tools(:my_mail).id, message.id ], event.values_at(:kind, :tool_id, :record_id)
+    assert_equal note.id, event.data["note_id"]
+    assert_equal "", event.data["excerpt"]
+    assert_equal "done", event.data["status"]
+  end
+
   private
     def events_of
       before = Event.maximum(:id).to_i

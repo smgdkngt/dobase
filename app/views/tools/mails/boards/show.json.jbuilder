@@ -13,7 +13,7 @@ json.columns @columns do |column|
   json.has_more column.has_more
   json.conversations column.conversations do |conversation|
     json.extract! conversation, :id, :thread_id, :subject, :from, :from_address, :sent_at,
-      :read, :starred, :has_attachments, :unread_count, :folder, :status, :status_stale, :labels
+      :read, :starred, :has_attachments, :unread_count, :folder, :can_move_to_new, :status, :status_stale, :labels
     json.messages_count conversation[:count]
     if (note = conversation[:latest_note])
       json.latest_note do

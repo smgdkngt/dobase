@@ -233,7 +233,9 @@ module Mails
       by_folder.delete_if { |_, entry| entry["uids"].empty? && entry["message_ids"].empty? }
       return if by_folder.empty?
 
-      ImapSyncJob.perform_later(id, "update_thread_keywords", nil, nil, by_folder, add_atoms, remove_atoms)
+      ActiveRecord.after_all_transactions_commit do
+        ImapSyncJob.perform_later(id, "update_thread_keywords", nil, nil, by_folder, add_atoms, remove_atoms)
+      end
     end
 
     # Archived mail as the Archive lists it: mail archived here, and the mail in the server's

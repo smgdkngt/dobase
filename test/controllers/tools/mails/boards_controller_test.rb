@@ -93,6 +93,15 @@ module Tools
           agent: true
         )
         @account.labels.create!(thread_key: read.thread_key, name: "Reports")
+        sent_only = @account.messages.create!(
+          message_id: "<json-sent-only@example.com>",
+          thread_id: "thread-json-sent-only",
+          folder: "Sent",
+          from_address: @account.email_address,
+          subject: "Outbound only",
+          sent_at: 30.minutes.ago
+        )
+        @account.notes.create!(thread_key: sent_only.thread_key, user: @user, body: "", status: "waiting_on_other")
 
         get tool_mails_board_path(@tool), headers: api_headers(@user, permission: "read"), as: :json
         assert_response :success
@@ -109,9 +118,15 @@ module Tools
         picked_col = body["columns"].find { |c| c["key"] == "picked_up" }
         conv = picked_col["conversations"].find { |c| c["thread_id"] == read.thread_id }
         assert_equal "picked_up", conv["status"]
+        assert_equal true, conv["can_move_to_new"]
         assert_equal [ "Reports" ], conv["labels"]
         assert_equal "Working on weekly report", conv.dig("latest_note", "text")
         assert_equal "Claude for #{@user.first_name}", conv.dig("latest_note", "by")
+
+        waiting_col = body["columns"].find { |c| c["key"] == "waiting_on_other" }
+        sent_conv = waiting_col["conversations"].find { |c| c["thread_id"] == sent_only.thread_id }
+        assert_equal false, sent_conv["can_move_to_new"]
+        assert_nil sent_conv["latest_note"]
       end
 
       test "forbids user without tool access and returns 404 when mail account not configured" do

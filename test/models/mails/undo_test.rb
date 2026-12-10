@@ -121,6 +121,35 @@ module Mails
       assert_nil Undo.record(@account, :unarchive, [ mails_messages(:archived_message) ], user: @user) { @account.archive(_1) }.token
     end
 
+    test "restore_status puts the conversation back in its previous status or clears it with none" do
+      @account.notes.create!(thread_key: @message.thread_key, user: @user, body: "", status: "done")
+      token = Undo.record(@account, :unarchive, [ @message ], user: @user, restore_status: "picked_up") { @account.archive(_1) }.token
+      assert @message.reload.archived?
+
+      assert_equal 1, find(token).apply
+      assert_not @message.reload.archived?
+      assert_equal "picked_up", @message.note_status
+      last_note = @message.notes.last
+      assert_equal "", last_note.body
+      assert_equal "picked_up", last_note.status
+
+      # Restoring "none" clears the status back to nil
+      @account.notes.create!(thread_key: @message.thread_key, user: @user, body: "", status: "done")
+      clear_token = Undo.record(@account, :unarchive, [ @message ], user: @user, restore_status: Note::CLEAR_STATUS) { @account.archive(_1) }.token
+      assert_equal 1, find(clear_token).apply
+      assert_not @message.reload.archived?
+      assert_nil @message.note_status
+      assert_equal "none", @message.notes.last.status
+    end
+
+    test "a token with an invalid restore_status is ignored" do
+      bad_token = Undo.verifier.generate(
+        { "tool" => @account.tool_id, "user" => @user.id, "kind" => "unarchive", "places" => { "INBOX|0" => [ @message.id ] }, "status" => "bogus" },
+        purpose: :undo, expires_in: Undo::EXPIRES_IN
+      )
+      assert_nil find(bad_token)
+    end
+
     private
 
     def record(kind, &)

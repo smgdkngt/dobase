@@ -16,15 +16,16 @@ module Mails
     # The token rides along in the flash, in the session's cookie
     LONGEST = 1800
 
-    attr_reader :account, :kind, :places
+    attr_reader :account, :kind, :places, :restore_status
 
     # Runs the block on the messages; it answers the ones it acted on. Where those were
     # before is what undoing puts them back to.
-    def self.record(account, kind, messages, user:)
+    def self.record(account, kind, messages, user:, restore_status: nil)
       messages = messages.to_a
       before = messages.to_h { |message| [ message.id, [ message.folder, message.archived? ] ] }
       done = yield(messages).to_a
-      new(account, kind.to_s, done.map { |message| [ message.id, *before.fetch(message.id) { [ message.folder, message.archived? ] } ] }, user: user)
+      new(account, kind.to_s, done.map { |message| [ message.id, *before.fetch(message.id) { [ message.folder, message.archived? ] } ] },
+        user: user, restore_status: restore_status)
     end
 
     def self.verifier
@@ -35,18 +36,21 @@ module Mails
       payload = verifier.verified(token.to_s, purpose: :undo)
       return unless payload.is_a?(Hash) && payload["tool"] == account.tool_id && payload["user"] == user.id && payload["kind"].in?(KINDS)
 
+      restore_status = payload["status"]
+      return if restore_status.present? && !restore_status.in?(Note::ACCEPTED_STATUSES)
+
       places = payload["places"].flat_map do |where, ids|
         # A folder's name may have a bar in it, the mark after the last one never does
         folder, _, archived = where.rpartition("|")
         Array(ids).map { |id| [ id, folder.presence, archived == "1" ] }
       end
-      new(account, payload["kind"], places, user: user)
+      new(account, payload["kind"], places, user: user, restore_status: restore_status)
     rescue ActiveSupport::MessageVerifier::InvalidSignature, NoMethodError, TypeError
       nil
     end
 
-    def initialize(account, kind, places, user:)
-      @account, @kind, @places, @user = account, kind, places, user
+    def initialize(account, kind, places, user:, restore_status: nil)
+      @account, @kind, @places, @user, @restore_status = account, kind, places, user, restore_status.presence
     end
 
     def any?
@@ -58,8 +62,9 @@ module Mails
       return unless any?
 
       grouped = places.group_by { |_, folder, archived| "#{folder}|#{archived ? 1 : 0}" }.transform_values { |each| each.map(&:first) }
-      token = self.class.verifier.generate({ "tool" => account.tool_id, "user" => @user.id, "kind" => kind, "places" => grouped },
-        purpose: :undo, expires_in: EXPIRES_IN)
+      payload = { "tool" => account.tool_id, "user" => @user.id, "kind" => kind, "places" => grouped }
+      payload["status"] = restore_status if restore_status.present?
+      token = self.class.verifier.generate(payload, purpose: :undo, expires_in: EXPIRES_IN)
       token if token.size <= LONGEST
     end
 
@@ -68,16 +73,24 @@ module Mails
       messages = account.messages.where(id: places.map(&:first)).index_by(&:id)
       return 0 if messages.empty?
 
-      case kind
-      when "unarchive"
-        account.unarchive(messages.values.select { |message| message.archived? || account.in_archive_folder?(message) })
-      when "put_back"
-        targets = places.to_h { |id, folder, archived| [ id, target_folder(folder, archived) ] }
-        # Out of the trash straight to where it was, not by way of the inbox
-        account.restore(messages.values.select(&:trashed?), folders: targets)
-        places.each do |id, _, archived|
-          message = messages[id]
-          put_back(message, targets[id], archived) if message
+      ActiveRecord::Base.transaction do
+        case kind
+        when "unarchive"
+          account.unarchive(messages.values.select { |message| message.archived? || account.in_archive_folder?(message) })
+        when "put_back"
+          targets = places.to_h { |id, folder, archived| [ id, target_folder(folder, archived) ] }
+          # Out of the trash straight to where it was, not by way of the inbox
+          account.restore(messages.values.select(&:trashed?), folders: targets)
+          places.each do |id, _, archived|
+            message = messages[id]
+            put_back(message, targets[id], archived) if message
+          end
+        end
+
+        if restore_status.present?
+          messages.values.map(&:thread_key).uniq.each do |thread_key|
+            account.notes.create!(thread_key: thread_key, user: @user, body: "", status: restore_status)
+          end
         end
       end
       messages.size

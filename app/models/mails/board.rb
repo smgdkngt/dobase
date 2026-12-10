@@ -19,7 +19,7 @@ module Mails
     MESSAGE = "COALESCE(mail_messages.message_id, 'row-' || mail_messages.id)"
 
     Column = Data.define(:key, :conversations, :total_count, :limit, :has_more)
-    ThreadSummary = Data.define(:thread_id, :latest_at, :count, :unread_count, :starred, :has_attachments)
+    ThreadSummary = Data.define(:thread_id, :latest_at, :latest_created_at, :count, :unread_count, :starred, :has_attachments)
 
     def self.valid_column?(column)
       COLUMNS.include?(column.to_s)
@@ -100,12 +100,12 @@ module Mails
       summaries_by_column = COLUMNS.index_with { [] }
 
       # Column "new": unarchived inbox threads without any active status, plus Done
-      # threads that received a newer unarchived message in the inbox
+      # threads that received a newer unarchived message in the inbox (by arrival time)
       inbox_summaries = summarize_threads(account.messages.inbox.not_archived)
       inbox_summaries.each do |summary|
         if !active_status_keys.include?(summary.thread_id)
           summaries_by_column["new"] << summary
-        elsif (done_at = done_at_by_thread[summary.thread_id]) && summary.latest_at.present? && summary.latest_at > done_at
+        elsif (done_at = done_at_by_thread[summary.thread_id]) && summary.latest_created_at.present? && summary.latest_created_at > done_at
           summaries_by_column["new"] << summary
           status_by_thread.delete(summary.thread_id)
         end
@@ -215,12 +215,13 @@ module Mails
       scope.group(:thread_id).pluck(
         :thread_id,
         Arel.sql("MAX(COALESCE(mail_messages.sent_at, mail_messages.created_at))"),
+        Arel.sql("MAX(mail_messages.created_at)"),
         Arel.sql("COUNT(DISTINCT mail_messages.message_id)"),
         Arel.sql("COUNT(DISTINCT #{MESSAGE}) - COUNT(DISTINCT CASE WHEN mail_messages.read = 1 THEN #{MESSAGE} END)"),
         Arel.sql("MAX(CASE WHEN mail_messages.starred = 1 AND mail_messages.trashed = 0 AND mail_messages.draft = 0 THEN 1 ELSE 0 END)"),
         Arel.sql("MAX(CASE WHEN mail_messages.has_attachments = 1 THEN 1 ELSE 0 END)")
-      ).map do |thread_id, latest_at, count, unread, starred, attachments|
-        ThreadSummary.new(thread_id, time_type.cast(latest_at), count, unread.to_i, starred == 1, attachments == 1)
+      ).map do |thread_id, latest_at, latest_created_at, count, unread, starred, attachments|
+        ThreadSummary.new(thread_id, time_type.cast(latest_at), time_type.cast(latest_created_at), count, unread.to_i, starred == 1, attachments == 1)
       end
     end
 

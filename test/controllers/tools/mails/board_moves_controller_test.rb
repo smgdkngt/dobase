@@ -199,6 +199,34 @@ module Tools
         assert_not sent_reply.reload.archived?, "Sent copy should stay in Sent"
       end
 
+      test "moving to done with archive_on_done enqueues keyword update on INBOX UID before moving to archive folder" do
+        @account.update!(archive_on_done: true, archive_folder: "Archive", synced_folders: %w[INBOX Sent Archive].to_json)
+        inbox_msg = mails_messages(:inbox_read)
+        sent_msg = mails_messages(:sent_message)
+        clear_enqueued_jobs
+
+        assert_enqueued_jobs 2, only: ImapSyncJob do
+          post tool_mail_board_move_path(@tool, inbox_msg),
+            params: { column: "done" },
+            headers: @headers, as: :json
+        end
+
+        assert_response :success
+        assert inbox_msg.reload.archived?
+
+        imap_jobs = enqueued_jobs
+          .select { |job| job["job_class"] == "ImapSyncJob" }
+          .map { |job| ActiveJob::Arguments.deserialize(job["arguments"]) }
+        assert_equal %w[update_thread_keywords move_to_folder], imap_jobs.map(&:second)
+
+        expected_targets = {
+          "INBOX" => { "uids" => [ inbox_msg.uid ], "message_ids" => [] },
+          "Sent" => { "uids" => [ sent_msg.uid ], "message_ids" => [] }
+        }
+        assert_equal [ @account.id, "update_thread_keywords", nil, nil, expected_targets, [ "$Klaar" ], [] ], imap_jobs[0]
+        assert_equal [ @account.id, "move_to_folder", [ inbox_msg.uid ], "INBOX", "Archive" ], imap_jobs[1]
+      end
+
       test "read-only token and users without access are forbidden" do
         post tool_mail_board_move_path(@tool, @message),
           params: { column: "picked_up" },
@@ -244,9 +272,27 @@ module Tools
         assert_equal tool_undo_path(@tool), flash[:undo]["url"]
         assert @message.reload.archived?
 
-        # Clicking Undo restores the archived message
+        # Clicking Undo restores the archived message and clears its status back to New
         post tool_undo_path(@tool), params: { undo: flash[:undo].dig("params", "undo") }
         assert_not @message.reload.archived?
+        assert_nil @message.note_status
+        assert_equal "none", @message.notes.last.status
+        columns = ::Mails::Board.new(@account).columns.index_by(&:key)
+        assert_includes columns["new"].conversations.map { |c| c[:thread_id] }, @message.thread_id
+        assert_not_includes columns["done"].conversations.map { |c| c[:thread_id] }, @message.thread_id
+
+        # Moving from an active status column (picked_up) to done and clicking Undo restores that column
+        @account.notes.create!(thread_key: @message.thread_key, user: @user, body: "Working on it", status: "picked_up")
+        post tool_mail_board_move_path(@tool, @message), params: { column: "done" }
+        assert @message.reload.archived?
+        assert_equal "done", @message.note_status
+
+        post tool_undo_path(@tool), params: { undo: flash[:undo].dig("params", "undo") }
+        assert_not @message.reload.archived?
+        assert_equal "picked_up", @message.note_status
+        columns = ::Mails::Board.new(@account).columns.index_by(&:key)
+        assert_includes columns["picked_up"].conversations.map { |c| c[:thread_id] }, @message.thread_id
+        assert_not_includes columns["done"].conversations.map { |c| c[:thread_id] }, @message.thread_id
 
         # Browser JSON move (drag-and-drop) sets localized flash + Undo for the next visit
         @user.update!(locale: "nl")
@@ -256,18 +302,20 @@ module Tools
         assert_equal "E-mail gearchiveerd.", flash[:notice]
         assert_equal tool_undo_path(@tool), flash[:undo]["url"]
 
-        # Transaction rollback: if note creation fails, archiving is rolled back and no IMAP job is enqueued
+        # Transaction rollback: if archiving fails after note creation, both roll back and no IMAP job is enqueued
         other_msg = mails_messages(:starred_message)
         assert_not other_msg.archived?
         assert_no_enqueued_jobs only: ImapSyncJob do
           assert_raises(ActiveRecord::RecordInvalid) do
             ActiveRecord::Base.transaction do
+              @account.notes.create!(thread_key: other_msg.thread_key, user: @user, body: "", status: "done")
               @account.archive([ other_msg ])
               @account.notes.create!(thread_key: other_msg.thread_key, user: @user, body: "", status: nil)
             end
           end
         end
         assert_not other_msg.reload.archived?
+        assert_nil other_msg.note_status
       end
 
       test "account settings update persists archive_on_done" do
