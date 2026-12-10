@@ -611,7 +611,8 @@ export default class extends Controller {
 
   get room() {
     const { width, height } = this.tilesTarget.getBoundingClientRect()
-    return { x: GAP, y: 0, width: Math.max(0, width - 2 * GAP), height: Math.max(0, height - GAP) }
+    // As much room above the tiles as beside and under them
+    return { x: GAP, y: GAP, width: Math.max(0, width - 2 * GAP), height: Math.max(0, height - 2 * GAP) }
   }
 
   // ── Drawing ──
