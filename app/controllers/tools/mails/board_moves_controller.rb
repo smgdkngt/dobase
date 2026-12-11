@@ -44,7 +44,7 @@ module Tools
 
           if @column == "done" && @mail_account.archive_on_done?
             archivable = archivable_messages_for_done
-            undo = ::Mails::Undo.record(@mail_account, :unarchive, archivable, user: Current.user, restore_status: previous_status) { @mail_account.archive(_1) } if archivable.any?
+            undo = ::Mails::Undo.record(@mail_account, :unarchive, archivable, user: Current.user, restore_status: previous_status, changed_status: status) { @mail_account.archive(_1) } if archivable.any?
           end
         end
 

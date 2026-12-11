@@ -123,7 +123,7 @@ module Mails
 
     test "restore_status puts the conversation back in its previous status or clears it with none" do
       @account.notes.create!(thread_key: @message.thread_key, user: @user, body: "", status: "done")
-      token = Undo.record(@account, :unarchive, [ @message ], user: @user, restore_status: "picked_up") { @account.archive(_1) }.token
+      token = Undo.record(@account, :unarchive, [ @message ], user: @user, restore_status: "picked_up", changed_status: "done") { @account.archive(_1) }.token
       assert @message.reload.archived?
 
       assert_equal 1, find(token).apply
@@ -135,11 +135,43 @@ module Mails
 
       # Restoring "none" clears the status back to nil
       @account.notes.create!(thread_key: @message.thread_key, user: @user, body: "", status: "done")
-      clear_token = Undo.record(@account, :unarchive, [ @message ], user: @user, restore_status: Note::CLEAR_STATUS) { @account.archive(_1) }.token
+      clear_token = Undo.record(@account, :unarchive, [ @message ], user: @user, restore_status: Note::CLEAR_STATUS, changed_status: "done") { @account.archive(_1) }.token
       assert_equal 1, find(clear_token).apply
       assert_not @message.reload.archived?
       assert_nil @message.note_status
       assert_equal "none", @message.notes.last.status
+    end
+
+    test "undo leaves a status that was changed again after the change it undoes" do
+      @account.notes.create!(thread_key: @message.thread_key, user: @user, body: "", status: "done")
+      token = Undo.record(@account, :unarchive, [ @message ], user: @user, restore_status: "picked_up", changed_status: "done") { @account.archive(_1) }.token
+      @account.notes.create!(thread_key: @message.thread_key, user: @user, body: "", status: "waiting_on_us")
+
+      assert_no_difference -> { @account.notes.count } do
+        assert_equal 1, find(token).apply
+      end
+      assert_not @message.reload.archived?
+      assert_equal "waiting_on_us", @message.note_status
+    end
+
+    test "undo leaves a status that was cleared after the change it undoes" do
+      @account.notes.create!(thread_key: @message.thread_key, user: @user, body: "", status: "done")
+      token = Undo.record(@account, :unarchive, [ @message ], user: @user, restore_status: "picked_up", changed_status: "done") { @account.archive(_1) }.token
+      @account.notes.create!(thread_key: @message.thread_key, user: @user, body: "", status: Note::CLEAR_STATUS)
+
+      find(token).apply
+      assert_nil @message.reload.note_status
+      assert_equal Note::CLEAR_STATUS, @message.notes.last.status
+    end
+
+    test "a token that names no changed status puts no status back" do
+      @account.notes.create!(thread_key: @message.thread_key, user: @user, body: "", status: "done")
+      token = Undo.record(@account, :unarchive, [ @message ], user: @user, restore_status: "picked_up") { @account.archive(_1) }.token
+
+      assert_no_difference -> { @account.notes.count } do
+        find(token).apply
+      end
+      assert_equal "done", @message.reload.note_status
     end
 
     test "a token with an invalid restore_status is ignored" do
