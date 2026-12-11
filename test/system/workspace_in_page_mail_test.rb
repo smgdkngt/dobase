@@ -319,6 +319,45 @@ class WorkspaceInPageMailTest < ApplicationSystemTestCase
     assert_db_change -> { !WorkspaceLayout.find_by(user: users(:one))&.state.to_json.to_s.include?("open=#{@message.id}") }
   end
 
+  test "two mailboxes on the board side by side each open a card in their own panel" do
+    other = tools(:other_mail)
+    other.collaborators.create!(user: users(:one), role: "collaborator")
+    theirs = mails_messages(:other_inbox)
+
+    within("#{MAIL} .mail-view-switch") { click_on "Board" }
+    assert_selector "#{MAIL} #mail-board-card-#{@message.id}"
+    page.execute_script("window.dispatchEvent(new CustomEvent('workspace:open', { detail: { url: arguments[0] } }))", tool_mails_board_path(other))
+    assert_selector MAIL, count: 2
+    assert_selector "#{MAIL} #mail-board-card-#{theirs.id}"
+    wait_for_stimulus "mail-board", "#{MAIL} .tool-layout:has(#mail-board-card-#{@message.id})"
+    wait_for_stimulus "mail-board", "#{MAIL} .tool-layout:has(#mail-board-card-#{theirs.id})"
+    mine = find("#{MAIL}:has(#mail-board-card-#{@message.id})")
+    second = find("#{MAIL}:has(#mail-board-card-#{theirs.id})")
+
+    within(second) { find("#mail-board-card-#{theirs.id}").click }
+    within(second) do
+      assert_selector ".mail-board-panel .mail-subject", text: "Board meeting invite"
+      assert_selector "#mail-board-card-#{theirs.id}.selected[aria-current='true']"
+    end
+    within(mine) do
+      assert_no_selector ".mail-board-panel .mail-detail-header", visible: :all
+      assert_no_selector ".mail-board-card.selected"
+    end
+
+    within(mine) { find("#mail-board-card-#{@message.id}").click }
+    within(mine) do
+      assert_selector ".mail-board-panel .mail-subject", text: "Welcome to Dobase"
+      assert_selector "#mail-board-card-#{@message.id}.selected[aria-current='true']"
+      assert_no_selector ".mail-board-panel .mail-subject", text: "Board meeting invite"
+    end
+    within(second) do
+      assert_selector ".mail-board-panel .mail-subject", text: "Board meeting invite"
+      assert_no_selector ".mail-board-panel .mail-subject", text: "Welcome to Dobase"
+    end
+    assert_selector MAIL, count: 2
+    assert_current_path workspace_path
+  end
+
   private
 
   def beside_another_tile

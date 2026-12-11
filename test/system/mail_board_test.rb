@@ -1,8 +1,11 @@
 # frozen_string_literal: true
 
 require "application_system_test_case"
+require "net/http"
 
 class MailBoardTest < ApplicationSystemTestCase
+  LIVE = "Stimulus.getControllerForElementAndIdentifier(document.querySelector('main'), 'live')"
+
   setup do
     @user = users(:one)
     @tool = tools(:my_mail)
@@ -110,6 +113,60 @@ class MailBoardTest < ApplicationSystemTestCase
     assert_no_selector ".mail-board-panel .mail-detail-header", visible: true
     assert_selector ".mail-board-column", count: 5
     assert_equal "mail-board-card-#{unread.id}", page.evaluate_script("document.activeElement?.id")
+  end
+
+  test "Open in a card's menu opens the conversation and takes its unread dot away without drawing the board again" do
+    unread = mails_messages(:inbox_unread)
+    card = "#mail-board-card-#{unread.id}"
+
+    visit tool_mails_board_path(@tool)
+    wait_for_turbo
+    wait_for_stimulus "mail-board"
+    assert_selector "#{card}.unread [data-unread-dot]"
+    page.execute_script(<<~JS)
+      window.redrawn = 0
+      document.addEventListener("turbo:before-render", () => window.redrawn++)
+    JS
+
+    find("#{card} .mail-board-card-from").right_click
+    find(".context-menu [role=menuitem]", text: "Open").click
+
+    assert_selector ".mail-board-panel .mail-subject", text: "Welcome to Dobase"
+    assert_selector "#{card}.selected[aria-current='true']"
+    assert_no_selector "#{card} [data-unread-dot]"
+    assert_no_selector "#{card}.unread"
+    assert_equal 0, page.evaluate_script("window.redrawn"), "The board was drawn again"
+  end
+
+  test "a reply being written in the panel holds the board back, which draws a change once the reply is closed" do
+    unread = mails_messages(:inbox_unread)
+    read = mails_messages(:inbox_read)
+
+    visit tool_mails_board_path(@tool, open: unread.id, folder: "inbox")
+    wait_until_listening
+    assert_selector "#mail-board-column-#{@tool.id}-new #mail-board-card-#{read.id}"
+
+    find(".mail-board-panel .mail-reply-bar a", text: "Reply…").click
+    assert_selector ".mail-board-panel form[data-controller~='compose']"
+    wait_for_compose_editor
+    find(".mail-board-panel rhino-editor [contenteditable]").send_keys("On it this afternoon")
+    assert_selector ".mail-board-panel rhino-editor [contenteditable]", text: "On it this afternoon"
+
+    through_the_api :post, tool_mail_board_move_path(@tool, read), column: "picked_up"
+    page.document.synchronize do
+      raise Capybara::ExpectationNotMet, "The board has heard of no change yet" unless page.evaluate_script("#{LIVE}.refresher.behind")
+    end
+    sleep 0.6
+    assert page.evaluate_script("#{LIVE}.refresher.behind"), "The board drew itself again while a reply was being written"
+
+    assert_selector "#mail-board-column-#{@tool.id}-new #mail-board-card-#{read.id}"
+    assert_selector ".mail-board-panel form[data-controller~='compose']"
+    assert_selector ".mail-board-panel rhino-editor [contenteditable]", text: "On it this afternoon"
+
+    find(".mail-board-panel form[data-controller~='compose'] a[title='Close']").click
+    assert_no_selector ".mail-board-panel form[data-controller~='compose']"
+    assert_selector "#mail-board-column-#{@tool.id}-picked_up #mail-board-card-#{read.id}"
+    assert_no_selector "#mail-board-column-#{@tool.id}-new #mail-board-card-#{read.id}"
   end
 
   test "status change in the panel moves the card while the panel stays, and archive removes both" do
@@ -246,4 +303,36 @@ class MailBoardTest < ApplicationSystemTestCase
     find("#mail-board-card-#{unread.id}").click
     assert_selector ".mail-note", text: /#{@user.name} set the status to\s+Waiting on us/
   end
+
+  private
+    def wait_until_listening
+      wait_for_turbo
+      wait_for_stimulus "mail-board"
+      wait_for_stimulus "live", "main"
+      page.document.synchronize do
+        raise Capybara::ExpectationNotMet, "The page isn't listening to its tool yet" unless page.evaluate_script(
+          "Stimulus.getControllerForElementAndIdentifier(document.querySelector('main'), 'presence').listening === true")
+      end
+    end
+
+    def wait_for_compose_editor
+      wait_for_stimulus "compose"
+      page.document.synchronize do
+        raise Capybara::ExpectationNotMet, "The editor hasn't started" unless page.evaluate_script("Boolean(document.querySelector('.mail-board-panel rhino-editor')?.hasInitialized)")
+      end
+    end
+
+
+    # What the CLI does: a request to the JSON API with an access token
+    def through_the_api(verb, path, **body)
+      @token ||= @user.access_tokens.create!(name: "Terminal", permission: "write").token
+
+      uri = URI.join(page.server_url, path)
+      request = Net::HTTP.const_get(verb.to_s.capitalize).new(uri,
+        "Authorization" => "Bearer #{@token}", "Accept" => "application/json", "Content-Type" => "application/json")
+      request.body = body.to_json
+      response = Net::HTTP.start(uri.host, uri.port) { |http| http.request(request) }
+
+      assert_operator response.code.to_i, :<, 300, "#{verb.upcase} #{path} answered #{response.code}: #{response.body}"
+    end
 end
