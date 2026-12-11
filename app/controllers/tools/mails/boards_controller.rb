@@ -21,12 +21,12 @@ module Tools
           return
         end
 
-        @board = ::Mails::Board.new(@mail_account, more: params[:more], limit: params[:limit])
-        @columns = @board.columns
         if request.format.html? && !access_token_request?
           @account_labels = ::Mails::Label.account_names(@mail_account)
           load_open_conversation
         end
+        @board = ::Mails::Board.new(@mail_account, more: params[:more], limit: params[:limit])
+        @columns = @board.columns
         @active_column = params[:column].to_s.presence_in(::Mails::Board::COLUMNS) ||
           open_column_key ||
           ::Mails::Board::COLUMNS.first

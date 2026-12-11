@@ -148,6 +148,8 @@ module Tools
         assert_select ".mail-board-column", count: 5
         assert_select "#mail-board-card-#{unread.id}.selected[aria-current='true']"
         assert_select "#mail-board-card-#{unread.id} .mail-board-card-snippet", text: /Welcome/
+        assert_select "#mail-board-card-#{unread.id}.unread", count: 0
+        assert_select "#mail-board-card-#{unread.id} [data-unread-dot]", count: 0
         assert_select "turbo-frame#mail-content-#{@tool.id} .mail-subject", text: "Welcome to Dobase"
         assert_select "turbo-frame#mail-content-#{@tool.id} a[title='Close']"
         assert_select "turbo-frame#mail-content-#{@tool.id} a[aria-label='Back to board']"

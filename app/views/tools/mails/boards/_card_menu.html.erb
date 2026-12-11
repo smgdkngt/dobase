@@ -2,9 +2,7 @@
     Locals: card, tool, column_key %>
 <% id = card[:id] %>
 <%= render "components/context_menu", label: _("Conversation: %{subject}", subject: card[:subject].presence || _("(no subject)")) do %>
-  <%= render "components/menu_item", text: _("Open"), icon: "mail-open",
-        href: tool_mails_board_path(tool, open: id, folder: card[:folder]),
-        data: { turbo_frame: mail_frame_id(tool), action: "click->mail-board#selectCard", mail_board_card_id_param: id } %>
+  <%= render "components/menu_item", text: _("Open"), icon: "mail-open", data: { context_menu_press: "open" } %>
   <%= render "components/menu_divider" %>
   <% ::Mails::Board::COLUMNS.reject { |key| key == column_key || (key == "new" && !card[:can_move_to_new]) }.each do |target_key| %>
     <%= render "components/menu_item",
