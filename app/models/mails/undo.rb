@@ -99,11 +99,11 @@ module Mails
     private
 
     def put_back_status(messages)
-      return if restore_status.blank? || changed_status.blank?
+      return if restore_status.blank?
 
       changed_to = changed_status unless changed_status == Note::CLEAR_STATUS
       messages.uniq(&:thread_key).each do |message|
-        next unless message.note_status == changed_to
+        next if changed_status.present? && message.note_status != changed_to
 
         account.notes.create!(thread_key: message.thread_key, user: @user, body: "", status: restore_status)
       end

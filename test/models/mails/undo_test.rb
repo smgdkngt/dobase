@@ -164,14 +164,12 @@ module Mails
       assert_equal Note::CLEAR_STATUS, @message.notes.last.status
     end
 
-    test "a token that names no changed status puts no status back" do
+    test "a token from before changed statuses were named puts the status back as it did" do
       @account.notes.create!(thread_key: @message.thread_key, user: @user, body: "", status: "done")
       token = Undo.record(@account, :unarchive, [ @message ], user: @user, restore_status: "picked_up") { @account.archive(_1) }.token
 
-      assert_no_difference -> { @account.notes.count } do
-        find(token).apply
-      end
-      assert_equal "done", @message.reload.note_status
+      find(token).apply
+      assert_equal "picked_up", @message.reload.note_status
     end
 
     test "a token with an invalid restore_status is ignored" do

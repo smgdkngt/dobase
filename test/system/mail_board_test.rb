@@ -120,8 +120,7 @@ class MailBoardTest < ApplicationSystemTestCase
     card = "#mail-board-card-#{unread.id}"
 
     visit tool_mails_board_path(@tool)
-    wait_for_turbo
-    wait_for_stimulus "mail-board"
+    wait_until_listening
     assert_selector "#{card}.unread [data-unread-dot]"
     page.execute_script(<<~JS)
       window.redrawn = 0
@@ -135,6 +134,7 @@ class MailBoardTest < ApplicationSystemTestCase
     assert_selector "#{card}.selected[aria-current='true']"
     assert_no_selector "#{card} [data-unread-dot]"
     assert_no_selector "#{card}.unread"
+    sleep 0.6
     assert_equal 0, page.evaluate_script("window.redrawn"), "The board was drawn again"
   end
 
@@ -151,6 +151,8 @@ class MailBoardTest < ApplicationSystemTestCase
     wait_for_compose_editor
     find(".mail-board-panel rhino-editor [contenteditable]").send_keys("On it this afternoon")
     assert_selector ".mail-board-panel rhino-editor [contenteditable]", text: "On it this afternoon"
+    page.execute_script("document.activeElement.blur()")
+    assert page.evaluate_script("document.activeElement === document.body"), "The keyboard is still in the reply"
 
     through_the_api :post, tool_mail_board_move_path(@tool, read), column: "picked_up"
     page.document.synchronize do
@@ -311,7 +313,7 @@ class MailBoardTest < ApplicationSystemTestCase
       wait_for_stimulus "live", "main"
       page.document.synchronize do
         raise Capybara::ExpectationNotMet, "The page isn't listening to its tool yet" unless page.evaluate_script(
-          "Stimulus.getControllerForElementAndIdentifier(document.querySelector('main'), 'presence').listening === true")
+          "Stimulus.getControllerForElementAndIdentifier(document.querySelector('main'), 'presence')?.listening === true")
       end
     end
 
