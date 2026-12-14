@@ -149,7 +149,7 @@ module Tools
 
         expected = "Labels stay in Dobase: this mail server doesn't keep them."
         assert_select "#mail-labels-modal-#{@tool.id} .mail-labels-local-note", text: expected
-        assert_select ".mail-notes .mail-labels-local-note", text: expected
+        assert_select ".mail-notes-aside .mail-labels-local-note", text: expected
       end
 
       test "does not show local-only notice when server supports custom keywords" do

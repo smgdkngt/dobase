@@ -1855,3 +1855,7 @@ sv:
     "Only conversations from the inbox or archive can be moved to New.": "Endast konversationer från inkorgen eller arkivet kan flyttas till Ny."
     "%{author} cleared the status": "%{author} rensade status"
     "%{author} set the status to %{status}": "%{author} satte status till %{status}"
+    "Show the notes panel": "Visa anteckningspanelen"
+    "Show the internal notes panel beside open conversations. Status and labels stay visible when switched off.": "Visa panelen för interna anteckningar bredvid öppna konversationer. Status och etiketter förblir synliga när den är avstängd."
+    "Conversation status": "Konversationsstatus"
+    "No internal notes yet.": "Inga interna anteckningar ännu."

@@ -1855,3 +1855,7 @@ hi:
     "Only conversations from the inbox or archive can be moved to New.": "केवल इनबॉक्स या आर्काइव की बातचीत को नया में ले जाया जा सकता है।"
     "%{author} cleared the status": "%{author} ने स्थिति हटाई"
     "%{author} set the status to %{status}": "%{author} ने स्थिति %{status} पर सेट की"
+    "Show the notes panel": "नोट्स पैनल दिखाएं"
+    "Show the internal notes panel beside open conversations. Status and labels stay visible when switched off.": "खुली बातचीत के बगल में आंतरिक नोट्स पैनल दिखाएं। बंद होने पर भी स्थिति और लेबल दिखाई देते रहेंगे।"
+    "Conversation status": "बातचीत की स्थिति"
+    "No internal notes yet.": "अभी तक कोई आंतरिक नोट नहीं है।"

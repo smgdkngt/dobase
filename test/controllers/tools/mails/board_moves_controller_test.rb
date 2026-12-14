@@ -51,10 +51,11 @@ module Tools
         assert_response :success
         assert_select "#mail-board-card-#{@message.id} .mail-board-card-note-text", text: "Important context"
 
-        # List item keeps the text note
+        # List item shows the updated status chip without a note preview line
         get tool_mails_path(@tool)
         assert_response :success
-        assert_select "#conversation-#{@message.id} .mail-list-note-text", text: /Important context/
+        assert_select "#conversation-#{@message.id} .mail-list-subject-trail .badge", text: "Waiting on other"
+        assert_select "#conversation-#{@message.id} .mail-list-note-text", count: 0
 
         # Dutch reader sees the status-only note rendered in Dutch
         sign_in_as @other

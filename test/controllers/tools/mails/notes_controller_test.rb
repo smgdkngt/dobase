@@ -150,9 +150,10 @@ module Tools
 
         follow_redirect!
         assert_response :success
-        assert_select ".mail-notes .mail-note-body strong", text: "Handled"
+        assert_select ".mail-notes-aside .mail-note-body strong", text: "Handled"
         assert_no_match %r{<script>alert\(1\)</script>}, response.body
-        assert_select ".mail-list-note .badge", text: "Waiting on other"
+        assert_select ".mail-list-subject-trail .badge", text: "Waiting on other"
+        assert_select ".mail-list-note-text", count: 0
 
         note = @message.notes.last
         delete tool_mail_note_path(@tool, @message, note, folder: "inbox")
@@ -169,9 +170,9 @@ module Tools
 
         follow_redirect!
         assert_response :success
-        assert_select ".mail-notes .mail-note-body a[href='https://example.com'][target='_blank']", text: "safe"
-        assert_select ".mail-notes .mail-note-body a", count: 1
-        assert_select ".mail-notes .mail-note-body img", count: 0
+        assert_select ".mail-notes-aside .mail-note-body a[href='https://example.com'][target='_blank']", text: "safe"
+        assert_select ".mail-notes-aside .mail-note-body a", count: 1
+        assert_select ".mail-notes-aside .mail-note-body img", count: 0
         assert_no_match(/javascript:/i, response.body)
       end
 
@@ -243,9 +244,9 @@ module Tools
         get tool_mail_path(@tool, @message, folder: "inbox")
         assert_response :success
         assert_select ".mail-reading-head .badge", count: 0
-        assert_select ".mail-notes-header .badge", count: 0
+        assert_select ".mail-notes-aside .mail-status-segment-btn.is-active", count: 0
+        assert_select ".mail-notes-aside .mail-status-clear", count: 0
         assert_select ".mail-note .badge", text: "Status cleared"
-        assert_select "select[name=status] option[value=none]", text: "Clear status"
       end
 
       test "stale status is exposed in JSON index/show/notes and rendered dimmed with new reply hint in HTML" do
@@ -291,12 +292,12 @@ module Tools
         sign_in_as @user
         get tool_mail_path(@tool, @message, folder: "inbox")
         assert_response :success
-        assert_select ".mail-list-note .mail-note-status.is-stale .badge.badge-muted", text: "Waiting on other"
-        assert_select ".mail-list-note .mail-note-stale-hint", text: "· new reply"
-        assert_select ".mail-reading-head .mail-note-status.is-stale .badge.badge-muted", text: "Waiting on other"
-        assert_select ".mail-reading-head .mail-note-stale-hint", text: "· new reply"
-        assert_select ".mail-notes-header .mail-note-status.is-stale .badge.badge-muted", text: "Waiting on other"
-        assert_select ".mail-notes-header .mail-note-stale-hint", text: "· new reply"
+        assert_select ".mail-list-subject-trail .mail-note-status.is-stale .badge.badge-muted", text: "Waiting on other"
+        assert_select ".mail-list-subject-trail .mail-note-stale-hint", text: "· new reply"
+        assert_select ".mail-reading-head .mail-note-status", count: 0
+        assert_select ".mail-notes-aside .mail-notes-drawer-toggle .mail-note-status.is-stale .badge.badge-muted", text: "Waiting on other"
+        assert_select ".mail-notes-aside .mail-notes-aside-status .mail-note-stale-hint", text: "· new reply"
+        assert_select ".mail-notes-aside .mail-status-segment-btn--waiting_on_other.is-active.is-stale"
       end
 
       test "synced IMAP status is never stale and does not override a note with status none" do
@@ -350,6 +351,59 @@ module Tools
         get tool_mail_notes_path(@tool, @message), headers: @headers, as: :json
         assert_nil response.parsed_body["status"]
         assert_equal false, response.parsed_body["status_stale"]
+      end
+
+      test "notes_panel setting hides the notes aside when off while keeping status, labels, and API" do
+        @account.notes.create!(thread_key: @message.thread_key, user: @user, body: "Internal context", status: "picked_up")
+        @account.add_label(@message, "Urgent")
+        sign_in_as @user
+
+        # Default: notes_panel is enabled
+        assert @account.notes_panel?
+        get tool_mail_path(@tool, @message, folder: "inbox")
+        assert_response :success
+        assert_select "aside.mail-notes-aside"
+        assert_select ".mail-notes-aside .mail-note-body", text: /Internal context/
+        assert_select ".mail-notes-aside .mail-status-segment-btn--picked_up.is-active"
+        assert_select ".mail-reading-title-row .badge", count: 0
+        assert_select ".mail-reading-labels a.mail-label-chip", text: /Urgent/
+        assert_select "#conversation-#{@message.id} .mail-list-subject-trail .badge", text: "Picked up"
+        assert_select "#conversation-#{@message.id} .mail-list-note a.mail-label-list-chip", text: /Urgent/
+        assert_select ".mail-list-note-text", count: 0
+
+        # Disabled: no notes panel, status chip stays in list and conversation header, labels stay
+        @account.update!(notes_panel: false)
+        get tool_mail_path(@tool, @message, folder: "inbox")
+        assert_response :success
+        assert_select "aside.mail-notes-aside", count: 0
+        assert_select ".mail-reading-title-row .badge", text: "Picked up"
+        assert_select ".mail-reading-labels a.mail-label-chip", text: /Urgent/
+        assert_select "#conversation-#{@message.id} .mail-list-subject-trail .badge", text: "Picked up"
+        assert_select "#conversation-#{@message.id} .mail-list-note a.mail-label-list-chip", text: /Urgent/
+        assert_select ".mail-list-note-text", count: 0
+
+        # Notes remain accessible via JSON API even with notes_panel off
+        get tool_mail_notes_path(@tool, @message), headers: @headers, as: :json
+        assert_response :success
+        assert_equal "picked_up", response.parsed_body["status"]
+        assert_equal [ "Internal context" ], response.parsed_body["notes"].map { |n| n["body"] }
+      end
+
+      test "account settings form renders and saves notes_panel" do
+        sign_in_as @user
+        assert @account.notes_panel?
+
+        get edit_tool_path(@tool, tab: "email")
+        assert_response :success
+        assert_select "input[type=checkbox][name='mails_account[notes_panel]'][checked]"
+
+        patch tool_mails_account_path(@tool), params: { mails_account: { notes_panel: "0" } }
+        assert_redirected_to tool_mails_path(@tool)
+        assert_not @account.reload.notes_panel?
+
+        patch tool_mails_account_path(@tool), params: { mails_account: { notes_panel: "1" } }
+        assert_redirected_to tool_mails_path(@tool)
+        assert @account.reload.notes_panel?
       end
     end
   end

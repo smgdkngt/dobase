@@ -10,29 +10,50 @@ class MailNotesTest < ApplicationSystemTestCase
     sign_in_as @user
   end
 
-  test "adding a note shows it in the conversation with its status chip and in the list" do
+  test "notes panel renders beside the conversation on wide screens, adds notes, and updates status" do
+    mails_accounts(:primary).notes.create!(
+      thread_key: @message.thread_key,
+      user: @user,
+      body: "Existing note for context"
+    )
+
     visit tool_mail_path(@tool, @message)
     wait_for_turbo
 
-    within(".mail-notes") do
+    assert_selector "aside.mail-notes-aside", visible: true
+    assert_selector ".mail-notes-aside .mail-note-body", text: "Existing note for context"
+
+    # Panel sits to the right of the reading pane on wide screens
+    aside_right_of_reader = page.evaluate_script(<<~JS)
+      (() => {
+        const reader = document.querySelector(".mail-message-in").getBoundingClientRect()
+        const aside = document.querySelector("aside.mail-notes-aside").getBoundingClientRect()
+        return aside.left >= reader.right - 2 && aside.width >= 200
+      })()
+    JS
+    assert aside_right_of_reader, "Expected the notes panel to sit to the right of the conversation"
+
+    within("aside.mail-notes-aside") do
       fill_in "Add a note", with: "**Picked up** by Domein Eilers\nSecond line"
-      select "Picked up", from: "Status"
       click_button "Add note"
     end
 
-    within(".mail-notes") do
+    within("aside.mail-notes-aside") do
       assert_selector ".mail-note-body strong", text: "Picked up"
-      assert_selector ".mail-note .badge", text: "Picked up"
+      click_button "Picked up"
     end
-    assert_selector ".mail-reading-head .badge", text: "Picked up"
+
+    within("aside.mail-notes-aside") do
+      assert_selector ".mail-status-segment-btn--picked_up.is-active"
+    end
 
     within("#conversation-#{@message.id}") do
-      assert_selector ".mail-list-note .badge", text: "Picked up"
-      assert_selector ".mail-list-note-text", text: "Picked up by Domein Eilers"
+      assert_selector ".mail-list-subject-trail .badge", text: "Picked up"
+      assert_no_selector ".mail-list-note-text"
     end
   end
 
-  test "deleting a note from its menu removes it from the conversation and list" do
+  test "deleting a note from its menu removes it from the panel and list" do
     note = mails_accounts(:primary).notes.create!(
       thread_key: @message.thread_key,
       user: @user,
@@ -44,8 +65,9 @@ class MailNotesTest < ApplicationSystemTestCase
     wait_for_turbo
 
     assert_selector "#mails_note_#{note.id}", text: "Temporary status note"
-    assert_selector "#conversation-#{@message.id} .mail-list-note .badge", text: "Waiting on us"
+    assert_selector "#conversation-#{@message.id} .mail-list-subject-trail .badge", text: "Waiting on us"
 
+    find("#mails_note_#{note.id}").hover
     find("#mails_note_#{note.id} button[title='Note actions']").click
     find("[role=menuitem]", text: "Delete note").click
     within("dialog#turbo-confirm-dialog[open]") do
@@ -54,7 +76,7 @@ class MailNotesTest < ApplicationSystemTestCase
     end
 
     assert_no_selector "#mails_note_#{note.id}"
-    assert_no_selector "#conversation-#{@message.id} .mail-list-note"
+    assert_no_selector "#conversation-#{@message.id} .mail-list-subject-trail .badge"
   end
 
   test "clearing status removes the chip and a newer reply marks an active status stale" do
@@ -79,16 +101,67 @@ class MailNotesTest < ApplicationSystemTestCase
     visit tool_mail_path(@tool, @message)
     wait_for_turbo
 
-    assert_selector ".mail-reading-head .mail-note-status.is-stale .badge-muted", text: "Waiting on other"
-    assert_selector ".mail-reading-head .mail-note-stale-hint", text: "· new reply"
+    assert_selector ".mail-list-subject-trail .mail-note-status.is-stale .badge-muted", text: "Waiting on other"
+    assert_selector "aside.mail-notes-aside .mail-notes-aside-status .mail-note-stale-hint", text: "· new reply"
+    assert_selector "aside.mail-notes-aside .mail-status-segment-btn--waiting_on_other.is-active.is-stale"
 
-    within(".mail-notes") do
-      fill_in "Add a note", with: "Back in triage"
-      select "Clear status", from: "Status"
-      click_button "Add note"
+    within("aside.mail-notes-aside") do
+      click_button "Clear"
     end
 
-    assert_no_selector ".mail-reading-head .badge"
-    assert_selector ".mail-note .badge", text: "Status cleared"
+    assert_no_selector ".mail-list-subject-trail .badge"
+    assert_no_selector "aside.mail-notes-aside .mail-status-segment-btn.is-active"
+    assert_selector ".mail-note", text: /cleared the status/
+  end
+
+  test "switching notes_panel off hides the panel while keeping status visible" do
+    mails_accounts(:primary).notes.create!(
+      thread_key: @message.thread_key,
+      user: @user,
+      body: "Kept in database",
+      status: "picked_up"
+    )
+    mails_accounts(:primary).update!(notes_panel: false)
+
+    visit tool_mail_path(@tool, @message)
+    wait_for_turbo
+
+    assert_no_selector "aside.mail-notes-aside"
+    assert_selector ".mail-reading-head .badge", text: "Picked up"
+    assert_selector "#conversation-#{@message.id} .mail-list-subject-trail .badge", text: "Picked up"
+    assert_no_selector ".mail-list-note-text"
+  end
+
+  test "on a narrow screen the notes panel collapses into a top drawer above the conversation" do
+    mails_accounts(:primary).notes.create!(
+      thread_key: @message.thread_key,
+      user: @user,
+      body: "Mobile note",
+      status: "waiting_on_us"
+    )
+    page.current_window.resize_to(390, 844)
+
+    visit tool_mail_path(@tool, @message)
+    wait_for_turbo
+    wait_for_stimulus "collapse", "aside.mail-notes-aside"
+
+    assert_selector ".mail-notes-drawer-toggle", visible: true
+    assert_selector ".mail-notes-drawer-toggle .badge", text: "Waiting on us"
+    assert_no_selector ".mail-notes-aside-body", visible: true
+
+    above_reader = page.evaluate_script(<<~JS)
+      (() => {
+        const aside = document.querySelector("aside.mail-notes-aside").getBoundingClientRect()
+        const reader = document.querySelector(".mail-message-in").getBoundingClientRect()
+        return aside.bottom <= reader.top + 2
+      })()
+    JS
+    assert above_reader, "Expected the notes drawer to sit above the conversation on narrow screens"
+
+    find(".mail-notes-drawer-toggle").click
+    assert_selector ".mail-notes-aside-body", visible: true
+    assert_selector ".mail-notes-aside-body .mail-note-body", text: "Mobile note"
+  ensure
+    page.current_window.resize_to(1400, 1400)
   end
 end

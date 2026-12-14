@@ -2058,3 +2058,7 @@ ar:
     "Only conversations from the inbox or archive can be moved to New.": "يمكن نقل المحادثات من البريد الوارد أو الأرشيف فقط إلى جديد."
     "%{author} cleared the status": "مسح %{author} الحالة"
     "%{author} set the status to %{status}": "ضبط %{author} الحالة على %{status}"
+    "Show the notes panel": "إظهار لوحة الملاحظات"
+    "Show the internal notes panel beside open conversations. Status and labels stay visible when switched off.": "إظهار لوحة الملاحظات الداخلية بجانب المحادثات المفتوحة. تبقى الحالة والتسميات مرئية عند إيقافها."
+    "Conversation status": "حالة المحادثة"
+    "No internal notes yet.": "لا توجد ملاحظات داخلية بعد."

@@ -1791,3 +1791,7 @@ zh:
     "Only conversations from the inbox or archive can be moved to New.": "只有收件箱或归档中的会话才能移动到新消息。"
     "%{author} cleared the status": "%{author}清除了状态"
     "%{author} set the status to %{status}": "%{author}将状态设为%{status}"
+    "Show the notes panel": "显示备注面板"
+    "Show the internal notes panel beside open conversations. Status and labels stay visible when switched off.": "在打开的会话旁显示内部备注面板。关闭后，状态和标签仍会保持显示。"
+    "Conversation status": "会话状态"
+    "No internal notes yet.": "暂无内部备注。"

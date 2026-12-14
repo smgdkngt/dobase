@@ -48,8 +48,15 @@
       </span>
       <span class="mail-list-subject">
         <span class="truncate" dir="auto"><%= conversation[:subject] %></span>
-        <% if local_assigns[:searching] %>
-          <span class="mail-list-folder ms-auto" title="<%= _("In %{folder}", folder: mail_folder_name(current_folder)) %>"><%= render "shared/icon", name: mail_view_icon(current_folder), size: 11 %><span class="truncate" dir="auto"><%= mail_view_name(current_folder) %></span></span>
+        <% if conversation[:status].present? || local_assigns[:searching] %>
+          <span class="mail-list-subject-trail ms-auto">
+            <% if conversation[:status].present? %>
+              <%= mail_note_status_chip(conversation[:status], stale: conversation[:status_stale]) %>
+            <% end %>
+            <% if local_assigns[:searching] %>
+              <span class="mail-list-folder" title="<%= _("In %{folder}", folder: mail_folder_name(current_folder)) %>"><%= render "shared/icon", name: mail_view_icon(current_folder), size: 11 %><span class="truncate" dir="auto"><%= mail_view_name(current_folder) %></span></span>
+            <% end %>
+          </span>
         <% end %>
       </span>
       <% if conversation[:preview].present? %>
@@ -57,11 +64,8 @@
       <% end %>
     <% end %>
     <% labels = conversation[:labels] || [] %>
-    <% if conversation[:status].present? || labels.any? || conversation[:latest_note].present? %>
+    <% if labels.any? %>
       <div class="mail-list-note">
-        <% if conversation[:status].present? %>
-          <%= mail_note_status_chip(conversation[:status], stale: conversation[:status_stale]) %>
-        <% end %>
         <% labels.first(2).each do |label_name| %>
           <%= render "components/badge",
                 text: label_name,
@@ -77,12 +81,6 @@
         <% end %>
         <% if labels.size > 2 %>
           <%= render "components/badge", text: "+#{labels.size - 2}", variant: :muted, size: :sm %>
-        <% end %>
-        <% if conversation[:latest_note].present? %>
-          <span class="mail-list-note-text" dir="auto">
-            <%= render "shared/icon", name: "sticky-note", size: 11, class: "shrink-0" %>
-            <span class="truncate"><%= conversation[:latest_note].first_line %></span>
-          </span>
         <% end %>
       </div>
     <% end %>

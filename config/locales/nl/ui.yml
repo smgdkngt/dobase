@@ -1855,3 +1855,7 @@ nl:
     "Only conversations from the inbox or archive can be moved to New.": "Alleen gesprekken uit de inbox of het archief kunnen naar Nieuw worden verplaatst."
     "%{author} cleared the status": "%{author} wiste de status"
     "%{author} set the status to %{status}": "%{author} zette de status op %{status}"
+    "Show the notes panel": "Notitiepaneel tonen"
+    "Show the internal notes panel beside open conversations. Status and labels stay visible when switched off.": "Toon het paneel met interne notities naast geopende gesprekken. Status en labels blijven zichtbaar als dit uitstaat."
+    "Conversation status": "Gespreksstatus"
+    "No internal notes yet.": "Nog geen interne notities."

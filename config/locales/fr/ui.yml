@@ -1855,3 +1855,7 @@ fr:
     "Only conversations from the inbox or archive can be moved to New.": "Seules les conversations de la boîte de réception ou des archives peuvent être déplacées vers Nouveau."
     "%{author} cleared the status": "%{author} a effacé le statut"
     "%{author} set the status to %{status}": "%{author} a défini le statut sur %{status}"
+    "Show the notes panel": "Afficher le panneau des notes"
+    "Show the internal notes panel beside open conversations. Status and labels stay visible when switched off.": "Affiche le panneau de notes internes à côté des conversations ouvertes. Le statut et les étiquettes restent visibles lorsqu'il est désactivé."
+    "Conversation status": "Statut de la conversation"
+    "No internal notes yet.": "Aucune note interne pour le moment."

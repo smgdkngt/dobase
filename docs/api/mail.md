@@ -229,7 +229,8 @@ replacing any previous status keyword without touching `\Flagged` (`status: "non
 removes all four status keywords without adding a new one). Messages that arrive
 later in the conversation inherit the status in Dobase without getting the keyword
 written onto them on the server. Creating a note emits a `mail.noted` event
-(including any status change).
+(including any status change). Notes remain stored and available through the
+API even when the account's `notes_panel` setting is switched off.
 
 `GET /tools/:tool_id/mails/:id/notes` lists the conversation's notes, oldest
 first, along with its derived `status` (the status of the newest note that set
@@ -353,7 +354,7 @@ conversations. Allowed with a read-only token. Optional parameters:
 ```json
 {
   "tool": { "id": 8, "name": "Mail", "type": "mail", "url": "...", "created_at": "...", "updated_at": "..." },
-  "account": { "email_address": "sophie@moonshot-snacks.com", "display_name": null, "archive_on_done": false },
+  "account": { "email_address": "sophie@moonshot-snacks.com", "display_name": null, "archive_on_done": false, "notes_panel": true },
   "url": "https://dobase.example.com/tools/8/mails/board",
   "columns": [
     {

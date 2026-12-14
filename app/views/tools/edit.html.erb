@@ -299,6 +299,16 @@
               <p class="help-text"><%= _("Automatically archive conversations when moving them to Done on the mail board.") %></p>
             </div>
 
+            <%# Notes panel %>
+            <div class="mb-5">
+              <h3 class="text-sm font-semibold text-text-primary mb-3"><%= _("Notes") %></h3>
+              <label class="flex items-center gap-2 cursor-pointer">
+                <%= f.check_box :notes_panel, class: "w-4 h-4 rounded border-border text-accent" %>
+                <span class="text-sm text-text-primary"><%= _("Show the notes panel") %></span>
+              </label>
+              <p class="help-text"><%= _("Show the internal notes panel beside open conversations. Status and labels stay visible when switched off.") %></p>
+            </div>
+
             <%# Auto-refresh %>
             <div class="mb-5">
               <h3 class="text-sm font-semibold text-text-primary mb-3"><%= _("Auto-refresh") %></h3>

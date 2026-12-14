@@ -359,6 +359,13 @@ class ScreenshotScenes < ApplicationSystemTestCase
     one_tool page_of("Mail", "mails/#{mail("Seed Round Follow-up").id}")
   end
 
+  scene "phone/mail-conversation-notes", size: PHONE do
+    one_tool page_of("Mail", "mails/#{mail("Seed Round Follow-up").id}")
+    wait_for_stimulus "collapse", "aside.mail-notes-aside"
+    find(".mail-notes-drawer-toggle").click
+    assert_selector ".mail-notes-aside-body", visible: true
+  end
+
   scene "phone/mail-board", size: PHONE do
     one_tool page_of("Mail", "mails/board")
     assert_selector ".mail-board-tabs .mail-board-tab", count: 5

@@ -109,6 +109,7 @@ module Tools
         body = response.parsed_body
         assert_equal @tool.id, body.dig("tool", "id")
         assert_equal false, body.dig("account", "archive_on_done")
+        assert_equal true, body.dig("account", "notes_panel")
         assert_equal ::Mails::Board::COLUMNS, body["columns"].map { |c| c["key"] }
 
         new_col = body["columns"].find { |c| c["key"] == "new" }

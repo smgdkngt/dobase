@@ -1855,3 +1855,7 @@ da:
     "Only conversations from the inbox or archive can be moved to New.": "Kun samtaler fra indbakken eller arkivet kan flyttes til Ny."
     "%{author} cleared the status": "%{author} ryddede status"
     "%{author} set the status to %{status}": "%{author} satte status til %{status}"
+    "Show the notes panel": "Vis notepanelet"
+    "Show the internal notes panel beside open conversations. Status and labels stay visible when switched off.": "Vis panelet med interne noter ved siden af åbne samtaler. Status og etiketter forbliver synlige, når det er slået fra."
+    "Conversation status": "Samtalestatus"
+    "No internal notes yet.": "Ingen interne noter endnu."

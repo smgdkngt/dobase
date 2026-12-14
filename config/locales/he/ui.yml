@@ -1899,3 +1899,7 @@ he:
     "Only conversations from the inbox or archive can be moved to New.": "ניתן להעביר לחדש רק שיחות מהדואר הנכנס או מהארכיון."
     "%{author} cleared the status": "%{author} ניקה את הסטטוס"
     "%{author} set the status to %{status}": "%{author} הגדיר את הסטטוס ל-%{status}"
+    "Show the notes panel": "הצגת חלונית ההערות"
+    "Show the internal notes panel beside open conversations. Status and labels stay visible when switched off.": "הצגת חלונית ההערות הפנימיות לצד שיחות פתוחות. הסטטוס והתוויות נשארים גלויים כשהאפשרות כבויה."
+    "Conversation status": "סטטוס השיחה"
+    "No internal notes yet.": "אין עדיין הערות פנימיות."

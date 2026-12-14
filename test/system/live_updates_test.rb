@@ -245,10 +245,10 @@ class LiveUpdatesTest < ApplicationSystemTestCase
     through_the_api :post, tool_mail_notes_path(tool, read),
       body: "Picked up by agent · fix in review", status: "picked_up"
 
-    assert_selector ".mail-notes .mail-note", text: "Picked up by agent · fix in review"
-    assert_selector ".mail-reading-head .badge", text: "Picked up"
-    assert_selector "#conversation-#{read.id} .mail-list-note .badge", text: "Picked up"
-    assert_selector "#conversation-#{read.id} .mail-list-note-text", text: "Picked up by agent · fix in review"
+    assert_selector ".mail-notes-aside .mail-note", text: "Picked up by agent · fix in review"
+    assert_selector ".mail-notes-aside .mail-status-segment-btn--picked_up.is-active"
+    assert_selector "#conversation-#{read.id} .mail-list-subject-trail .badge", text: "Picked up"
+    assert_no_selector "#conversation-#{read.id} .mail-list-note-text"
     assert_same_page
   end
 

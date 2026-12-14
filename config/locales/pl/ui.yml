@@ -1979,3 +1979,7 @@ pl:
     "Only conversations from the inbox or archive can be moved to New.": "Do Nowe można przenosić tylko wątki z Odebranych lub archiwum."
     "%{author} cleared the status": "%{author} wyczyścił(a) status"
     "%{author} set the status to %{status}": "%{author} ustawił(a) status na %{status}"
+    "Show the notes panel": "Pokaż panel notatek"
+    "Show the internal notes panel beside open conversations. Status and labels stay visible when switched off.": "Wyświetla panel notatek wewnętrznych obok otwartych rozmów. Po wyłączeniu status i etykiety pozostają widoczne."
+    "Conversation status": "Status rozmowy"
+    "No internal notes yet.": "Brak notatek wewnętrznych."

@@ -1855,3 +1855,7 @@ de:
     "Only conversations from the inbox or archive can be moved to New.": "Nur Konversationen aus dem Posteingang oder Archiv können nach Neu verschoben werden."
     "%{author} cleared the status": "%{author} hat den Status entfernt"
     "%{author} set the status to %{status}": "%{author} hat den Status auf %{status} gesetzt"
+    "Show the notes panel": "Notizen-Panel anzeigen"
+    "Show the internal notes panel beside open conversations. Status and labels stay visible when switched off.": "Zeigt das Panel für interne Notizen neben geöffneten Unterhaltungen an. Status und Labels bleiben sichtbar, wenn es ausgeschaltet ist."
+    "Conversation status": "Unterhaltungsstatus"
+    "No internal notes yet.": "Noch keine internen Notizen."

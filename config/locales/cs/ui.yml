@@ -1979,3 +1979,7 @@ cs:
     "Only conversations from the inbox or archive can be moved to New.": "Do Nové lze přesunout pouze konverzace z doručené pošty nebo archivu."
     "%{author} cleared the status": "%{author} vymazal stav"
     "%{author} set the status to %{status}": "%{author} nastavil stav na %{status}"
+    "Show the notes panel": "Zobrazovat panel poznámek"
+    "Show the internal notes panel beside open conversations. Status and labels stay visible when switched off.": "Zobrazí panel interních poznámek vedle otevřených konverzací. Stav a štítky zůstanou viditelné i po vypnutí."
+    "Conversation status": "Stav konverzace"
+    "No internal notes yet.": "Zatím žádné interní poznámky."

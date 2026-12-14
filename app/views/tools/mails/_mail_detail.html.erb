@@ -11,6 +11,7 @@
   compose_frame_data = @from_board ? { turbo_frame: mail_frame_id(@tool) } : {}
   current_column = @conversation_status.presence || "new"
   status_menu_id = "mail-board-status-menu-#{@tool.id}"
+  show_notes_panel = @tool.mail_account&.notes_panel? && !@selected_message.draft?
 %>
 <div class="mail-detail-header bg-surface border-b border-border-light px-4 py-3 flex items-center justify-between gap-4"
      data-open-message-id="<%= @selected_message.id %>">
@@ -188,7 +189,7 @@
     <header class="mail-reading-head">
       <div class="mail-reading-title-row">
         <h1 class="reading-title mail-subject" dir="auto"><%= @selected_message.normalized_subject.presence || _("(No subject)") %></h1>
-        <% if @conversation_status.present? %>
+        <% if @conversation_status.present? && !show_notes_panel %>
           <%= mail_note_status_chip(@conversation_status, stale: @conversation_status_stale) %>
         <% end %>
       </div>
@@ -218,9 +219,12 @@
             open: index == @conversation_messages.length - 1 || unread_ids.include?(msg.id),
             names: recipient_names %>
     <% end %>
-    <%= render "tools/mails/notes" unless @selected_message.draft? %>
   </div>
 </div>
+
+<% if show_notes_panel %>
+  <%= render "tools/mails/notes_aside" %>
+<% end %>
 
 <div class="mail-reply-bar bg-surface border-t border-border-light p-3.5">
   <div class="mail-reply-row">

@@ -2,7 +2,7 @@ json.tool do
   json.partial! "tools/tool", tool: @tool
 end
 json.account do
-  json.(@mail_account, :email_address, :display_name, :archive_on_done)
+  json.(@mail_account, :email_address, :display_name, :archive_on_done, :notes_panel)
 end
 json.url tool_mails_board_url(@tool)
 

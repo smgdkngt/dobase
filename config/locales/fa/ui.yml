@@ -1737,3 +1737,7 @@ fa:
     "Only conversations from the inbox or archive can be moved to New.": "فقط گفتگوهای صندوق ورودی یا بایگانی را می‌توان به جدید منتقل کرد."
     "%{author} cleared the status": "%{author} وضعیت را پاک کرد"
     "%{author} set the status to %{status}": "%{author} وضعیت را روی %{status} گذاشت"
+    "Show the notes panel": "نمایش پنل یادداشت‌ها"
+    "Show the internal notes panel beside open conversations. Status and labels stay visible when switched off.": "پنل یادداشت‌های داخلی را کنار گفتگوهای باز نشان می‌دهد. در صورت خاموش بودن، وضعیت و برچسب‌ها همچنان دیده می‌شوند."
+    "Conversation status": "وضعیت گفتگو"
+    "No internal notes yet.": "هنوز یادداشت داخلی ثبت نشده است."

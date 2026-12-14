@@ -1917,3 +1917,7 @@ ro:
     "Only conversations from the inbox or archive can be moved to New.": "Doar conversațiile din mesaje primite sau arhivă pot fi mutate în Nou."
     "%{author} cleared the status": "%{author} a șters starea"
     "%{author} set the status to %{status}": "%{author} a setat starea la %{status}"
+    "Show the notes panel": "Afișează panoul de note"
+    "Show the internal notes panel beside open conversations. Status and labels stay visible when switched off.": "Afișează panoul cu note interne lângă conversațiile deschise. Starea și etichetele rămân vizibile când este dezactivat."
+    "Conversation status": "Starea conversației"
+    "No internal notes yet.": "Nu există încă note interne."

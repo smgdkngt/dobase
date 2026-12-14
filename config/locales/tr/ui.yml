@@ -1855,3 +1855,7 @@ tr:
     "Only conversations from the inbox or archive can be moved to New.": "Yalnızca gelen kutusu veya arşivdeki görüşmeler Yeni sütununa taşınabilir."
     "%{author} cleared the status": "%{author} durumu temizledi"
     "%{author} set the status to %{status}": "%{author} durumu %{status} olarak ayarladı"
+    "Show the notes panel": "Notlar panelini göster"
+    "Show the internal notes panel beside open conversations. Status and labels stay visible when switched off.": "Açık görüşmelerin yanında dahili notlar panelini gösterir. Kapatıldığında durum ve etiketler görünür kalır."
+    "Conversation status": "Görüşme durumu"
+    "No internal notes yet.": "Henüz dahili not yok."

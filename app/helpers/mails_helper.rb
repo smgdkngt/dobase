@@ -270,14 +270,6 @@ module MailsHelper
     end
   end
 
-  def mail_note_status_options
-    [
-      [ _("No status change"), "" ],
-      *::Mails::Note::STATUSES.map { |status| [ mail_note_status_label(status), status ] },
-      [ _("Clear status"), ::Mails::Note::CLEAR_STATUS ]
-    ]
-  end
-
   def mail_label_search_path(tool, name)
     tool_mails_path(tool, q: ::Mails::SearchQuery.format_token("label", name))
   end
