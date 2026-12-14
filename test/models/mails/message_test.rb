@@ -111,6 +111,22 @@ module Mails
       assert_equal "", account.messages.new.snippet
     end
 
+    test "preview and snippet strip invisible padding characters and collapse Unicode whitespace" do
+      account = mails_accounts(:primary)
+      padded = "\u00A0\u034F\u200C\u00AD\uFEFF\u115F\u1160\u3164\uFFA0\u2800  Beste,\u00A0\u200B\u00A0Je\u3000bestelling\n\tis onderweg!\u00A0\u200C"
+      message = account.messages.new(body_plain: padded)
+
+      assert_equal "Beste, Je bestelling is onderweg!", message.preview
+      assert_equal "Beste, Je bestelling is onderweg!", message.snippet
+
+      html_padded = account.messages.new(body_html: "<p>\u00A0\u034F\u200C\u2800Beste,\u00A0klant</p>")
+      assert_equal "Beste, klant", html_padded.snippet
+
+      blank_padding = account.messages.new(body_plain: "\u00A0\u034F\u200C\u2800\u3164 ")
+      assert_equal "", blank_padding.preview
+      assert_equal "", blank_padding.snippet
+    end
+
     test "recipient_names normalizes keys, drops blanks and address-only names, and stores nil when empty" do
       @message.update!(recipient_names: { " Ann@Example.com " => " Ann Lee ", "same@example.com" => "SAME@EXAMPLE.COM", "blank@example.com" => "  " })
       assert_equal({ "ann@example.com" => "Ann Lee" }, @message.reload.recipient_names)

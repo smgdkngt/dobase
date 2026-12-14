@@ -22,14 +22,39 @@
     @apply col-span-full;
   }
 
+  /* Narrow (a phone or a narrow tile): the folder name becomes the bar's title;
+     the account name stays for screen readers and moves into the top of the folder menu */
+  .mail-topbar:has(.mail-folder-picker) .mail-topbar-title {
+    @variant narrow {
+      @apply sr-only;
+    }
+  }
+
   /* The folder you are in, beside the title; the folders as a menu under it */
   .mail-folder-picker {
-    @apply min-w-0;
+    @apply relative min-w-0;
+
+    @variant narrow {
+      @apply -ms-2;
+    }
   }
 
   .mail-folder-picker-button {
-    @apply flex items-center gap-1.5 min-w-0 max-w-48 px-2 py-1 rounded-lg text-sm text-text-secondary
+    @apply flex items-center gap-1.5 min-w-0 px-2 py-1 rounded-lg text-sm text-text-secondary
            hover:bg-background-tertiary hover:text-text-primary transition-colors;
+    max-width: min(12rem, 100%);
+
+    @variant narrow {
+      @apply max-w-full text-[0.9375rem] leading-6 font-semibold tracking-[-0.01em] text-text-primary;
+    }
+  }
+
+  .mail-folder-menu-account {
+    @apply hidden px-4 py-1.5 mb-1 border-b border-border-light text-xs text-text-tertiary truncate text-start;
+
+    @variant narrow {
+      @apply block;
+    }
   }
 
   /* The search stays open while its filters are, which take the keyboard from the field */
@@ -1111,7 +1136,7 @@
   }
 
   .mail-folder-count {
-    @apply text-sm font-semibold text-accent;
+    @apply shrink-0 text-sm font-semibold text-accent;
   }
 
   /* Reading pane settles in on each message switch instead of hard-cutting */
@@ -1555,6 +1580,10 @@ body:has(.mail-layout) .flash-toast {
   /* List | Board view switcher in the mail topbar */
   .mail-view-switch {
     @apply inline-flex items-center shrink-0 rounded-lg bg-background-secondary p-0.5 text-xs;
+
+    @variant narrow {
+      @apply ms-auto;
+    }
   }
 
   .mail-view-switch-link {

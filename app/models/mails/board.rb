@@ -268,7 +268,7 @@ module Mails
         subject: latest_overall.normalized_subject.presence || "(No subject)",
         from: primary.display_from,
         from_address: primary.from_address,
-        preview: latest_overall.read_attribute(:board_preview_text).to_s.gsub(/\s+/, " ").strip.truncate(120),
+        preview: Message.preview_text(latest_overall.read_attribute(:board_preview_text)),
         sent_at: displayed_date.sent_at || displayed_date.created_at,
         read: summary.unread_count.zero?,
         starred: summary.starred,

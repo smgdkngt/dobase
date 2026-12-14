@@ -172,9 +172,16 @@ module Mails
       from_name.presence || from_address
     end
 
+    # Strips invisible formatting/filler characters (preheader padding) and collapses
+    # all Unicode whitespace (including NBSP) to a single space.
+    def self.preview_text(text, length: 120, **truncate_options)
+      return "" if text.blank?
+
+      text.to_s.gsub(Event::UNSEEN, "").gsub(/[[:space:]]+/, " ").strip.truncate(length, **truncate_options)
+    end
+
     def preview
-      return "" if body_plain.blank?
-      body_plain.gsub(/\s+/, " ").strip.truncate(120)
+      self.class.preview_text(body_plain)
     end
 
     # What a closed message in its conversation starts with: its own words on one line,
@@ -185,7 +192,7 @@ module Mails
       else
         TrailingQuote.split_text(body_plain.to_s).first
       end
-      text.squish.truncate(200, separator: " ")
+      self.class.preview_text(text, length: 200, separator: " ")
     end
 
     # The attachments the HTML shows as pictures (<img src="cid:...">), by the ID it uses

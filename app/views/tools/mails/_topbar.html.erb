@@ -5,7 +5,7 @@
 <% title_html = capture do %>
   <h1 class="tool-topbar-title mail-topbar-title"><%= @tool.name %></h1>
 
-  <div class="relative mail-folder-picker">
+  <div class="mail-folder-picker">
     <button type="button"
             class="mail-folder-picker-button"
             aria-haspopup="menu"
@@ -20,6 +20,7 @@
     </button>
 
     <div id="mail-folder-menu-<%= @tool.id %>" popover="auto" class="popover-menu" style="position-anchor: --mail-folder-btn-<%= @tool.id %>; position-area: block-end span-inline-end">
+      <div class="mail-folder-menu-account" dir="auto"><%= @tool.name %></div>
       <%= render "tools/mails/folder_links", folders: folders, rail: false %>
     </div>
   </div>
