@@ -127,6 +127,25 @@ module Mails
       assert_equal "", blank_padding.snippet
     end
 
+    test "preview keeps ZWJ/ZWNJ between visible characters, flag tags, and turns blank fillers into spaces" do
+      account = mails_accounts(:primary)
+
+      family = account.messages.new(body_plain: "Groeten van 👨‍👩‍👧 en 🏳️‍🌈")
+      assert_equal "Groeten van 👨‍👩‍👧 en 🏳️‍🌈", family.preview
+
+      persian = account.messages.new(body_plain: "من می‌خواهم این پیام را بخوانم")
+      assert_equal "من می‌خواهم این پیام را بخوانم", persian.preview
+
+      scotland = account.messages.new(body_plain: "🏴󠁧󠁢󠁳󠁣󠁴󠁿 Schotland\u{E0041}\u{E0042}")
+      assert_equal "🏴󠁧󠁢󠁳󠁣󠁴󠁿 Schotland", scotland.preview
+
+      fillers = account.messages.new(body_plain: "alpha\u115Fbeta\u1160gamma\u3164delta\uFFA0epsilon\u2800zeta")
+      assert_equal "alpha beta gamma delta epsilon zeta", fillers.preview
+
+      preheader = account.messages.new(body_plain: "\u200C\u00A0\u200C\u00A0\u034F\u200CBeste klant\u200C\u00A0\u034F")
+      assert_equal "Beste klant", preheader.preview
+    end
+
     test "recipient_names normalizes keys, drops blanks and address-only names, and stores nil when empty" do
       @message.update!(recipient_names: { " Ann@Example.com " => " Ann Lee ", "same@example.com" => "SAME@EXAMPLE.COM", "blank@example.com" => "  " })
       assert_equal({ "ann@example.com" => "Ann Lee" }, @message.reload.recipient_names)

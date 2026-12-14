@@ -220,4 +220,45 @@ class MailNotesTest < ApplicationSystemTestCase
     assert sizes["page"], "the page itself scrolls"
     assert sizes["field"], "the add field is pushed out of sight"
   end
+
+  test "many notes scroll inside the bottom sheet on a phone without exceeding 85dvh" do
+    30.times do |i|
+      mails_accounts(:primary).notes.create!(
+        thread_key: @message.thread_key,
+        user: @user,
+        body: "Note number #{i} with enough words to take up a line or two in the sheet",
+        created_at: (30 - i).minutes.ago
+      )
+    end
+    page.current_window.resize_to(390, 844)
+
+    visit tool_mail_path(@tool, @message)
+    wait_for_turbo
+    wait_for_stimulus "mail-notes-sheet", "aside.mail-notes-aside"
+
+    find(".mail-notes-open-btn").click
+    assert_selector "aside.mail-notes-aside:popover-open", visible: true
+    assert_selector "aside.mail-notes-aside .mail-note-body", text: "Note number 29"
+
+    sizes = page.evaluate_script(<<~JS)
+      (() => {
+        const sheet = document.querySelector("aside.mail-notes-aside").getBoundingClientRect()
+        const scroller = document.querySelector(".mail-notes-aside-scroll")
+        const field = document.querySelector(".mail-notes-aside-form").getBoundingClientRect()
+        return {
+          scrolls: scroller.scrollHeight > scroller.clientHeight,
+          overflow: getComputedStyle(scroller).overflowY,
+          fieldInView: field.top >= sheet.top && field.bottom <= window.innerHeight + 1 && field.bottom <= sheet.bottom + 1,
+          sheetHeight: sheet.height,
+          maxHeight: window.innerHeight * 0.85
+        }
+      })()
+    JS
+    assert sizes["scrolls"], "the notes list should scroll inside the sheet"
+    assert_includes %w[auto scroll], sizes["overflow"]
+    assert sizes["fieldInView"], "the add note form should stay visible inside the sheet"
+    assert_operator sizes["sheetHeight"], :<=, sizes["maxHeight"] + 1, "the sheet must not exceed 85dvh"
+  ensure
+    page.current_window.resize_to(1400, 1400)
+  end
 end

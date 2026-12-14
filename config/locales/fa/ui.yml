@@ -1735,6 +1735,9 @@ fa:
     "%{count} conversations":
       one: "%{count} گفتگو"
       other: "%{count} گفتگو"
+    "%{count} notes":
+      one: "%{count} یادداشت"
+      other: "%{count} یادداشت"
     "Only conversations from the inbox or archive can be moved to New.": "فقط گفتگوهای صندوق ورودی یا بایگانی را می‌توان به جدید منتقل کرد."
     "%{author} cleared the status": "%{author} وضعیت را پاک کرد"
     "%{author} set the status to %{status}": "%{author} وضعیت را روی %{status} گذاشت"

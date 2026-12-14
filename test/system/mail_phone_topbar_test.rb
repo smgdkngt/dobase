@@ -115,7 +115,8 @@ class MailPhoneTopbarTest < ApplicationSystemTestCase
 
     # Reply bar: Reply field and Reply All button have the same height (within 1px) and one line each
     assert_selector ".mail-reply-field", text: "Beantwoorden…"
-    assert_selector ".mail-reply-all[title='Allen beantwoorden']"
+    assert_selector ".mail-reply-all[aria-label='Allen beantwoorden']"
+    assert_no_selector ".mail-reply-all[title]"
 
     reply_metrics = page.evaluate_script(<<~JS)
       (() => {
@@ -155,11 +156,11 @@ class MailPhoneTopbarTest < ApplicationSystemTestCase
       "Expected the mail reader to begin directly beneath the detail header"
 
     # Toolbar button shows count and opens the bottom sheet without moving the mail behind it
-    assert_selector ".mail-notes-open-btn[title='Notities'][aria-label='Notities']", visible: true
+    assert_selector ".mail-notes-open-btn[title='Notities'][aria-label='1 notitie']", visible: true
     assert_selector ".mail-notes-open-btn .mail-notes-open-count", text: "1"
 
     find(".mail-notes-open-btn").click
-    assert_selector "aside.mail-notes-aside:popover-open", visible: true
+    assert_selector "aside.mail-notes-aside:popover-open[role='dialog'][aria-modal='true']", visible: true
 
     sheet_metrics = page.evaluate_script(<<~JS)
       (() => {
@@ -193,21 +194,88 @@ class MailPhoneTopbarTest < ApplicationSystemTestCase
     end
     wait_for_turbo
 
-    assert_selector "aside.mail-notes-aside:popover-open", visible: true
+    assert_selector "aside.mail-notes-aside:popover-open[role='dialog'][aria-modal='true']", visible: true
     assert_selector "aside.mail-notes-aside .mail-note-body", text: "Herinnering gestuurd"
-    assert_selector ".mail-notes-open-btn .mail-notes-open-count", text: "2"
+    assert_selector ".mail-notes-open-btn[aria-label='2 notities'] .mail-notes-open-count", text: "2"
 
     # Close button closes the sheet and returns focus to the toolbar button
     find("aside.mail-notes-aside .mail-notes-sheet-close").click
     assert_no_selector "aside.mail-notes-aside:popover-open"
+    assert_no_selector "aside.mail-notes-aside[role='dialog']"
+    assert_no_selector "aside.mail-notes-aside[aria-modal]"
     assert_selector "#mail-notes-open-#{@tool.id}:focus"
 
     # Re-open and close with Escape, returning focus to the toolbar button
     find(".mail-notes-open-btn").click
-    assert_selector "aside.mail-notes-aside:popover-open", visible: true
+    assert_selector "aside.mail-notes-aside:popover-open[role='dialog'][aria-modal='true']", visible: true
     page.driver.browser.action.send_keys(:escape).perform
     assert_no_selector "aside.mail-notes-aside:popover-open"
     assert_selector "#mail-notes-open-#{@tool.id}:focus"
+  end
+
+  test "on a phone deleting a note reopens the sheet after cancel and keeps it open after confirm" do
+    conversation = @account.messages.create!(
+      message_id: "<phone-notes-delete@example.com>",
+      thread_id: "thread-phone-notes-delete",
+      uid: 904,
+      subject: "Follow up on invoice",
+      from_address: "billing@example.com",
+      from_name: "Billing",
+      to_addresses: [ "testuser@example.com" ].to_json,
+      body_plain: "Please confirm receipt.",
+      folder: "INBOX",
+      read: true,
+      sent_at: 20.minutes.ago
+    )
+    first_note = @account.notes.create!(
+      thread_key: conversation.thread_key,
+      user: @user,
+      body: "Check with accounting"
+    )
+
+    visit tool_mail_path(@tool, conversation, folder: "inbox")
+    wait_for_turbo
+    wait_for_stimulus "mail-notes-sheet", "aside.mail-notes-aside"
+
+    find(".mail-notes-open-btn").click
+    assert_selector "aside.mail-notes-aside:popover-open", visible: true
+
+    # Cancelling the confirmation dialog reopens the sheet and keeps the note
+    find("#mails_note_#{first_note.id} .mail-notes-timeline-menu").click
+    find("[role=menuitem]", text: "Delete note").click
+    within("dialog#turbo-confirm-dialog[open]") do
+      assert_text "Delete this note?"
+      click_on "Cancel"
+    end
+
+    assert_selector "aside.mail-notes-aside:popover-open", visible: true
+    assert_selector "#mails_note_#{first_note.id}", text: "Check with accounting"
+
+    # Add a note so ?notes=open is already in the URL (morph path on subsequent delete)
+    within("aside.mail-notes-aside") do
+      fill_in "Add a note", with: "Second note in session"
+      click_button "Add note"
+    end
+    wait_for_turbo
+    assert_selector "aside.mail-notes-aside:popover-open", visible: true
+
+    # Cancel again when ?notes=open is already in the URL
+    find("#mails_note_#{first_note.id} .mail-notes-timeline-menu").click
+    find("[role=menuitem]", text: "Delete note").click
+    within("dialog#turbo-confirm-dialog[open]") { click_on "Cancel" }
+
+    assert_selector "aside.mail-notes-aside:popover-open", visible: true
+    assert_selector "#mails_note_#{first_note.id}"
+
+    # Confirming deletes the note and leaves the sheet open even when ?notes=open was already in the URL
+    find("#mails_note_#{first_note.id} .mail-notes-timeline-menu").click
+    find("[role=menuitem]", text: "Delete note").click
+    within("dialog#turbo-confirm-dialog[open]") { click_on "Delete" }
+    wait_for_turbo
+
+    assert_selector "aside.mail-notes-aside:popover-open", visible: true
+    assert_no_selector "#mails_note_#{first_note.id}"
+    assert_selector "aside.mail-notes-aside .mail-note-body", text: "Second note in session"
   end
 
   test "an HTML mail iframe shrinks when widened and leaves no long blank scroll below the last message" do

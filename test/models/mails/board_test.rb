@@ -409,5 +409,15 @@ module Mails
 
       assert_equal "Beste, Je bestelling is onderweg!", card[:preview]
     end
+
+    test "card previews survive newsletters with more than 1000 characters of preheader padding" do
+      padding = "\u200C\u00A0" * 600
+      mails_messages(:inbox_unread).update!(body_plain: "#{padding}Actual newsletter opening line")
+
+      new_col = Board.new(@account).columns.find { |c| c.key == "new" }
+      card = new_col.conversations.find { |c| c[:thread_id] == mails_messages(:inbox_unread).thread_id }
+
+      assert_equal "Actual newsletter opening line", card[:preview]
+    end
   end
 end

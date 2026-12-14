@@ -1853,6 +1853,9 @@ tr:
     "%{count} conversations":
       one: "%{count} konuşma"
       other: "%{count} konuşma"
+    "%{count} notes":
+      one: "%{count} not"
+      other: "%{count} not"
     "Only conversations from the inbox or archive can be moved to New.": "Yalnızca gelen kutusu veya arşivdeki görüşmeler Yeni sütununa taşınabilir."
     "%{author} cleared the status": "%{author} durumu temizledi"
     "%{author} set the status to %{status}": "%{author} durumu %{status} olarak ayarladı"

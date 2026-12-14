@@ -60,3 +60,50 @@ export function nextFrameHeight(currentHeight, measuredHeight) {
   if (currentHeight === measuredHeight) return null
   return measuredHeight
 }
+
+/** Number of consecutive identical positive height deltas treated as a `100vh` feedback loop. */
+export const MAX_REPEATED_GROWTH_STEPS = 3
+
+/**
+ * Tracks applied iframe heights across ResizeObserver rounds, returning the next height
+ * to apply or `null` when unchanged, empty, or stuck in a `100vh` feedback loop (growing
+ * by the exact same positive delta three rounds in a row).
+ *
+ * @returns {{ next: (measuredHeight: number) => number | null, current: () => number | null }}
+ */
+export function createFrameHeightTracker() {
+  /** @type {number | null} */
+  let currentHeight = null
+  /** @type {number | null} */
+  let lastGrowthDelta = null
+  let repeatedGrowthSteps = 0
+
+  return {
+    current() {
+      return currentHeight
+    },
+    next(measuredHeight) {
+      const next = nextFrameHeight(currentHeight, measuredHeight)
+      if (next == null) return null
+
+      if (currentHeight != null) {
+        const delta = next - currentHeight
+        if (delta > 0) {
+          if (delta === lastGrowthDelta) {
+            repeatedGrowthSteps += 1
+          } else {
+            lastGrowthDelta = delta
+            repeatedGrowthSteps = 1
+          }
+          if (repeatedGrowthSteps >= MAX_REPEATED_GROWTH_STEPS) return null
+        } else {
+          lastGrowthDelta = null
+          repeatedGrowthSteps = 0
+        }
+      }
+
+      currentHeight = next
+      return next
+    }
+  }
+}

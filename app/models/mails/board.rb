@@ -287,7 +287,7 @@ module Mails
     def board_columns
       [
         *(Message.column_names - %w[body_html body_plain quote_html list_unsubscribe]).map { |column| "mail_messages.#{column}" },
-        Arel.sql("substr(mail_messages.body_plain, 1, 1000) AS board_preview_text")
+        Arel.sql("substr(mail_messages.body_plain, 1, 2000) AS board_preview_text")
       ]
     end
   end

@@ -1,5 +1,5 @@
 import { Controller } from "@hotwired/stimulus"
-import { frameContentHeight, nextFrameHeight } from "services/email_frame"
+import { createFrameHeightTracker, frameContentHeight } from "services/email_frame"
 
 export default class extends Controller {
   static targets = ["frame", "banner", "card"]
@@ -132,7 +132,7 @@ export default class extends Controller {
   resize(iframe) {
     try {
       const doc = iframe.contentDocument
-      if (!doc || !doc.body) return
+      if (!doc || !doc.body || !doc.defaultView) return
       if (doc !== this._previousDoc) this._stopWaiting()
 
       // The frame is as high as its mail, so the mail never scrolls down in it: the page
@@ -151,9 +151,9 @@ export default class extends Controller {
       // last lines unless the frame is that much higher (nothing where scrollbars float
       // over the page). Measuring the content boxes rather than documentElement.scrollHeight
       // lets the iframe grow and shrink to fit without ratcheting or oscillating.
-      let lastHeight = null
+      const tracker = createFrameHeightTracker()
       const update = () => {
-        if (!doc.body) return
+        if (!doc.body || !doc.defaultView) return
         const style = doc.defaultView.getComputedStyle(doc.body)
         const measured = frameContentHeight({
           rootHeight: doc.documentElement.getBoundingClientRect().height,
@@ -166,9 +166,8 @@ export default class extends Controller {
           innerHeight: doc.defaultView.innerHeight,
           clientHeight: doc.documentElement.clientHeight
         })
-        const next = nextFrameHeight(lastHeight, measured)
+        const next = tracker.next(measured)
         if (next != null) {
-          lastHeight = next
           iframe.style.height = `${next}px`
         }
       }

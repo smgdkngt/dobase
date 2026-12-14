@@ -1789,6 +1789,8 @@ zh:
     "Status columns": "状态列"
     "%{count} conversations":
       other: "%{count} 个对话"
+    "%{count} notes":
+      other: "%{count} 条备注"
     "Only conversations from the inbox or archive can be moved to New.": "只有收件箱或归档中的会话才能移动到新消息。"
     "%{author} cleared the status": "%{author}清除了状态"
     "%{author} set the status to %{status}": "%{author}将状态设为%{status}"

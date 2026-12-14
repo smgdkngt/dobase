@@ -1915,6 +1915,10 @@ ro:
       one: "%{count} conversație"
       few: "%{count} conversații"
       other: "%{count} de conversații"
+    "%{count} notes":
+      one: "%{count} notă"
+      few: "%{count} note"
+      other: "%{count} de note"
     "Only conversations from the inbox or archive can be moved to New.": "Doar conversațiile din mesaje primite sau arhivă pot fi mutate în Nou."
     "%{author} cleared the status": "%{author} a șters starea"
     "%{author} set the status to %{status}": "%{author} a setat starea la %{status}"

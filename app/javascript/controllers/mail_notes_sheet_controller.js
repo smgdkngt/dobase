@@ -15,7 +15,7 @@ import { tileOf } from "services/tile"
 // - Moves focus into the sheet on open and returns it to the toolbar button on close
 // - Closes cleanly if the window or tile widens back to desktop
 export default class extends Controller {
-  static targets = ["close"]
+  static targets = ["close", "input"]
   static values = {
     open: Boolean,
     triggerId: String
@@ -26,6 +26,7 @@ export default class extends Controller {
     this._dismissed = false
     this._closingForResize = false
     this._wasFocusedInside = false
+    this._modalCloseController = null
 
     this._onBeforeToggle = this._handleBeforeToggle.bind(this)
     this._onToggle = this._handleToggle.bind(this)
@@ -47,6 +48,8 @@ export default class extends Controller {
 
     this._maybeAutoOpen()
     this._syncExpanded(this._isOpen())
+    this._syncDialogRole(this._isOpen())
+    this._syncBusy()
   }
 
   disconnect() {
@@ -58,7 +61,18 @@ export default class extends Controller {
     window.visualViewport?.removeEventListener("scroll", this._onViewportChange)
     this._tileObserver?.disconnect()
     this._tileObserver = null
+    this._clearModalListener()
     this._clearViewport()
+    this._syncDialogRole(false)
+    this.element.removeAttribute("data-live-busy")
+  }
+
+  syncBusy() {
+    this._syncBusy()
+  }
+
+  submitted(event) {
+    if (event.detail?.success) this.element.removeAttribute("data-live-busy")
   }
 
   openValueChanged(value, previousValue) {
@@ -80,8 +94,10 @@ export default class extends Controller {
 
   _handleToggle(event) {
     if (event.newState === "open") {
+      this._clearModalListener()
       this._dismissed = false
       this._syncExpanded(true)
+      this._syncDialogRole(true)
       this._syncViewport()
       if (!this.element.contains(document.activeElement)) {
         this._focusSheet()
@@ -90,25 +106,38 @@ export default class extends Controller {
     }
 
     this._syncExpanded(false)
+    this._syncDialogRole(false)
     this._clearViewport()
 
+    const modal = document.querySelector("dialog:modal")
+    const closingForModal = Boolean(modal)
     const closingForResize = this._closingForResize
     this._closingForResize = false
-    if (!closingForResize) this._dismissed = true
+    if (!closingForResize && !closingForModal) this._dismissed = true
+
+    if (modal) this._reopenAfterModal(modal)
 
     const active = document.activeElement
     const activeIsBodyOrNone = !active || active === document.body || active === document.documentElement
-    if (shouldRestoreFocus({ wasFocusedInside: this._wasFocusedInside, activeIsBodyOrNone, closingForResize })) {
+    if (shouldRestoreFocus({
+      wasFocusedInside: this._wasFocusedInside,
+      activeIsBodyOrNone,
+      closingForResize,
+      closingForModal
+    })) {
       this._trigger?.focus({ preventScroll: true })
     }
     this._wasFocusedInside = false
   }
 
   _handleMorph() {
+    this._syncBusy()
     if (this._isOpen()) {
       this._syncExpanded(true)
+      this._syncDialogRole(true)
       this._syncViewport()
     } else {
+      this._syncDialogRole(false)
       this._maybeAutoOpen()
     }
   }
@@ -156,6 +185,7 @@ export default class extends Controller {
     if (bottom > 0) {
       this.element.style.bottom = `${bottom}px`
       this.element.style.maxHeight = maxHeight ? `${maxHeight}px` : ""
+      this.element.setAttribute("data-keyboard", "")
     } else {
       this._clearViewport()
     }
@@ -164,6 +194,7 @@ export default class extends Controller {
   _clearViewport() {
     this.element.style.bottom = ""
     this.element.style.maxHeight = ""
+    this.element.removeAttribute("data-keyboard")
   }
 
   _focusSheet() {
@@ -179,11 +210,42 @@ export default class extends Controller {
     this._trigger?.setAttribute("aria-expanded", String(expanded))
   }
 
+  _syncDialogRole(open) {
+    if (open && this._isSheetMode()) {
+      this.element.setAttribute("role", "dialog")
+      this.element.setAttribute("aria-modal", "true")
+    } else {
+      this.element.removeAttribute("role")
+      this.element.removeAttribute("aria-modal")
+    }
+  }
+
+  _syncBusy() {
+    const hasText = this.hasInputTarget && this.inputTarget.value.trim().length > 0
+    this.element.toggleAttribute("data-live-busy", hasText)
+  }
+
+  _reopenAfterModal(modal) {
+    this._clearModalListener()
+    this._modalCloseController = new AbortController()
+    modal.addEventListener("close", () => {
+      this._modalCloseController = null
+      if (!this.element.isConnected || !this._isSheetMode() || this._isOpen() || this._dismissed) return
+      try {
+        this.element.showPopover()
+      } catch {
+        // Element may not yet be connected or popover unsupported
+      }
+    }, { once: true, signal: this._modalCloseController.signal })
+  }
+
+  _clearModalListener() {
+    this._modalCloseController?.abort()
+    this._modalCloseController = null
+  }
+
   _isSheetMode() {
-    return isSheetMode({
-      tileWidth: this._tile?.clientWidth ?? null,
-      viewportWidth: window.innerWidth
-    })
+    return isSheetMode(getComputedStyle(this.element).position)
   }
 
   _isOpen() {

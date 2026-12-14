@@ -3,9 +3,6 @@
 // (or collapsible top drawer in a wide board panel); only in the narrow layout does it
 // open in the top layer as a bottom sheet.
 
-/** Matches `@variant narrow` in application.css (`max-width: 1023px`) */
-export const NARROW_BREAKPOINT = 1023
-
 /** Cap the sheet at 85% of the visible viewport height */
 export const SHEET_MAX_HEIGHT_RATIO = 0.85
 
@@ -14,17 +11,14 @@ export const SHEET_MIN_MAX_HEIGHT = 200
 
 /**
  * Whether the notes aside is acting as a bottom sheet (narrow viewport or narrow tile)
- * rather than an inline wide panel/drawer.
+ * rather than an inline wide panel/drawer, read from the element's computed CSS `position`
+ * so `@variant narrow` in CSS stays the single source of truth.
  *
- * @param {object} layout
- * @param {number | null | undefined} [layout.tileWidth] width of the enclosing tile, if any
- * @param {number} layout.viewportWidth `window.innerWidth`
- * @param {number} [layout.breakpoint]
+ * @param {string | null | undefined} position computed `position` of the notes aside
  * @returns {boolean}
  */
-export function isSheetMode({ tileWidth = null, viewportWidth, breakpoint = NARROW_BREAKPOINT }) {
-  if (tileWidth != null && tileWidth > 0) return tileWidth <= breakpoint
-  return viewportWidth <= breakpoint
+export function isSheetMode(position) {
+  return position === "fixed"
 }
 
 /**
@@ -87,9 +81,15 @@ export function sheetViewportMetrics({
  * @param {boolean} state.wasFocusedInside focus was inside the sheet just before closing
  * @param {boolean} state.activeIsBodyOrNone focus fell back to body/nothing after closing
  * @param {boolean} [state.closingForResize] closed automatically while widening to desktop
+ * @param {boolean} [state.closingForModal] closed automatically because a modal dialog opened
  * @returns {boolean}
  */
-export function shouldRestoreFocus({ wasFocusedInside, activeIsBodyOrNone, closingForResize = false }) {
-  if (closingForResize) return false
+export function shouldRestoreFocus({
+  wasFocusedInside,
+  activeIsBodyOrNone,
+  closingForResize = false,
+  closingForModal = false
+}) {
+  if (closingForResize || closingForModal) return false
   return Boolean(wasFocusedInside || activeIsBodyOrNone)
 }

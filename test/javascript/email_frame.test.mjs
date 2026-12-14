@@ -1,6 +1,6 @@
 import { describe, it } from "node:test"
 import assert from "node:assert/strict"
-import { frameContentHeight, nextFrameHeight } from "services/email_frame"
+import { createFrameHeightTracker, frameContentHeight, nextFrameHeight } from "services/email_frame"
 
 describe("frameContentHeight", () => {
   it("shrinks when content becomes shorter than the iframe's previous viewport height", () => {
@@ -75,5 +75,43 @@ describe("nextFrameHeight", () => {
     assert.equal(nextFrameHeight(null, 320), 320)
     assert.equal(nextFrameHeight(320, 320), null)
     assert.equal(nextFrameHeight(320, 240), 240)
+  })
+})
+
+describe("createFrameHeightTracker", () => {
+  it("stops growing when the height increases by the same delta three rounds in a row", () => {
+    const tracker = createFrameHeightTracker()
+
+    assert.equal(tracker.next(300), 300)
+    assert.equal(tracker.next(320), 320)
+    assert.equal(tracker.next(340), 340)
+    // Third consecutive +20px step (e.g. min-height: 100vh + 20px margin loop): stop growing
+    assert.equal(tracker.next(360), null)
+    assert.equal(tracker.current(), 340)
+    assert.equal(tracker.next(360), null)
+  })
+
+  it("allows further resizing when content shrinks or grows by a different delta", () => {
+    const tracker = createFrameHeightTracker()
+
+    assert.equal(tracker.next(300), 300)
+    assert.equal(tracker.next(320), 320)
+    assert.equal(tracker.next(340), 340)
+    assert.equal(tracker.next(360), null)
+
+    // Genuine layout change (e.g. expanded quote or widened window) still applies
+    assert.equal(tracker.next(520), 520)
+    assert.equal(tracker.next(260), 260)
+    assert.equal(tracker.current(), 260)
+  })
+
+  it("allows consecutive growth steps when deltas differ", () => {
+    const tracker = createFrameHeightTracker()
+
+    assert.equal(tracker.next(200), 200)
+    assert.equal(tracker.next(320), 320)
+    assert.equal(tracker.next(400), 400)
+    assert.equal(tracker.next(550), 550)
+    assert.equal(tracker.current(), 550)
   })
 })

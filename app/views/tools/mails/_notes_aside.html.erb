@@ -163,7 +163,7 @@
     <%= form_with url: tool_mail_notes_path(@tool, @selected_message, **note_url_params),
           method: :post,
           class: "mail-notes-aside-form",
-          data: { turbo_frame: "_top" } do %>
+          data: { turbo_frame: "_top", action: "turbo:submit-end->mail-notes-sheet#submitted reset->mail-notes-sheet#syncBusy" } do %>
       <label for="mail-note-body-<%= @tool.id %>" class="sr-only"><%= _("Add a note") %></label>
       <div class="mail-notes-aside-form-row">
         <textarea
@@ -175,6 +175,8 @@
           dir="auto"
           placeholder="<%= _("Add an internal note…") %>"
           class="input mail-note-textarea"
+          data-mail-notes-sheet-target="input"
+          data-action="input->mail-notes-sheet#syncBusy"
         ></textarea>
         <div class="mail-note-form-actions">
           <%= render "components/button", text: _("Add note"), type: :submit, size: :sm, variant: :secondary, class: "mail-note-submit" %>

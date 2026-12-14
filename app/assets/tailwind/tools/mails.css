@@ -972,10 +972,6 @@
     }
   }
 
-  .mail-notes-aside:focus {
-    @apply outline-none;
-  }
-
   .mail-board-panel > .mail-notes-aside {
     grid-column: 1;
     grid-row: 2;
@@ -1091,7 +1087,11 @@
   }
 
   .mail-notes-internal {
-    @apply text-xs text-text-tertiary truncate;
+    @apply text-xs text-text-tertiary;
+
+    @variant narrow {
+      @apply truncate;
+    }
   }
 
   .mail-notes-sheet-close {
@@ -1305,7 +1305,13 @@
 
     @variant narrow {
       @apply py-2.5;
-      padding-bottom: calc(0.625rem + env(safe-area-inset-bottom));
+      padding-block-end: calc(0.625rem + env(safe-area-inset-bottom));
+    }
+  }
+
+  .mail-notes-aside[data-keyboard] .mail-notes-aside-form {
+    @variant narrow {
+      padding-block-end: 0.625rem;
     }
   }
 

@@ -504,6 +504,32 @@ module Tools
         assert_redirected_to tool_mails_path(@tool)
         assert @account.reload.notes_panel?
       end
+
+      test "notes button aria-label includes count, topbar badge uses locale digits, and reply all avoids redundant title" do
+        mails_messages(:sent_message).update!(to_addresses: [ "reports@example.com", "team@example.com" ].to_json)
+        sign_in_as @user
+
+        get tool_mail_path(@tool, @message, folder: "inbox")
+        assert_response :success
+        assert_select ".mail-notes-open-btn[aria-label='Notes']"
+        assert_select ".mail-reply-all[aria-label='Reply All']"
+        assert_select ".mail-reply-all[title]", count: 0
+        assert_select "textarea.mail-note-textarea[data-mail-notes-sheet-target='input'][data-action='input->mail-notes-sheet#syncBusy']"
+
+        @account.notes.create!(thread_key: @message.thread_key, user: @user, body: "First")
+        get tool_mail_path(@tool, @message, folder: "inbox")
+        assert_select ".mail-notes-open-btn[aria-label='1 note']"
+
+        @account.notes.create!(thread_key: @message.thread_key, user: @user, body: "Second")
+        get tool_mail_path(@tool, @message, folder: "inbox")
+        assert_select ".mail-notes-open-btn[aria-label='2 notes']"
+
+        @user.update!(locale: "fa")
+        get tool_mail_path(@tool, @message, folder: "inbox")
+        assert_response :success
+        assert_select ".mail-notes-open-btn[aria-label='۲ یادداشت']"
+        assert_select ".mail-folder-picker-button .mail-folder-count", text: "۱"
+      end
     end
   end
 end

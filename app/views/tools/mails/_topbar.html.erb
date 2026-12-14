@@ -14,7 +14,7 @@
             style="anchor-name: --mail-folder-btn-<%= @tool.id %>">
       <span class="truncate"><%= current_meta[:label] %></span>
       <% if current_meta[:badge].to_i > 0 %>
-        <span class="mail-folder-count"><%= current_meta[:badge] %></span>
+        <span class="mail-folder-count"><%= Translation.digits(current_meta[:badge]) %></span>
       <% end %>
       <%= render "shared/icon", name: "chevron-down", size: 14, class: "text-text-tertiary" %>
     </button>

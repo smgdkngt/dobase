@@ -155,7 +155,7 @@
               class="icon-btn mail-notes-open-btn"
               popovertarget="<%= notes_sheet_id %>"
               title="<%= _("Notes") %>"
-              aria-label="<%= _("Notes") %>"
+              aria-label="<%= notes_count > 0 ? n_("%{count} note", "%{count} notes", notes_count) : _("Notes") %>"
               aria-controls="<%= notes_sheet_id %>"
               aria-expanded="false">
         <%= render "shared/icon", name: "sticky-note", size: 16 %>
@@ -316,7 +316,7 @@
     <% if has_multiple_recipients %>
       <%= render "components/button",
           text: _("Reply All"),
-          title: _("Reply All"),
+          aria: { label: _("Reply All") },
           icon: "reply-all",
           size: :sm,
           variant: :secondary,

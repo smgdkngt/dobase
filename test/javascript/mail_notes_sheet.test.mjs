@@ -9,17 +9,13 @@ import {
 } from "services/mail_notes_sheet"
 
 describe("isSheetMode", () => {
-  it("uses viewport width when outside a tile", () => {
-    assert.equal(isSheetMode({ viewportWidth: 390 }), true)
-    assert.equal(isSheetMode({ viewportWidth: 1023 }), true)
-    assert.equal(isSheetMode({ viewportWidth: 1024 }), false)
-    assert.equal(isSheetMode({ viewportWidth: 1400 }), false)
-  })
-
-  it("uses the tile width instead of the window width inside a workspace tile", () => {
-    assert.equal(isSheetMode({ tileWidth: 720, viewportWidth: 1440 }), true)
-    assert.equal(isSheetMode({ tileWidth: 1023, viewportWidth: 1440 }), true)
-    assert.equal(isSheetMode({ tileWidth: 1100, viewportWidth: 1440 }), false)
+  it("reads sheet mode from the aside's computed CSS position", () => {
+    assert.equal(isSheetMode("fixed"), true)
+    assert.equal(isSheetMode("static"), false)
+    assert.equal(isSheetMode("relative"), false)
+    assert.equal(isSheetMode(""), false)
+    assert.equal(isSheetMode(null), false)
+    assert.equal(isSheetMode(undefined), false)
   })
 })
 
@@ -71,7 +67,8 @@ describe("shouldRestoreFocus", () => {
     assert.equal(shouldRestoreFocus({ wasFocusedInside: false, activeIsBodyOrNone: false }), false)
   })
 
-  it("does not steal focus when closed automatically on resize to desktop", () => {
+  it("does not steal focus when closed automatically on resize to desktop or by a modal dialog", () => {
     assert.equal(shouldRestoreFocus({ wasFocusedInside: true, activeIsBodyOrNone: true, closingForResize: true }), false)
+    assert.equal(shouldRestoreFocus({ wasFocusedInside: true, activeIsBodyOrNone: true, closingForModal: true }), false)
   })
 })

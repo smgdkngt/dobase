@@ -1789,6 +1789,8 @@ id:
     "Status columns": "Kolom status"
     "%{count} conversations":
       other: "%{count} percakapan"
+    "%{count} notes":
+      other: "%{count} catatan"
     "Only conversations from the inbox or archive can be moved to New.": "Hanya percakapan dari kotak masuk atau arsip yang dapat dipindahkan ke Baru."
     "%{author} cleared the status": "%{author} menghapus status"
     "%{author} set the status to %{status}": "%{author} mengatur status ke %{status}"
