@@ -1938,6 +1938,7 @@ pl:
     "Note": "Notatka"
     "Note actions": "Akcje notatki"
     "Notes": "Notatki"
+    "Notes (%{count})": "Notatki (%{count})"
     "Only the author or an owner can delete this note": "Tylko autor lub właściciel może usunąć tę notatkę"
     "Picked up": "Podjęte"
     "Status": "Status"

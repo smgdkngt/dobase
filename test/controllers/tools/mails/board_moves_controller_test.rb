@@ -55,7 +55,7 @@ module Tools
         get tool_mails_path(@tool)
         assert_response :success
         assert_select "#conversation-#{@message.id} .mail-list-subject-trail .badge", text: "Waiting on other"
-        assert_select "#conversation-#{@message.id} .mail-list-note-text", count: 0
+        assert_select "#conversation-#{@message.id}", text: /Important context/, count: 0
 
         # Dutch reader sees the status-only note rendered in Dutch
         sign_in_as @other

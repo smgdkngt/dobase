@@ -214,6 +214,23 @@ module Tools
         post tool_undo_path(@tool), params: flash[:undo]["params"]
         assert_redirected_to tool_mails_board_path(@tool, open: unread.id, folder: "inbox")
       end
+
+      test "board cards hide the latest note snippet when notes_panel is disabled" do
+        read = mails_messages(:inbox_read)
+        @account.notes.create!(thread_key: read.thread_key, user: @user, body: "Board card secret context", status: "picked_up")
+        sign_in_as @user
+
+        get tool_mails_board_path(@tool)
+        assert_response :success
+        assert_select "#mail-board-card-#{read.id} .mail-board-card-note-text", text: "Board card secret context"
+
+        @account.update!(notes_panel: false)
+        get tool_mails_board_path(@tool)
+        assert_response :success
+        assert_select "#mail-board-column-#{@tool.id}-picked_up #mail-board-card-#{read.id}"
+        assert_select "#mail-board-card-#{read.id} .mail-board-card-note", count: 0
+        assert_select "#mail-board-card-#{read.id}", text: /Board card secret context/, count: 0
+      end
     end
   end
 end

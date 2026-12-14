@@ -1753,6 +1753,7 @@ id:
     "Note": "Catatan"
     "Note actions": "Tindakan catatan"
     "Notes": "Catatan"
+    "Notes (%{count})": "Catatan (%{count})"
     "Only the author or an owner can delete this note": "Hanya penulis atau pemilik yang dapat menghapus catatan ini"
     "Picked up": "Ditangani"
     "Status": "Status"

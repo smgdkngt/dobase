@@ -1816,6 +1816,7 @@ it:
     "Note": "Nota"
     "Note actions": "Azioni nota"
     "Notes": "Note"
+    "Notes (%{count})": "Note (%{count})"
     "Only the author or an owner can delete this note": "Solo l'autore o un proprietario può eliminare questa nota"
     "Picked up": "Preso in carico"
     "Status": "Stato"

@@ -1816,6 +1816,7 @@ fi:
     "Note": "Muistiinpano"
     "Note actions": "Muistiinpanon toiminnot"
     "Notes": "Muistiinpanot"
+    "Notes (%{count})": "Muistiinpanot (%{count})"
     "Only the author or an owner can delete this note": "Vain kirjoittaja tai omistaja voi poistaa tämän muistiinpanon"
     "Picked up": "Otettu käsittelyyn"
     "Status": "Tila"

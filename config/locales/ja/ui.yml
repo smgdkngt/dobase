@@ -1753,6 +1753,7 @@ ja:
     "Note": "メモ"
     "Note actions": "メモの操作"
     "Notes": "メモ"
+    "Notes (%{count})": "メモ (%{count})"
     "Only the author or an owner can delete this note": "このメモを削除できるのは作成者または所有者のみです"
     "Picked up": "対応中"
     "Status": "ステータス"

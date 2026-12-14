@@ -57,10 +57,25 @@ module Tools
       private
 
       def note_return_path
+        notes = params[:notes] == "open" ? "open" : nil
         if params[:from] == "board"
-          tool_mails_board_path(@tool, open: @message.id, folder: params[:folder].presence)
+          tool_mails_board_path(
+            @tool,
+            open: @message.id,
+            folder: params[:folder].presence,
+            column: params[:column].presence,
+            tab: params[:tab].presence,
+            notes: notes
+          )
         else
-          tool_mail_path(@tool, @message, folder: params[:folder].presence, from: params[:from].presence)
+          tool_mail_path(
+            @tool,
+            @message,
+            folder: params[:folder].presence,
+            from: params[:from].presence,
+            tab: params[:tab].presence,
+            notes: notes
+          )
         end
       end
 

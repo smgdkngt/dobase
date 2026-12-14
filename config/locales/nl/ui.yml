@@ -1816,6 +1816,7 @@ nl:
     "Note": "Notitie"
     "Note actions": "Notitie-acties"
     "Notes": "Notities"
+    "Notes (%{count})": "Notities (%{count})"
     "Only the author or an owner can delete this note": "Alleen de schrijver of een eigenaar kan deze notitie verwijderen"
     "Picked up": "Opgepakt"
     "Status": "Status"

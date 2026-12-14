@@ -1877,6 +1877,7 @@ ro:
     "Note": "Notă"
     "Note actions": "Acțiuni notă"
     "Notes": "Note"
+    "Notes (%{count})": "Note (%{count})"
     "Only the author or an owner can delete this note": "Doar autorul sau un proprietar poate șterge această notă"
     "Picked up": "Preluat"
     "Status": "Stare"

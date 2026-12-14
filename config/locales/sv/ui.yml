@@ -1816,6 +1816,7 @@ sv:
     "Note": "Anteckning"
     "Note actions": "Anteckningsåtgärder"
     "Notes": "Anteckningar"
+    "Notes (%{count})": "Anteckningar (%{count})"
     "Only the author or an owner can delete this note": "Endast författaren eller en ägare kan ta bort den här anteckningen"
     "Picked up": "Upplockad"
     "Status": "Status"

@@ -1816,6 +1816,7 @@ da:
     "Note": "Note"
     "Note actions": "Notehandlinger"
     "Notes": "Noter"
+    "Notes (%{count})": "Noter (%{count})"
     "Only the author or an owner can delete this note": "Kun forfatteren eller en ejer kan slette denne note"
     "Picked up": "Taget op"
     "Status": "Status"

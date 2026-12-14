@@ -1,31 +1,41 @@
 <%# Internal notes side panel (280px) on wide screens, collapsible top drawer on narrow screens and board panels.
     Expected: @selected_message, @conversation_notes, @conversation_status, @conversation_status_stale, @tool, @current_folder %>
-<% notes = @conversation_notes || [] %>
+<%
+  notes = @conversation_notes || []
+  drawer_open = params[:notes] == "open"
+  note_url_params = {
+    folder: @current_folder,
+    from: ("board" if @from_board),
+    column: (params[:column].presence if @from_board),
+    tab: params[:tab].presence,
+    notes: "open"
+  }.compact
+%>
 <aside class="mail-notes-aside"
        aria-labelledby="mail-notes-aside-heading-<%= @tool.id %>"
        data-controller="collapse"
-       data-collapse-open-value="false">
+       data-collapse-open-value="<%= drawer_open %>">
   <button type="button"
           class="mail-notes-drawer-toggle"
-          aria-expanded="false"
+          aria-expanded="<%= drawer_open %>"
           data-collapse-target="trigger"
           data-action="click->collapse#toggle">
     <span class="mail-notes-drawer-summary">
       <%= render "shared/icon", name: "sticky-note", size: 14, class: "shrink-0 text-text-secondary" %>
       <span class="mail-notes-drawer-title">
-        <%= notes.any? ? "#{_("Notes")} (#{Translation.digits(notes.size)})" : _("Notes") %>
+        <%= notes.any? ? _("Notes (%{count})", count: notes.size) : _("Notes") %>
       </span>
       <% if @conversation_status.present? %>
         <span class="text-text-tertiary" aria-hidden="true">&middot;</span>
         <%= mail_note_status_chip(@conversation_status, stale: @conversation_status_stale) %>
       <% end %>
     </span>
-    <span class="mail-notes-drawer-chevron" data-collapse-target="icon">
+    <span class="mail-notes-drawer-chevron<%= " rotate-180" if drawer_open %>" data-collapse-target="icon">
       <%= render "shared/icon", name: "chevron-down", size: 15 %>
     </span>
   </button>
 
-  <div class="mail-notes-aside-body hidden" data-collapse-target="content">
+  <div class="mail-notes-aside-body<%= " hidden" unless drawer_open %>" data-collapse-target="content">
     <header class="mail-notes-aside-header">
       <div class="mail-notes-aside-title-row">
         <%= render "shared/icon", name: "sticky-note", size: 14, class: "text-text-secondary shrink-0" %>
@@ -46,7 +56,7 @@
           <span class="mail-note-stale-hint">&middot; <%= _("new reply") %></span>
         <% end %>
         <% if @conversation_status.present? %>
-          <%= form_with url: tool_mail_notes_path(@tool, @selected_message, folder: @current_folder, from: ("board" if @from_board)),
+          <%= form_with url: tool_mail_notes_path(@tool, @selected_message, **note_url_params),
                 method: :post,
                 class: "ms-auto",
                 data: { turbo_frame: "_top" } do %>
@@ -56,7 +66,7 @@
           <% end %>
         <% end %>
       </div>
-      <%= form_with url: tool_mail_notes_path(@tool, @selected_message, folder: @current_folder, from: ("board" if @from_board)),
+      <%= form_with url: tool_mail_notes_path(@tool, @selected_message, **note_url_params),
             method: :post,
             class: "mail-status-segment",
             role: "group",
@@ -68,6 +78,7 @@
           <%= tag.button type: :submit,
                 name: "status",
                 value: status,
+                disabled: (active && !@conversation_status_stale) || nil,
                 aria: { pressed: active },
                 class: [ "mail-status-segment-btn", "mail-status-segment-btn--#{status}", ("is-active" if active), ("is-stale" if active && @conversation_status_stale) ] do %>
             <span class="mail-status-dot mail-status-dot--<%= status %>" aria-hidden="true"></span>
@@ -86,7 +97,12 @@
               <span class="mail-notes-timeline-dot" aria-hidden="true"></span>
               <div class="mail-notes-timeline-content">
                 <div class="mail-notes-timeline-meta">
-                  <span class="mail-notes-timeline-author"><%= mail_note_author(note) %></span>
+                  <%= render "shared/avatar", user: note.user, agent: note.agent?, size: :xs, class: "shrink-0" %>
+                  <% unless note.status_only? %>
+                    <span class="mail-notes-timeline-author">
+                      <%= render "shared/posted_by", record: note %>
+                    </span>
+                  <% end %>
                   <%= local_time_tag note.created_at, day: true, title: format_datetime(note.created_at, year: true), class: "mail-notes-timeline-time" %>
                   <% if can_delete %>
                     <%= render "components/icon_button",
@@ -100,7 +116,7 @@
                             text: _("Delete note"),
                             icon: "trash-2",
                             variant: :danger,
-                            href: tool_mail_note_path(@tool, @selected_message, note, folder: @current_folder, from: ("board" if @from_board)),
+                            href: tool_mail_note_path(@tool, @selected_message, note, **note_url_params),
                             method: :delete,
                             turbo_confirm: _("Delete this note?"),
                             data: { turbo_confirm_button: _("Delete"), turbo_frame: "_top" } %>
@@ -129,7 +145,7 @@
       <% end %>
     </div>
 
-    <%= form_with url: tool_mail_notes_path(@tool, @selected_message, folder: @current_folder, from: ("board" if @from_board)),
+    <%= form_with url: tool_mail_notes_path(@tool, @selected_message, **note_url_params),
           method: :post,
           class: "mail-notes-aside-form",
           data: { turbo_frame: "_top" } do %>

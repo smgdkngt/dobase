@@ -1698,6 +1698,7 @@ fa:
     "Note": "یادداشت"
     "Note actions": "کارهای یادداشت"
     "Notes": "یادداشت‌ها"
+    "Notes (%{count})": "یادداشت‌ها (%{count})"
     "Only the author or an owner can delete this note": "فقط نویسنده یا مالک می‌تواند این یادداشت را حذف کند"
     "Picked up": "در دست پیگیری"
     "Status": "وضعیت"

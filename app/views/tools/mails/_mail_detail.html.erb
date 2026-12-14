@@ -11,7 +11,9 @@
   compose_frame_data = @from_board ? { turbo_frame: mail_frame_id(@tool) } : {}
   current_column = @conversation_status.presence || "new"
   status_menu_id = "mail-board-status-menu-#{@tool.id}"
+  list_status_menu_id = "mail-status-menu-#{@tool.id}"
   show_notes_panel = @tool.mail_account&.notes_panel? && !@selected_message.draft?
+  show_header_status_picker = !@from_board && !show_notes_panel && !@selected_message.draft?
 %>
 <div class="mail-detail-header bg-surface border-b border-border-light px-4 py-3 flex items-center justify-between gap-4"
      data-open-message-id="<%= @selected_message.id %>">
@@ -63,7 +65,61 @@
         aria: { label: _("Back to the list") } do %>
       <%= render "shared/icon", name: "arrow-left", size: 18, class: "text-text-secondary" %>
     <% end %>
-    <span class="mail-detail-crumb" dir="auto"><%= mail_view_name(@current_folder) %></span>
+    <span class="mail-detail-crumb<%= " mail-detail-crumb--compact" if show_header_status_picker %>" dir="auto"><%= mail_view_name(@current_folder) %></span>
+    <% if show_header_status_picker %>
+      <div class="mail-board-status-picker mail-list-status-picker">
+        <button type="button"
+                class="mail-board-status-trigger"
+                commandfor="<%= list_status_menu_id %>"
+                command="toggle-popover"
+                aria-haspopup="menu"
+                aria-label="<%= @conversation_status.present? ? _("Status: %{status}", status: mail_note_status_label(@conversation_status)) : _("Status") %>"
+                style="anchor-name: --<%= list_status_menu_id %>">
+          <% if @conversation_status.present? %>
+            <span class="mail-status-dot mail-status-dot--<%= @conversation_status %>" aria-hidden="true"></span>
+            <span class="truncate"><%= mail_note_status_label(@conversation_status) %></span>
+          <% else %>
+            <span class="truncate"><%= _("Status") %></span>
+          <% end %>
+          <%= render "shared/icon", name: "chevron-down", size: 13, class: "text-text-tertiary shrink-0" %>
+        </button>
+        <%= form_with url: tool_mail_notes_path(@tool, @selected_message, folder: @current_folder),
+              method: :post,
+              data: { turbo_frame: "_top" } do %>
+          <input type="hidden" name="body" value="">
+          <div id="<%= list_status_menu_id %>"
+               popover="auto"
+               role="menu"
+               class="popover-menu mail-board-status-menu"
+               style="position-anchor: --<%= list_status_menu_id %>;">
+            <% ::Mails::Note::STATUSES.each do |status| %>
+              <% active = @conversation_status == status %>
+              <%= tag.button type: :submit,
+                    name: "status",
+                    value: status,
+                    role: "menuitem",
+                    disabled: (active && !@conversation_status_stale) || nil,
+                    class: "dropdown-item context-menu-item",
+                    aria: { current: ("true" if active) } do %>
+                <span class="mail-status-dot mail-status-dot--<%= status %>" aria-hidden="true"></span>
+                <span class="flex-1 min-w-0 truncate"><%= mail_note_status_label(status) %></span>
+                <%= render "shared/icon", name: "check", size: 14, class: "text-text-secondary" if active %>
+              <% end %>
+            <% end %>
+            <% if @conversation_status.present? %>
+              <div class="dropdown-divider"></div>
+              <%= tag.button type: :submit,
+                    name: "status",
+                    value: ::Mails::Note::CLEAR_STATUS,
+                    role: "menuitem",
+                    class: "dropdown-item context-menu-item" do %>
+                <span class="flex-1 min-w-0 truncate"><%= _("Clear") %></span>
+              <% end %>
+            <% end %>
+          </div>
+        <% end %>
+      </div>
+    <% end %>
   <% end %>
   <div class="mail-detail-actions">
     <span hidden>

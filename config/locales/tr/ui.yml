@@ -1816,6 +1816,7 @@ tr:
     "Note": "Not"
     "Note actions": "Not işlemleri"
     "Notes": "Notlar"
+    "Notes (%{count})": "Notlar (%{count})"
     "Only the author or an owner can delete this note": "Bu notu yalnızca yazarı veya bir sahip silebilir"
     "Picked up": "Üstlenildi"
     "Status": "Durum"

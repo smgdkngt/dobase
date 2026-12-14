@@ -1938,6 +1938,7 @@ cs:
     "Note": "Poznámka"
     "Note actions": "Akce poznámky"
     "Notes": "Poznámky"
+    "Notes (%{count})": "Poznámky (%{count})"
     "Only the author or an owner can delete this note": "Tuto poznámku může smazat pouze autor nebo vlastník"
     "Picked up": "Převzato"
     "Status": "Stav"

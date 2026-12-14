@@ -1753,6 +1753,7 @@ zh:
     "Note": "备注"
     "Note actions": "备注操作"
     "Notes": "备注"
+    "Notes (%{count})": "备注 (%{count})"
     "Only the author or an owner can delete this note": "只有作者或所有者可以删除此备注"
     "Picked up": "已接手"
     "Status": "状态"

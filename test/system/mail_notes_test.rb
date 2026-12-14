@@ -49,7 +49,7 @@ class MailNotesTest < ApplicationSystemTestCase
 
     within("#conversation-#{@message.id}") do
       assert_selector ".mail-list-subject-trail .badge", text: "Picked up"
-      assert_no_selector ".mail-list-note-text"
+      assert_no_text "Domein Eilers"
     end
   end
 
@@ -114,7 +114,7 @@ class MailNotesTest < ApplicationSystemTestCase
     assert_selector ".mail-note", text: /cleared the status/
   end
 
-  test "switching notes_panel off hides the panel while keeping status visible" do
+  test "switching notes_panel off hides the panel while letting the user set and clear status in the header" do
     mails_accounts(:primary).notes.create!(
       thread_key: @message.thread_key,
       user: @user,
@@ -128,8 +128,32 @@ class MailNotesTest < ApplicationSystemTestCase
 
     assert_no_selector "aside.mail-notes-aside"
     assert_selector ".mail-reading-head .badge", text: "Picked up"
-    assert_selector "#conversation-#{@message.id} .mail-list-subject-trail .badge", text: "Picked up"
-    assert_no_selector ".mail-list-note-text"
+    within("#conversation-#{@message.id}") do
+      assert_selector ".mail-list-subject-trail .badge", text: "Picked up"
+      assert_no_text "Kept in database"
+    end
+
+    # Change status from the header status picker
+    find(".mail-list-status-picker .mail-board-status-trigger").click
+    within("#mail-status-menu-#{@tool.id}") do
+      click_button "Waiting on us"
+    end
+    wait_for_turbo
+
+    assert_selector ".mail-list-status-picker .mail-board-status-trigger", text: "Waiting on us"
+    assert_selector ".mail-reading-head .badge", text: "Waiting on us"
+    assert_selector "#conversation-#{@message.id} .mail-list-subject-trail .badge", text: "Waiting on us"
+
+    # Clear status from the header status picker
+    find(".mail-list-status-picker .mail-board-status-trigger").click
+    within("#mail-status-menu-#{@tool.id}") do
+      click_button "Clear"
+    end
+    wait_for_turbo
+
+    assert_selector ".mail-list-status-picker .mail-board-status-trigger", text: "Status"
+    assert_no_selector ".mail-reading-head .badge"
+    assert_no_selector "#conversation-#{@message.id} .mail-list-subject-trail .badge"
   end
 
   test "on a narrow screen the notes panel collapses into a top drawer above the conversation" do

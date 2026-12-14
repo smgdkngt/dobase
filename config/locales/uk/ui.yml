@@ -1938,6 +1938,7 @@ uk:
     "Note": "Нотатка"
     "Note actions": "Дії з нотаткою"
     "Notes": "Нотатки"
+    "Notes (%{count})": "Нотатки (%{count})"
     "Only the author or an owner can delete this note": "Лише автор або власник може видалити цю нотатку"
     "Picked up": "Взято в роботу"
     "Status": "Статус"

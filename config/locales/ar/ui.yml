@@ -2015,6 +2015,7 @@ ar:
     "Note": "ملاحظة"
     "Note actions": "إجراءات الملاحظة"
     "Notes": "الملاحظات"
+    "Notes (%{count})": "الملاحظات (%{count})"
     "Only the author or an owner can delete this note": "يمكن للكاتب أو المالك فقط حذف هذه الملاحظة"
     "Picked up": "قيد المتابعة"
     "Status": "الحالة"

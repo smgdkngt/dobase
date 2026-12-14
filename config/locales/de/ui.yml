@@ -1816,6 +1816,7 @@ de:
     "Note": "Notiz"
     "Note actions": "Notizaktionen"
     "Notes": "Notizen"
+    "Notes (%{count})": "Notizen (%{count})"
     "Only the author or an owner can delete this note": "Nur der Autor oder ein Inhaber kann diese Notiz löschen"
     "Picked up": "Übernommen"
     "Status": "Status"

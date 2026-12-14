@@ -1753,6 +1753,7 @@ ko:
     "Note": "메모"
     "Note actions": "메모 작업"
     "Notes": "메모"
+    "Notes (%{count})": "메모 (%{count})"
     "Only the author or an owner can delete this note": "작성자나 소유자만 이 메모를 삭제할 수 있습니다"
     "Picked up": "진행 중"
     "Status": "상태"

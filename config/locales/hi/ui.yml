@@ -1816,6 +1816,7 @@ hi:
     "Note": "नोट"
     "Note actions": "नोट क्रियाएँ"
     "Notes": "नोट्स"
+    "Notes (%{count})": "नोट्स (%{count})"
     "Only the author or an owner can delete this note": "केवल लेखक या स्वामी ही इस नोट को हटा सकता है"
     "Picked up": "हाथ में लिया गया"
     "Status": "स्थिति"
