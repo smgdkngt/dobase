@@ -103,7 +103,7 @@ class MailBoardTest < ApplicationSystemTestCase
     page.send_keys(:escape)
     assert_no_selector ".mail-board-panel .mail-detail-header", visible: true
     assert_selector ".mail-board-column", count: 5
-    assert_equal "mail-board-card-#{read.id}", page.evaluate_script("document.activeElement?.id")
+    assert_selector "#mail-board-card-#{read.id}:focus"
     assert_not_includes current_url, "open="
 
     # Reopen and close with the x button
@@ -112,7 +112,7 @@ class MailBoardTest < ApplicationSystemTestCase
     find(".mail-board-panel a[title='Close']").click
     assert_no_selector ".mail-board-panel .mail-detail-header", visible: true
     assert_selector ".mail-board-column", count: 5
-    assert_equal "mail-board-card-#{unread.id}", page.evaluate_script("document.activeElement?.id")
+    assert_selector "#mail-board-card-#{unread.id}:focus"
   end
 
   test "Open in a card's menu opens the conversation and takes its unread dot away without drawing the board again" do

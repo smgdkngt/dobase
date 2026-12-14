@@ -67,8 +67,7 @@ class MailNotesTest < ApplicationSystemTestCase
     assert_selector "#mails_note_#{note.id}", text: "Temporary status note"
     assert_selector "#conversation-#{@message.id} .mail-list-subject-trail .badge", text: "Waiting on us"
 
-    find("#mails_note_#{note.id}").hover
-    find("#mails_note_#{note.id} button[title='Note actions']").click
+    find("#mails_note_#{note.id} .mail-note-body").right_click
     find("[role=menuitem]", text: "Delete note").click
     within("dialog#turbo-confirm-dialog[open]") do
       assert_text "Delete this note?"
