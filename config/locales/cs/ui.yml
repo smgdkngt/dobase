@@ -1984,3 +1984,4 @@ cs:
     "Show the internal notes panel beside open conversations. Status and labels stay visible when switched off.": "Zobrazí panel interních poznámek vedle otevřených konverzací. Stav a štítky zůstanou viditelné i po vypnutí."
     "Conversation status": "Stav konverzace"
     "No internal notes yet.": "Zatím žádné interní poznámky."
+    "Switched off, notes can't be added here, but they keep working through the CLI, the API and MCP.": "Když je vypnutý, poznámky zde přidat nelze, ale dál fungují přes CLI, API a MCP."

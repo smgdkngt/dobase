@@ -1860,3 +1860,4 @@ de:
     "Show the internal notes panel beside open conversations. Status and labels stay visible when switched off.": "Zeigt das Panel für interne Notizen neben geöffneten Unterhaltungen an. Status und Labels bleiben sichtbar, wenn es ausgeschaltet ist."
     "Conversation status": "Unterhaltungsstatus"
     "No internal notes yet.": "Noch keine internen Notizen."
+    "Switched off, notes can't be added here, but they keep working through the CLI, the API and MCP.": "Ausgeschaltet lassen sich hier keine Notizen hinzufügen, über die CLI, die API und MCP funktionieren sie aber weiter."

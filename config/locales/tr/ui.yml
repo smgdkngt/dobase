@@ -1860,3 +1860,4 @@ tr:
     "Show the internal notes panel beside open conversations. Status and labels stay visible when switched off.": "Açık görüşmelerin yanında dahili notlar panelini gösterir. Kapatıldığında durum ve etiketler görünür kalır."
     "Conversation status": "Görüşme durumu"
     "No internal notes yet.": "Henüz dahili not yok."
+    "Switched off, notes can't be added here, but they keep working through the CLI, the API and MCP.": "Kapalıyken buraya not eklenemez, ancak notlar CLI, API ve MCP üzerinden çalışmaya devam eder."

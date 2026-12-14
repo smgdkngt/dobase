@@ -1860,3 +1860,4 @@ hi:
     "Show the internal notes panel beside open conversations. Status and labels stay visible when switched off.": "खुली बातचीत के बगल में आंतरिक नोट्स पैनल दिखाएं। बंद होने पर भी स्थिति और लेबल दिखाई देते रहेंगे।"
     "Conversation status": "बातचीत की स्थिति"
     "No internal notes yet.": "अभी तक कोई आंतरिक नोट नहीं है।"
+    "Switched off, notes can't be added here, but they keep working through the CLI, the API and MCP.": "बंद होने पर यहाँ नोट नहीं जोड़े जा सकते, लेकिन वे CLI, API और MCP के ज़रिए काम करते रहते हैं।"

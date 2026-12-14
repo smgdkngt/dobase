@@ -1984,3 +1984,4 @@ uk:
     "Show the internal notes panel beside open conversations. Status and labels stay visible when switched off.": "Показує панель внутрішніх нотаток поруч із відкритими розмовами. Статус і мітки залишаються видимими, коли її вимкнено."
     "Conversation status": "Статус розмови"
     "No internal notes yet.": "Внутрішніх нотаток ще немає."
+    "Switched off, notes can't be added here, but they keep working through the CLI, the API and MCP.": "Коли вимкнено, нотатки тут додати не можна, але вони й далі працюють через CLI, API та MCP."

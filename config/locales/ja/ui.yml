@@ -1796,3 +1796,4 @@ ja:
     "Show the internal notes panel beside open conversations. Status and labels stay visible when switched off.": "開いた会話の横に内部メモパネルを表示します。オフにしてもステータスとラベルは表示されたままになります。"
     "Conversation status": "会話のステータス"
     "No internal notes yet.": "内部メモはまだありません。"
+    "Switched off, notes can't be added here, but they keep working through the CLI, the API and MCP.": "オフにすると、ここではメモを追加できませんが、CLI、API、MCP からは引き続き使えます。"

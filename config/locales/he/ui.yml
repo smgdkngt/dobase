@@ -1904,3 +1904,4 @@ he:
     "Show the internal notes panel beside open conversations. Status and labels stay visible when switched off.": "הצגת חלונית ההערות הפנימיות לצד שיחות פתוחות. הסטטוס והתוויות נשארים גלויים כשהאפשרות כבויה."
     "Conversation status": "סטטוס השיחה"
     "No internal notes yet.": "אין עדיין הערות פנימיות."
+    "Switched off, notes can't be added here, but they keep working through the CLI, the API and MCP.": "כשהוא כבוי, לא ניתן להוסיף כאן הערות, אבל הן ממשיכות לעבוד דרך ה־CLI, ה־API ו־MCP."

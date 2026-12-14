@@ -1922,3 +1922,4 @@ ro:
     "Show the internal notes panel beside open conversations. Status and labels stay visible when switched off.": "Afișează panoul cu note interne lângă conversațiile deschise. Starea și etichetele rămân vizibile când este dezactivat."
     "Conversation status": "Starea conversației"
     "No internal notes yet.": "Nu există încă note interne."
+    "Switched off, notes can't be added here, but they keep working through the CLI, the API and MCP.": "Când este oprit, notele nu pot fi adăugate aici, dar funcționează în continuare prin CLI, API și MCP."

@@ -1796,3 +1796,4 @@ zh:
     "Show the internal notes panel beside open conversations. Status and labels stay visible when switched off.": "在打开的会话旁显示内部备注面板。关闭后，状态和标签仍会保持显示。"
     "Conversation status": "会话状态"
     "No internal notes yet.": "暂无内部备注。"
+    "Switched off, notes can't be added here, but they keep working through the CLI, the API and MCP.": "关闭后无法在此添加备注，但备注仍可通过 CLI、API 和 MCP 使用。"

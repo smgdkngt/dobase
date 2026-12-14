@@ -188,4 +188,36 @@ class MailNotesTest < ApplicationSystemTestCase
   ensure
     page.current_window.resize_to(1400, 1400)
   end
+
+  test "many notes scroll inside the panel, the page and the add field stay put" do
+    40.times do |i|
+      mails_accounts(:primary).notes.create!(
+        thread_key: @message.thread_key,
+        user: @user,
+        body: "Note number #{i} with enough words to take up a line or two in the panel",
+        created_at: (40 - i).minutes.ago
+      )
+    end
+
+    visit tool_mail_path(@tool, @message)
+    wait_for_turbo
+    assert_selector ".mail-notes-aside .mail-note-body", text: "Note number 39"
+
+    sizes = page.evaluate_script(<<~JS)
+      (() => {
+        const scroller = document.querySelector(".mail-notes-aside-scroll")
+        const field = document.querySelector(".mail-notes-aside-form").getBoundingClientRect()
+        return {
+          scrolls: scroller.scrollHeight > scroller.clientHeight,
+          overflow: getComputedStyle(scroller).overflowY,
+          page: document.scrollingElement.scrollHeight <= window.innerHeight,
+          field: field.bottom <= window.innerHeight
+        }
+      })()
+    JS
+    assert sizes["scrolls"], "the notes don't overflow their scroller"
+    assert_includes %w[auto scroll], sizes["overflow"]
+    assert sizes["page"], "the page itself scrolls"
+    assert sizes["field"], "the add field is pushed out of sight"
+  end
 end

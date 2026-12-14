@@ -1860,3 +1860,4 @@ fi:
     "Show the internal notes panel beside open conversations. Status and labels stay visible when switched off.": "Näytä sisäisten muistiinpanojen paneeli avattujen keskustelujen vieressä. Tila ja tunnisteet pysyvät näkyvissä, kun se on pois päältä."
     "Conversation status": "Keskustelun tila"
     "No internal notes yet.": "Ei vielä sisäisiä muistiinpanoja."
+    "Switched off, notes can't be added here, but they keep working through the CLI, the API and MCP.": "Kun se on pois päältä, muistiinpanoja ei voi lisätä täällä, mutta ne toimivat edelleen CLI:n, API:n ja MCP:n kautta."

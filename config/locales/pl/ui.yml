@@ -1984,3 +1984,4 @@ pl:
     "Show the internal notes panel beside open conversations. Status and labels stay visible when switched off.": "Wyświetla panel notatek wewnętrznych obok otwartych rozmów. Po wyłączeniu status i etykiety pozostają widoczne."
     "Conversation status": "Status rozmowy"
     "No internal notes yet.": "Brak notatek wewnętrznych."
+    "Switched off, notes can't be added here, but they keep working through the CLI, the API and MCP.": "Po wyłączeniu nie można tu dodawać notatek, ale nadal działają przez CLI, API i MCP."

@@ -1860,3 +1860,4 @@ nb:
     "Show the internal notes panel beside open conversations. Status and labels stay visible when switched off.": "Vis panelet for interne notater ved siden av åpne samtaler. Status og etiketter forblir synlige når det er slått av."
     "Conversation status": "Samtalestatus"
     "No internal notes yet.": "Ingen interne notater ennå."
+    "Switched off, notes can't be added here, but they keep working through the CLI, the API and MCP.": "Når det er slått av, kan notater ikke legges til her, men de fungerer fortsatt via CLI-en, API-et og MCP."

@@ -1796,3 +1796,4 @@ id:
     "Show the internal notes panel beside open conversations. Status and labels stay visible when switched off.": "Tampilkan panel catatan internal di samping percakapan yang terbuka. Status dan label tetap terlihat saat dimatikan."
     "Conversation status": "Status percakapan"
     "No internal notes yet.": "Belum ada catatan internal."
+    "Switched off, notes can't be added here, but they keep working through the CLI, the API and MCP.": "Jika dimatikan, catatan tidak dapat ditambahkan di sini, tetapi tetap berfungsi melalui CLI, API, dan MCP."

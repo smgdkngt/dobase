@@ -1742,3 +1742,4 @@ fa:
     "Show the internal notes panel beside open conversations. Status and labels stay visible when switched off.": "پنل یادداشت‌های داخلی را کنار گفتگوهای باز نشان می‌دهد. در صورت خاموش بودن، وضعیت و برچسب‌ها همچنان دیده می‌شوند."
     "Conversation status": "وضعیت گفتگو"
     "No internal notes yet.": "هنوز یادداشت داخلی ثبت نشده است."
+    "Switched off, notes can't be added here, but they keep working through the CLI, the API and MCP.": "وقتی خاموش است، نمی‌توان اینجا یادداشت افزود، اما یادداشت‌ها از طریق CLI، API و MCP همچنان کار می‌کنند."
