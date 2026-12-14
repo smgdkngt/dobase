@@ -155,7 +155,7 @@ class MailNotesTest < ApplicationSystemTestCase
     assert_no_selector "#conversation-#{@message.id} .mail-list-subject-trail .badge"
   end
 
-  test "on a narrow screen the notes panel collapses into a top drawer above the conversation" do
+  test "on a narrow screen notes open in a bottom sheet over the conversation" do
     mails_accounts(:primary).notes.create!(
       thread_key: @message.thread_key,
       user: @user,
@@ -166,24 +166,25 @@ class MailNotesTest < ApplicationSystemTestCase
 
     visit tool_mail_path(@tool, @message)
     wait_for_turbo
-    wait_for_stimulus "collapse", "aside.mail-notes-aside"
+    wait_for_stimulus "mail-notes-sheet", "aside.mail-notes-aside"
 
-    assert_selector ".mail-notes-drawer-toggle", visible: true
-    assert_selector ".mail-notes-drawer-toggle .badge", text: "Waiting on us"
-    assert_no_selector ".mail-notes-aside-body", visible: true
+    assert_no_selector ".mail-notes-drawer-toggle", visible: true
+    assert_no_selector "aside.mail-notes-aside", visible: true
+    assert_selector ".mail-reading-head .badge", text: "Waiting on us", visible: true
+    assert_selector ".mail-notes-open-btn .mail-notes-open-count", text: "1", visible: true
 
-    above_reader = page.evaluate_script(<<~JS)
-      (() => {
-        const aside = document.querySelector("aside.mail-notes-aside").getBoundingClientRect()
-        const reader = document.querySelector(".mail-message-in").getBoundingClientRect()
-        return aside.bottom <= reader.top + 2
-      })()
-    JS
-    assert above_reader, "Expected the notes drawer to sit above the conversation on narrow screens"
+    reader_top_before = page.evaluate_script("document.querySelector('.mail-message-in').getBoundingClientRect().top")
 
-    find(".mail-notes-drawer-toggle").click
-    assert_selector ".mail-notes-aside-body", visible: true
-    assert_selector ".mail-notes-aside-body .mail-note-body", text: "Mobile note"
+    find(".mail-notes-open-btn").click
+    assert_selector "aside.mail-notes-aside:popover-open", visible: true
+    assert_selector "aside.mail-notes-aside .mail-note-body", text: "Mobile note"
+
+    reader_top_after = page.evaluate_script("document.querySelector('.mail-message-in').getBoundingClientRect().top")
+    assert_in_delta reader_top_before, reader_top_after, 1.0, "Expected the notes sheet to overlay without shifting the conversation"
+
+    find("aside.mail-notes-aside .mail-notes-sheet-close").click
+    assert_no_selector "aside.mail-notes-aside:popover-open"
+    assert_selector "#mail-notes-open-#{@tool.id}:focus"
   ensure
     page.current_window.resize_to(1400, 1400)
   end

@@ -359,6 +359,27 @@
     @apply flex flex-wrap items-center gap-2;
   }
 
+  .mail-reading-status-narrow {
+    @apply hidden items-center;
+
+    @variant narrow {
+      @apply inline-flex;
+    }
+  }
+
+  .mail-notes-open-btn {
+    @apply hidden relative;
+
+    @variant narrow {
+      @apply inline-flex;
+    }
+  }
+
+  .mail-notes-open-count {
+    @apply absolute top-0.5 end-0.5 min-w-3.5 h-3.5 px-1 rounded-full bg-accent-solid text-text-inverse
+           text-[0.625rem] leading-none font-semibold tabular-nums flex items-center justify-center pointer-events-none;
+  }
+
 
   .mail-detail-actions {
     @apply flex items-center gap-1 shrink-0;
@@ -384,12 +405,52 @@
     }
   }
 
+  .mail-message:last-child .mail-message-body {
+    @variant narrow {
+      @apply pb-2;
+    }
+  }
+
   .mail-message-body .mail-plain-text {
     @apply text-[0.9375rem] leading-[1.55];
   }
 
+  .mail-reply-bar {
+    @apply bg-surface border-t border-border-light p-3.5;
+
+    @variant narrow {
+      @apply px-3 py-2.5;
+    }
+  }
+
   .mail-reply-row {
     @apply flex items-center gap-2 w-full max-w-[45rem] mx-auto;
+  }
+
+  .mail-reply-field {
+    @apply flex items-center gap-3 flex-1 min-w-0 px-3.5 py-2.5 bg-background-secondary border border-border-light rounded-lg no-underline transition-all hover:border-accent hover:shadow-md;
+
+    @variant narrow {
+      @apply h-10 py-0 px-3 gap-2.5;
+    }
+  }
+
+  .mail-reply-field-label {
+    @apply min-w-0 truncate whitespace-nowrap text-[0.8125rem] text-text-tertiary;
+  }
+
+  .mail-reply-all {
+    @apply whitespace-nowrap shrink-0;
+
+    @variant narrow {
+      @apply h-10 w-10 p-0 gap-0 border-border-light bg-background-secondary;
+    }
+  }
+
+  .mail-reply-all > span {
+    @variant narrow {
+      @apply sr-only;
+    }
   }
 
   /* A message in a conversation: the sender's face, beside the line that opens and closes
@@ -829,13 +890,18 @@
 
     @variant narrow {
       grid-template-columns: minmax(0, 1fr);
-      grid-template-rows: auto fit-content(55%) minmax(0, 1fr) auto;
+      grid-template-rows: auto 1fr auto;
     }
   }
 
   .mail-board-panel.mail-content:has(> .mail-notes-aside) {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto fit-content(55%) minmax(0, 1fr) auto;
+
+    @variant narrow {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: auto 1fr auto;
+    }
   }
 
   .mail-content:has(> .mail-notes-aside) > .mail-detail-header {
@@ -846,40 +912,68 @@
   .mail-content:has(> .mail-notes-aside) > .mail-message-in {
     grid-column: 1;
     grid-row: 2;
+  }
+
+  .mail-board-panel:has(> .mail-notes-aside) > .mail-message-in {
+    grid-row: 3;
+
+    @variant narrow {
+      grid-row: 2;
+    }
+  }
+
+  .mail-content:has(> .mail-notes-aside) > .mail-reply-bar {
+    grid-column: 1;
+    grid-row: 3;
+  }
+
+  .mail-board-panel:has(> .mail-notes-aside) > .mail-reply-bar {
+    grid-row: 4;
 
     @variant narrow {
       grid-row: 3;
     }
   }
 
-  .mail-board-panel:has(> .mail-notes-aside) > .mail-message-in {
-    grid-row: 3;
-  }
-
-  .mail-content:has(> .mail-notes-aside) > .mail-reply-bar {
-    grid-column: 1;
-    grid-row: 3;
-
-    @variant narrow {
-      grid-row: 4;
-    }
-  }
-
-  .mail-board-panel:has(> .mail-notes-aside) > .mail-reply-bar {
-    grid-row: 4;
-  }
-
+  /* Wide: inline side panel (or top drawer in wide board panel), overriding UA [popover]
+     defaults so it stays in the grid. Narrow: bottom sheet in the top layer via Popover API. */
   .mail-notes-aside {
     @apply flex flex-col min-h-0 overflow-hidden bg-background-secondary border-s border-border-light;
+    position: static;
+    inset: auto;
+    width: auto;
+    height: auto;
+    margin: 0;
+    padding: 0;
+    border-block: 0;
+    border-inline-end: 0;
+    color: inherit;
     grid-column: 2;
     grid-row: 2 / -1;
 
     @variant narrow {
-      grid-column: 1;
-      grid-row: 2;
-      border-inline-start: 0;
-      border-block-end: 1px solid var(--color-border-light);
+      position: fixed;
+      inset: auto 0 0 0;
+      width: 100%;
+      max-width: 36rem;
+      max-height: 85dvh;
+      margin-inline: auto;
+      margin-block: 0;
+      padding: 0;
+      border: 0;
+      border-start-start-radius: var(--radius-2xl);
+      border-start-end-radius: var(--radius-2xl);
+      background: var(--color-surface);
+      box-shadow: var(--shadow-xl);
+      opacity: 0;
+      transform: translateY(1.5rem);
+      transition: opacity 180ms var(--ease-out), transform 180ms var(--ease-out),
+                  overlay 180ms allow-discrete, display 180ms allow-discrete;
     }
+  }
+
+  .mail-notes-aside:focus {
+    @apply outline-none;
   }
 
   .mail-board-panel > .mail-notes-aside {
@@ -887,19 +981,60 @@
     grid-row: 2;
     border-inline-start: 0;
     border-block-end: 1px solid var(--color-border-light);
+
+    @variant narrow {
+      border-block-end: 0;
+    }
+  }
+
+  .mail-notes-aside[popover]:not(:popover-open) {
+    @variant narrow {
+      display: none;
+    }
+  }
+
+  .mail-notes-aside[popover]:popover-open {
+    @variant narrow {
+      @apply flex flex-col;
+      opacity: 1;
+      transform: translateY(0);
+
+      @starting-style {
+        opacity: 0;
+        transform: translateY(1.5rem);
+      }
+    }
+  }
+
+  .mail-notes-aside[popover]::backdrop {
+    @variant narrow {
+      @apply bg-black/40 backdrop-blur-sm;
+      opacity: 0;
+      transition: opacity 180ms var(--ease-out), overlay 180ms allow-discrete, display 180ms allow-discrete;
+    }
+  }
+
+  .mail-notes-aside[popover]:popover-open::backdrop {
+    @variant narrow {
+      opacity: 1;
+
+      @starting-style {
+        opacity: 0;
+      }
+    }
   }
 
   .mail-notes-drawer-toggle {
     @apply hidden items-center justify-between gap-2 w-full px-3.5 py-2.5 bg-background-secondary
            text-start cursor-pointer transition-colors hover:bg-background-tertiary shrink-0;
-
-    @variant narrow {
-      @apply flex;
-    }
   }
 
   .mail-board-panel .mail-notes-drawer-toggle {
     @apply flex;
+
+    @variant narrow {
+      @apply hidden;
+    }
   }
 
   .mail-notes-drawer-summary {
@@ -918,24 +1053,33 @@
     @apply flex-col flex-1 min-h-0 overflow-hidden;
 
     @variant narrow {
-      @apply overflow-y-auto;
+      flex: 0 1 auto;
+      max-height: 100%;
     }
   }
 
   .mail-board-panel .mail-notes-aside-body {
     @apply overflow-y-auto;
+
+    @variant narrow {
+      @apply overflow-hidden;
+    }
   }
 
   .mail-notes-aside-header {
     @apply px-3.5 py-3 border-b border-border-light shrink-0;
 
     @variant narrow {
-      @apply hidden;
+      @apply py-2.5;
     }
   }
 
   .mail-board-panel .mail-notes-aside-header {
     @apply hidden;
+
+    @variant narrow {
+      @apply block;
+    }
   }
 
   .mail-notes-aside-title-row {
@@ -947,15 +1091,31 @@
   }
 
   .mail-notes-internal {
-    @apply text-xs text-text-tertiary;
+    @apply text-xs text-text-tertiary truncate;
+  }
+
+  .mail-notes-sheet-close {
+    @apply hidden shrink-0;
+
+    @variant narrow {
+      @apply inline-flex;
+    }
   }
 
   .mail-notes-aside-status {
     @apply px-3.5 py-3 border-b border-border-light shrink-0;
+
+    @variant narrow {
+      @apply py-2.5;
+    }
   }
 
   .mail-notes-aside-status-head {
     @apply flex items-center gap-1.5 mb-2;
+
+    @variant narrow {
+      @apply mb-1.5;
+    }
   }
 
   .mail-notes-aside-label {
@@ -968,12 +1128,21 @@
 
   .mail-status-segment {
     @apply grid grid-cols-2 gap-1.5;
+
+    @variant narrow {
+      @apply flex flex-nowrap items-center gap-1.5 overflow-x-auto;
+      scrollbar-width: none;
+    }
   }
 
   .mail-status-segment-btn {
     @apply flex items-center gap-1.5 min-w-0 px-2 py-1.5 rounded-lg border border-border-light bg-surface
            text-xs font-medium text-text-secondary cursor-pointer transition-colors text-start
            hover:bg-background-tertiary hover:text-text-primary;
+
+    @variant narrow {
+      @apply shrink-0 rounded-full px-2.5 py-1 whitespace-nowrap;
+    }
   }
 
   .mail-status-segment-btn:disabled {
@@ -1014,6 +1183,10 @@
 
   .mail-notes-aside-scroll {
     @apply flex-1 min-h-0 overflow-y-auto px-3.5 py-3;
+
+    @variant narrow {
+      flex: 1 1 auto;
+    }
   }
 
   .mail-notes-aside-empty {
@@ -1047,6 +1220,10 @@
     border-radius: var(--radius-full);
     background: var(--color-border);
     box-shadow: 0 0 0 2px var(--color-background-secondary);
+
+    @variant narrow {
+      box-shadow: 0 0 0 2px var(--color-surface);
+    }
   }
 
   .mail-notes-timeline-content {
@@ -1125,14 +1302,43 @@
 
   .mail-notes-aside-form {
     @apply px-3.5 py-3 border-t border-border-light shrink-0 flex flex-col gap-2 bg-surface;
+
+    @variant narrow {
+      @apply py-2.5;
+      padding-bottom: calc(0.625rem + env(safe-area-inset-bottom));
+    }
+  }
+
+  .mail-notes-aside-form-row {
+    @apply flex flex-col gap-2;
+
+    @variant narrow {
+      @apply flex-row items-end gap-2;
+    }
   }
 
   .mail-note-textarea {
     @apply w-full min-h-[3.25rem] resize-y text-sm bg-surface;
+
+    @variant narrow {
+      @apply flex-1 min-w-0 min-h-10 h-10 max-h-24 py-2 resize-none;
+    }
   }
 
   .mail-note-form-actions {
     @apply flex flex-wrap items-center justify-end gap-2;
+
+    @variant narrow {
+      @apply shrink-0;
+    }
+  }
+
+  .mail-note-submit {
+    @apply whitespace-nowrap;
+
+    @variant narrow {
+      @apply h-10 shrink-0;
+    }
   }
 
   .mail-folder-count {
@@ -1963,14 +2169,12 @@ body:has(.mail-layout) .flash-toast {
   display: flex;
 }
 
-.mail-notes-aside-body.hidden {
-  @variant narrow {
-    display: none;
-  }
-}
-
 .mail-board-panel .mail-notes-aside-body.hidden {
   display: none;
+
+  @variant narrow {
+    display: flex;
+  }
 }
 
 @media (pointer: coarse) {

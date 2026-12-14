@@ -86,4 +86,220 @@ class MailPhoneTopbarTest < ApplicationSystemTestCase
     starts = all(".mail-list-preview").map { |preview| preview.evaluate_script("this.getBoundingClientRect().left").round }
     assert_equal 1, starts.uniq.size, "every preview starts at the same place"
   end
+
+  test "on a phone the reply bar stays one line high and notes open in a bottom sheet over the mail" do
+    @user.update!(locale: "nl")
+    conversation = @account.messages.create!(
+      message_id: "<phone-notes@example.com>",
+      thread_id: "thread-phone-notes",
+      uid: 902,
+      subject: "Kwartaaloverzicht bespreken",
+      from_address: "colleague@example.com",
+      from_name: "Collega",
+      to_addresses: [ "testuser@example.com", "finance@example.com" ].to_json,
+      body_plain: "Kunnen we deze week de cijfers doornemen?",
+      folder: "INBOX",
+      read: true,
+      sent_at: 30.minutes.ago
+    )
+    @account.notes.create!(
+      thread_key: conversation.thread_key,
+      user: @user,
+      body: "Even wachten op reactie van finance",
+      status: "waiting_on_other"
+    )
+
+    visit tool_mail_path(@tool, conversation, folder: "inbox")
+    wait_for_turbo
+    wait_for_stimulus "mail-notes-sheet", "aside.mail-notes-aside"
+
+    # Reply bar: Reply field and Reply All button have the same height (within 1px) and one line each
+    assert_selector ".mail-reply-field", text: "Beantwoorden…"
+    assert_selector ".mail-reply-all[title='Allen beantwoorden']"
+
+    reply_metrics = page.evaluate_script(<<~JS)
+      (() => {
+        const reply = document.querySelector(".mail-reply-field")
+        const replyAll = document.querySelector(".mail-reply-all")
+        const label = document.querySelector(".mail-reply-field-label")
+        const replyRect = reply.getBoundingClientRect()
+        const replyAllRect = replyAll.getBoundingClientRect()
+        const range = document.createRange()
+        range.selectNodeContents(label)
+        return {
+          replyHeight: replyRect.height,
+          replyAllHeight: replyAllRect.height,
+          labelLines: range.getClientRects().length
+        }
+      })()
+    JS
+    assert_in_delta reply_metrics["replyHeight"], reply_metrics["replyAllHeight"], 1.0,
+      "Expected reply field and Reply All button to match height"
+    assert_operator reply_metrics["replyHeight"], :<=, 48, "Expected reply field to stay one line high"
+    assert_operator reply_metrics["replyAllHeight"], :<=, 48, "Expected Reply All button to stay one line high"
+    assert_equal 1, reply_metrics["labelLines"], "Expected reply label not to wrap"
+
+    # No drawer bar above the mail; reader sits directly under the header, status chip shows in the heading
+    assert_no_selector ".mail-notes-drawer-toggle", visible: true
+    assert_no_selector "aside.mail-notes-aside", visible: true
+    assert_selector ".mail-reading-head .badge", text: "Wacht op ander", visible: true
+
+    placement = page.evaluate_script(<<~JS)
+      (() => {
+        const header = document.querySelector(".mail-detail-header").getBoundingClientRect()
+        const reader = document.querySelector(".mail-message-in").getBoundingClientRect()
+        return { headerBottom: header.bottom, readerTop: reader.top }
+      })()
+    JS
+    assert_in_delta placement["headerBottom"], placement["readerTop"], 2.0,
+      "Expected the mail reader to begin directly beneath the detail header"
+
+    # Toolbar button shows count and opens the bottom sheet without moving the mail behind it
+    assert_selector ".mail-notes-open-btn[title='Notities'][aria-label='Notities']", visible: true
+    assert_selector ".mail-notes-open-btn .mail-notes-open-count", text: "1"
+
+    find(".mail-notes-open-btn").click
+    assert_selector "aside.mail-notes-aside:popover-open", visible: true
+
+    sheet_metrics = page.evaluate_script(<<~JS)
+      (() => {
+        const reader = document.querySelector(".mail-message-in").getBoundingClientRect()
+        const sheet = document.querySelector("aside.mail-notes-aside")
+        const sheetRect = sheet.getBoundingClientRect()
+        const scrollRect = sheet.querySelector(".mail-notes-aside-scroll").getBoundingClientRect()
+        const formRect = sheet.querySelector(".mail-notes-aside-form").getBoundingClientRect()
+        const chipTops = [...sheet.querySelectorAll(".mail-status-segment-btn")].map((btn) => btn.getBoundingClientRect().top)
+        return {
+          readerTop: reader.top,
+          focusedInside: sheet.contains(document.activeElement),
+          chipTops,
+          formAtBottom: formRect.top >= scrollRect.bottom - 2 && formRect.bottom <= sheetRect.bottom + 2
+        }
+      })()
+    JS
+    assert_in_delta placement["readerTop"], sheet_metrics["readerTop"], 1.0,
+      "Expected opening the notes sheet not to shift the mail underneath"
+    assert sheet_metrics["focusedInside"], "Expected focus to move inside the notes sheet when opened"
+    assert_equal 4, sheet_metrics["chipTops"].size
+    assert_operator sheet_metrics["chipTops"].max - sheet_metrics["chipTops"].min, :<=, 2.0,
+      "Expected all four status chips on one horizontal row"
+    assert sheet_metrics["formAtBottom"], "Expected the note input form anchored at the bottom of the sheet"
+    assert_selector "aside.mail-notes-aside .mail-note-body", text: "Even wachten op reactie van finance"
+
+    # Adding a note keeps the sheet open with the new note
+    within("aside.mail-notes-aside") do
+      fill_in "Notitie toevoegen", with: "Herinnering gestuurd"
+      click_button "Notitie toevoegen"
+    end
+    wait_for_turbo
+
+    assert_selector "aside.mail-notes-aside:popover-open", visible: true
+    assert_selector "aside.mail-notes-aside .mail-note-body", text: "Herinnering gestuurd"
+    assert_selector ".mail-notes-open-btn .mail-notes-open-count", text: "2"
+
+    # Close button closes the sheet and returns focus to the toolbar button
+    find("aside.mail-notes-aside .mail-notes-sheet-close").click
+    assert_no_selector "aside.mail-notes-aside:popover-open"
+    assert_selector "#mail-notes-open-#{@tool.id}:focus"
+
+    # Re-open and close with Escape, returning focus to the toolbar button
+    find(".mail-notes-open-btn").click
+    assert_selector "aside.mail-notes-aside:popover-open", visible: true
+    page.driver.browser.action.send_keys(:escape).perform
+    assert_no_selector "aside.mail-notes-aside:popover-open"
+    assert_selector "#mail-notes-open-#{@tool.id}:focus"
+  end
+
+  test "an HTML mail iframe shrinks when widened and leaves no long blank scroll below the last message" do
+    paragraphs = 14.times.map do |i|
+      "<p>Paragraaf #{i + 1}: Deze HTML-mail heeft genoeg doorlopende tekst om bij een smalle breedte " \
+        "op aanzienlijk meer regels af te breken dan bij 390 pixels breedte, zodat het iframe na het verbreden " \
+        "terug moet krimpen naar de werkelijke hoogte van de inhoud.</p>"
+    end.join
+    html_mail = @account.messages.create!(
+      message_id: "<phone-html-shrink@example.com>",
+      thread_id: "thread-phone-html-shrink",
+      uid: 903,
+      subject: "Lange HTML-nieuwsbrief",
+      from_address: "newsletter@example.com",
+      from_name: "Nieuwsbrief",
+      to_addresses: [ "testuser@example.com" ].to_json,
+      body_html: "<style>html, body { height: 100%; }</style><div>#{paragraphs}</div>",
+      folder: "INBOX",
+      read: true,
+      sent_at: 15.minutes.ago
+    )
+
+    # Start narrower so the HTML mail wraps taller first
+    page.current_window.resize_to(320, 844)
+    visit tool_mail_path(@tool, html_mail, folder: "inbox")
+    wait_for_turbo
+
+    narrow_height = nil
+    page.document.synchronize(10) do
+      narrow = page.evaluate_script(<<~JS)
+        (() => {
+          const frame = document.querySelector(".email-frame iframe")
+          const doc = frame?.contentDocument
+          if (!frame || !doc?.body) return null
+          return {
+            iframeHeight: frame.getBoundingClientRect().height,
+            contentHeight: doc.documentElement.getBoundingClientRect().height
+          }
+        })()
+      JS
+      unless narrow && narrow["iframeHeight"].to_f > 200 &&
+             (narrow["iframeHeight"].to_f - narrow["contentHeight"].to_f).abs <= 4
+        raise Capybara::ExpectationNotMet, "iframe has not sized yet: #{narrow.inspect}"
+      end
+      narrow_height = narrow["iframeHeight"].to_f
+    end
+
+    # Widen to 390px and wait for the iframe height to shrink and stabilize at its content height
+    page.current_window.resize_to(390, 844)
+    metrics = nil
+    page.document.synchronize(10) do
+      metrics = page.evaluate_script(<<~JS)
+        (() => {
+          const frame = document.querySelector(".email-frame iframe")
+          const doc = frame?.contentDocument
+          if (!frame || !doc?.body) return null
+          const scroller = document.querySelector(".mail-message-in")
+          scroller.scrollTop = scroller.scrollHeight
+          const lastMessage = document.querySelector(".mail-message:last-child").getBoundingClientRect()
+          const replyBar = document.querySelector(".mail-reply-bar").getBoundingClientRect()
+          return {
+            iframeHeight: frame.getBoundingClientRect().height,
+            contentHeight: doc.documentElement.getBoundingClientRect().height,
+            gap: replyBar.top - lastMessage.bottom,
+            replyBarHeight: replyBar.height
+          }
+        })()
+      JS
+      unless metrics && metrics["iframeHeight"] < narrow_height - 10 &&
+             (metrics["iframeHeight"] - metrics["contentHeight"]).abs <= 4
+        raise Capybara::ExpectationNotMet, "iframe has not shrunk to content height yet: #{metrics.inspect}"
+      end
+    end
+
+    # Confirm ResizeObserver stays settled and does not oscillate
+    settled_height = page.evaluate_async_script(<<~JS)
+      const done = arguments[arguments.length - 1]
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        const frame = document.querySelector(".email-frame iframe")
+        done(frame ? frame.getBoundingClientRect().height : 0)
+      }))
+    JS
+    assert_in_delta metrics["iframeHeight"], settled_height, 1.0,
+      "Expected iframe height to stay stable without oscillating"
+
+    assert_operator narrow_height, :>, metrics["iframeHeight"],
+      "Expected the iframe to shrink after widening from 320px to 390px"
+    assert_in_delta metrics["contentHeight"], metrics["iframeHeight"], 4.0,
+      "Expected iframe height to match the email's content height"
+    assert_operator metrics["gap"], :<=, metrics["replyBarHeight"],
+      "Expected no large blank space between the last message and the reply bar when scrolled to the bottom"
+  ensure
+    page.current_window.resize_to(390, 844)
+  end
 end
