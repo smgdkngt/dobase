@@ -62,4 +62,28 @@ class MailsHelperTest < ActionView::TestCase
     assert_equal names, names.map { |name| mail_folder_name(name) }
     assert_equal "", mail_folder_name(nil)
   end
+
+  test "mail_thread_entries interleaves messages and notes chronologically with messages before notes on ties" do
+    t1 = Time.utc(2026, 6, 1, 9, 0)
+    t2 = Time.utc(2026, 6, 1, 10, 0)
+    t3 = Time.utc(2026, 6, 1, 11, 0)
+
+    msg1 = Mails::Message.new(subject: "First", sent_at: t1)
+    msg2 = Mails::Message.new(subject: "Second", sent_at: t2)
+    msg3 = Mails::Message.new(subject: "Third", sent_at: t3)
+    note_same = Mails::Note.new(body: "Right after first", created_at: t1)
+    note_between = Mails::Note.new(body: "Between 2 and 3", created_at: t2 + 30.minutes)
+    note_after = Mails::Note.new(body: "After third", created_at: t3 + 10.minutes)
+
+    entries = mail_thread_entries([ msg1, msg2, msg3 ], [ note_same, note_between, note_after ])
+
+    assert_equal [
+      [ :message, msg1 ],
+      [ :note, note_same ],
+      [ :message, msg2 ],
+      [ :note, note_between ],
+      [ :message, msg3 ],
+      [ :note, note_after ]
+    ], entries
+  end
 end

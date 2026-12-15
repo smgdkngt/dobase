@@ -35,7 +35,6 @@
     "app/javascript/services/event_form.js",
     "app/javascript/services/mail_providers.js",
     "app/javascript/services/mail_search.js",
-    "app/javascript/services/mail_notes_sheet.js",
     "app/javascript/services/email_frame.js",
     "app/javascript/services/flash.js",
     "app/javascript/services/draft_autosave.js",

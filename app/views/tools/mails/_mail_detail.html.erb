@@ -12,9 +12,16 @@
   current_column = @conversation_status.presence || "new"
   status_menu_id = "mail-board-status-menu-#{@tool.id}"
   list_status_menu_id = "mail-status-menu-#{@tool.id}"
-  show_notes_panel = @tool.mail_account&.notes_panel? && !@selected_message.draft?
-  show_header_status_picker = !@from_board && !show_notes_panel && !@selected_message.draft?
+  show_notes = @tool.mail_account&.notes_panel? && !@selected_message.draft?
+  show_header_status_picker = !@from_board && !@selected_message.draft?
+  note_url_params = {
+    folder: @current_folder,
+    from: ("board" if @from_board),
+    column: (params[:column].presence if @from_board),
+    tab: params[:tab].presence
+  }.compact
 %>
+<div class="contents" data-controller="mail-note-composer">
 <div class="mail-detail-header bg-surface border-b border-border-light px-4 py-3 flex items-center justify-between gap-4"
      data-open-message-id="<%= @selected_message.id %>">
   <% if @from_board %>
@@ -147,23 +154,6 @@
               data: { action: "click->mail-keyboard#stepNext" } %>
       </span>
     <% end %>
-    <% if show_notes_panel %>
-      <% notes_count = (@conversation_notes || []).size %>
-      <% notes_sheet_id = "mail-notes-sheet-#{@tool.id}" %>
-      <button type="button"
-              id="mail-notes-open-<%= @tool.id %>"
-              class="icon-btn mail-notes-open-btn"
-              popovertarget="<%= notes_sheet_id %>"
-              title="<%= _("Notes") %>"
-              aria-label="<%= notes_count > 0 ? n_("%{count} note", "%{count} notes", notes_count) : _("Notes") %>"
-              aria-controls="<%= notes_sheet_id %>"
-              aria-expanded="false">
-        <%= render "shared/icon", name: "sticky-note", size: 16 %>
-        <% if notes_count > 0 %>
-          <span class="mail-notes-open-count" aria-hidden="true"><%= Translation.digits(notes_count) %></span>
-        <% end %>
-      </button>
-    <% end %>
     <% if @current_folder == "trash" %>
       <%= render "components/icon_button", icon: "rotate-ccw", title: _("Restore"),
           href: tool_mail_trash_path(@tool, @selected_message, from: from_board), method: :delete,
@@ -263,13 +253,7 @@
       <div class="mail-reading-title-row">
         <h1 class="reading-title mail-subject" dir="auto"><%= @selected_message.normalized_subject.presence || _("(No subject)") %></h1>
         <% if @conversation_status.present? %>
-          <% if show_notes_panel %>
-            <span class="mail-reading-status-narrow">
-              <%= mail_note_status_chip(@conversation_status, stale: @conversation_status_stale) %>
-            </span>
-          <% else %>
-            <%= mail_note_status_chip(@conversation_status, stale: @conversation_status_stale) %>
-          <% end %>
+          <%= mail_note_status_chip(@conversation_status, stale: @conversation_status_stale) %>
         <% end %>
       </div>
       <% if (@conversation_labels || []).any? %>
@@ -292,18 +276,71 @@
       <p class="reading-meta"><%= [ senders.to_sentence.presence, n_("%{count} message", "%{count} messages", @conversation_messages.size) ].compact.join(" · ") %></p>
     </header>
     <% unread_ids = @unread_message_ids || [] %>
-    <% @conversation_messages.each_with_index do |msg, index| %>
-      <%= render "tools/mails/email_message",
-            email_message: msg,
-            open: index == @conversation_messages.length - 1 || unread_ids.include?(msg.id),
-            names: recipient_names %>
+    <% last_conversation_message = @conversation_messages.last %>
+    <% thread_entries = mail_thread_entries(@conversation_messages, show_notes ? @conversation_notes : []) %>
+    <div class="mail-thread">
+      <% thread_entries.each do |kind, record| %>
+        <% if kind == :message %>
+          <%= render "tools/mails/email_message",
+                email_message: record,
+                open: record == last_conversation_message || unread_ids.include?(record.id),
+                names: recipient_names %>
+        <% else %>
+          <%= render "tools/mails/thread_note",
+                note: record,
+                note_url_params: note_url_params %>
+        <% end %>
+      <% end %>
+    </div>
+    <% if show_notes %>
+      <div id="mail-note-composer-<%= @tool.id %>"
+           class="mail-note-composer"
+           hidden
+           data-mail-note-composer-target="composer">
+        <%= form_with url: tool_mail_notes_path(@tool, @selected_message, **note_url_params),
+              method: :post,
+              class: "mail-note-composer-form",
+              data: {
+                turbo_frame: "_top",
+                mail_note_composer_target: "form",
+                action: "keydown->mail-note-composer#keyed turbo:submit-end->mail-note-composer#submitted"
+              } do %>
+          <div class="mail-note-composer-head">
+            <%= render "shared/icon", name: "sticky-note", size: 13, class: "mail-note-icon shrink-0" %>
+            <span class="mail-note-composer-title"><%= _("Internal only") %></span>
+          </div>
+          <label for="mail-note-body-<%= @tool.id %>" class="sr-only"><%= _("Add a note") %></label>
+          <textarea
+            id="mail-note-body-<%= @tool.id %>"
+            name="body"
+            rows="3"
+            maxlength="<%= Mails::Note::MAX_BODY_LENGTH %>"
+            required
+            dir="auto"
+            placeholder="<%= _("Add an internal note…") %>"
+            class="input mail-note-textarea"
+            data-mail-note-composer-target="input"
+          ></textarea>
+          <div class="mail-note-form-actions">
+            <%= render "components/button",
+                  text: _("Cancel"),
+                  type: :button,
+                  size: :sm,
+                  variant: :ghost,
+                  data: { action: "click->mail-note-composer#close" } %>
+            <%= render "components/button",
+                  text: _("Save"),
+                  type: :submit,
+                  size: :sm,
+                  variant: :primary,
+                  title: _("Save (%{key})", key: mod_key("Enter")),
+                  data: { mail_note_composer_target: "submit" } %>
+          </div>
+        <% end %>
+      </div>
     <% end %>
   </div>
 </div>
-
-<% if show_notes_panel %>
-  <%= render "tools/mails/notes_aside" %>
-<% end %>
 
 <div class="mail-reply-bar">
   <div class="mail-reply-row">
@@ -312,6 +349,17 @@
           data: compose_frame_data.presence do %>
       <%= render "shared/icon", name: "reply", size: 16, class: "text-text-tertiary shrink-0" %>
       <span class="mail-reply-field-label"><%= reply_draft ? _("Continue your reply…") : _("Reply…") %></span>
+    <% end %>
+    <% if show_notes %>
+      <%= render "components/button",
+          text: _("Note"),
+          aria: { label: _("Note"), expanded: "false", controls: "mail-note-composer-#{@tool.id}" },
+          icon: "sticky-note",
+          size: :sm,
+          variant: :secondary,
+          type: :button,
+          class: "mail-reply-note",
+          data: { action: "click->mail-note-composer#toggle", mail_note_composer_target: "trigger" } %>
     <% end %>
     <% if has_multiple_recipients %>
       <%= render "components/button",
@@ -328,4 +376,5 @@
         href: new_tool_mail_path(@tool, forward: last_message.id, folder: @current_folder, from: from_board, open: board_open),
         data: compose_frame_data.presence %>
   </div>
+</div>
 </div>

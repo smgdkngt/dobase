@@ -228,6 +228,17 @@ module MailsHelper
     ::Mails::Board.column_label(column_key)
   end
 
+  def mail_thread_entries(messages, notes)
+    items = messages.each_with_index.map do |message, index|
+      [ message.sent_at || message.created_at || Time.at(0), 0, index, :message, message ]
+    end
+    Array(notes).each_with_index do |note, index|
+      items << [ note.created_at || Time.at(0), 1, index, :note, note ]
+    end
+    items.sort_by! { |time, kind_order, index, _, _| [ time, kind_order, index ] }
+    items.map { |_, _, _, kind, record| [ kind, record ] }
+  end
+
   def mail_note_author(note)
     if note.agent?
       owner = note.user&.first_name || _("a former member")

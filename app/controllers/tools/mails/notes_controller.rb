@@ -57,15 +57,13 @@ module Tools
       private
 
       def note_return_path
-        notes = params[:notes] == "open" ? "open" : nil
         if params[:from] == "board"
           tool_mails_board_path(
             @tool,
             open: @message.id,
             folder: params[:folder].presence,
             column: params[:column].presence,
-            tab: params[:tab].presence,
-            notes: notes
+            tab: params[:tab].presence
           )
         else
           tool_mail_path(
@@ -73,8 +71,7 @@ module Tools
             @message,
             folder: params[:folder].presence,
             from: params[:from].presence,
-            tab: params[:tab].presence,
-            notes: notes
+            tab: params[:tab].presence
           )
         end
       end

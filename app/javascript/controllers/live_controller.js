@@ -46,11 +46,7 @@ export default class extends Controller {
     // The page of a tile in the workspace's own page is that tile's frame
     const page = this.tile || document
     document.addEventListener("turbo:before-fetch-request", (event) => this.beforeFetch(event), options)
-    if (this.tile) {
-      this.tile.addEventListener("turbo:frame-load", (event) => {
-        if (event.target === this.tile) this.refresher.look()
-      }, options)
-    }
+    ;(this.tile || this.element).addEventListener("turbo:frame-load", () => this.refresher.look(), options)
     page.addEventListener(this.tile ? "turbo:before-frame-render" : "turbo:before-render", (event) => this.hold(event), options)
   }
 
@@ -91,8 +87,9 @@ export default class extends Controller {
   }
 
   get inFlight() {
-    const busy = this.tile ? this.tile.hasAttribute("busy") || Boolean(this.tile.querySelector("form[aria-busy]")) :
-      document.documentElement.hasAttribute("aria-busy") || Boolean(document.querySelector("form[aria-busy]"))
+    const busy = this.tile
+      ? this.tile.hasAttribute("busy") || Boolean(this.tile.querySelector("turbo-frame[busy], form[aria-busy]"))
+      : document.documentElement.hasAttribute("aria-busy") || Boolean(this.element.querySelector("turbo-frame[busy]") || document.querySelector("form[aria-busy]"))
     if (!busy) {
       this.busySince = null
       return false

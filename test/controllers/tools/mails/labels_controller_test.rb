@@ -140,7 +140,7 @@ module Tools
         assert_select "#conversation-#{@message.id} template", text: /Labels…/
       end
 
-      test "shows local-only notice in labels modal and next to status when server lacks PERMANENTFLAGS wildcard" do
+      test "shows local-only notice in labels modal when server lacks PERMANENTFLAGS wildcard" do
         sign_in_as @user
         @account.update!(supports_keywords: false)
 
@@ -149,7 +149,6 @@ module Tools
 
         expected = "Labels stay in Dobase: this mail server doesn't keep them."
         assert_select "#mail-labels-modal-#{@tool.id} .mail-labels-local-note", text: expected
-        assert_select ".mail-notes-aside .mail-labels-local-note", text: expected
       end
 
       test "does not show local-only notice when server supports custom keywords" do

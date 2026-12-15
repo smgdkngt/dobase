@@ -87,7 +87,7 @@ class MailPhoneTopbarTest < ApplicationSystemTestCase
     assert_equal 1, starts.uniq.size, "every preview starts at the same place"
   end
 
-  test "on a phone the reply bar stays one line high and notes open in a bottom sheet over the mail" do
+  test "on a phone the reply bar stays one line high and notes show inline in the thread" do
     @user.update!(locale: "nl")
     conversation = @account.messages.create!(
       message_id: "<phone-notes@example.com>",
@@ -111,39 +111,46 @@ class MailPhoneTopbarTest < ApplicationSystemTestCase
 
     visit tool_mail_path(@tool, conversation, folder: "inbox")
     wait_for_turbo
-    wait_for_stimulus "mail-notes-sheet", "aside.mail-notes-aside"
+    wait_for_stimulus "mail-note-composer"
 
-    # Reply bar: Reply field and Reply All button have the same height (within 1px) and one line each
     assert_selector ".mail-reply-field", text: "Beantwoorden…"
+    assert_selector ".mail-reply-note", text: "Notitie"
     assert_selector ".mail-reply-all[aria-label='Allen beantwoorden']"
     assert_no_selector ".mail-reply-all[title]"
 
     reply_metrics = page.evaluate_script(<<~JS)
       (() => {
         const reply = document.querySelector(".mail-reply-field")
+        const note = document.querySelector(".mail-reply-note")
         const replyAll = document.querySelector(".mail-reply-all")
         const label = document.querySelector(".mail-reply-field-label")
+        const row = document.querySelector(".mail-reply-row").getBoundingClientRect()
         const replyRect = reply.getBoundingClientRect()
+        const noteRect = note.getBoundingClientRect()
         const replyAllRect = replyAll.getBoundingClientRect()
         const range = document.createRange()
         range.selectNodeContents(label)
         return {
           replyHeight: replyRect.height,
+          noteHeight: noteRect.height,
           replyAllHeight: replyAllRect.height,
+          rowHeight: row.height,
           labelLines: range.getClientRects().length
         }
       })()
     JS
+    assert_in_delta reply_metrics["replyHeight"], reply_metrics["noteHeight"], 1.0,
+      "Expected reply field and Note button to match height"
     assert_in_delta reply_metrics["replyHeight"], reply_metrics["replyAllHeight"], 1.0,
       "Expected reply field and Reply All button to match height"
-    assert_operator reply_metrics["replyHeight"], :<=, 48, "Expected reply field to stay one line high"
-    assert_operator reply_metrics["replyAllHeight"], :<=, 48, "Expected Reply All button to stay one line high"
+    assert_operator reply_metrics["rowHeight"], :<=, 48, "Expected reply bar row to stay one line high"
     assert_equal 1, reply_metrics["labelLines"], "Expected reply label not to wrap"
 
-    # No drawer bar above the mail; reader sits directly under the header, status chip shows in the heading
-    assert_no_selector ".mail-notes-drawer-toggle", visible: true
-    assert_no_selector "aside.mail-notes-aside", visible: true
+    assert_no_selector "aside.mail-notes-aside"
+    assert_no_selector ".mail-notes-open-btn"
+    assert_selector ".mail-list-status-picker .mail-board-status-trigger", text: "Wacht op ander", visible: true
     assert_selector ".mail-reading-head .badge", text: "Wacht op ander", visible: true
+    assert_selector ".mail-thread .mail-note--body .mail-note-body", text: "Even wachten op reactie van finance", visible: true
 
     placement = page.evaluate_script(<<~JS)
       (() => {
@@ -155,65 +162,19 @@ class MailPhoneTopbarTest < ApplicationSystemTestCase
     assert_in_delta placement["headerBottom"], placement["readerTop"], 2.0,
       "Expected the mail reader to begin directly beneath the detail header"
 
-    # Toolbar button shows count and opens the bottom sheet without moving the mail behind it
-    assert_selector ".mail-notes-open-btn[title='Notities'][aria-label='1 notitie']", visible: true
-    assert_selector ".mail-notes-open-btn .mail-notes-open-count", text: "1"
-
-    find(".mail-notes-open-btn").click
-    assert_selector "aside.mail-notes-aside:popover-open[role='dialog'][aria-modal='true']", visible: true
-
-    sheet_metrics = page.evaluate_script(<<~JS)
-      (() => {
-        const reader = document.querySelector(".mail-message-in").getBoundingClientRect()
-        const sheet = document.querySelector("aside.mail-notes-aside")
-        const sheetRect = sheet.getBoundingClientRect()
-        const scrollRect = sheet.querySelector(".mail-notes-aside-scroll").getBoundingClientRect()
-        const formRect = sheet.querySelector(".mail-notes-aside-form").getBoundingClientRect()
-        const chipTops = [...sheet.querySelectorAll(".mail-status-segment-btn")].map((btn) => btn.getBoundingClientRect().top)
-        return {
-          readerTop: reader.top,
-          focusedInside: sheet.contains(document.activeElement),
-          chipTops,
-          formAtBottom: formRect.top >= scrollRect.bottom - 2 && formRect.bottom <= sheetRect.bottom + 2
-        }
-      })()
-    JS
-    assert_in_delta placement["readerTop"], sheet_metrics["readerTop"], 1.0,
-      "Expected opening the notes sheet not to shift the mail underneath"
-    assert sheet_metrics["focusedInside"], "Expected focus to move inside the notes sheet when opened"
-    assert_equal 4, sheet_metrics["chipTops"].size
-    assert_operator sheet_metrics["chipTops"].max - sheet_metrics["chipTops"].min, :<=, 2.0,
-      "Expected all four status chips on one horizontal row"
-    assert sheet_metrics["formAtBottom"], "Expected the note input form anchored at the bottom of the sheet"
-    assert_selector "aside.mail-notes-aside .mail-note-body", text: "Even wachten op reactie van finance"
-
-    # Adding a note keeps the sheet open with the new note
-    within("aside.mail-notes-aside") do
+    find(".mail-reply-note").click
+    assert_selector "#mail-note-composer-#{@tool.id}", visible: true
+    within("#mail-note-composer-#{@tool.id}") do
       fill_in "Notitie toevoegen", with: "Herinnering gestuurd"
-      click_button "Notitie toevoegen"
+      click_button "Opslaan"
     end
     wait_for_turbo
 
-    assert_selector "aside.mail-notes-aside:popover-open[role='dialog'][aria-modal='true']", visible: true
-    assert_selector "aside.mail-notes-aside .mail-note-body", text: "Herinnering gestuurd"
-    assert_selector ".mail-notes-open-btn[aria-label='2 notities'] .mail-notes-open-count", text: "2"
-
-    # Close button closes the sheet and returns focus to the toolbar button
-    find("aside.mail-notes-aside .mail-notes-sheet-close").click
-    assert_no_selector "aside.mail-notes-aside:popover-open"
-    assert_no_selector "aside.mail-notes-aside[role='dialog']"
-    assert_no_selector "aside.mail-notes-aside[aria-modal]"
-    assert_selector "#mail-notes-open-#{@tool.id}:focus"
-
-    # Re-open and close with Escape, returning focus to the toolbar button
-    find(".mail-notes-open-btn").click
-    assert_selector "aside.mail-notes-aside:popover-open[role='dialog'][aria-modal='true']", visible: true
-    page.driver.browser.action.send_keys(:escape).perform
-    assert_no_selector "aside.mail-notes-aside:popover-open"
-    assert_selector "#mail-notes-open-#{@tool.id}:focus"
+    assert_no_selector "#mail-note-composer-#{@tool.id}", visible: true
+    assert_selector ".mail-thread .mail-note--body .mail-note-body", text: "Herinnering gestuurd", visible: true
   end
 
-  test "on a phone deleting a note reopens the sheet after cancel and keeps it open after confirm" do
+  test "on a phone deleting an inline note from its menu works with cancel and confirm" do
     conversation = @account.messages.create!(
       message_id: "<phone-notes-delete@example.com>",
       thread_id: "thread-phone-notes-delete",
@@ -235,47 +196,24 @@ class MailPhoneTopbarTest < ApplicationSystemTestCase
 
     visit tool_mail_path(@tool, conversation, folder: "inbox")
     wait_for_turbo
-    wait_for_stimulus "mail-notes-sheet", "aside.mail-notes-aside"
 
-    find(".mail-notes-open-btn").click
-    assert_selector "aside.mail-notes-aside:popover-open", visible: true
+    assert_selector "#mails_note_#{first_note.id}", text: "Check with accounting", visible: true
 
-    # Cancelling the confirmation dialog reopens the sheet and keeps the note
-    find("#mails_note_#{first_note.id} .mail-notes-timeline-menu").click
+    find("#mails_note_#{first_note.id} .mail-note-menu").click
     find("[role=menuitem]", text: "Delete note").click
     within("dialog#turbo-confirm-dialog[open]") do
       assert_text "Delete this note?"
       click_on "Cancel"
     end
 
-    assert_selector "aside.mail-notes-aside:popover-open", visible: true
-    assert_selector "#mails_note_#{first_note.id}", text: "Check with accounting"
+    assert_selector "#mails_note_#{first_note.id}", text: "Check with accounting", visible: true
 
-    # Add a note so ?notes=open is already in the URL (morph path on subsequent delete)
-    within("aside.mail-notes-aside") do
-      fill_in "Add a note", with: "Second note in session"
-      click_button "Add note"
-    end
-    wait_for_turbo
-    assert_selector "aside.mail-notes-aside:popover-open", visible: true
-
-    # Cancel again when ?notes=open is already in the URL
-    find("#mails_note_#{first_note.id} .mail-notes-timeline-menu").click
-    find("[role=menuitem]", text: "Delete note").click
-    within("dialog#turbo-confirm-dialog[open]") { click_on "Cancel" }
-
-    assert_selector "aside.mail-notes-aside:popover-open", visible: true
-    assert_selector "#mails_note_#{first_note.id}"
-
-    # Confirming deletes the note and leaves the sheet open even when ?notes=open was already in the URL
-    find("#mails_note_#{first_note.id} .mail-notes-timeline-menu").click
+    find("#mails_note_#{first_note.id} .mail-note-menu").click
     find("[role=menuitem]", text: "Delete note").click
     within("dialog#turbo-confirm-dialog[open]") { click_on "Delete" }
     wait_for_turbo
 
-    assert_selector "aside.mail-notes-aside:popover-open", visible: true
     assert_no_selector "#mails_note_#{first_note.id}"
-    assert_selector "aside.mail-notes-aside .mail-note-body", text: "Second note in session"
   end
 
   test "an HTML mail iframe shrinks when widened and leaves no long blank scroll below the last message" do

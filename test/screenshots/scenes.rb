@@ -236,6 +236,12 @@ class ScreenshotScenes < ApplicationSystemTestCase
     workspace page_of("Mail", "mails/#{mail("Seed Round Follow-up").id}")
   end
 
+  scene "workspace/mail-conversation-notes" do
+    thread = mail_thread_with_notes
+    workspace page_of("Mail", "mails/#{thread.id}")
+    assert_selector "#{TILE} .mail-thread .mail-note", count: 2
+  end
+
   scene "workspace/mail-board" do
     workspace page_of("Mail", "mails/board")
     assert_selector "#{TILE} .mail-board-column", count: 5
@@ -360,10 +366,9 @@ class ScreenshotScenes < ApplicationSystemTestCase
   end
 
   scene "phone/mail-conversation-notes", size: PHONE do
-    one_tool page_of("Mail", "mails/#{mail("Seed Round Follow-up").id}")
-    wait_for_stimulus "mail-notes-sheet", "aside.mail-notes-aside"
-    find(".mail-notes-open-btn").click
-    assert_selector "aside.mail-notes-aside:popover-open", visible: true
+    thread = mail_thread_with_notes
+    one_tool page_of("Mail", "mails/#{thread.id}")
+    assert_selector ".mail-thread .mail-note", count: 2
   end
 
   scene "phone/mail-board", size: PHONE do
@@ -564,6 +569,43 @@ class ScreenshotScenes < ApplicationSystemTestCase
   def document(title) = Docs::Document.find_by!(title: title)
   def mail(subject) = Mails::Message.find_by!(subject: subject)
   def file(name) = Files::Item.find_by!(name: name)
+
+  def mail_thread_with_notes
+    first = mail("Seed Round Follow-up")
+    first.update!(read: true)
+    account = first.account
+    account.notes.create!(
+      thread_key: first.thread_key,
+      user: @sophie,
+      body: "Checked our Q1 numbers — valuation cap looks solid, looping Marcus in before replying.",
+      status: "picked_up",
+      created_at: 4.hours.ago - 30.minutes
+    )
+    account.notes.create!(
+      thread_key: first.thread_key,
+      user: @sophie,
+      body: "Thursday 2:00 PM is free on the calendar; drafted talking points in Launch Docs.",
+      status: "waiting_on_other",
+      via: "Claude",
+      agent: true,
+      created_at: 3.hours.ago
+    )
+    account.messages.create!(
+      message_id: "<011@moonshot-snacks.com>",
+      thread_id: first.thread_id,
+      uid: 11,
+      folder: "INBOX",
+      subject: "Re: Seed Round Follow-up",
+      from_name: "Rachel Kim",
+      from_address: "rachel@northstarvc.com",
+      to_addresses: '["sophie@moonshot-snacks.com"]',
+      in_reply_to: "<007@moonshot-snacks.com>",
+      body_html: "<p>Perfect, see you Thursday at 2pm! I'll send a calendar invite shortly.</p><p>Rachel</p>",
+      body_plain: "Perfect, see you Thursday at 2pm! I'll send a calendar invite shortly. Rachel",
+      sent_at: 2.hours.ago,
+      read: true
+    )
+  end
 
   # ── The browser ──
 

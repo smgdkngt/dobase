@@ -188,14 +188,11 @@ class MailBoardTest < ApplicationSystemTestCase
     assert_db_change -> { unread.note_status == "picked_up" }
     assert_selector "#mail-board-column-#{@tool.id}-picked_up #mail-board-card-#{unread.id}.selected"
     assert_selector ".mail-board-panel .mail-subject", text: "Welcome to Dobase"
-    assert_selector ".mail-board-panel .mail-notes-drawer-toggle .badge", text: "Picked up"
+    assert_selector ".mail-board-panel .mail-reading-head .badge", text: "Picked up"
+    assert_selector ".mail-board-panel .mail-thread .mail-note--status", text: /set the status to\s+Picked up/
 
-    # Clear back to New via notes drawer -> card moves back to New while panel stays open
-    wait_for_stimulus "collapse", ".mail-board-panel .mail-notes-aside"
-    find(".mail-board-panel .mail-notes-drawer-toggle").click
-    within(".mail-board-panel .mail-notes-aside") do
-      click_button "Clear"
-    end
+    find(".mail-board-panel .mail-board-status-trigger").click
+    find("#mail-board-status-menu-#{@tool.id} [role=menuitem]", text: "New").click
     assert_db_change -> { unread.note_status.nil? }
     assert_selector "#mail-board-column-#{@tool.id}-new #mail-board-card-#{unread.id}.selected"
     assert_selector ".mail-board-panel .mail-subject", text: "Welcome to Dobase"
@@ -301,11 +298,9 @@ class MailBoardTest < ApplicationSystemTestCase
     assert_selector "#mail-board-column-#{@tool.id}-waiting_on_other #mail-board-card-#{sent_only.id}"
     assert_equal "waiting_on_other", sent_only.note_status
 
-    # Open the moved card and verify the status-only note renders in the notes drawer
     find("#mail-board-card-#{unread.id}").click
-    wait_for_stimulus "collapse", ".mail-board-panel .mail-notes-aside"
-    find(".mail-board-panel .mail-notes-drawer-toggle").click
-    assert_selector ".mail-note", text: /#{@user.name} set the status to\s+Waiting on us/
+    assert_no_selector ".mail-board-panel aside.mail-notes-aside"
+    assert_selector ".mail-board-panel .mail-thread .mail-note--status", text: /#{@user.name} set the status to\s+Waiting on us/
   end
 
   private

@@ -150,7 +150,7 @@ module Tools
 
         follow_redirect!
         assert_response :success
-        assert_select ".mail-notes-aside .mail-note-body strong", text: "Handled"
+        assert_select ".mail-thread .mail-note--body .mail-note-body strong", text: "Handled"
         assert_no_match %r{<script>alert\(1\)</script>}, response.body
         assert_select ".mail-list-subject-trail .badge", text: "Waiting on other"
         assert_select "#conversation-#{@message.id}", text: /Handled/, count: 0
@@ -170,9 +170,9 @@ module Tools
 
         follow_redirect!
         assert_response :success
-        assert_select ".mail-notes-aside .mail-note-body a[href='https://example.com'][target='_blank']", text: "safe"
-        assert_select ".mail-notes-aside .mail-note-body a", count: 1
-        assert_select ".mail-notes-aside .mail-note-body img", count: 0
+        assert_select ".mail-thread .mail-note-body a[href='https://example.com'][target='_blank']", text: "safe"
+        assert_select ".mail-thread .mail-note-body a", count: 1
+        assert_select ".mail-thread .mail-note-body img", count: 0
         assert_no_match(/javascript:/i, response.body)
       end
 
@@ -244,9 +244,9 @@ module Tools
         get tool_mail_path(@tool, @message, folder: "inbox")
         assert_response :success
         assert_select ".mail-reading-head .badge", count: 0
-        assert_select ".mail-notes-aside .mail-status-segment-btn.is-active", count: 0
-        assert_select ".mail-notes-aside .mail-status-clear", count: 0
-        assert_select ".mail-note .badge", text: "Status cleared"
+        assert_select ".mail-list-status-picker button.mail-board-status-trigger", text: /Status/
+        assert_select "#mail-status-menu-#{@tool.id} button[name='status'][value='none']", count: 0
+        assert_select ".mail-thread .mail-note .badge", text: "Status cleared"
       end
 
       test "stale status is exposed in JSON index/show/notes and rendered dimmed with new reply hint in HTML" do
@@ -294,11 +294,9 @@ module Tools
         assert_response :success
         assert_select ".mail-list-subject-trail .mail-note-status.is-stale .badge.badge-muted", text: "Waiting on other"
         assert_select ".mail-list-subject-trail .mail-note-stale-hint", text: "· new reply"
-        assert_select ".mail-reading-title-row > .mail-note-status", count: 0
-        assert_select ".mail-reading-head .mail-reading-status-narrow .mail-note-status.is-stale .badge.badge-muted", text: "Waiting on other"
-        assert_select ".mail-notes-aside .mail-notes-drawer-toggle .mail-note-status.is-stale .badge.badge-muted", text: "Waiting on other"
-        assert_select ".mail-notes-aside .mail-notes-aside-status .mail-note-stale-hint", text: "· new reply"
-        assert_select ".mail-notes-aside .mail-status-segment-btn--waiting_on_other.is-active.is-stale[aria-pressed='true']:not([disabled])"
+        assert_select ".mail-reading-title-row .mail-note-status.is-stale .badge.badge-muted", text: "Waiting on other"
+        assert_select ".mail-reading-title-row .mail-note-stale-hint", text: "· new reply"
+        assert_select "#mail-status-menu-#{@tool.id} button[name='status'][value='waiting_on_other'][aria-current='true']:not([disabled])"
       end
 
       test "synced IMAP status is never stale and does not override a note with status none" do
@@ -354,35 +352,35 @@ module Tools
         assert_equal false, response.parsed_body["status_stale"]
       end
 
-      test "notes_panel setting hides the notes aside when off while keeping status, labels, and API" do
+      test "notes_panel setting hides thread notes and Note button when off while keeping header status picker, labels, and API" do
         @account.notes.create!(thread_key: @message.thread_key, user: @user, body: "Internal context", status: "picked_up")
         @account.add_label(@message, "Urgent")
         sign_in_as @user
 
-        # Default: notes_panel is enabled
         assert @account.notes_panel?
         get tool_mail_path(@tool, @message, folder: "inbox")
         assert_response :success
-        assert_select "aside.mail-notes-aside"
-        assert_select ".mail-notes-aside .mail-note-body", text: /Internal context/
-        assert_select ".mail-notes-aside .mail-status-segment-btn--picked_up.is-active[aria-pressed='true'][disabled]"
-        assert_select ".mail-notes-aside .mail-status-segment-btn--done:not([disabled])"
-        assert_select ".mail-list-status-picker", count: 0
-        assert_select ".mail-reading-title-row > .badge", count: 0
-        assert_select ".mail-reading-title-row .mail-reading-status-narrow .badge", text: "Picked up"
-        assert_select ".mail-notes-open-btn .mail-notes-open-count", text: "1"
+        assert_select "aside.mail-notes-aside", count: 0
+        assert_select ".mail-notes-open-btn", count: 0
+        assert_select ".mail-thread .mail-note--body .mail-note-body", text: /Internal context/
+        assert_select ".mail-thread .mail-note[data-arrow-keys-target='item']"
+        assert_select ".mail-reply-note", text: "Note"
+        assert_select "#mail-note-composer-#{@tool.id}[hidden]"
+        assert_select ".mail-list-status-picker button.mail-board-status-trigger[commandfor='mail-status-menu-#{@tool.id}']", text: /Picked up/
+        assert_select "#mail-status-menu-#{@tool.id} button[name='status'][value='picked_up'][aria-current='true'][disabled]"
+        assert_select "#mail-status-menu-#{@tool.id} button[name='status'][value='done']:not([disabled])"
+        assert_select ".mail-reading-title-row .badge", text: "Picked up"
         assert_select ".mail-reading-labels a.mail-label-chip", text: /Urgent/
         assert_select "#conversation-#{@message.id} .mail-list-subject-trail .badge", text: "Picked up"
         assert_select "#conversation-#{@message.id} .mail-list-note a.mail-label-list-chip", text: /Urgent/
         assert_select "#conversation-#{@message.id}", text: /Internal context/, count: 0
 
-        # Disabled: no notes panel, header status picker lets user change/clear status, labels stay
         @account.update!(notes_panel: false)
         get tool_mail_path(@tool, @message, folder: "inbox")
         assert_response :success
-        assert_select "aside.mail-notes-aside", count: 0
-        assert_select ".mail-notes-open-btn", count: 0
-        assert_select ".mail-reading-status-narrow", count: 0
+        assert_select ".mail-thread .mail-note", count: 0
+        assert_select ".mail-reply-note", count: 0
+        assert_select "#mail-note-composer-#{@tool.id}", count: 0
         assert_select ".mail-list-status-picker button.mail-board-status-trigger[commandfor='mail-status-menu-#{@tool.id}']", text: /Picked up/
         assert_select "#mail-status-menu-#{@tool.id} button[name='status'][value='picked_up'][aria-current='true'][disabled]"
         assert_select "#mail-status-menu-#{@tool.id} button[name='status'][value='waiting_on_us']:not([disabled])"
@@ -395,13 +393,11 @@ module Tools
         assert_select "#conversation-#{@message.id} .mail-list-note a.mail-label-list-chip", text: /Urgent/
         assert_select "#conversation-#{@message.id}", text: /Internal context/, count: 0
 
-        # Notes remain accessible via JSON API even with notes_panel off
         get tool_mail_notes_path(@tool, @message), headers: @headers, as: :json
         assert_response :success
         assert_equal "picked_up", response.parsed_body["status"]
         assert_equal [ "Internal context" ], response.parsed_body["notes"].map { |n| n["body"] }
 
-        # Changing and clearing status via the header picker endpoint
         post tool_mail_notes_path(@tool, @message, folder: "inbox"), params: { body: "", status: "waiting_on_us" }
         assert_redirected_to tool_mail_path(@tool, @message, folder: "inbox")
         follow_redirect!
@@ -417,75 +413,76 @@ module Tools
         assert_select "#conversation-#{@message.id} .mail-list-subject-trail .badge", count: 0
       end
 
-      test "drawer actions keep the notes drawer open across redirects and preserve tab" do
+      test "note actions preserve folder, tab, and board column and render notes inline in board panel" do
         sign_in_as @user
 
-        # Default view renders the drawer/sheet closed
-        get tool_mail_path(@tool, @message, folder: "inbox")
-        assert_response :success
-        assert_select "aside.mail-notes-aside[popover='auto'][data-collapse-open-value='false'][data-mail-notes-sheet-open-value='false']"
-        assert_select ".mail-notes-drawer-toggle[aria-expanded='false']"
-        assert_select ".mail-notes-aside-body.hidden"
-        assert_select ".mail-notes-aside-form[action*='notes=open']"
-
-        # Creating a note with notes=open redirects with notes=open and tab preserved
-        post tool_mail_notes_path(@tool, @message, folder: "inbox", notes: "open", tab: "waiting_on_us"),
-          params: { body: "Drawer note", status: "picked_up" }
-        assert_redirected_to tool_mail_path(@tool, @message, folder: "inbox", tab: "waiting_on_us", notes: "open")
+        post tool_mail_notes_path(@tool, @message, folder: "inbox", tab: "waiting_on_us"),
+          params: { body: "Thread note", status: "picked_up" }
+        assert_redirected_to tool_mail_path(@tool, @message, folder: "inbox", tab: "waiting_on_us")
 
         follow_redirect!
         assert_response :success
-        assert_select "aside.mail-notes-aside[popover='auto'][data-collapse-open-value='true'][data-mail-notes-sheet-open-value='true']"
-        assert_select ".mail-notes-drawer-toggle[aria-expanded='true']"
-        assert_select ".mail-notes-aside-body:not(.hidden)"
-        assert_select ".mail-notes-drawer-title", text: "Notes (1)"
-        assert_select ".mail-notes-open-btn .mail-notes-open-count", text: "1"
+        assert_select "aside.mail-notes-aside", count: 0
+        assert_select ".mail-thread .mail-note--body .mail-note-body", text: "Thread note"
 
-        # Deleting a note with notes=open also preserves notes=open and tab
         note = @message.notes.last
-        delete tool_mail_note_path(@tool, @message, note, folder: "inbox", notes: "open", tab: "waiting_on_us")
-        assert_redirected_to tool_mail_path(@tool, @message, folder: "inbox", tab: "waiting_on_us", notes: "open")
+        delete tool_mail_note_path(@tool, @message, note, folder: "inbox", tab: "waiting_on_us")
+        assert_redirected_to tool_mail_path(@tool, @message, folder: "inbox", tab: "waiting_on_us")
 
-        # From board, notes=open and tab/column are preserved and render the board drawer/sheet open
-        post tool_mail_notes_path(@tool, @message, folder: "inbox", from: "board", column: "picked_up", tab: "picked_up", notes: "open"),
-          params: { body: "", status: "waiting_on_us" }
-        assert_redirected_to tool_mails_board_path(@tool, open: @message.id, folder: "inbox", column: "picked_up", tab: "picked_up", notes: "open")
+        post tool_mail_notes_path(@tool, @message, folder: "inbox", from: "board", column: "picked_up", tab: "picked_up"),
+          params: { body: "Board thread note", status: "waiting_on_us" }
+        assert_redirected_to tool_mails_board_path(@tool, open: @message.id, folder: "inbox", column: "picked_up", tab: "picked_up")
 
         follow_redirect!
         assert_response :success
-        assert_select "aside.mail-notes-aside[popover='auto'][data-collapse-open-value='true'][data-mail-notes-sheet-open-value='true']"
-        assert_select ".mail-notes-drawer-toggle[aria-expanded='true']"
-        assert_select ".mail-notes-aside-body:not(.hidden)"
+        assert_select ".mail-board-panel aside.mail-notes-aside", count: 0
+        assert_select ".mail-board-panel .mail-thread .mail-note--body .mail-note-body", text: "Board thread note"
+        assert_select ".mail-board-panel .mail-reply-note", text: "Note"
       end
 
-      test "notes timeline shows agent avatar and posted_by and avoids duplicate author on status-only notes" do
-        agent_note = @account.notes.create!(
+      test "thread notes interleave chronologically with emails and distinguish text notes from status-only lines" do
+        sent = mails_messages(:sent_message)
+        between_note = @account.notes.create!(
           thread_key: @message.thread_key,
           user: @user,
           body: "Triaged by agent",
           status: "picked_up",
           via: "Claude",
-          agent: true
+          agent: true,
+          created_at: @message.sent_at + 30.minutes
         )
         status_note = @account.notes.create!(
           thread_key: @message.thread_key,
           user: @user,
           body: "",
-          status: "waiting_on_us"
+          status: "waiting_on_us",
+          created_at: sent.sent_at + 10.minutes
         )
         sign_in_as @user
 
         get tool_mail_path(@tool, @message, folder: "inbox")
         assert_response :success
 
-        assert_select "#mails_note_#{agent_note.id} .avatar [role='img'][aria-label='Agent']"
-        assert_select "#mails_note_#{agent_note.id} .mail-notes-timeline-author", text: /Claude\s+for #{@user.first_name}/
+        order = css_select(".mail-thread > *").map { |node| node["id"] }
+        assert_equal [
+          "mail-message-#{@message.id}",
+          "mails_note_#{between_note.id}",
+          "mail-message-#{sent.id}",
+          "mails_note_#{status_note.id}"
+        ], order
 
+        assert_select "#mails_note_#{between_note.id}.mail-note--body[data-arrow-keys-target='item']"
+        assert_select "#mails_note_#{between_note.id} .mail-note-icon"
+        assert_select "#mails_note_#{between_note.id} .avatar [role='img'][aria-label='Agent']"
+        assert_select "#mails_note_#{between_note.id} .mail-note-author", text: /Claude\s+for #{@user.first_name}/
+        assert_select "#mails_note_#{between_note.id} .mail-note-head .badge", text: "Picked up"
+        assert_select "#mails_note_#{between_note.id} template", text: /Delete note/
+
+        assert_select "#mails_note_#{status_note.id}.mail-note--status[data-arrow-keys-target='item']"
         assert_select "#mails_note_#{status_note.id} .avatar"
-        assert_select "#mails_note_#{status_note.id} .mail-notes-timeline-author", count: 0
-        assert_select "#mails_note_#{status_note.id} .mail-notes-timeline-status-only", text: /#{Regexp.escape(@user.name)} set the status to Waiting on us/
-
-        assert_select ".mail-notes-drawer-title", text: "Notes (2)"
+        assert_select "#mails_note_#{status_note.id} .mail-note-author", count: 0
+        assert_select "#mails_note_#{status_note.id} .mail-note-status-line", text: /#{Regexp.escape(@user.name)} set the status to Waiting on us/
+        assert_select "#mails_note_#{status_note.id} .mail-note-time"
       end
 
       test "account settings form renders and saves notes_panel" do
@@ -495,6 +492,7 @@ module Tools
         get edit_tool_path(@tool, tab: "email")
         assert_response :success
         assert_select "input[type=checkbox][name='mails_account[notes_panel]'][checked]"
+        assert_select "label", text: /Show notes in conversations/
 
         patch tool_mails_account_path(@tool), params: { mails_account: { notes_panel: "0" } }
         assert_redirected_to tool_mails_path(@tool)
@@ -505,29 +503,21 @@ module Tools
         assert @account.reload.notes_panel?
       end
 
-      test "notes button aria-label includes count, topbar badge uses locale digits, and reply all avoids redundant title" do
+      test "topbar badge uses locale digits, reply bar includes Note button, and reply all avoids redundant title" do
         mails_messages(:sent_message).update!(to_addresses: [ "reports@example.com", "team@example.com" ].to_json)
         sign_in_as @user
 
         get tool_mail_path(@tool, @message, folder: "inbox")
         assert_response :success
-        assert_select ".mail-notes-open-btn[aria-label='Notes']"
+        assert_select ".mail-reply-note[aria-label='Note'][aria-expanded='false']"
         assert_select ".mail-reply-all[aria-label='Reply All']"
         assert_select ".mail-reply-all[title]", count: 0
-        assert_select "textarea.mail-note-textarea[data-mail-notes-sheet-target='input'][data-action='input->mail-notes-sheet#syncBusy']"
-
-        @account.notes.create!(thread_key: @message.thread_key, user: @user, body: "First")
-        get tool_mail_path(@tool, @message, folder: "inbox")
-        assert_select ".mail-notes-open-btn[aria-label='1 note']"
-
-        @account.notes.create!(thread_key: @message.thread_key, user: @user, body: "Second")
-        get tool_mail_path(@tool, @message, folder: "inbox")
-        assert_select ".mail-notes-open-btn[aria-label='2 notes']"
+        assert_select "#mail-note-composer-#{@tool.id}[hidden] textarea.mail-note-textarea[data-mail-note-composer-target='input']"
 
         @user.update!(locale: "fa")
         get tool_mail_path(@tool, @message, folder: "inbox")
         assert_response :success
-        assert_select ".mail-notes-open-btn[aria-label='۲ یادداشت']"
+        assert_select ".mail-reply-note[aria-label='یادداشت']"
         assert_select ".mail-folder-picker-button .mail-folder-count", text: "۱"
       end
     end
