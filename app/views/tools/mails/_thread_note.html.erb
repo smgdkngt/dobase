@@ -10,14 +10,21 @@
     <% if note.status_only? %>
       <span class="mail-note-status-line"><%= mail_note_status_change_text(note) %></span>
     <% else %>
-      <span class="mail-note-author"><%= render "shared/posted_by", record: note %></span>
-      <span class="mail-note-label" aria-hidden="true"><%= _("Internal note") %></span>
-      <% if note.status.present? %>
-        <%= render "components/badge",
-              text: mail_note_status_label(note.status),
-              variant: mail_note_status_variant(note.status),
-              size: :sm %>
-      <% end %>
+      <span class="mail-note-author">
+        <% if note.agent? %>
+          <%= render "shared/avatar", user: note.user, agent: true, size: :xs, class: "mail-note-face" %>
+        <% end %>
+        <%= render "shared/posted_by", record: note %>
+      </span>
+      <span class="mail-note-meta">
+        <span class="mail-note-label" aria-hidden="true"><%= _("Internal note") %></span>
+        <% if note.status.present? %>
+          <%= render "components/badge",
+                text: mail_note_status_label(note.status),
+                variant: mail_note_status_variant(note.status),
+                size: :sm %>
+        <% end %>
+      </span>
       <div class="mail-note-body" dir="auto"><%= mail_note_html(note.body) %></div>
     <% end %>
     <time class="mail-note-time" datetime="<%= note.created_at.utc.iso8601 %>" title="<%= format_datetime(note.created_at, year: true) %>"><%= format_datetime(note.created_at) %></time>

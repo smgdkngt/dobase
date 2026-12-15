@@ -475,11 +475,11 @@ module Tools
         assert_select "#mails_note_#{between_note.id} .mail-note-icon"
         assert_select "#mails_note_#{between_note.id} .avatar [role='img'][aria-label='Agent']"
         assert_select "#mails_note_#{between_note.id} .mail-note-author", text: /Claude\s+for #{@user.first_name}/
-        assert_select "#mails_note_#{between_note.id} .mail-note-head .badge", text: "Picked up"
+        assert_select "#mails_note_#{between_note.id} .mail-note-meta .badge", text: "Picked up"
         assert_select "#mails_note_#{between_note.id} template", text: /Delete note/
 
         assert_select "#mails_note_#{status_note.id}.mail-note--status[data-arrow-keys-target='item']"
-        assert_select "#mails_note_#{status_note.id} .avatar"
+        assert_select "#mails_note_#{status_note.id} .mail-note-icon"
         assert_select "#mails_note_#{status_note.id} .mail-note-author", count: 0
         assert_select "#mails_note_#{status_note.id} .mail-note-status-line", text: /#{Regexp.escape(@user.name)} set the status to Waiting on us/
         assert_select "#mails_note_#{status_note.id} .mail-note-time"

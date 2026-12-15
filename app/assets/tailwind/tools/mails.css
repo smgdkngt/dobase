@@ -904,22 +904,29 @@
     }
   }
 
+  .mail-note-face {
+    @apply inline-flex align-middle me-1;
+  }
+
+  /* Whether it is internal and its status; narrow, on a line of their own under the name */
+  .mail-note-meta {
+    @apply inline-flex shrink-0 items-baseline gap-2;
+
+    @variant narrow {
+      @apply order-1 basis-full;
+    }
+  }
+
+  .mail-note--tinted .mail-note-meta:not(:has(.badge)) {
+    @apply hidden;
+  }
+
   .mail-note-label {
-    @apply shrink-0 text-xs text-text-tertiary;
+    @apply text-xs text-text-tertiary;
   }
 
   .mail-note--tinted .mail-note-label {
     @apply hidden;
-  }
-
-  .mail-note-line > .badge {
-    @apply shrink-0;
-
-    /* Narrow: on a line of its own under the name, whether or not it would fit beside it */
-    @variant narrow {
-      order: 1;
-      margin-inline-end: 100%;
-    }
   }
 
   .mail-note-status-line {
