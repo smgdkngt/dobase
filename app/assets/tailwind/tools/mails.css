@@ -456,8 +456,7 @@
     @apply border-b border-border-light;
   }
 
-  .mail-message:last-child,
-  .mail-message:has(+ .mail-note) {
+  .mail-message:last-child {
     @apply border-b-0;
   }
 
@@ -870,53 +869,69 @@
     background-color: var(--color-success);
   }
 
-  .mail-note--body {
-    @apply my-3 px-3.5 py-3 rounded-lg;
-    background: color-mix(in srgb, var(--color-warning) 9%, var(--color-surface));
-    border: 1px solid color-mix(in srgb, var(--color-warning) 24%, var(--color-border-light));
+  /* A note is a row of the timeline like a closed mail: the note's mark where a mail has
+     its sender, who wrote it, what it says and when, over the full width of the thread */
+  .mail-note {
+    @apply flex items-start gap-3 py-3 border-b border-border-light;
   }
 
-  .mail-note--status {
-    @apply flex items-center gap-2 my-1.5 px-3 py-1.5 rounded-md text-xs text-text-secondary;
-    background: color-mix(in srgb, var(--color-warning) 5%, var(--color-surface));
+  .mail-note:last-child {
+    @apply border-b-0;
   }
 
-  .mail-note-status-line {
-    @apply flex flex-wrap items-center gap-x-1.5 gap-y-0.5 min-w-0 leading-snug;
-  }
-
-  .mail-note-sep {
-    @apply text-text-tertiary;
-  }
-
-  .mail-note-head {
-    @apply flex flex-wrap items-center gap-x-2 gap-y-1 mb-1.5 min-w-0;
+  .mail-note--tinted {
+    @apply -mx-3 px-3;
+    background: color-mix(in srgb, var(--color-warning) 7%, var(--color-surface));
   }
 
   .mail-note-icon {
+    @apply shrink-0 mt-px text-text-tertiary;
+  }
+
+  .mail-note--tinted .mail-note-icon {
     color: var(--color-warning);
   }
 
-  .mail-note-author {
-    @apply inline-flex items-baseline gap-x-1 min-w-0 leading-tight whitespace-nowrap overflow-hidden text-ellipsis;
+  .mail-note-line {
+    @apply flex flex-1 min-w-0 flex-wrap items-baseline gap-x-2 gap-y-1;
   }
 
-  .mail-note-head > .badge {
+  .mail-note-author {
+    @apply shrink-0 max-w-[45%] truncate whitespace-nowrap text-sm font-medium text-text-primary;
+
+    @variant narrow {
+      @apply max-w-[65%];
+    }
+  }
+
+  .mail-note-label {
+    @apply shrink-0 text-xs text-text-tertiary;
+  }
+
+  .mail-note--tinted .mail-note-label {
+    @apply hidden;
+  }
+
+  .mail-note-line > .badge {
+    @apply shrink-0;
+
+    /* Narrow: on a line of its own under the name, whether or not it would fit beside it */
     @variant narrow {
       order: 1;
+      margin-inline-end: 100%;
     }
+  }
+
+  .mail-note-status-line {
+    @apply flex flex-1 min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5 text-sm text-text-secondary;
   }
 
   .mail-note-time {
-    @apply text-xs text-text-tertiary whitespace-nowrap shrink-0;
-
-    @variant narrow {
-      margin-inline-start: auto;
-    }
+    @apply ms-auto shrink-0 text-xs text-text-tertiary whitespace-nowrap;
   }
 
   .mail-note-menu {
-    @apply opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 transition-opacity shrink-0;
+    @apply shrink-0 -my-1 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 transition-opacity;
 
     @variant narrow {
       @apply opacity-100;
@@ -924,7 +939,12 @@
   }
 
   .mail-note-body {
-    @apply text-sm text-text-primary leading-relaxed break-words;
+    @apply basis-0 grow min-w-[12rem] text-sm text-text-secondary leading-relaxed break-words;
+
+    /* Narrow: under the name, so the name and the time share the first line */
+    @variant narrow {
+      @apply order-last basis-full;
+    }
   }
 
   .mail-note-body :is(p, li, blockquote) {

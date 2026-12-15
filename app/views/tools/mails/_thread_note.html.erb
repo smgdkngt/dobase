@@ -1,71 +1,43 @@
+<%# A note is a row of the conversation's timeline, at the level of a mail: who wrote it and
+    its status, what it says, and when. A note that only set a status is that line alone. %>
 <% can_delete = note.user_id == current_user.id || @tool.owned_by?(current_user) %>
-<% if note.status_only? %>
-  <%= tag.article id: dom_id(note),
-        class: "mail-note mail-note--status group",
-        tabindex: 0,
-        data: { arrow_keys_target: "item", context_menu: (true if can_delete) }.compact do %>
-    <%= render "shared/avatar", user: note.user, agent: note.agent?, size: :xs, class: "shrink-0" %>
-    <div class="mail-note-status-line">
-      <%= mail_note_status_change_text(note) %>
-      <span class="mail-note-sep" aria-hidden="true">&middot;</span>
-      <time class="mail-note-time" datetime="<%= note.created_at.utc.iso8601 %>" title="<%= format_datetime(note.created_at, year: true) %>"><%= format_datetime(note.created_at) %></time>
-    </div>
-    <% if can_delete %>
-      <%= render "components/icon_button",
-            icon: "more-horizontal",
-            title: _("Note actions"),
-            size: :sm,
-            class: "mail-note-menu ms-auto",
-            data: { action: "context-menu#show" } %>
-      <%= render "components/context_menu", label: _("Note") do %>
-        <%= render "components/menu_item",
-              text: _("Delete note"),
-              icon: "trash-2",
-              variant: :danger,
-              href: tool_mail_note_path(@tool, @selected_message, note, **note_url_params),
-              method: :delete,
-              turbo_confirm: _("Delete this note?"),
-              data: { turbo_confirm_button: _("Delete"), turbo_frame: "_top" } %>
-      <% end %>
-    <% end %>
-  <% end %>
-<% else %>
-  <%= tag.article id: dom_id(note),
-        class: "mail-note mail-note--body group",
-        tabindex: 0,
-        data: { arrow_keys_target: "item", context_menu: (true if can_delete) }.compact do %>
-    <header class="mail-note-head">
-      <%= render "shared/icon", name: "sticky-note", size: 13, class: "mail-note-icon shrink-0" %>
-      <%= render "shared/avatar", user: note.user, agent: note.agent?, size: :xs, class: "shrink-0" %>
-      <span class="mail-note-author">
-        <%= render "shared/posted_by", record: note %>
-      </span>
+<%= tag.article id: dom_id(note),
+      class: [ "mail-note", note.status_only? ? "mail-note--status" : "mail-note--body", "mail-note--tinted", "group" ],
+      tabindex: 0,
+      data: { arrow_keys_target: "item", context_menu: (true if can_delete) }.compact do %>
+  <%= render "shared/icon", name: "sticky-note", size: 15, class: "mail-note-icon", label: _("Internal note") %>
+  <div class="mail-note-line">
+    <% if note.status_only? %>
+      <span class="mail-note-status-line"><%= mail_note_status_change_text(note) %></span>
+    <% else %>
+      <span class="mail-note-author"><%= render "shared/posted_by", record: note %></span>
+      <span class="mail-note-label" aria-hidden="true"><%= _("Internal note") %></span>
       <% if note.status.present? %>
         <%= render "components/badge",
               text: mail_note_status_label(note.status),
               variant: mail_note_status_variant(note.status),
               size: :sm %>
       <% end %>
-      <time class="mail-note-time ms-auto" datetime="<%= note.created_at.utc.iso8601 %>" title="<%= format_datetime(note.created_at, year: true) %>"><%= format_datetime(note.created_at) %></time>
-      <% if can_delete %>
-        <%= render "components/icon_button",
-              icon: "more-horizontal",
-              title: _("Note actions"),
-              size: :sm,
-              class: "mail-note-menu",
-              data: { action: "context-menu#show" } %>
-        <%= render "components/context_menu", label: _("Note") do %>
-          <%= render "components/menu_item",
-                text: _("Delete note"),
-                icon: "trash-2",
-                variant: :danger,
-                href: tool_mail_note_path(@tool, @selected_message, note, **note_url_params),
-                method: :delete,
-                turbo_confirm: _("Delete this note?"),
-                data: { turbo_confirm_button: _("Delete"), turbo_frame: "_top" } %>
-        <% end %>
-      <% end %>
-    </header>
-    <div class="mail-note-body" dir="auto"><%= mail_note_html(note.body) %></div>
+      <div class="mail-note-body" dir="auto"><%= mail_note_html(note.body) %></div>
+    <% end %>
+    <time class="mail-note-time" datetime="<%= note.created_at.utc.iso8601 %>" title="<%= format_datetime(note.created_at, year: true) %>"><%= format_datetime(note.created_at) %></time>
+  </div>
+  <% if can_delete %>
+    <%= render "components/icon_button",
+          icon: "more-horizontal",
+          title: _("Note actions"),
+          size: :sm,
+          class: "mail-note-menu",
+          data: { action: "context-menu#show" } %>
+    <%= render "components/context_menu", label: _("Note") do %>
+      <%= render "components/menu_item",
+            text: _("Delete note"),
+            icon: "trash-2",
+            variant: :danger,
+            href: tool_mail_note_path(@tool, @selected_message, note, **note_url_params),
+            method: :delete,
+            turbo_confirm: _("Delete this note?"),
+            data: { turbo_confirm_button: _("Delete"), turbo_frame: "_top" } %>
+    <% end %>
   <% end %>
 <% end %>
