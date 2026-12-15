@@ -7,7 +7,7 @@ export default class extends Controller {
 
   connect() {
     this._tile = tileOf(this.element)
-    this._scope = this._tile || document
+    this._scope = document
     this._onDocumentKeydown = this._handleDocumentKeydown.bind(this)
     this._scope.addEventListener("keydown", this._onDocumentKeydown, true)
   }
@@ -31,6 +31,7 @@ export default class extends Controller {
     if (!this.hasComposerTarget) return
 
     this.composerTarget.hidden = false
+    this.composerTarget.setAttribute("data-live-busy", "")
     if (this.hasTriggerTarget) this.triggerTarget.setAttribute("aria-expanded", "true")
     const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches
     this.composerTarget.scrollIntoView({ block: "nearest", behavior: reduceMotion ? "auto" : "smooth" })
@@ -43,6 +44,7 @@ export default class extends Controller {
     const focusedInside = this.composerTarget.contains(document.activeElement)
     if (this.hasInputTarget) this.inputTarget.value = ""
     this.composerTarget.hidden = true
+    this.composerTarget.removeAttribute("data-live-busy")
     if (this.hasTriggerTarget) {
       this.triggerTarget.setAttribute("aria-expanded", "false")
       if (focusedInside) this.triggerTarget.focus({ preventScroll: true })
@@ -66,11 +68,22 @@ export default class extends Controller {
     }
   }
 
+  // A note of nothing but spaces isn't sent: the server would refuse it and the field be emptied
+  checkBlank(event) {
+    if (this.hasInputTarget && this.inputTarget.value.trim().length === 0) {
+      event.preventDefault()
+      this.inputTarget.focus()
+    }
+  }
+
   submitted(event) {
     if (!event.detail?.success) return
 
     if (this.hasInputTarget) this.inputTarget.value = ""
-    if (this.hasComposerTarget) this.composerTarget.hidden = true
+    if (this.hasComposerTarget) {
+      this.composerTarget.hidden = true
+      this.composerTarget.removeAttribute("data-live-busy")
+    }
     if (this.hasTriggerTarget) this.triggerTarget.setAttribute("aria-expanded", "false")
   }
 

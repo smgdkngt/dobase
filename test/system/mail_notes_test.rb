@@ -28,7 +28,7 @@ class MailNotesTest < ApplicationSystemTestCase
 
     assert_no_selector "aside.mail-notes-aside"
     assert_no_selector ".mail-notes-open-btn"
-    assert_selector ".mail-thread #mails_note_#{between_note.id} .mail-note-body", text: "Existing note for context"
+    assert_selector ".mail-thread #mails_note_#{between_note.id} .mail-message-snippet", text: "Existing note for context"
 
     order = page.evaluate_script("Array.from(document.querySelectorAll('.mail-thread > *')).map((el) => el.id)")
     assert_equal [ "mail-message-#{@message.id}", "mails_note_#{between_note.id}", "mail-message-#{sent.id}" ], order
@@ -50,6 +50,7 @@ class MailNotesTest < ApplicationSystemTestCase
     wait_for_turbo
 
     assert_no_selector "#mail-note-composer-#{@tool.id}", visible: true
+    find(".mail-thread .mail-note--body .mail-message-toggle", text: "Picked up by Domein Eilers").click
     assert_selector ".mail-thread .mail-note--body .mail-note-body strong", text: "Picked up"
 
     find(".mail-list-status-picker .mail-board-status-trigger").click
@@ -82,7 +83,7 @@ class MailNotesTest < ApplicationSystemTestCase
     assert_selector "#mails_note_#{note.id}", text: "Temporary status note"
     assert_selector "#conversation-#{@message.id} .mail-list-subject-trail .badge", text: "Waiting on us"
 
-    find("#mails_note_#{note.id} .mail-note-body").right_click
+    find("#mails_note_#{note.id} .mail-message-toggle").right_click
     find("[role=menuitem]", text: "Delete note").click
     within("dialog#turbo-confirm-dialog[open]") do
       assert_text "Delete this note?"
@@ -189,7 +190,7 @@ class MailNotesTest < ApplicationSystemTestCase
     assert_no_selector "aside.mail-notes-aside"
     assert_no_selector ".mail-notes-open-btn"
     assert_selector ".mail-reading-head .badge", text: "Waiting on us", visible: true
-    assert_selector ".mail-thread .mail-note--body .mail-note-body", text: "Mobile note", visible: true
+    assert_selector ".mail-thread .mail-note--body .mail-message-snippet", text: "Mobile note"
 
     find(".mail-reply-note").click
     assert_selector "#mail-note-composer-#{@tool.id}", visible: true
@@ -200,7 +201,7 @@ class MailNotesTest < ApplicationSystemTestCase
     wait_for_turbo
 
     assert_no_selector "#mail-note-composer-#{@tool.id}", visible: true
-    assert_selector ".mail-thread .mail-note--body .mail-note-body", text: "Added from phone", visible: true
+    assert_selector ".mail-thread .mail-note--body .mail-message-snippet", text: "Added from phone"
   ensure
     page.current_window.resize_to(1400, 1400)
   end
@@ -232,10 +233,13 @@ class MailNotesTest < ApplicationSystemTestCase
     end
     assert_selector "#mail-note-composer-#{@tool.id}", visible: true
     assert_equal "Half-written internal note", find("#mail-note-body-#{@tool.id}").value
-    assert_no_selector ".mail-thread .mail-note-body", text: "Arrived from CLI"
+    assert_no_selector ".mail-thread .mail-message-snippet", text: "Arrived from CLI"
+    assert page.evaluate_script(
+      "Stimulus.getControllerForElementAndIdentifier(document.querySelector(\"[data-controller~='mail-refresh']\"), 'mail-refresh').busy"),
+      "The mailbox's own refresh would draw over the half-written note"
 
     within("#mail-note-composer-#{@tool.id}") { click_button "Cancel" }
     assert_no_selector "#mail-note-composer-#{@tool.id}", visible: true
-    assert_selector ".mail-thread .mail-note-body", text: "Arrived from CLI"
+    assert_selector ".mail-thread .mail-message-snippet", text: "Arrived from CLI"
   end
 end

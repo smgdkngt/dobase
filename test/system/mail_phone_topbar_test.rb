@@ -150,7 +150,7 @@ class MailPhoneTopbarTest < ApplicationSystemTestCase
     assert_no_selector ".mail-notes-open-btn"
     assert_selector ".mail-list-status-picker .mail-board-status-trigger", text: "Wacht op ander", visible: true
     assert_selector ".mail-reading-head .badge", text: "Wacht op ander", visible: true
-    assert_selector ".mail-thread .mail-note--body .mail-note-body", text: "Even wachten op reactie van finance", visible: true
+    assert_selector ".mail-thread .mail-note--body .mail-message-snippet", text: "Even wachten op reactie van finance"
 
     placement = page.evaluate_script(<<~JS)
       (() => {
@@ -171,7 +171,7 @@ class MailPhoneTopbarTest < ApplicationSystemTestCase
     wait_for_turbo
 
     assert_no_selector "#mail-note-composer-#{@tool.id}", visible: true
-    assert_selector ".mail-thread .mail-note--body .mail-note-body", text: "Herinnering gestuurd", visible: true
+    assert_selector ".mail-thread .mail-note--body .mail-message-snippet", text: "Herinnering gestuurd"
   end
 
   test "on a phone deleting an inline note from its menu works with cancel and confirm" do
@@ -199,7 +199,8 @@ class MailPhoneTopbarTest < ApplicationSystemTestCase
 
     assert_selector "#mails_note_#{first_note.id}", text: "Check with accounting", visible: true
 
-    find("#mails_note_#{first_note.id} .mail-note-menu").click
+    find("#mails_note_#{first_note.id} .mail-message-toggle").click
+    find("#mails_note_#{first_note.id} .mail-message-actions button").click
     find("[role=menuitem]", text: "Delete note").click
     within("dialog#turbo-confirm-dialog[open]") do
       assert_text "Delete this note?"
@@ -208,7 +209,7 @@ class MailPhoneTopbarTest < ApplicationSystemTestCase
 
     assert_selector "#mails_note_#{first_note.id}", text: "Check with accounting", visible: true
 
-    find("#mails_note_#{first_note.id} .mail-note-menu").click
+    find("#mails_note_#{first_note.id} .mail-message-actions button").click
     find("[role=menuitem]", text: "Delete note").click
     within("dialog#turbo-confirm-dialog[open]") { click_on "Delete" }
     wait_for_turbo

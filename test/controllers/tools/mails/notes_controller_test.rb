@@ -246,7 +246,7 @@ module Tools
         assert_select ".mail-reading-head .badge", count: 0
         assert_select ".mail-list-status-picker button.mail-board-status-trigger", text: /Status/
         assert_select "#mail-status-menu-#{@tool.id} button[name='status'][value='none']", count: 0
-        assert_select ".mail-thread .mail-note .badge", text: "Status cleared"
+        assert_select ".mail-thread .mail-note--body .mail-message-snippet", text: "Back to triage"
       end
 
       test "stale status is exposed in JSON index/show/notes and rendered dimmed with new reply hint in HTML" do
@@ -363,7 +363,7 @@ module Tools
         assert_select "aside.mail-notes-aside", count: 0
         assert_select ".mail-notes-open-btn", count: 0
         assert_select ".mail-thread .mail-note--body .mail-note-body", text: /Internal context/
-        assert_select ".mail-thread .mail-note[data-arrow-keys-target='item']"
+        assert_select ".mail-thread .mail-note[data-controller='collapse']"
         assert_select ".mail-reply-note", text: "Note"
         assert_select "#mail-note-composer-#{@tool.id}[hidden]"
         assert_select ".mail-list-status-picker button.mail-board-status-trigger[commandfor='mail-status-menu-#{@tool.id}']", text: /Picked up/
@@ -471,18 +471,19 @@ module Tools
           "mails_note_#{status_note.id}"
         ], order
 
-        assert_select "#mails_note_#{between_note.id}.mail-note--body[data-arrow-keys-target='item']"
+        assert_select "#mails_note_#{between_note.id}.mail-note--body[data-controller='collapse']"
         assert_select "#mails_note_#{between_note.id} .mail-note-icon"
-        assert_select "#mails_note_#{between_note.id} .avatar [role='img'][aria-label='Agent']"
-        assert_select "#mails_note_#{between_note.id} .mail-note-author", text: /Claude\s+for #{@user.first_name}/
-        assert_select "#mails_note_#{between_note.id} .mail-note-meta .badge", text: "Picked up"
+        assert_select "#mails_note_#{between_note.id} .avatar", count: 0
+        assert_select "#mails_note_#{between_note.id} .mail-message-from", text: "Claude"
+        assert_select "#mails_note_#{between_note.id} .mail-message-snippet", text: between_note.body.gsub(/[*_`]/, "").squish
+        assert_select "#mails_note_#{between_note.id} .badge", count: 0
         assert_select "#mails_note_#{between_note.id} template", text: /Delete note/
 
-        assert_select "#mails_note_#{status_note.id}.mail-note--status[data-arrow-keys-target='item']"
+        assert_select "#mails_note_#{status_note.id}.mail-note--status"
         assert_select "#mails_note_#{status_note.id} .mail-note-icon"
-        assert_select "#mails_note_#{status_note.id} .mail-note-author", count: 0
+        assert_select "#mails_note_#{status_note.id} button.mail-message-toggle", count: 0
         assert_select "#mails_note_#{status_note.id} .mail-note-status-line", text: /#{Regexp.escape(@user.name)} set the status to Waiting on us/
-        assert_select "#mails_note_#{status_note.id} .mail-note-time"
+        assert_select "#mails_note_#{status_note.id} .mail-message-date"
       end
 
       test "account settings form renders and saves notes_panel" do

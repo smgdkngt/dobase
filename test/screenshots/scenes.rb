@@ -239,7 +239,7 @@ class ScreenshotScenes < ApplicationSystemTestCase
   scene "workspace/mail-conversation-notes" do
     thread = mail_thread_with_notes
     workspace page_of("Mail", "mails/#{thread.id}")
-    assert_selector "#{TILE} .mail-thread .mail-note", count: 2
+    assert_selector "#{TILE} .mail-thread .mail-note", count: 3
   end
 
   scene "workspace/mail-board" do
@@ -368,7 +368,7 @@ class ScreenshotScenes < ApplicationSystemTestCase
   scene "phone/mail-conversation-notes", size: PHONE do
     thread = mail_thread_with_notes
     one_tool page_of("Mail", "mails/#{thread.id}")
-    assert_selector ".mail-thread .mail-note", count: 2
+    assert_selector ".mail-thread .mail-note", count: 3
   end
 
   scene "phone/mail-board", size: PHONE do
@@ -574,6 +574,13 @@ class ScreenshotScenes < ApplicationSystemTestCase
     first = mail("Seed Round Follow-up")
     first.update!(read: true)
     account = first.account
+    account.notes.create!(
+      thread_key: first.thread_key,
+      user: @sophie,
+      body: "",
+      status: "picked_up",
+      created_at: 3.hours.ago - 30.minutes
+    )
     account.notes.create!(
       thread_key: first.thread_key,
       user: @sophie,

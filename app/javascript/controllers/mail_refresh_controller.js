@@ -1,6 +1,6 @@
 import { Controller } from "@hotwired/stimulus"
 import { visitPage } from "services/tile"
-import { pageInUse } from "services/page_in_use"
+import { pageInUse, unsentText } from "services/page_in_use"
 
 const csrfToken = () => document.querySelector('meta[name="csrf-token"]')?.content
 
@@ -47,7 +47,7 @@ export default class extends Controller {
   // menus, unticks the bulk checkboxes and empties a field that is being typed in. So it
   // waits for a later turn while one of those is going on.
   get busy() {
-    return pageInUse() || Boolean(this.element.querySelector("[data-mail-bulk-target='checkbox']:checked"))
+    return pageInUse() || unsentText(this.element) || Boolean(this.element.querySelector("[data-live-busy], [data-mail-bulk-target='checkbox']:checked"))
   }
 
   // Pulled down on a phone (services/pull_refresh.js): new mail from the server, which
@@ -71,7 +71,7 @@ export default class extends Controller {
         headers: { "X-CSRF-Token": csrfToken(), "Accept": "application/json" },
         credentials: "same-origin"
       })
-      if (res.ok) {
+      if (res.ok && !this.busy) {
         // Use Turbo Drive visit to refresh the page — data-turbo-permanent
         // preserves the persistent room PiP during the visit
         visitPage(this.element)

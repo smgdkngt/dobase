@@ -21,7 +21,7 @@ module Tools
         @status_stale = ::Mails::Note.status_stale?(status_note, @message.conversation, account: @mail_account)
 
         respond_to do |format|
-          format.html { redirect_to tool_mail_path(@tool, @message, folder: params[:folder].presence) }
+          format.html { redirect_to note_return_path }
           format.json
         end
       end

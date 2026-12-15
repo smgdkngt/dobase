@@ -114,7 +114,7 @@
               <% end %>
             <% end %>
             <% if @conversation_status.present? %>
-              <div class="dropdown-divider"></div>
+              <%= render "components/menu_divider" %>
               <%= tag.button type: :submit,
                     name: "status",
                     value: ::Mails::Note::CLEAR_STATUS,
@@ -303,7 +303,7 @@
               data: {
                 turbo_frame: "_top",
                 mail_note_composer_target: "form",
-                action: "keydown->mail-note-composer#keyed turbo:submit-end->mail-note-composer#submitted"
+                action: "keydown->mail-note-composer#keyed submit->mail-note-composer#checkBlank turbo:submit-end->mail-note-composer#submitted"
               } do %>
           <div class="mail-note-composer-head">
             <%= render "shared/icon", name: "sticky-note", size: 13, class: "mail-note-icon shrink-0" %>
