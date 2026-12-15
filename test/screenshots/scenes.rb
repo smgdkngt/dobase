@@ -577,13 +577,6 @@ class ScreenshotScenes < ApplicationSystemTestCase
     account.notes.create!(
       thread_key: first.thread_key,
       user: @sophie,
-      body: "Checked our Q1 numbers — valuation cap looks solid, looping Marcus in before replying.",
-      status: "picked_up",
-      created_at: 4.hours.ago - 30.minutes
-    )
-    account.notes.create!(
-      thread_key: first.thread_key,
-      user: @sophie,
       body: "Thursday 2:00 PM is free on the calendar; drafted talking points in Launch Docs.",
       status: "waiting_on_other",
       via: "Claude",

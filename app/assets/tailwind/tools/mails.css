@@ -898,11 +898,21 @@
   }
 
   .mail-note-author {
-    @apply inline-flex flex-wrap items-baseline gap-x-1 min-w-0 leading-tight;
+    @apply inline-flex items-baseline gap-x-1 min-w-0 leading-tight whitespace-nowrap overflow-hidden text-ellipsis;
+  }
+
+  .mail-note-head > .badge {
+    @variant narrow {
+      order: 1;
+    }
   }
 
   .mail-note-time {
     @apply text-xs text-text-tertiary whitespace-nowrap shrink-0;
+
+    @variant narrow {
+      margin-inline-start: auto;
+    }
   }
 
   .mail-note-menu {

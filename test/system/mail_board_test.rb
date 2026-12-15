@@ -300,7 +300,7 @@ class MailBoardTest < ApplicationSystemTestCase
 
     find("#mail-board-card-#{unread.id}").click
     assert_no_selector ".mail-board-panel aside.mail-notes-aside"
-    assert_selector ".mail-board-panel .mail-thread .mail-note--status", text: /#{@user.name} set the status to\s+Waiting on us/
+    assert_selector ".mail-board-panel .mail-thread .mail-note--status", text: /#{@user.name}\s+set the status to\s+Waiting on us/
   end
 
   private
