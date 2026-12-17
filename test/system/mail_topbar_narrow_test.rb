@@ -9,6 +9,7 @@ require "application_system_test_case"
 class MailTopbarNarrowTest < ApplicationSystemTestCase
   setup do
     @user = users(:one)
+    @user.update!(locale: "nl")
     sign_in_as(@user)
     tools(:my_mail).update!(name: "Sem's mailbox at work")
     mails_accounts(:primary).update!(sync_status: "syncing",
@@ -19,10 +20,10 @@ class MailTopbarNarrowTest < ApplicationSystemTestCase
     page.driver.browser.execute_cdp("Emulation.clearDeviceMetricsOverride")
   end
 
-  [ 320, 390 ].each do |width|
-    test "at #{width} pixels the mail header's parts don't lie over each other" do
+  [ 320, 390, 500 ].product([ "drafts", "Receipts and invoices from last year" ]).each do |width, folder|
+    test "at #{width} pixels the mail header's parts don't lie over each other in #{folder}" do
       page.driver.browser.execute_cdp("Emulation.setDeviceMetricsOverride", width: width, height: 844, deviceScaleFactor: 1, mobile: false)
-      visit tool_mails_path(tools(:my_mail), folder: "Receipts and invoices from last year")
+      visit tool_mails_path(tools(:my_mail), folder: folder)
       assert_selector ".mail-topbar .sync-status[data-state='syncing']"
 
       boxes = page.evaluate_script(<<~JS)
@@ -44,17 +45,35 @@ class MailTopbarNarrowTest < ApplicationSystemTestCase
         })()
       JS
 
+      # Only the mailbox's name may give way altogether, to the folder you are in
+      boxes.each { |name, box| assert_operator box["width"], :>, 0, "#{name} is gone" unless name == "title" }
       boxes.to_a.combination(2).each do |(a, box_a), (b, box_b)|
         next if box_a["width"].zero? || box_b["width"].zero?
         apart = box_a["right"] <= box_b["left"] + 0.5 || box_b["right"] <= box_a["left"] + 0.5 ||
                 box_a["bottom"] <= box_b["top"] + 0.5 || box_b["bottom"] <= box_a["top"] + 0.5
         assert apart, "#{a} #{box_a} lies over #{b} #{box_b}"
       end
-      boxes.each_value { |box| assert_operator box["right"], :<=, width, boxes }
+      boxes.each_value do |box|
+        assert_operator box["left"], :>=, 0, boxes
+        assert_operator box["right"], :<=, width, boxes
+      end
 
-      label = find(".mail-folder-picker-button .truncate")
-      assert label.evaluate_script("this.scrollWidth > this.clientWidth"), "the folder's name is cut short with an ellipsis"
+      # What is in the folder's button stays inside it: the name, its count, the arrow
+      assert find(".mail-folder-picker-button").evaluate_script(<<~JS), "the folder's count or arrow spills out of its button"
+        [ ...this.children ].every(child => {
+          const inner = child.getBoundingClientRect(), outer = this.getBoundingClientRect()
+          return inner.left >= outer.left - 0.5 && inner.right <= outer.right + 0.5
+        })
+      JS
+      assert_selector ".mail-topbar .mail-folder-count" if folder == "drafts"
+      if folder != "drafts"
+        label = find(".mail-folder-picker-button .truncate")
+        assert label.evaluate_script("this.scrollWidth > this.clientWidth"), "the folder's name is cut short with an ellipsis"
+      end
+
       assert_selector ".mail-topbar .sync-status .sync-status-dot", visible: true
+      words = find(".mail-topbar .sync-status-text", visible: :all).evaluate_script("this.getBoundingClientRect().width")
+      assert_operator words, :<=, 1, "a narrow header says how the sync goes by its dot" if width < 500
     end
   end
 end

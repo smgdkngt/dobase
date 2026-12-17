@@ -24,12 +24,12 @@
 
   /* The folder you are in, beside the title; the folders as a menu under it */
   .mail-folder-picker {
-    @apply min-w-0 shrink;
+    @apply min-w-0 max-w-48 shrink;
   }
 
   /* As wide as the room beside the title leaves it, the name cut short, never over the switch */
   .mail-folder-picker-button {
-    @apply flex items-center gap-1.5 min-w-0 max-w-[min(12rem,100%)] px-2 py-1 rounded-lg text-sm text-text-secondary
+    @apply flex items-center gap-1.5 min-w-0 max-w-full overflow-hidden px-2 py-1 rounded-lg text-sm text-text-secondary
            hover:bg-background-tertiary hover:text-text-primary transition-colors;
   }
 
@@ -1583,7 +1583,7 @@ body:has(.mail-layout) .flash-toast {
     @apply bg-surface text-text-primary font-medium shadow-xs;
   }
 
-  @container tool-topbar (max-width: 26rem) {
+  @container tool-topbar (max-width: 40rem) {
     .mail-view-switch-label {
       @apply sr-only;
     }

@@ -16,7 +16,7 @@
   else "waiting"
   end
 %>
-<%= tag.div class: "sync-status", data: { state: state, sync_status_target: "indicator" } do %>
+<%= tag.div class: "sync-status", title: (account.sync_error if account.sync_error?), data: { state: state, sync_status_target: "indicator" } do %>
   <span class="sync-status-dot" aria-hidden="true"></span>
   <span class="sr-only"><%= label %></span>
   <%= tag.span class: "sync-status-text", role: "status", title: (account.sync_error if account.sync_error?), data: { sync_status_target: "status" } do %>
