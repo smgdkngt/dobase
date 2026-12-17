@@ -31,6 +31,7 @@ export default class extends Controller {
 
     this.element.addEventListener("presence:changed", (event) => this.changed(event.detail), options)
     document.addEventListener("visibilitychange", () => this.refresher.look(), options)
+    document.addEventListener("turbo:visit", () => this.visitStarted(), options)
 
     // A pointer that is down is holding something: a card on its way to another
     // column. A drag the browser does itself ends the pointer's events, and one let
@@ -55,7 +56,7 @@ export default class extends Controller {
   }
 
   disconnect() {
-    clearTimeout(this.watching)
+    this.drawingVisit = null
     this.listening.abort()
     this.refresher.stop()
   }
@@ -92,8 +93,11 @@ export default class extends Controller {
   }
 
   get inFlight() {
-    const busy = this.tile ? this.tile.hasAttribute("busy") || Boolean(this.tile.querySelector("form[aria-busy]")) :
-      document.documentElement.hasAttribute("aria-busy") || Boolean(document.querySelector("form[aria-busy]"))
+    // (a frame in the page that is on its way somewhere too: the board's panel, which
+    // drawing the page would stop)
+    const busy = this.tile ? this.tile.hasAttribute("busy") || Boolean(this.tile.querySelector("form[aria-busy], turbo-frame[busy]")) :
+      document.documentElement.hasAttribute("aria-busy") || Boolean(document.querySelector("form[aria-busy]")) ||
+      Boolean(this.element.querySelector("turbo-frame[busy]"))
     if (!busy) {
       this.busySince = null
       return false
@@ -111,30 +115,26 @@ export default class extends Controller {
     this.address = pageAddress(this.element).href
     this.asked = 0
     this.drawing = performance.now()
+    const before = this.tile ? null : window.Turbo?.session.navigator.currentVisit
     visitPage(this.element)
-    if (!this.tile) this.watch(window.Turbo?.session.navigator.currentVisit)
+    const visit = this.tile ? null : window.Turbo?.session.navigator.currentVisit
+    this.drawingVisit = visit && visit !== before ? visit : null
   }
 
   // A visit that starts while a frame inside the page goes on with an address of its own
   // (the board's panel, data-turbo-action="advance") is cancelled by that frame's visit,
   // which draws nothing outside the frame: the page is still behind then, and tries
-  // again. Cancelled by a visit to another page (a link), it leaves that one be.
-  watch(visit) {
-    clearTimeout(this.watching)
-    if (!visit) return
+  // again. Turbo says turbo:visit as the new visit starts, the old one just cancelled;
+  // a visit that draws a page (a link, a form's answer) is left be. (Turbo 8's
+  // navigator.currentVisit, a Visit's state and willRender: no API, so a newer Turbo
+  // needs a look here.)
+  visitStarted() {
+    const drawing = this.drawingVisit
+    if (!drawing || drawing.state === "started" || drawing.state === "initialized") return
 
-    const started = performance.now()
-    const look = () => {
-      if (!this.element.isConnected) return
-      if (visit.state === "canceled" || visit.state === "failed") {
-        const after = window.Turbo?.session.navigator.currentVisit
-        if (after && after !== visit && after.willRender) return
-        return this.refresher.changed()
-      }
-      if (visit.state === "completed" || performance.now() - started > DRAWING_TAKES_AT_MOST_MS) return
-      this.watching = setTimeout(look, 100)
-    }
-    this.watching = setTimeout(look, 100)
+    this.drawingVisit = null
+    const after = window.Turbo?.session.navigator.currentVisit
+    if (drawing.state === "canceled" && after && after !== drawing && after.willRender === false) this.refresher.changed()
   }
 
   // Between asking for the page and getting it, someone can have opened a dialog:
