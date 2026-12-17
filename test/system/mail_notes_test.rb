@@ -155,7 +155,7 @@ class MailNotesTest < ApplicationSystemTestCase
     assert_no_selector "#conversation-#{@message.id} .mail-list-subject-trail .badge"
   end
 
-  test "on a narrow screen the notes panel collapses into a top drawer above the conversation" do
+  test "on a narrow screen notes open in a bottom sheet over the conversation" do
     mails_accounts(:primary).notes.create!(
       thread_key: @message.thread_key,
       user: @user,
@@ -166,24 +166,25 @@ class MailNotesTest < ApplicationSystemTestCase
 
     visit tool_mail_path(@tool, @message)
     wait_for_turbo
-    wait_for_stimulus "collapse", "aside.mail-notes-aside"
+    wait_for_stimulus "mail-notes-sheet", "aside.mail-notes-aside"
 
-    assert_selector ".mail-notes-drawer-toggle", visible: true
-    assert_selector ".mail-notes-drawer-toggle .badge", text: "Waiting on us"
-    assert_no_selector ".mail-notes-aside-body", visible: true
+    assert_no_selector ".mail-notes-drawer-toggle", visible: true
+    assert_no_selector "aside.mail-notes-aside", visible: true
+    assert_selector ".mail-reading-head .badge", text: "Waiting on us", visible: true
+    assert_selector ".mail-notes-open-btn .mail-notes-open-count", text: "1", visible: true
 
-    above_reader = page.evaluate_script(<<~JS)
-      (() => {
-        const aside = document.querySelector("aside.mail-notes-aside").getBoundingClientRect()
-        const reader = document.querySelector(".mail-message-in").getBoundingClientRect()
-        return aside.bottom <= reader.top + 2
-      })()
-    JS
-    assert above_reader, "Expected the notes drawer to sit above the conversation on narrow screens"
+    reader_top_before = page.evaluate_script("document.querySelector('.mail-message-in').getBoundingClientRect().top")
 
-    find(".mail-notes-drawer-toggle").click
-    assert_selector ".mail-notes-aside-body", visible: true
-    assert_selector ".mail-notes-aside-body .mail-note-body", text: "Mobile note"
+    find(".mail-notes-open-btn").click
+    assert_selector "aside.mail-notes-aside:popover-open", visible: true
+    assert_selector "aside.mail-notes-aside .mail-note-body", text: "Mobile note"
+
+    reader_top_after = page.evaluate_script("document.querySelector('.mail-message-in').getBoundingClientRect().top")
+    assert_in_delta reader_top_before, reader_top_after, 1.0, "Expected the notes sheet to overlay without shifting the conversation"
+
+    find("aside.mail-notes-aside .mail-notes-sheet-close").click
+    assert_no_selector "aside.mail-notes-aside:popover-open"
+    assert_selector "#mail-notes-open-#{@tool.id}:focus"
   ensure
     page.current_window.resize_to(1400, 1400)
   end
@@ -218,5 +219,46 @@ class MailNotesTest < ApplicationSystemTestCase
     assert_includes %w[auto scroll], sizes["overflow"]
     assert sizes["page"], "the page itself scrolls"
     assert sizes["field"], "the add field is pushed out of sight"
+  end
+
+  test "many notes scroll inside the bottom sheet on a phone without exceeding 85dvh" do
+    30.times do |i|
+      mails_accounts(:primary).notes.create!(
+        thread_key: @message.thread_key,
+        user: @user,
+        body: "Note number #{i} with enough words to take up a line or two in the sheet",
+        created_at: (30 - i).minutes.ago
+      )
+    end
+    page.current_window.resize_to(390, 844)
+
+    visit tool_mail_path(@tool, @message)
+    wait_for_turbo
+    wait_for_stimulus "mail-notes-sheet", "aside.mail-notes-aside"
+
+    find(".mail-notes-open-btn").click
+    assert_selector "aside.mail-notes-aside:popover-open", visible: true
+    assert_selector "aside.mail-notes-aside .mail-note-body", text: "Note number 29"
+
+    sizes = page.evaluate_script(<<~JS)
+      (() => {
+        const sheet = document.querySelector("aside.mail-notes-aside").getBoundingClientRect()
+        const scroller = document.querySelector(".mail-notes-aside-scroll")
+        const field = document.querySelector(".mail-notes-aside-form").getBoundingClientRect()
+        return {
+          scrolls: scroller.scrollHeight > scroller.clientHeight,
+          overflow: getComputedStyle(scroller).overflowY,
+          fieldInView: field.top >= sheet.top && field.bottom <= window.innerHeight + 1 && field.bottom <= sheet.bottom + 1,
+          sheetHeight: sheet.height,
+          maxHeight: window.innerHeight * 0.85
+        }
+      })()
+    JS
+    assert sizes["scrolls"], "the notes list should scroll inside the sheet"
+    assert_includes %w[auto scroll], sizes["overflow"]
+    assert sizes["fieldInView"], "the add note form should stay visible inside the sheet"
+    assert_operator sizes["sheetHeight"], :<=, sizes["maxHeight"] + 1, "the sheet must not exceed 85dvh"
+  ensure
+    page.current_window.resize_to(1400, 1400)
   end
 end

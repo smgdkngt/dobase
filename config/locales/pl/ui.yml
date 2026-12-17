@@ -1977,6 +1977,11 @@ pl:
       few: "%{count} wątki"
       many: "%{count} wątków"
       other: "%{count} wątku"
+    "%{count} notes":
+      one: "%{count} notatka"
+      few: "%{count} notatki"
+      many: "%{count} notatek"
+      other: "%{count} notatki"
     "Only conversations from the inbox or archive can be moved to New.": "Do Nowe można przenosić tylko wątki z Odebranych lub archiwum."
     "%{author} cleared the status": "%{author} wyczyścił(a) status"
     "%{author} set the status to %{status}": "%{author} ustawił(a) status na %{status}"

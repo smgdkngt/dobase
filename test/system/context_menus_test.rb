@@ -22,6 +22,24 @@ class ContextMenusTest < ApplicationSystemTestCase
     assert_no_selector ".context-menu"
   end
 
+  test "a custom folder's menu inside the folder picker keeps the picker open and opens rename" do
+    tool = tools(:my_mail)
+    mails_accounts(:primary).update!(synced_folders: %w[INBOX Sent Receipts].to_json)
+    visit tool_mails_path(tool)
+
+    find("button[popovertarget='mail-folder-menu-#{tool.id}']").click
+    assert_selector "#mail-folder-menu-#{tool.id}:popover-open"
+
+    find("#mail-folder-menu-#{tool.id} [data-mail-folder='Receipts'] a").right_click
+    assert_selector "#mail-folder-menu-#{tool.id}:popover-open"
+    assert_selector "#mail-folder-menu-#{tool.id} .context-menu:popover-open"
+
+    find("#mail-folder-menu-#{tool.id} .context-menu [role=menuitem]", text: "Rename").click
+    within("dialog#rename-folder-modal-#{tool.id}[open]") do
+      assert_field "Folder name", with: "Receipts"
+    end
+  end
+
   test "the menu key opens the menu of what has the keyboard, and Escape closes it" do
     visit tool_mails_path(tools(:my_mail))
 

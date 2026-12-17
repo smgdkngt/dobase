@@ -14,6 +14,10 @@ module Mails
     CONTENT_ID_URL = /\bcid:[^"'\s)>]+/i
     INLINE_IMAGE_MAX_SIZE = 5.megabytes
     IMAP_FLAGS = { read: "Seen", starred: "Flagged" }.freeze
+    PREVIEW_JOINER = /(?<=[\p{L}\p{M}\p{Extended_Pictographic}\uFE0F\u{1F3FB}-\u{1F3FF}&&[^\u034F]])[\u200C\u200D](?=[\p{L}\p{Extended_Pictographic}])/
+    PREVIEW_FLAG_TAGS = /(?<=\u{1F3F4})[\u{E0020}-\u{E007F}]+/
+    PREVIEW_BLANK = /[\u115F\u1160\u3164\uFFA0\u2800]/
+    PREVIEW_UNSEEN = /(#{PREVIEW_JOINER}|#{PREVIEW_FLAG_TAGS})|#{Event::UNSEEN}/
 
     validates :message_id, presence: true, uniqueness: { scope: %i[mail_account_id folder] }
 
@@ -172,9 +176,23 @@ module Mails
       from_name.presence || from_address
     end
 
+    # Strips invisible formatting/filler characters (preheader padding) and collapses
+    # all Unicode whitespace (including NBSP) to a single space, while keeping ZWJ/ZWNJ
+    # between visible characters, flag tag sequences after U+1F3F4, and turning blank
+    # fillers into spaces.
+    def self.preview_text(text, length: 120, **truncate_options)
+      return "" if text.blank?
+
+      text.to_s
+        .gsub(PREVIEW_BLANK, " ")
+        .gsub(PREVIEW_UNSEEN) { $1.to_s }
+        .gsub(/[[:space:]]+/, " ")
+        .strip
+        .truncate(length, **truncate_options)
+    end
+
     def preview
-      return "" if body_plain.blank?
-      body_plain.gsub(/\s+/, " ").strip.truncate(120)
+      self.class.preview_text(body_plain)
     end
 
     # What a closed message in its conversation starts with: its own words on one line,
@@ -185,7 +203,7 @@ module Mails
       else
         TrailingQuote.split_text(body_plain.to_s).first
       end
-      text.squish.truncate(200, separator: " ")
+      self.class.preview_text(text, length: 200, separator: " ")
     end
 
     # The attachments the HTML shows as pictures (<img src="cid:...">), by the ID it uses

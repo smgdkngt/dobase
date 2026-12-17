@@ -102,8 +102,9 @@ export default class extends Controller {
     menu.addEventListener("click", (event) => this.chose(event))
     menu.addEventListener("toggle", (event) => { if (event.newState === "closed") this.closed(menu) })
 
-    // In an open dialog it goes into the dialog: what lies outside a modal one can't be pressed
-    ;(item.closest("dialog[open]") || item.closest(".tool-layout") || item.closest(".tile-page") || item.closest("main") || document.body).append(menu)
+    // In an open dialog or popover it goes inside it: what lies outside a modal can't be pressed
+    // and a sibling auto-popover would light-dismiss the sheet it was opened from
+    ;(item.closest("dialog[open], [popover]:popover-open") || item.closest(".tool-layout") || item.closest(".tile-page") || item.closest("main") || document.body).append(menu)
     menu.showPopover()
     place(menu, x, y)
 

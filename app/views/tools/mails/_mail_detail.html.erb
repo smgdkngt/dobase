@@ -147,6 +147,23 @@
               data: { action: "click->mail-keyboard#stepNext" } %>
       </span>
     <% end %>
+    <% if show_notes_panel %>
+      <% notes_count = (@conversation_notes || []).size %>
+      <% notes_sheet_id = "mail-notes-sheet-#{@tool.id}" %>
+      <button type="button"
+              id="mail-notes-open-<%= @tool.id %>"
+              class="icon-btn mail-notes-open-btn"
+              popovertarget="<%= notes_sheet_id %>"
+              title="<%= _("Notes") %>"
+              aria-label="<%= notes_count > 0 ? n_("%{count} note", "%{count} notes", notes_count) : _("Notes") %>"
+              aria-controls="<%= notes_sheet_id %>"
+              aria-expanded="false">
+        <%= render "shared/icon", name: "sticky-note", size: 16 %>
+        <% if notes_count > 0 %>
+          <span class="mail-notes-open-count" aria-hidden="true"><%= Translation.digits(notes_count) %></span>
+        <% end %>
+      </button>
+    <% end %>
     <% if @current_folder == "trash" %>
       <%= render "components/icon_button", icon: "rotate-ccw", title: _("Restore"),
           href: tool_mail_trash_path(@tool, @selected_message, from: from_board), method: :delete,
@@ -245,8 +262,14 @@
     <header class="mail-reading-head">
       <div class="mail-reading-title-row">
         <h1 class="reading-title mail-subject" dir="auto"><%= @selected_message.normalized_subject.presence || _("(No subject)") %></h1>
-        <% if @conversation_status.present? && !show_notes_panel %>
-          <%= mail_note_status_chip(@conversation_status, stale: @conversation_status_stale) %>
+        <% if @conversation_status.present? %>
+          <% if show_notes_panel %>
+            <span class="mail-reading-status-narrow">
+              <%= mail_note_status_chip(@conversation_status, stale: @conversation_status_stale) %>
+            </span>
+          <% else %>
+            <%= mail_note_status_chip(@conversation_status, stale: @conversation_status_stale) %>
+          <% end %>
         <% end %>
       </div>
       <% if (@conversation_labels || []).any? %>
@@ -282,20 +305,22 @@
   <%= render "tools/mails/notes_aside" %>
 <% end %>
 
-<div class="mail-reply-bar bg-surface border-t border-border-light p-3.5">
+<div class="mail-reply-bar">
   <div class="mail-reply-row">
     <%= link_to new_tool_mail_path(@tool, reply_to: last_message.id, folder: @current_folder, from: from_board, open: board_open),
-          class: "flex items-center gap-3 px-3.5 py-2.5 bg-background-secondary border border-border-light rounded-lg no-underline transition-all hover:border-accent hover:shadow-md flex-1",
+          class: "mail-reply-field",
           data: compose_frame_data.presence do %>
-      <%= render "shared/icon", name: "reply", size: 16, class: "text-text-tertiary" %>
-      <span class="text-[0.8125rem] text-text-tertiary"><%= reply_draft ? _("Continue your reply…") : _("Reply…") %></span>
+      <%= render "shared/icon", name: "reply", size: 16, class: "text-text-tertiary shrink-0" %>
+      <span class="mail-reply-field-label"><%= reply_draft ? _("Continue your reply…") : _("Reply…") %></span>
     <% end %>
     <% if has_multiple_recipients %>
       <%= render "components/button",
           text: _("Reply All"),
+          aria: { label: _("Reply All") },
           icon: "reply-all",
           size: :sm,
           variant: :secondary,
+          class: "mail-reply-all",
           href: new_tool_mail_path(@tool, reply_to: last_message.id, folder: @current_folder, reply_all: true, from: from_board, open: board_open),
           data: compose_frame_data.presence %>
     <% end %>
