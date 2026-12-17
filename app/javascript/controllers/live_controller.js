@@ -55,6 +55,7 @@ export default class extends Controller {
   }
 
   disconnect() {
+    clearTimeout(this.watching)
     this.listening.abort()
     this.refresher.stop()
   }
@@ -111,6 +112,29 @@ export default class extends Controller {
     this.asked = 0
     this.drawing = performance.now()
     visitPage(this.element)
+    if (!this.tile) this.watch(window.Turbo?.session.navigator.currentVisit)
+  }
+
+  // A visit that starts while a frame inside the page goes on with an address of its own
+  // (the board's panel, data-turbo-action="advance") is cancelled by that frame's visit,
+  // which draws nothing outside the frame: the page is still behind then, and tries
+  // again. Cancelled by a visit to another page (a link), it leaves that one be.
+  watch(visit) {
+    clearTimeout(this.watching)
+    if (!visit) return
+
+    const started = performance.now()
+    const look = () => {
+      if (!this.element.isConnected) return
+      if (visit.state === "canceled" || visit.state === "failed") {
+        const after = window.Turbo?.session.navigator.currentVisit
+        if (after && after !== visit && after.willRender) return
+        return this.refresher.changed()
+      }
+      if (visit.state === "completed" || performance.now() - started > DRAWING_TAKES_AT_MOST_MS) return
+      this.watching = setTimeout(look, 100)
+    }
+    this.watching = setTimeout(look, 100)
   }
 
   // Between asking for the page and getting it, someone can have opened a dialog:

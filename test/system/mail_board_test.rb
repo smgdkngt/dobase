@@ -171,6 +171,36 @@ class MailBoardTest < ApplicationSystemTestCase
     assert_no_selector "#mail-board-column-#{@tool.id}-new #mail-board-card-#{read.id}"
   end
 
+  test "a drawing of the board that the panel's own visit cancels is tried again" do
+    unread = mails_messages(:inbox_unread)
+    read = mails_messages(:inbox_read)
+
+    visit tool_mails_board_path(@tool, open: unread.id, folder: "inbox")
+    wait_until_listening
+    page.execute_script(%(document.querySelector("main").insertAdjacentHTML("beforeend", "<span data-live-busy id='held'></span>")))
+    through_the_api :post, tool_mail_board_move_path(@tool, read), column: "picked_up"
+    page.document.synchronize do
+      raise Capybara::ExpectationNotMet, "The board has heard of no change yet" unless page.evaluate_script("#{LIVE}.refresher.behind")
+    end
+
+    # The board starts drawing itself just as the panel's answer comes in: the panel's
+    # visit (data-turbo-action="advance") cancels the drawing (CI, 15 and 17 December 2026)
+    page.execute_script(<<~JS)
+      const live = #{LIVE}
+      const panel = document.querySelector(".mail-board-panel")
+      panel.addEventListener("turbo:before-fetch-response", () => {
+        document.getElementById("held").remove()
+        live.refresher.stop()
+        live.draw()
+        window.cancelledDrawing = Turbo.session.navigator.currentVisit
+      }, { once: true })
+      panel.querySelector("a[title='Back to board']").click()
+    JS
+
+    assert_no_selector ".mail-board-panel .mail-subject"
+    assert_selector "#mail-board-column-#{@tool.id}-picked_up #mail-board-card-#{read.id}"
+  end
+
   test "status change in the panel moves the card while the panel stays, and archive removes both" do
     unread = mails_messages(:inbox_unread)
 
