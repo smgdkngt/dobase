@@ -85,10 +85,11 @@ class Collaborator < ApplicationRecord
   # A channel asks whether someone may open the tool when they subscribe, not with
   # every message: a page left open by someone who leaves or is removed would keep
   # hearing the tool (a chat's messages, who is in it). Their pages' connections are
-  # closed and open again by themselves, and every subscription is asked anew. Not
-  # when the tool itself goes: nothing is said in it after that.
+  # closed and open again by themselves, and every subscription is asked anew. Also
+  # when their account goes (its tools shared with others stay), not when the tool
+  # itself goes: nothing is said in it after that.
   def reconnect_their_pages
-    return if destroyed_by_association
+    return if destroyed_by_association&.active_record == Tool
 
     ActionCable.server.remote_connections.where(current_user: user, access_token: nil).disconnect(reconnect: true)
   end

@@ -25,6 +25,9 @@ module TurboStreamsAccess
     def streamed_chat
       return @streamed_chat if defined?(@streamed_chat)
 
+      # The verifier raises on anything but a string, which a socket can send
+      return @streamed_chat = nil unless params[:signed_stream_name].is_a?(String)
+
       gid = GlobalID.parse(verified_stream_name_from_params.to_s)
       @streamed_chat = (Chats::Chat.find_by(id: gid.model_id) if gid&.model_name == Chats::Chat.name)
     end

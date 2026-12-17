@@ -115,4 +115,14 @@ class CollaboratorTest < ActiveSupport::TestCase
       @collaborator.tool.destroy!
     end
   end
+
+  test "someone whose account goes has their pages reconnect, and are let in nowhere" do
+    user = @collaborator.user
+    pages = ActionCable.server.remote_connections.where(current_user: user, access_token: nil).send(:internal_channel)
+
+    user.destroy!
+
+    assert_not_empty broadcasts(pages)
+    assert broadcasts(pages).all? { |message| ActiveSupport::JSON.decode(message) == { "type" => "disconnect", "reconnect" => true } }
+  end
 end

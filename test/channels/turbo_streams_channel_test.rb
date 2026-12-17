@@ -59,6 +59,25 @@ class TurboStreamsChannelTest < ActionCable::Channel::TestCase
     end
   end
 
+  test "a chat that is gone is heard by nobody" do
+    name = signed(@chat)
+    @tool.destroy!
+
+    stub_connection current_user: users(:one)
+    subscribe signed_stream_name: name
+
+    assert subscription.rejected?
+  end
+
+  test "a name that is missing or isn't text is refused without an error" do
+    stub_connection current_user: users(:one)
+
+    [ nil, "", 123, { "a" => 1 }, [ "x" ] ].each do |name|
+      subscribe signed_stream_name: name
+      assert subscription.rejected?, "#{name.inspect} was let in"
+    end
+  end
+
   private
     def signed(streamables)
       Turbo::StreamsChannel.signed_stream_name(streamables)
