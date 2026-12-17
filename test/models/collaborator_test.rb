@@ -3,6 +3,8 @@
 require "test_helper"
 
 class CollaboratorTest < ActiveSupport::TestCase
+  include ActionCable::TestHelper
+
   setup do
     @collaborator = collaborators(:two_shared_board)
   end
@@ -94,5 +96,23 @@ class CollaboratorTest < ActiveSupport::TestCase
     collaborators(:one_shared_board).update!(role: "collaborator")
 
     assert_equal users(:two), tool.reload.owner
+  end
+
+  # A channel asks about access when it is subscribed to; a page left open would
+  # keep hearing the tool. Their pages reconnect, and every channel asks again.
+  test "someone who leaves or is removed has their pages reconnect" do
+    pages = ActionCable.server.remote_connections.where(current_user: @collaborator.user, access_token: nil).send(:internal_channel)
+
+    assert_broadcast_on(pages, { type: "disconnect", reconnect: true }) do
+      @collaborator.destroy!
+    end
+  end
+
+  test "a tool that goes takes its people along without reconnecting anyone" do
+    pages = ActionCable.server.remote_connections.where(current_user: @collaborator.user, access_token: nil).send(:internal_channel)
+
+    assert_no_broadcasts(pages) do
+      @collaborator.tool.destroy!
+    end
   end
 end
