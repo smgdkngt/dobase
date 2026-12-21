@@ -134,9 +134,10 @@ module Files
       result
     end
 
-    # Active image files directly in this folder, shown in the share page's gallery.
+    # Active image files directly in this folder, shown in the share page's gallery,
+    # in the order that page lists them.
     def image_files
-      files.active.select(&:image?)
+      NaturalOrder.sort(files.active.select(&:image?))
     end
 
     private

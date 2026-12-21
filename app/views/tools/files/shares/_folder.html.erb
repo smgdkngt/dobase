@@ -39,42 +39,45 @@
   </div>
 
   <% if @folders.any? || @files.any? %>
-    <div class="grid grid-cols-[repeat(auto-fill,minmax(160px,1fr))] gap-4">
+    <ul class="divide-y divide-border-light border-y border-border-light">
       <% @folders.each do |folder| %>
-        <%= link_to share_path(@share.token, folder_id: folder.id),
-            class: "min-w-0 flex flex-col items-center p-6 rounded-xl transition-colors hover:bg-background-tertiary" do %>
-          <div class="mb-3 text-accent">
-            <%= render "shared/icon", name: "folder", size: 32 %>
-          </div>
-          <span class="w-full text-sm text-center line-clamp-2 wrap-anywhere"><%= folder.name %></span>
-          <span class="text-xs text-text-tertiary mt-1"><%= _("Folder") %></span>
-        <% end %>
+        <li>
+          <%= link_to share_path(@share.token, folder_id: folder.id),
+              class: "flex items-center gap-3 min-h-12 px-2 py-2 rounded-lg transition-colors hover:bg-background-tertiary" do %>
+            <span class="w-9 h-9 shrink-0 flex items-center justify-center text-accent">
+              <%= render "shared/icon", name: "folder", size: 20 %>
+            </span>
+            <span class="flex-1 min-w-0 text-sm wrap-anywhere"><%= folder.name %></span>
+            <span class="shrink-0 text-xs text-text-tertiary"><%= _("Folder") %></span>
+            <span class="w-8 shrink-0 flex justify-center text-text-tertiary"><%= render "shared/icon", name: "chevron-right", size: 16 %></span>
+          <% end %>
+        </li>
       <% end %>
 
       <% image_indices = @images.each_with_index.to_h { |file, index| [ file.id, index ] } %>
       <% @files.each do |file| %>
-        <% if file.image? %>
+        <li class="flex items-center gap-1">
           <a href="<%= share_file_path(@share.token, file) %>"
-             class="min-w-0 flex flex-col items-center p-6 rounded-xl transition-colors hover:bg-background-tertiary"
-             data-action="click->gallery#open"
-             data-index="<%= image_indices[file.id] %>">
-            <div class="w-20 h-20 mb-3 rounded-lg overflow-hidden">
-              <%= image_tag url_for(file.thumbnail), alt: file.name, class: "w-full h-full object-cover", loading: "lazy", decoding: "async" %>
-            </div>
-            <span class="w-full text-sm text-center line-clamp-2 wrap-anywhere"><%= file.name %></span>
-            <span class="text-xs text-text-tertiary mt-1"><%= file.human_file_size %></span>
+             class="flex-1 min-w-0 flex items-center gap-3 min-h-12 px-2 py-2 rounded-lg transition-colors hover:bg-background-tertiary"
+             <% if file.image? %>data-action="click->gallery#open" data-index="<%= image_indices[file.id] %>"<% end %>>
+            <span class="w-9 h-9 shrink-0 flex items-center justify-center rounded-md overflow-hidden text-text-tertiary">
+              <% if file.image? %>
+                <%= image_tag url_for(file.thumbnail), alt: "", class: "w-full h-full object-cover", loading: "lazy", decoding: "async" %>
+              <% else %>
+                <%= render "shared/icon", name: file.icon_name, size: 20 %>
+              <% end %>
+            </span>
+            <span class="flex-1 min-w-0 text-sm wrap-anywhere"><%= file.name %></span>
+            <span class="shrink-0 text-xs text-text-tertiary tabular-nums"><%= file.human_file_size %></span>
           </a>
-        <% else %>
-          <a href="<%= share_file_path(@share.token, file) %>" class="min-w-0 flex flex-col items-center p-6 rounded-xl transition-colors hover:bg-background-tertiary">
-            <div class="mb-3 text-text-tertiary">
-              <%= render "shared/icon", name: file.icon_name, size: 32 %>
-            </div>
-            <span class="w-full text-sm text-center line-clamp-2 wrap-anywhere"><%= file.name %></span>
-            <span class="text-xs text-text-tertiary mt-1"><%= file.human_file_size %></span>
-          </a>
-        <% end %>
+          <%= link_to share_file_download_path(@share.token, file), class: "icon-btn shrink-0",
+                title: _("Download"), "aria-label": _("Download %{name}", name: file.name), download: file.name,
+                data: { turbo: false } do %>
+            <%= render "shared/icon", name: "download", size: 16 %>
+          <% end %>
+        </li>
       <% end %>
-    </div>
+    </ul>
   <% else %>
     <div class="text-center p-12 text-text-tertiary">
       <p><%= _("This folder is empty") %></p>
