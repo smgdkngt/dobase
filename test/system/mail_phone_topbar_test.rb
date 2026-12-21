@@ -163,14 +163,14 @@ class MailPhoneTopbarTest < ApplicationSystemTestCase
       "Expected the mail reader to begin directly beneath the detail header"
 
     find(".mail-reply-note").click
-    assert_selector "#mail-note-composer-#{@tool.id}", visible: true
-    within("#mail-note-composer-#{@tool.id}") do
+    assert_selector "#mail-note-composer-#{@tool.id}-#{conversation.id}", visible: true
+    within("#mail-note-composer-#{@tool.id}-#{conversation.id}") do
       fill_in "Notitie toevoegen", with: "Herinnering gestuurd"
       click_button "Opslaan"
     end
     wait_for_turbo
 
-    assert_no_selector "#mail-note-composer-#{@tool.id}", visible: true
+    assert_no_selector "#mail-note-composer-#{@tool.id}-#{conversation.id}", visible: true
     assert_selector ".mail-thread .mail-note--body .mail-message-snippet", text: "Herinnering gestuurd"
   end
 

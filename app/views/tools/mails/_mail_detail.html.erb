@@ -13,6 +13,7 @@
   status_menu_id = "mail-board-status-menu-#{@tool.id}"
   list_status_menu_id = "mail-status-menu-#{@tool.id}"
   show_notes = @tool.mail_account&.notes_panel? && !@selected_message.draft?
+  note_composer_id = "mail-note-composer-#{@tool.id}-#{@selected_message.id}"
   show_header_status_picker = !@from_board && !@selected_message.draft?
   note_url_params = {
     folder: @current_folder,
@@ -293,9 +294,10 @@
       <% end %>
     </div>
     <% if show_notes %>
-      <div id="mail-note-composer-<%= @tool.id %>"
+      <div id="<%= note_composer_id %>"
            class="mail-note-composer"
            hidden
+           data-turbo-permanent
            data-mail-note-composer-target="composer">
         <%= form_with url: tool_mail_notes_path(@tool, @selected_message, **note_url_params),
               method: :post,
@@ -353,13 +355,13 @@
     <% if show_notes %>
       <%= render "components/button",
           text: _("Note"),
-          aria: { label: _("Note"), expanded: "false", controls: "mail-note-composer-#{@tool.id}" },
+          aria: { label: _("Note"), expanded: "false", controls: note_composer_id },
           icon: "sticky-note",
           size: :sm,
           variant: :secondary,
           type: :button,
           class: "mail-reply-note",
-          data: { action: "click->mail-note-composer#toggle", mail_note_composer_target: "trigger" } %>
+          data: { action: "click->mail-note-composer#toggle turbo:before-morph-attribute->mail-note-composer#keepExpanded", mail_note_composer_target: "trigger" } %>
     <% end %>
     <% if has_multiple_recipients %>
       <%= render "components/button",

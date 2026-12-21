@@ -17,6 +17,23 @@ export default class extends Controller {
     this._scope = null
   }
 
+  composerTargetConnected(composer) {
+    if (composer.hidden) return
+
+    if (this.hasTriggerTarget) this.triggerTarget.setAttribute("aria-expanded", "true")
+    const focused = document.activeElement
+    if (this.hasInputTarget && (!focused || focused === document.body)) this.inputTarget.focus({ preventScroll: true })
+  }
+
+  triggerTargetConnected(trigger) {
+    if (this.hasComposerTarget && !this.composerTarget.hidden) trigger.setAttribute("aria-expanded", "true")
+  }
+
+  keepExpanded(event) {
+    if (event.detail?.attributeName !== "aria-expanded") return
+    if (this.hasComposerTarget && !this.composerTarget.hidden) event.preventDefault()
+  }
+
   toggle() {
     if (!this.hasComposerTarget) return
 
@@ -83,7 +100,7 @@ export default class extends Controller {
     if (this.hasComposerTarget) {
       this.composerTarget.hidden = true
       this.composerTarget.removeAttribute("data-live-busy")
-    }
+      }
     if (this.hasTriggerTarget) this.triggerTarget.setAttribute("aria-expanded", "false")
   }
 

@@ -33,23 +33,23 @@ class MailNotesTest < ApplicationSystemTestCase
     order = page.evaluate_script("Array.from(document.querySelectorAll('.mail-thread > *')).map((el) => el.id)")
     assert_equal [ "mail-message-#{@message.id}", "mails_note_#{between_note.id}", "mail-message-#{sent.id}" ], order
 
-    assert_no_selector "#mail-note-composer-#{@tool.id}", visible: true
+    assert_no_selector "#mail-note-composer-#{@tool.id}-#{@message.id}", visible: true
     find(".mail-reply-note").click
-    assert_selector "#mail-note-composer-#{@tool.id}", visible: true
+    assert_selector "#mail-note-composer-#{@tool.id}-#{@message.id}", visible: true
     assert_selector "#mail-note-body-#{@tool.id}:focus"
 
     page.send_keys(:escape)
-    assert_no_selector "#mail-note-composer-#{@tool.id}", visible: true
+    assert_no_selector "#mail-note-composer-#{@tool.id}-#{@message.id}", visible: true
     assert_selector ".mail-reply-note:focus"
 
     find(".mail-reply-note").click
-    within("#mail-note-composer-#{@tool.id}") do
+    within("#mail-note-composer-#{@tool.id}-#{@message.id}") do
       fill_in "Add a note", with: "**Picked up** by Domein Eilers\nSecond line"
       click_button "Save"
     end
     wait_for_turbo
 
-    assert_no_selector "#mail-note-composer-#{@tool.id}", visible: true
+    assert_no_selector "#mail-note-composer-#{@tool.id}-#{@message.id}", visible: true
     find(".mail-thread .mail-note--body .mail-message-toggle", text: "Picked up by Domein Eilers").click
     assert_selector ".mail-thread .mail-note--body .mail-note-body strong", text: "Picked up"
 
@@ -146,7 +146,7 @@ class MailNotesTest < ApplicationSystemTestCase
 
     assert_no_selector ".mail-thread .mail-note"
     assert_no_selector ".mail-reply-note"
-    assert_no_selector "#mail-note-composer-#{@tool.id}", visible: :all
+    assert_no_selector "#mail-note-composer-#{@tool.id}-#{@message.id}", visible: :all
     assert_selector ".mail-reading-head .badge", text: "Picked up"
     within("#conversation-#{@message.id}") do
       assert_selector ".mail-list-subject-trail .badge", text: "Picked up"
@@ -193,14 +193,14 @@ class MailNotesTest < ApplicationSystemTestCase
     assert_selector ".mail-thread .mail-note--body .mail-message-snippet", text: "Mobile note"
 
     find(".mail-reply-note").click
-    assert_selector "#mail-note-composer-#{@tool.id}", visible: true
-    within("#mail-note-composer-#{@tool.id}") do
+    assert_selector "#mail-note-composer-#{@tool.id}-#{@message.id}", visible: true
+    within("#mail-note-composer-#{@tool.id}-#{@message.id}") do
       fill_in "Add a note", with: "Added from phone"
       click_button "Save"
     end
     wait_for_turbo
 
-    assert_no_selector "#mail-note-composer-#{@tool.id}", visible: true
+    assert_no_selector "#mail-note-composer-#{@tool.id}-#{@message.id}", visible: true
     assert_selector ".mail-thread .mail-note--body .mail-message-snippet", text: "Added from phone"
   ensure
     page.current_window.resize_to(1400, 1400)
@@ -231,15 +231,49 @@ class MailNotesTest < ApplicationSystemTestCase
     page.document.synchronize do
       raise Capybara::ExpectationNotMet unless page.evaluate_script("#{LIVE}.refresher.behind")
     end
-    assert_selector "#mail-note-composer-#{@tool.id}", visible: true
+    assert_selector "#mail-note-composer-#{@tool.id}-#{@message.id}", visible: true
     assert_equal "Half-written internal note", find("#mail-note-body-#{@tool.id}").value
     assert_no_selector ".mail-thread .mail-message-snippet", text: "Arrived from CLI"
     assert page.evaluate_script(
       "Stimulus.getControllerForElementAndIdentifier(document.querySelector(\"[data-controller~='mail-refresh']\"), 'mail-refresh').busy"),
       "The mailbox's own refresh would draw over the half-written note"
 
-    within("#mail-note-composer-#{@tool.id}") { click_button "Cancel" }
-    assert_no_selector "#mail-note-composer-#{@tool.id}", visible: true
+    within("#mail-note-composer-#{@tool.id}-#{@message.id}") { click_button "Cancel" }
+    assert_no_selector "#mail-note-composer-#{@tool.id}-#{@message.id}", visible: true
     assert_selector ".mail-thread .mail-message-snippet", text: "Arrived from CLI"
+  end
+
+  test "a half-written note stays open with its text and caret when a status is picked in the header" do
+    composer = "#mail-note-composer-#{@tool.id}-#{@message.id}"
+    field = "mail-note-body-#{@tool.id}"
+
+    visit tool_mail_path(@tool, @message)
+    wait_for_turbo
+    wait_for_stimulus "mail-note-composer"
+
+    find(".mail-reply-note").click
+    find("##{field}").set("Half-written internal note")
+    page.execute_script("document.getElementById('#{field}').setSelectionRange(4, 4)")
+
+    find(".mail-list-status-picker .mail-board-status-trigger").click
+    within("#mail-status-menu-#{@tool.id}") do
+      click_button "Waiting on us"
+    end
+    wait_for_turbo
+
+    assert_selector ".mail-list-status-picker .mail-board-status-trigger", text: "Waiting on us"
+    assert_selector ".mail-reading-head .badge", text: "Waiting on us"
+    assert_selector ".mail-thread .mail-note--status", text: /set the status to\s+Waiting on us/
+    assert_selector composer, visible: true
+    assert_equal "Half-written internal note", find("##{field}").value
+    assert_equal 4, page.evaluate_script("document.getElementById('#{field}').selectionStart")
+    assert_selector ".mail-reply-note[aria-expanded='true']"
+
+    within(composer) { click_button "Save" }
+    wait_for_turbo
+
+    assert_no_selector composer, visible: true
+    assert_selector ".mail-thread .mail-note--body .mail-message-snippet", text: "Half-written internal note"
+    assert_equal "", find("##{field}", visible: :all).value
   end
 end

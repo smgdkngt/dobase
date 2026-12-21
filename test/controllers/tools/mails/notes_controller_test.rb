@@ -365,7 +365,7 @@ module Tools
         assert_select ".mail-thread .mail-note--body .mail-note-body", text: /Internal context/
         assert_select ".mail-thread .mail-note[data-controller='collapse']"
         assert_select ".mail-reply-note", text: "Note"
-        assert_select "#mail-note-composer-#{@tool.id}[hidden]"
+        assert_select "#mail-note-composer-#{@tool.id}-#{@message.id}[hidden]"
         assert_select ".mail-list-status-picker button.mail-board-status-trigger[commandfor='mail-status-menu-#{@tool.id}']", text: /Picked up/
         assert_select "#mail-status-menu-#{@tool.id} button[name='status'][value='picked_up'][aria-current='true'][disabled]"
         assert_select "#mail-status-menu-#{@tool.id} button[name='status'][value='done']:not([disabled])"
@@ -380,7 +380,7 @@ module Tools
         assert_response :success
         assert_select ".mail-thread .mail-note", count: 0
         assert_select ".mail-reply-note", count: 0
-        assert_select "#mail-note-composer-#{@tool.id}", count: 0
+        assert_select "#mail-note-composer-#{@tool.id}-#{@message.id}", count: 0
         assert_select ".mail-list-status-picker button.mail-board-status-trigger[commandfor='mail-status-menu-#{@tool.id}']", text: /Picked up/
         assert_select "#mail-status-menu-#{@tool.id} button[name='status'][value='picked_up'][aria-current='true'][disabled]"
         assert_select "#mail-status-menu-#{@tool.id} button[name='status'][value='waiting_on_us']:not([disabled])"
@@ -513,7 +513,7 @@ module Tools
         assert_select ".mail-reply-note[aria-label='Note'][aria-expanded='false']"
         assert_select ".mail-reply-all[aria-label='Reply All']"
         assert_select ".mail-reply-all[title]", count: 0
-        assert_select "#mail-note-composer-#{@tool.id}[hidden] textarea.mail-note-textarea[data-mail-note-composer-target='input']"
+        assert_select "#mail-note-composer-#{@tool.id}-#{@message.id}[hidden] textarea.mail-note-textarea[data-mail-note-composer-target='input']"
 
         @user.update!(locale: "fa")
         get tool_mail_path(@tool, @message, folder: "inbox")
