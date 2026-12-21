@@ -324,4 +324,28 @@ class MailNotesTest < ApplicationSystemTestCase
     assert_selector composer, visible: true
     assert_equal "First, then more", find("##{field}").value
   end
+
+  test "going back to a conversation left with a note open shows the note closed and empty" do
+    other = mails_messages(:inbox_unread)
+    composer = "#mail-note-composer-#{@tool.id}-#{@message.id}"
+    field = "mail-note-body-#{@tool.id}"
+
+    visit tool_mail_path(@tool, @message)
+    wait_for_turbo
+    wait_for_stimulus "mail-note-composer"
+
+    find(".mail-reply-note").click
+    find("##{field}").set("Left behind")
+
+    find(".mail-list-item", text: other.subject).click
+    assert_selector ".mail-reading", text: other.subject
+
+    page.go_back
+    assert_selector ".mail-reading", text: @message.subject
+
+    assert_no_selector composer, visible: true
+    assert_no_selector "#{composer}[data-live-busy]", visible: :all
+    assert_equal "", find("##{field}", visible: :all).value
+    assert_selector ".mail-reply-note[aria-expanded='false']"
+  end
 end

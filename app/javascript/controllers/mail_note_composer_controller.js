@@ -15,6 +15,7 @@ function rememberUnsentNotes(scope) {
     const input = composer.querySelector(INPUT)
     return {
       id: composer.id,
+      composer,
       text: input?.value ?? "",
       start: input?.selectionStart ?? 0,
       end: input?.selectionEnd ?? 0,
@@ -30,6 +31,23 @@ function showComposer(scope, composer, open) {
   scope.querySelector(`[aria-controls="${composer.id}"]`)?.setAttribute("aria-expanded", String(open))
 }
 
+// The server never sends a note open: one that is comes from Turbo's cache, as it was left
+function closeCachedNotes(drawn) {
+  if (!drawn) return
+
+  for (const composer of openComposersIn(drawn)) {
+    showComposer(drawn, composer, false)
+    const input = composer.querySelector(INPUT)
+    if (input) input.value = ""
+  }
+}
+
+function keyboardIsFree(scope) {
+  const focused = document.activeElement
+  if (!focused || focused === document.body) return true
+  return scope.contains(focused) && !focused.matches("input, textarea, select, [contenteditable]")
+}
+
 function putBackUnsentNotes(scope) {
   const notes = unsentNotes.get(scope)
   unsentNotes.delete(scope)
@@ -39,22 +57,25 @@ function putBackUnsentNotes(scope) {
     const composer = scope.querySelector(`#${CSS.escape(note.id)}`)
     const input = composer?.querySelector(INPUT)
     if (!composer || !input) continue
+    if (composer === note.composer && !composer.hidden) continue
 
     showComposer(scope, composer, true)
     input.value = note.text
-    const focused = document.activeElement
-    if (note.focused && (!focused || focused === document.body)) input.focus({ preventScroll: true })
     input.setSelectionRange(note.start, note.end)
+    if (note.focused && keyboardIsFree(scope)) input.focus({ preventScroll: true })
   }
 }
 
-document.addEventListener("turbo:before-render", () => rememberUnsentNotes(document))
-document.addEventListener("turbo:render", () => putBackUnsentNotes(document))
-document.addEventListener("turbo:before-frame-render", (event) => rememberUnsentNotes(event.target))
-document.addEventListener("turbo:frame-render", (event) => putBackUnsentNotes(event.target))
-document.addEventListener("turbo:before-cache", () => {
-  for (const composer of openComposersIn(document)) showComposer(document, composer, false)
+document.addEventListener("turbo:before-render", (event) => {
+  rememberUnsentNotes(document)
+  closeCachedNotes(event.detail?.newBody)
 })
+document.addEventListener("turbo:render", () => putBackUnsentNotes(document))
+document.addEventListener("turbo:before-frame-render", (event) => {
+  rememberUnsentNotes(event.target)
+  closeCachedNotes(event.detail?.newFrame)
+})
+document.addEventListener("turbo:frame-render", (event) => putBackUnsentNotes(event.target))
 
 export default class extends Controller {
   static targets = ["composer", "input", "trigger", "form", "submit"]
