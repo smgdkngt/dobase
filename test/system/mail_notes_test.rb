@@ -276,4 +276,29 @@ class MailNotesTest < ApplicationSystemTestCase
     assert_selector ".mail-thread .mail-note--body .mail-message-snippet", text: "Half-written internal note"
     assert_equal "", find("##{field}", visible: :all).value
   end
+
+  test "a half-written note stays with its conversation and is not carried into another one" do
+    other = mails_messages(:inbox_unread)
+    field = "mail-note-body-#{@tool.id}"
+
+    visit tool_mail_path(@tool, @message)
+    wait_for_turbo
+    wait_for_stimulus "mail-note-composer"
+
+    find(".mail-reply-note").click
+    find("##{field}").set("Note for the weekly report")
+
+    find(".mail-list-item", text: other.subject).click
+    assert_selector ".mail-reading", text: other.subject
+
+    assert_no_selector "#mail-note-composer-#{@tool.id}-#{other.id}", visible: true
+    assert_equal "", find("##{field}", visible: :all).value
+    assert_selector ".mail-reply-note[aria-expanded='false']"
+
+    find(".mail-list-item", text: @message.subject).click
+    assert_selector ".mail-reading", text: @message.subject
+
+    assert_no_selector "#mail-note-composer-#{@tool.id}-#{@message.id}", visible: true
+    assert_equal "", find("##{field}", visible: :all).value
+  end
 end

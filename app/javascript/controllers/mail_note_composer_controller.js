@@ -2,6 +2,14 @@ import { Controller } from "@hotwired/stimulus"
 import { tileOf } from "services/tile"
 import { typing } from "services/typing"
 
+const unsentNotes = new Map()
+
+function forgetNotesNotOnThePage() {
+  for (const id of [...unsentNotes.keys()]) {
+    if (!document.getElementById(id)) unsentNotes.delete(id)
+  }
+}
+
 export default class extends Controller {
   static targets = ["composer", "input", "trigger", "form", "submit"]
 
@@ -10,19 +18,61 @@ export default class extends Controller {
     this._scope = document
     this._onDocumentKeydown = this._handleDocumentKeydown.bind(this)
     this._scope.addEventListener("keydown", this._onDocumentKeydown, true)
+    this._onBeforeDrawing = () => this.remember()
+    this._onDrawn = () => this._restore()
+    for (const name of ["turbo:submit-start", "turbo:before-render", "turbo:before-frame-render"]) {
+      document.addEventListener(name, this._onBeforeDrawing)
+    }
+    for (const name of ["turbo:render", "turbo:morph", "turbo:frame-render"]) {
+      document.addEventListener(name, this._onDrawn)
+    }
+    forgetNotesNotOnThePage()
   }
 
   disconnect() {
     this._scope?.removeEventListener("keydown", this._onDocumentKeydown, true)
     this._scope = null
+    for (const name of ["turbo:submit-start", "turbo:before-render", "turbo:before-frame-render"]) {
+      document.removeEventListener(name, this._onBeforeDrawing)
+    }
+    for (const name of ["turbo:render", "turbo:morph", "turbo:frame-render"]) {
+      document.removeEventListener(name, this._onDrawn)
+    }
   }
 
-  composerTargetConnected(composer) {
-    if (composer.hidden) return
+  composerTargetConnected() {
+    this._restore()
+  }
 
+  remember() {
+    if (!this.hasComposerTarget || !this.hasInputTarget || !this.composerTarget.id) return
+    if (this.composerTarget.hidden) return
+
+    const input = this.inputTarget
+    unsentNotes.set(this.composerTarget.id, { text: input.value, start: input.selectionStart, end: input.selectionEnd })
+  }
+
+  _forget() {
+    if (this.hasComposerTarget) unsentNotes.delete(this.composerTarget.id)
+  }
+
+  _restore() {
+    forgetNotesNotOnThePage()
+    if (!this.hasComposerTarget || !this.hasInputTarget) return
+
+    const note = unsentNotes.get(this.composerTarget.id)
+    if (!note) return
+
+    this.composerTarget.hidden = false
+    this.composerTarget.setAttribute("data-live-busy", "")
     if (this.hasTriggerTarget) this.triggerTarget.setAttribute("aria-expanded", "true")
+    const input = this.inputTarget
+    if (input.value !== note.text) input.value = note.text
     const focused = document.activeElement
-    if (this.hasInputTarget && (!focused || focused === document.body)) this.inputTarget.focus({ preventScroll: true })
+    if (!focused || focused === document.body || focused === input) {
+      input.focus({ preventScroll: true })
+      input.setSelectionRange(note.start, note.end)
+    }
   }
 
   triggerTargetConnected(trigger) {
@@ -59,6 +109,7 @@ export default class extends Controller {
     if (!this.hasComposerTarget) return
 
     const focusedInside = this.composerTarget.contains(document.activeElement)
+    this._forget()
     if (this.hasInputTarget) this.inputTarget.value = ""
     this.composerTarget.hidden = true
     this.composerTarget.removeAttribute("data-live-busy")
@@ -96,11 +147,12 @@ export default class extends Controller {
   submitted(event) {
     if (!event.detail?.success) return
 
+    this._forget()
     if (this.hasInputTarget) this.inputTarget.value = ""
     if (this.hasComposerTarget) {
       this.composerTarget.hidden = true
       this.composerTarget.removeAttribute("data-live-busy")
-      }
+    }
     if (this.hasTriggerTarget) this.triggerTarget.setAttribute("aria-expanded", "false")
   }
 

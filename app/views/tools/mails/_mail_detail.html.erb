@@ -297,7 +297,6 @@
       <div id="<%= note_composer_id %>"
            class="mail-note-composer"
            hidden
-           data-turbo-permanent
            data-mail-note-composer-target="composer">
         <%= form_with url: tool_mail_notes_path(@tool, @selected_message, **note_url_params),
               method: :post,
