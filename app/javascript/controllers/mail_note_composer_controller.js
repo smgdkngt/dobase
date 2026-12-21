@@ -5,6 +5,7 @@ import { typing } from "services/typing"
 const COMPOSER = "[data-mail-note-composer-target~='composer']"
 const INPUT = "[data-mail-note-composer-target~='input']"
 const unsentNotes = new WeakMap()
+const closedByHand = new WeakSet()
 
 function openComposersIn(scope) {
   return [...scope.querySelectorAll(COMPOSER)].filter((composer) => composer.id && !composer.hidden)
@@ -12,6 +13,7 @@ function openComposersIn(scope) {
 
 function rememberUnsentNotes(scope) {
   const notes = openComposersIn(scope).map((composer) => {
+    closedByHand.delete(composer)
     const input = composer.querySelector(INPUT)
     return {
       id: composer.id,
@@ -57,7 +59,7 @@ function putBackUnsentNotes(scope) {
     const composer = scope.querySelector(`#${CSS.escape(note.id)}`)
     const input = composer?.querySelector(INPUT)
     if (!composer || !input) continue
-    if (composer === note.composer && !composer.hidden) continue
+    if (composer === note.composer && (!composer.hidden || closedByHand.has(composer))) continue
 
     showComposer(scope, composer, true)
     input.value = note.text
@@ -126,6 +128,7 @@ export default class extends Controller {
     if (!this.hasComposerTarget) return
 
     const focusedInside = this.composerTarget.contains(document.activeElement)
+    closedByHand.add(this.composerTarget)
     if (this.hasInputTarget) this.inputTarget.value = ""
     this.composerTarget.hidden = true
     this.composerTarget.removeAttribute("data-live-busy")
@@ -165,6 +168,7 @@ export default class extends Controller {
 
     if (this.hasInputTarget) this.inputTarget.value = ""
     if (this.hasComposerTarget) {
+      closedByHand.add(this.composerTarget)
       this.composerTarget.hidden = true
       this.composerTarget.removeAttribute("data-live-busy")
     }
