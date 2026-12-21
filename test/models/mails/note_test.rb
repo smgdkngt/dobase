@@ -19,6 +19,14 @@ module Mails
       assert_equal "<solo@example.com>", standalone.thread_key
     end
 
+    test "a body counts a line break as one character, as the field that sent it did" do
+      body = "#{"x" * 1990}#{"\r\n" * 10}".delete_suffix("\r\n") + "y"
+      note = @account.notes.new(thread_key: @message.thread_key, user: @user, body: body)
+
+      assert note.valid?, note.errors.full_messages.to_sentence
+      assert_not_includes note.body, "\r"
+    end
+
     test "notes survive archiving, moving, replies and full resync" do
       note = @account.notes.create!(thread_key: @message.thread_key, user: @user, body: "Picked up", status: "picked_up")
       assert_equal [ note ], @message.notes.to_a

@@ -301,4 +301,27 @@ class MailNotesTest < ApplicationSystemTestCase
     assert_no_selector "#mail-note-composer-#{@tool.id}-#{@message.id}", visible: true
     assert_equal "", find("##{field}", visible: :all).value
   end
+
+  test "a note typed on after one status change is what the next status change keeps" do
+    composer = "#mail-note-composer-#{@tool.id}-#{@message.id}"
+    field = "mail-note-body-#{@tool.id}"
+
+    visit tool_mail_path(@tool, @message)
+    wait_for_turbo
+    wait_for_stimulus "mail-note-composer"
+
+    find(".mail-reply-note").click
+    find("##{field}").set("First")
+    find(".mail-list-status-picker .mail-board-status-trigger").click
+    within("#mail-status-menu-#{@tool.id}") { click_button "Waiting on us" }
+    assert_selector ".mail-list-status-picker .mail-board-status-trigger", text: "Waiting on us"
+
+    find("##{field}").set("First, then more")
+    find(".mail-list-status-picker .mail-board-status-trigger").click
+    within("#mail-status-menu-#{@tool.id}") { click_button "Picked up" }
+    assert_selector ".mail-list-status-picker .mail-board-status-trigger", text: "Picked up"
+
+    assert_selector composer, visible: true
+    assert_equal "First, then more", find("##{field}").value
+  end
 end
