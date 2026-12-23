@@ -33,6 +33,9 @@ module Dobase
     # that was revoked, stops working too. Pages generate fresh links whenever they render.
     config.active_storage.urls_expire_in = 1.day
 
+    # Tries again when the mail server can't be reached
+    config.action_mailer.delivery_job = "MailDeliveryJob"
+
     config.middleware.insert_before ActionDispatch::RemoteIp, WithoutClientIp
 
     config.i18n.available_locales = %i[en nl de fr es pt it fa ar he tr pl uk cs ro sv da nb fi ja ko zh id hi]

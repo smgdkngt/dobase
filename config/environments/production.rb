@@ -56,9 +56,9 @@ Rails.application.configure do
   config.active_job.queue_adapter = :solid_queue
   config.solid_queue.connects_to = { database: { writing: :queue } }
 
-  # Ignore bad email addresses and do not raise email delivery errors.
-  # Set this to true and configure the email server for immediate delivery to raise delivery errors.
-  config.action_mailer.raise_delivery_errors = false
+  # A mail that couldn't be sent is an error, which MailDeliveryJob tries again or reports.
+  # An installation without a mail server sends none, and nobody has to hear of each.
+  config.action_mailer.raise_delivery_errors = ENV["SMTP_ADDRESS"].present?
 
   # Where links in mail go: APP_HOST, or the address ONCE gives an installation
   # (BASE_URL, e.g. "https://dobase.example.com"). Without TLS the links are http.
@@ -72,11 +72,12 @@ Rails.application.configure do
   # Outgoing SMTP server. Set SMTP_* environment variables in your deploy secrets.
   config.action_mailer.delivery_method = :smtp
   config.action_mailer.smtp_settings = {
-    user_name: ENV["SMTP_USERNAME"],
-    password: ENV["SMTP_PASSWORD"],
+    user_name: ENV["SMTP_USERNAME"].presence,
+    password: ENV["SMTP_PASSWORD"].presence,
     address: ENV.fetch("SMTP_ADDRESS", "localhost"),
     port: ENV.fetch("SMTP_PORT", 587).to_i,
-    authentication: :plain,
+    # A server without a login is not asked for one
+    authentication: (:plain if ENV["SMTP_USERNAME"].present?),
     enable_starttls_auto: true
   }
 
