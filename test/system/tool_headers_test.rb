@@ -38,6 +38,8 @@ class ToolHeadersTest < ApplicationSystemTestCase
     send_keys :escape
 
     columns.drop(1).each do |column|
+      # The columns beside a folded one move, and a click before that is drawn can miss
+      page.evaluate_async_script("requestAnimationFrame(() => requestAnimationFrame(arguments[0]))")
       find("[aria-label='Collapse #{column.name} column']").click
       assert_selector "#board-column-#{column.id}.collapsed"
     end
