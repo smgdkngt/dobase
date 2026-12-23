@@ -72,8 +72,8 @@ builder:
 #         responses: false
 #     options:
 #       publish:
-#         - "7881:7881"
-#         - "50000-50100:50000-50100/udp"
+#         - "0.0.0.0:7881:7881"
+#         - "0.0.0.0:50000-50100:50000-50100/udp"
 #     env:
 #       secret:
 #         - LIVEKIT_KEYS
