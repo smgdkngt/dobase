@@ -1,5 +1,6 @@
 import { Controller } from "@hotwired/stimulus"
-import { pageAddress, visitPage } from "services/tile"
+import { pageAddress, tileOf, visitPage } from "services/tile"
+import { pageInUse, unsentText } from "services/page_in_use"
 import { play } from "services/sound"
 
 // On a message that is being sent. It's brought into view, at the end of a long
@@ -42,6 +43,8 @@ export default class extends Controller {
   refresh() {
     if (Date.now() - this.startedAt > this.giveUpAfterValue) return clearInterval(this.timer)
     if (this.waiting || document.hidden) return
+    const page = tileOf(this.element) || document.querySelector("main") || document
+    if (pageInUse() || unsentText(page) || page.querySelector("[data-live-busy]")) return
 
     this.waiting = true
     this.address = pageAddress(this.element).pathname

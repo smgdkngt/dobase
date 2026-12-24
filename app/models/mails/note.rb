@@ -15,7 +15,7 @@ module Mails
     # Kept when the author deletes their account (the column is nullified)
     belongs_to :user, optional: true
 
-    normalizes :body, with: ->(value) { value.to_s.strip }
+    normalizes :body, with: ->(value) { value.to_s.gsub("\r\n", "\n").strip }
     normalizes :status, with: ->(value) { value.to_s.strip.presence }
 
     before_validation { self.body = "" if body.nil? }

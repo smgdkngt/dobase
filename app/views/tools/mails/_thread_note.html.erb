@@ -1,0 +1,68 @@
+<%# A note is a line of the conversation like a closed mail: the note's mark where a mail has
+    its sender, who wrote it, how it starts and when; pressed, it opens to all it says. A note
+    that only set a status is that line and nothing to open. Its status shows in the header. %>
+<% can_delete = note.user_id == current_user.id || @tool.owned_by?(current_user) %>
+<% menu = capture do %>
+  <% if can_delete %>
+    <%= render "components/context_menu", label: _("Note") do %>
+      <%= render "components/menu_item",
+            text: _("Delete note"),
+            icon: "trash-2",
+            variant: :danger,
+            href: tool_mail_note_path(@tool, @selected_message, note, **note_url_params),
+            method: :delete,
+            turbo_confirm: _("Delete this note?"),
+            data: { turbo_confirm_button: _("Delete"), turbo_frame: "_top" } %>
+    <% end %>
+  <% end %>
+<% end %>
+<% if note.status_only? %>
+  <%= tag.div id: dom_id(note), class: "mail-message mail-note mail-note--status",
+        data: { collapse_open_value: false, context_menu: (true if can_delete) }.compact do %>
+    <div class="mail-message-head">
+      <div class="mail-message-toggle">
+        <span class="mail-message-line">
+          <%= render "shared/icon", name: "sticky-note", size: 14, class: "mail-note-icon", label: _("Internal note") %>
+          <span class="mail-note-status-line"><%= mail_note_status_change_text(note) %></span>
+          <span class="mail-message-date" title="<%= format_datetime(note.created_at) %>"><%= mail_list_date(note.created_at) %></span>
+        </span>
+        <span class="mail-message-chevron invisible" aria-hidden="true"><%= render "shared/icon", name: "chevron-down", size: 14 %></span>
+      </div>
+    </div>
+    <%= menu %>
+  <% end %>
+<% else %>
+  <%= tag.div id: dom_id(note), class: "mail-message mail-note mail-note--body",
+        data: { controller: "collapse", collapse_open_value: false, collapse_keep_value: true,
+                context_menu: (true if can_delete) }.compact do %>
+    <div class="mail-message-head">
+      <button type="button" class="mail-message-toggle" aria-expanded="false" data-collapse-target="trigger" data-action="click->collapse#toggle">
+        <span class="mail-message-line">
+          <%= render "shared/icon", name: "sticky-note", size: 14, class: "mail-note-icon", label: _("Internal note") %>
+          <span class="mail-message-from"><%= poster_name(note) %></span>
+          <%= tag.span mail_note_snippet(note.body), class: "mail-message-snippet", data: { collapse_target: "preview" } %>
+          <span class="mail-message-date">
+            <%= tag.span mail_list_date(note.created_at), title: format_datetime(note.created_at), data: { collapse_target: "preview" } %>
+            <%= tag.span format_datetime(note.created_at), class: "hidden", data: { collapse_target: "content" } %>
+          </span>
+        </span>
+        <%= tag.span class: "mail-message-chevron", data: { collapse_target: "icon" } do %>
+          <%= render "shared/icon", name: "chevron-down", size: 14 %>
+        <% end %>
+      </button>
+      <% if can_delete %>
+        <%= tag.div class: "mail-message-actions hidden", data: { collapse_target: "content" } do %>
+          <%= render "components/icon_button",
+                icon: "more-horizontal",
+                title: _("Note actions"),
+                size: :sm,
+                data: { action: "context-menu#show" } %>
+        <% end %>
+      <% end %>
+    </div>
+    <%= tag.div class: "hidden", data: { collapse_target: "content" } do %>
+      <div class="mail-message-body mail-note-body" dir="auto"><%= mail_note_html(note.body) %></div>
+    <% end %>
+    <%= menu %>
+  <% end %>
+<% end %>

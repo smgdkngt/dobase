@@ -400,5 +400,24 @@ module Mails
       assert col.conversations.all? { |c| c[:status_stale] == true }
       assert col.conversations.all? { |c| c[:latest_note].present? }
     end
+
+    test "card previews strip invisible padding characters and Unicode whitespace" do
+      mails_messages(:inbox_unread).update!(body_plain: "\u00A0\u034F\u200C\u2800 Beste,\u00A0Je bestelling is onderweg!")
+
+      new_col = Board.new(@account).columns.find { |c| c.key == "new" }
+      card = new_col.conversations.find { |c| c[:thread_id] == mails_messages(:inbox_unread).thread_id }
+
+      assert_equal "Beste, Je bestelling is onderweg!", card[:preview]
+    end
+
+    test "card previews survive newsletters with more than 1000 characters of preheader padding" do
+      padding = "\u200C\u00A0" * 600
+      mails_messages(:inbox_unread).update!(body_plain: "#{padding}Actual newsletter opening line")
+
+      new_col = Board.new(@account).columns.find { |c| c.key == "new" }
+      card = new_col.conversations.find { |c| c[:thread_id] == mails_messages(:inbox_unread).thread_id }
+
+      assert_equal "Actual newsletter opening line", card[:preview]
+    end
   end
 end

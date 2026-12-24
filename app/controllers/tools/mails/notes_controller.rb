@@ -21,7 +21,7 @@ module Tools
         @status_stale = ::Mails::Note.status_stale?(status_note, @message.conversation, account: @mail_account)
 
         respond_to do |format|
-          format.html { redirect_to tool_mail_path(@tool, @message, folder: params[:folder].presence) }
+          format.html { redirect_to note_return_path }
           format.json
         end
       end
@@ -57,15 +57,13 @@ module Tools
       private
 
       def note_return_path
-        notes = params[:notes] == "open" ? "open" : nil
         if params[:from] == "board"
           tool_mails_board_path(
             @tool,
             open: @message.id,
             folder: params[:folder].presence,
             column: params[:column].presence,
-            tab: params[:tab].presence,
-            notes: notes
+            tab: params[:tab].presence
           )
         else
           tool_mail_path(
@@ -73,8 +71,7 @@ module Tools
             @message,
             folder: params[:folder].presence,
             from: params[:from].presence,
-            tab: params[:tab].presence,
-            notes: notes
+            tab: params[:tab].presence
           )
         end
       end

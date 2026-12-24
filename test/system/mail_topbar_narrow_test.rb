@@ -48,7 +48,8 @@ class MailTopbarNarrowTest < ApplicationSystemTestCase
       # Only the mailbox's name may give way altogether, to the folder you are in
       boxes.each { |name, box| assert_operator box["width"], :>, 0, "#{name} is gone" unless name == "title" }
       boxes.to_a.combination(2).each do |(a, box_a), (b, box_b)|
-        next if box_a["width"].zero? || box_b["width"].zero?
+        # A pixel wide is there for a screen reader only: the mailbox's name, on a phone
+        next if box_a["width"] <= 1 || box_b["width"] <= 1
         apart = box_a["right"] <= box_b["left"] + 0.5 || box_b["right"] <= box_a["left"] + 0.5 ||
                 box_a["bottom"] <= box_b["top"] + 0.5 || box_b["bottom"] <= box_a["top"] + 0.5
         assert apart, "#{a} #{box_a} lies over #{b} #{box_b}"
@@ -66,7 +67,8 @@ class MailTopbarNarrowTest < ApplicationSystemTestCase
         })
       JS
       assert_selector ".mail-topbar .mail-folder-count" if folder == "drafts"
-      if folder != "drafts"
+      # At 500 pixels there is room for all of it
+      if folder != "drafts" && width < 500
         label = find(".mail-folder-picker-button .truncate")
         assert label.evaluate_script("this.scrollWidth > this.clientWidth"), "the folder's name is cut short with an ellipsis"
       end

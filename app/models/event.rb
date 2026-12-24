@@ -35,11 +35,12 @@ class Event < ApplicationRecord
   # What would let text pretend to be something else where it is printed: control
   # characters, which become a space, and what can't be seen at all, which goes.
   # That is every formatting mark (the ones that turn the direction of writing
-  # around, the ones without a width) and the tag characters and variation
+  # around, the ones without a width), blank fillers (combining grapheme joiner,
+  # Hangul fillers, braille blank), and the tag characters and variation
   # selectors after U+E0000, which a person doesn't see and a language model
   # reads: whoever listens to this is one.
   CONTROL = /\p{Cc}/
-  UNSEEN = /[\p{Cf}\u{E0000}-\u{E0FFF}]/
+  UNSEEN = /[\p{Cf}\u034F\u115F\u1160\u3164\uFFA0\u2800\u{E0000}-\u{E0FFF}]/
 
   belongs_to :tool, optional: true
   belongs_to :user, optional: true

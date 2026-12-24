@@ -228,6 +228,17 @@ module MailsHelper
     ::Mails::Board.column_label(column_key)
   end
 
+  def mail_thread_entries(messages, notes)
+    items = messages.each_with_index.map do |message, index|
+      [ message.sent_at || message.created_at || Time.at(0), 0, index, :message, message ]
+    end
+    Array(notes).each_with_index do |note, index|
+      items << [ note.created_at || Time.at(0), 1, index, :note, note ]
+    end
+    items.sort_by! { |time, kind_order, index, _, _| [ time, kind_order, index ] }
+    items.map { |_, _, _, kind, record| [ kind, record ] }
+  end
+
   def mail_note_author(note)
     if note.agent?
       owner = note.user&.first_name || _("a former member")
@@ -239,16 +250,18 @@ module MailsHelper
     end
   end
 
+  # How a note starts, as a closed note's line shows it: the text it reads as, never its markdown
+  def mail_note_snippet(text)
+    strip_tags(mail_note_html(text)).squish
+  end
+
+  # A note that only set a status, as the one line it is in the conversation
   def mail_note_status_change_text(note)
-    author = tag.span(mail_note_author(note), class: "font-semibold text-text-primary")
+    author = tag.span(poster_name(note), class: "mail-note-who")
     if note.clears_status?
       _("%{author} cleared the status", author: author)
     else
-      badge = render("components/badge",
-        text: mail_note_status_label(note.status),
-        variant: mail_note_status_variant(note.status),
-        size: :sm)
-      _("%{author} set the status to %{status}", author: author, status: badge)
+      _("%{author} set the status to %{status}", author: author, status: mail_note_status_label(note.status))
     end
   end
 
