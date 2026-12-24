@@ -17,6 +17,7 @@ class Collaborator < ApplicationRecord
   after_destroy :delete_tool_notifications
   after_destroy :unassign_tool_work
   after_destroy :hand_over_tool
+  after_destroy_commit :reconnect_their_pages
 
   scope :owners, -> { where(role: "owner") }
   scope :muted, -> { where.not(muted_at: nil) }
@@ -79,6 +80,18 @@ class Collaborator < ApplicationRecord
     Boards::Card.joins(column: :board)
       .where(boards: { tool_id: tool_id }, assigned_user_id: user_id)
       .update_all(assigned_user_id: nil)
+  end
+
+  # A channel asks whether someone may open the tool when they subscribe, not with
+  # every message: a page left open by someone who leaves or is removed would keep
+  # hearing the tool (a chat's messages, who is in it). Their pages' connections are
+  # closed and open again by themselves, and every subscription is asked anew. Also
+  # when their account goes (its tools shared with others stay), not when the tool
+  # itself goes: nothing is said in it after that.
+  def reconnect_their_pages
+    return if destroyed_by_association&.active_record == Tool
+
+    ActionCable.server.remote_connections.where(current_user: user, access_token: nil).disconnect(reconnect: true)
   end
 
   # Notifications render the tool's current card, todo and file names, so

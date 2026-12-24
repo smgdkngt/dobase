@@ -304,6 +304,8 @@ class DocsTest < ApplicationSystemTestCase
   test "a document two people have open stays open when the first of them leaves" do
     document = docs_documents(:shared_notes)
     open_editor document
+    # The page is there before its line is: whoever is on it first has the sign
+    assert_eventually { document.reload.locked_by == users(:one) }
 
     using_session("colleague") do
       sign_in_as users(:two)

@@ -61,7 +61,9 @@ class EventsChannelTest < ActionCable::Channel::TestCase
   # What a chat's page listens to for its messages: the name is in the page, which a
   # token may ask for
   test "a token's connection doesn't get a chat's messages with the name from its page" do
-    name = Turbo::StreamsChannel.signed_stream_name(tools(:shared_board))
+    chat_type = ToolType.find_by(slug: "chat") || ToolType.create!(slug: "chat", name: "Chat", icon: "message-circle")
+    chat = Tool.create!(name: "Team Chat", tool_type: chat_type, owner: @user).chat
+    name = Turbo::StreamsChannel.signed_stream_name(chat)
     self.class.tests Turbo::StreamsChannel
 
     stub_connection current_user: @user

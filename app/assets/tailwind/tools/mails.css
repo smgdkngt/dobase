@@ -32,20 +32,20 @@
 
   /* The folder you are in, beside the title; the folders as a menu under it */
   .mail-folder-picker {
-    @apply relative min-w-0;
+    @apply relative min-w-0 max-w-48 shrink;
 
     @variant narrow {
-      @apply -ms-2;
+      @apply -ms-2 max-w-full;
     }
   }
 
+  /* As wide as the room beside the title leaves it, the name cut short, never over the switch */
   .mail-folder-picker-button {
-    @apply flex items-center gap-1.5 min-w-0 px-2 py-1 rounded-lg text-sm text-text-secondary
+    @apply flex items-center gap-1.5 min-w-0 max-w-full overflow-hidden px-2 py-1 rounded-lg text-sm text-text-secondary
            hover:bg-background-tertiary hover:text-text-primary transition-colors;
-    max-width: min(12rem, 100%);
 
     @variant narrow {
-      @apply max-w-full text-[0.9375rem] leading-6 font-semibold tracking-[-0.01em] text-text-primary;
+      @apply text-[0.9375rem] leading-6 font-semibold tracking-[-0.01em] text-text-primary;
     }
   }
 
@@ -54,6 +54,22 @@
 
     @variant narrow {
       @apply block;
+    }
+  }
+
+  .mail-folder-picker-button > :not(.truncate) {
+    @apply shrink-0;
+  }
+
+  /* The mailbox's name gives way first: the folder you are in says more */
+  .mail-topbar .mail-topbar-title {
+    flex-shrink: 4;
+  }
+
+  /* A narrow header says how the sync goes by its dot; the words stay for a screen reader */
+  @container tool-topbar (max-width: 30rem) {
+    .mail-topbar .sync-status-text {
+      @apply sr-only;
     }
   }
 
@@ -1434,7 +1450,7 @@ body:has(.mail-layout) .flash-toast {
     @apply bg-surface text-text-primary font-medium shadow-xs;
   }
 
-  @container tool-topbar (max-width: 26rem) {
+  @container tool-topbar (max-width: 40rem) {
     .mail-view-switch-label {
       @apply sr-only;
     }

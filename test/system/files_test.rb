@@ -480,6 +480,55 @@ class FilesTest < ApplicationSystemTestCase
     assert_not file.reload.share.password_protected?
   end
 
+  test "a public shared folder lists its files by name, opens a picture large and downloads from its row" do
+    documents = file_folders(:documents)
+    documents.files.update_all(trashed_at: Time.current)
+    documents.children.update_all(trashed_at: Time.current)
+    picture = Rails.root.join("test/fixtures/files/sample.png")
+    [ "10 bloemen.png", "02 kerk.png" ].each do |name|
+      @tool.file_items.create!(name: name, folder: documents, file: { io: File.open(picture), filename: name, content_type: "image/png" })
+    end
+    long_name = "draaiboek uitvaart woensdag met alle tijden en namen erin.pdf"
+    @tool.file_items.create!(name: long_name, folder: documents,
+      file: { io: StringIO.new("%PDF-1.4"), filename: long_name, content_type: "application/pdf" })
+    share = documents.create_share!(created_by: @user)
+
+    using_session("a stranger") do
+      page.driver.browser.manage.window.resize_to(390, 844)
+      visit share_path(share.token)
+      wait_for_stimulus "gallery"
+
+      assert_equal [ "02 kerk.png", "10 bloemen.png", long_name ], all("ul li .wrap-anywhere").map(&:text)
+      name = find("ul li .wrap-anywhere", text: long_name)
+      assert_equal name.native.property("scrollWidth"), name.native.property("clientWidth"), "the whole name shows"
+      assert_selector "a[download='#{long_name}'][aria-label='Download #{long_name}']"
+
+      click_on "02 kerk.png"
+      assert_selector "[data-gallery-target='overlay']", text: "02 kerk.png"
+    end
+  end
+
+  test "a pdf in a public shared folder says its name and how to open it first, and on a phone leaves the frame out" do
+    documents = file_folders(:documents)
+    pdf = @tool.file_items.create!(name: "draaiboek.pdf", folder: documents,
+      file: { io: StringIO.new("%PDF-1.4"), filename: "draaiboek.pdf", content_type: "application/pdf" })
+    share = documents.create_share!(created_by: @user)
+
+    using_session("a stranger") do
+      page.driver.browser.manage.window.resize_to(390, 844)
+      visit share_file_path(share.token, pdf)
+
+      assert_selector "h1", text: "draaiboek.pdf"
+      assert_selector "a[target='_blank']", text: "Open"
+      assert_selector "a[download='draaiboek.pdf']", text: "Download"
+      assert_operator find("a", text: "Download").rect.y, :<, 300
+      assert_no_selector "iframe[type='application/pdf']"
+
+      page.driver.browser.manage.window.resize_to(1100, 800)
+      assert_selector "iframe[type='application/pdf']"
+    end
+  end
+
   test "navigating subfolders and opening files on a public shared folder link" do
     documents = file_folders(:documents)
     subfolder = file_folders(:nested_folder)

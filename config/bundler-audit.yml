@@ -2,4 +2,8 @@
 # CVEs that are not relevant to the application can be enumerated on the ignore list below.
 
 ignore:
-  - CVE-THAT-DOES-NOT-APPLY
+  # jwt 2.10.3: a non-numeric `nbf` passes the Not Before check when a token is
+  # verified. Dobase only signs tokens (LiveKit's AccessToken, web-push's VAPID
+  # header) and verifies none. The fix is jwt 3.3.1, which livekit-server-sdk
+  # 1.0.0, its newest, doesn't allow (jwt < 3.0). Remove once it does.
+  - GHSA-gp6v-qjfx-hrxc

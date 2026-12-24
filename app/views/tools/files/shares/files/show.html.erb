@@ -5,8 +5,28 @@
     <%= render "components/back_link", href: share_path(@share.token, folder_id: (@folder == @root_folder ? nil : @folder.id)), text: _("Back to folder") %>
   </div>
 
-  <div class="mb-8">
-    <%= render "components/media_preview", file: @file, max_height: "max-h-[70vh]", rounded: :xl, autoplay: true, show_name: true %>
+  <div class="flex flex-wrap items-center justify-between gap-3 mb-6">
+    <div class="min-w-0">
+      <h1 class="text-lg font-semibold wrap-anywhere"><%= @file.name %></h1>
+      <p class="text-sm text-text-secondary"><%= @file.human_file_size %></p>
+    </div>
+    <div class="flex flex-wrap gap-2">
+      <% if @file.pdf? %>
+        <%= link_to url_for(@file.file), class: "btn btn-secondary", target: "_blank", rel: "noopener", data: { turbo: false } do %>
+          <%= render "shared/icon", name: "external-link", size: 16 %>
+          <span><%= _("Open") %></span>
+        <% end %>
+      <% end %>
+      <%= link_to share_file_download_path(@share.token, @file), class: "btn btn-primary", download: @file.name, data: { turbo: false } do %>
+        <%= render "shared/icon", name: "download", size: 16 %>
+        <span><%= _("Download") %></span>
+      <% end %>
+    </div>
+  </div>
+
+  <%# A phone's browser shows a pdf in a frame as its first page or not at all: there Open shows all of it %>
+  <div class="mb-8 <%= "max-md:hidden" if @file.pdf? %>">
+    <%= render "components/media_preview", file: @file, max_height: "max-h-[70vh]", rounded: :xl, autoplay: true, show_name: false %>
 
     <% if @file.image? && @images.size > 1 %>
       <div class="flex items-center justify-center gap-4 mt-4">
@@ -20,15 +40,6 @@
           <%= render "shared/icon", name: "chevron-right", size: 20 %>
         <% end %>
       </div>
-    <% end %>
-  </div>
-
-  <div class="flex items-center justify-center gap-4 p-4 bg-background-secondary rounded-xl">
-    <span class="font-medium"><%= @file.name %></span>
-    <span class="text-text-secondary text-sm"><%= @file.human_file_size %></span>
-    <%= link_to share_file_download_path(@share.token, @file), class: "btn btn-primary", data: { turbo: false } do %>
-      <%= render "shared/icon", name: "download", size: 16 %>
-      <span><%= _("Download") %></span>
     <% end %>
   </div>
 </div>

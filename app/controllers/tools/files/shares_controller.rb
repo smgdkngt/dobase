@@ -12,9 +12,9 @@ module Tools
           return render_share_not_found unless @folder
 
           @breadcrumbs = @folder.breadcrumbs_from(@root_folder)
-          @folders = @folder.children.active.ordered
-          @files = @folder.files.active.ordered
-          @images = @folder.image_files
+          @folders = ::Files::NaturalOrder.sort(@folder.children.active)
+          @files = ::Files::NaturalOrder.sort(@folder.files.active.with_attached_file)
+          @images = @files.select(&:image?)
         else
           @file = @share.shareable
         end

@@ -141,6 +141,26 @@ module Tools
         assert_select "a[href='#{share_file_path(folder_share.token, nested_file)}']", text: /january\.txt/
       end
 
+      test "a shared folder lists folders first, then files by name as a person reads it, each with its download" do
+        documents = file_folders(:documents)
+        documents.files.update_all(trashed_at: Time.current)
+        documents.children.update_all(trashed_at: Time.current)
+        tool = tools(:my_files)
+        names = [ "draaiboek.pdf", "07 slot.txt", "00 intro.txt", "10 nawoord.txt", "03 lied.txt" ]
+        files = names.map { |name| tool.file_items.create!(name: name, folder: documents) }
+        tool.file_folders.create!(name: "Overig", parent: documents)
+        folder_share = ::Files::Share.create!(shareable: documents, created_by: users(:one))
+
+        get share_path(folder_share.token)
+
+        assert_response :success
+        assert_equal [ "Overig", "00 intro.txt", "03 lied.txt", "07 slot.txt", "10 nawoord.txt", "draaiboek.pdf" ],
+          css_select("ul li .wrap-anywhere").map { |name| name.text.strip }
+        files.each do |file|
+          assert_select "a[href='#{share_file_download_path(folder_share.token, file)}'][download='#{file.name}']"
+        end
+      end
+
       test "a shared subfolder never exposes parent folders above the shared root" do
         subfolder = file_folders(:nested_folder)
         deep = tools(:my_files).file_folders.create!(name: "Invoices", parent: subfolder)
