@@ -3,6 +3,8 @@
 require "test_helper"
 
 class SessionTest < ActiveSupport::TestCase
+  include ActionCable::TestHelper
+
   setup do
     @user = users(:one)
   end
@@ -57,5 +59,12 @@ class SessionTest < ActiveSupport::TestCase
     newer = @user.sessions.create!(last_active_at: 5.minutes.ago)
 
     assert_equal [ newer.id, older.id ], @user.sessions.ordered.where(id: [ older.id, newer.id ]).pluck(:id)
+  end
+
+  test "a session that is cleaned up closes its pages' connections too" do
+    @user.sessions.create!(last_active_at: 91.days.ago)
+    pages = ActionCable.server.remote_connections.where(current_user: @user, access_token: nil).send(:internal_channel)
+
+    assert_broadcast_on(pages, type: "disconnect", reconnect: true) { Session.purge }
   end
 end

@@ -1,6 +1,11 @@
 # frozen_string_literal: true
 
 class TwoFactorSetupsController < ApplicationController
+  include CurrentPasswordLimited
+
+  limit_password_attempts only: :destroy, with: :refuse_more_attempts
+  before_action :refuse_another, only: %i[new create]
+
   def new
     secret = ROTP::Base32.random
     session[:pending_otp_secret] = secret
@@ -31,20 +36,7 @@ class TwoFactorSetupsController < ApplicationController
   end
 
   def destroy
-    unless current_user.authenticate(params[:password].to_s)
-      # This form submits scoped to the "profile-form" turbo-frame, so a
-      # redirect would be chased as a frame request: the flash would be read
-      # (and swept) rendering that response, but discarded on the client since
-      # the toast lives outside the frame — it would never actually be seen.
-      # Render inline instead, like a normal failed-form response.
-      @user = current_user
-      @sessions = current_user.sessions.ordered
-      @access_tokens = current_user.access_tokens.newest_first
-      @open_tab = "security"
-      flash.now[:alert] = _("Incorrect password.")
-      render "profiles/edit", status: :unprocessable_entity
-      return
-    end
+    return refuse_on_security_tab(_("Incorrect password.")) unless current_user.authenticate(params[:password].to_s)
 
     current_user.reset_two_factor!
     SecurityMailer.two_factor_changed(current_user, false).deliver_later unless Demo.enabled?
@@ -52,6 +44,12 @@ class TwoFactorSetupsController < ApplicationController
   end
 
   private
+
+  # Someone who has it switches it off first, which asks for the password: setting it up
+  # again would put another phone in the place of theirs without it
+  def refuse_another
+    redirect_to edit_profile_path(tab: "security") if current_user.otp_required?
+  end
 
   def generate_qr_svg(secret)
     totp = ROTP::TOTP.new(secret, issuer: Rails.application.config.x.app.name)
