@@ -940,8 +940,8 @@ class MailsTest < ApplicationSystemTestCase
     wait_for_compose_editor
     click_on "Remove later.pdf"
     click_on "Save Draft"
-    assert_text "Draft saved."
-    assert_equal %w[keep.pdf], draft.reload.attachments.map(&:filename)
+    # "Draft saved." may still be there from the first time
+    assert_db_change(-> { draft.reload.attachments.map(&:filename) == %w[keep.pdf] })
   end
 
   test "leaving a reply or forward only asks to discard it once it has been changed" do
