@@ -1,5 +1,6 @@
 require "test_helper"
 require "test_helpers/chrome_storage_reset"
+require "test_helpers/moved_element_retry"
 
 class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
   # A browser test waits for what it asks about. Two seconds is enough on an idle
