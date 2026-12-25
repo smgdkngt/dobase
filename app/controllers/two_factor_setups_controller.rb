@@ -25,8 +25,15 @@ class TwoFactorSetupsController < ApplicationController
 
     totp = ROTP::TOTP.new(secret, issuer: Rails.application.config.x.app.name)
     if used_at = totp.verify(params[:code].to_s.strip, drift_behind: 15, drift_ahead: 15)
-      current_user.update!(otp_secret: secret, otp_required: true, otp_last_used_at: used_at)
-      @recovery_codes = current_user.generate_recovery_codes
+      # In one go, and only once: two submits at the same time would each hand out codes
+      @recovery_codes = current_user.with_lock do
+        next if current_user.otp_required?
+
+        current_user.update!(otp_secret: secret, otp_required: true, otp_last_used_at: used_at)
+        current_user.generate_recovery_codes
+      end
+      return refuse_another unless @recovery_codes
+
       session.delete(:pending_otp_secret)
       SecurityMailer.two_factor_changed(current_user, true).deliver_later unless Demo.enabled?
     else

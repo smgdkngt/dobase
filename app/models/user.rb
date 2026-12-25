@@ -361,6 +361,12 @@ class User < ApplicationRecord
 
   RECOVERY_CODE_COUNT = 8
 
+  # A sign-in waiting for its code: it ends after fifteen minutes, with a new password and with
+  # two-factor set up anew, so a kept cookie can't go on trying codes (or keep the account's limit full)
+  generates_token_for :two_factor_challenge, expires_in: 15.minutes do
+    [ password_salt.last(10), otp_secret && Digest::SHA256.hexdigest(otp_secret).first(10) ]
+  end
+
   def otp
     ROTP::TOTP.new(otp_secret, issuer: Rails.application.config.x.app.name)
   end
@@ -377,7 +383,7 @@ class User < ApplicationRecord
     return false unless used_at
 
     # One update that asks again, so of two requests with the same code one gets in
-    User.where(id: id).where("otp_last_used_at IS NULL OR otp_last_used_at < ?", used_at)
+    User.where(id: id, otp_secret: otp_secret).where("otp_last_used_at IS NULL OR otp_last_used_at < ?", used_at)
       .update_all(otp_last_used_at: used_at) == 1
   end
 
@@ -390,7 +396,7 @@ class User < ApplicationRecord
   end
 
   def verify_recovery_code(code)
-    normalized = code.to_s.strip.downcase
+    normalized = code.to_s.downcase.gsub(/[\s-]/, "")
     return false if normalized.empty?
 
     stored = matching_recovery_code(normalized)

@@ -16,7 +16,7 @@ class TwoFactorChallengesController < ApplicationController
     code = params[:code].to_s.strip
 
     if @user.verify_otp(code) || @user.verify_recovery_code(code)
-      session.delete(:otp_user_id)
+      session.delete(:two_factor_token)
       start_new_session_for @user
       redirect_to after_authentication_url
     else
@@ -33,10 +33,10 @@ class TwoFactorChallengesController < ApplicationController
   end
 
   def ensure_otp_user
-    @user = User.find_by(id: session[:otp_user_id])
+    @user = User.find_by_token_for(:two_factor_challenge, session[:two_factor_token].to_s)
 
     unless @user&.active? && @user.otp_required?
-      session.delete(:otp_user_id)
+      session.delete(:two_factor_token)
       redirect_to new_session_path
     end
   end

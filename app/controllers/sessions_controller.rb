@@ -19,7 +19,7 @@ class SessionsController < ApplicationController
         session.delete(:return_to_after_authenticating)
         redirect_to new_session_path, alert: _("This account has been deactivated.")
       elsif user.otp_required?
-        session[:otp_user_id] = user.id
+        session[:two_factor_token] = user.generate_token_for(:two_factor_challenge)
         redirect_to new_two_factor_challenge_path
       else
         start_new_session_for user

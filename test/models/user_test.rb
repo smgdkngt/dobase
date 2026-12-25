@@ -249,6 +249,16 @@ class UserTest < ActiveSupport::TestCase
     assert_not user.verify_recovery_code(codes.first)
     assert_not user.verify_recovery_code("not-a-code")
     assert_not user.verify_recovery_code("")
+    assert user.verify_recovery_code(codes.second.insert(4, "-")), "a dash between the halves is no part of the code"
+    assert user.verify_recovery_code(codes.third.insert(4, " "))
+  end
+
+  test "a code for a secret that was just replaced signs in nobody" do
+    user = users(:with_otp)
+    code = user.otp.now
+    User.where(id: user.id).update_all(otp_secret: ROTP::Base32.random)
+
+    assert_not user.verify_otp(code)
   end
 
   test "a two-factor code counts once, also for a copy that was loaded before" do

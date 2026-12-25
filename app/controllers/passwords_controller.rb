@@ -22,7 +22,7 @@ class PasswordsController < ApplicationController
       @user.sessions.destroy_all
       SecurityMailer.password_changed(@user).deliver_later unless Demo.enabled?
       if @user.otp_required?
-        session[:otp_user_id] = @user.id
+        session[:two_factor_token] = @user.generate_token_for(:two_factor_challenge)
         redirect_to new_two_factor_challenge_path, notice: _("Password has been reset. Enter your verification code to sign in.")
       else
         start_new_session_for @user
