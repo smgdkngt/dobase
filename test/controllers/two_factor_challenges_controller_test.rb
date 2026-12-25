@@ -58,6 +58,36 @@ class TwoFactorChallengesControllerTest < ActionDispatch::IntegrationTest
     assert_equal codes.length - 1, remaining.length
   end
 
+  test "a code signs in once" do
+    code = @user.otp.now
+    post session_path, params: { email_address: @user.email_address, password: "password" }
+    post two_factor_challenge_path, params: { code: code }
+    assert_redirected_to root_path
+
+    reset!
+    post session_path, params: { email_address: @user.email_address, password: "password" }
+    post two_factor_challenge_path, params: { code: code }
+    assert_response :unprocessable_entity
+    assert_includes response.body, "Invalid code"
+  end
+
+  test "wrong codes count per account, wherever they come from" do
+    count_attempts do
+      10.times do |time|
+        try_code "000000", from: "198.51.100.#{time + 1}"
+        assert_response :unprocessable_entity
+      end
+
+      try_code @user.otp.now, from: "198.51.100.99"
+      assert_redirected_to new_two_factor_challenge_path
+      assert_equal "Too many attempts. Try again later.", flash[:alert]
+
+      travel 16.minutes
+      try_code @user.otp.now, from: "198.51.100.99"
+      assert_redirected_to root_path
+    end
+  end
+
   test "login redirects to 2FA verify for user with otp_required" do
     post session_path, params: { email_address: @user.email_address, password: "password" }
     assert_redirected_to new_two_factor_challenge_path
@@ -74,5 +104,24 @@ class TwoFactorChallengesControllerTest < ActionDispatch::IntegrationTest
     assert_select "h1", text: "Enter a recovery code"
     assert_select "label[for=code]", text: "Recovery code"
     assert_select "input[name=mode][value=recovery]"
+  end
+
+  private
+
+  def try_code(code, from:)
+    reset!
+    headers = { "REMOTE_ADDR" => from }
+    post session_path, params: { email_address: @user.email_address, password: "password" }, headers: headers
+    post two_factor_challenge_path, params: { code: code }, headers: headers
+  end
+
+  # The test environment's store counts nothing, and a limit keeps the store it was made with
+  def count_attempts
+    counts = ActiveSupport::Cache::MemoryStore.new
+    store = ActionController::Base.cache_store
+    store.define_singleton_method(:increment) { |*args, **options| counts.increment(*args, **options) }
+    yield
+  ensure
+    store.singleton_class.remove_method(:increment)
   end
 end

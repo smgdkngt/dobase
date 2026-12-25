@@ -873,6 +873,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_020000) do
     t.string "last_visited_path"
     t.string "locale"
     t.string "notification_digest", default: "daily", null: false
+    t.integer "otp_last_used_at"
     t.text "otp_recovery_codes"
     t.boolean "otp_required", default: false, null: false
     t.string "otp_secret"

@@ -88,7 +88,7 @@ class User < ApplicationRecord
   end
 
   def reset_two_factor!
-    update!(otp_secret: nil, otp_required: false, otp_recovery_codes: nil)
+    update!(otp_secret: nil, otp_required: false, otp_recovery_codes: nil, otp_last_used_at: nil)
   end
 
   # The colours this person sees the app in: a palette of their own, a built-in
@@ -369,10 +369,16 @@ class User < ApplicationRecord
     otp.provisioning_uri(email_address)
   end
 
+  # A code counts once: whoever saw it being typed can't use it again while it is valid
   def verify_otp(code)
     return false if otp_secret.blank?
 
-    otp.verify(code.to_s.delete(" "), drift_behind: 15, drift_ahead: 15).present?
+    used_at = otp.verify(code.to_s.delete(" "), drift_behind: 15, drift_ahead: 15, after: otp_last_used_at)
+    return false unless used_at
+
+    # One update that asks again, so of two requests with the same code one gets in
+    User.where(id: id).where("otp_last_used_at IS NULL OR otp_last_used_at < ?", used_at)
+      .update_all(otp_last_used_at: used_at) == 1
   end
 
   def recovery_codes_remaining
@@ -384,25 +390,11 @@ class User < ApplicationRecord
   end
 
   def verify_recovery_code(code)
-    return false if otp_recovery_codes.blank?
-
     normalized = code.to_s.strip.downcase
     return false if normalized.empty?
 
-    codes = JSON.parse(otp_recovery_codes)
-    digest = recovery_code_digest(normalized)
-    match_index = codes.index do |stored|
-      if stored.start_with?("$2a$", "$2b$", "$2y$")
-        BCrypt::Password.new(stored) == normalized
-      else
-        ActiveSupport::SecurityUtils.secure_compare(stored, digest)
-      end
-    end
-    return false unless match_index
-
-    codes.delete_at(match_index)
-    update_column(:otp_recovery_codes, codes.to_json)
-    true
+    stored = matching_recovery_code(normalized)
+    stored.present? && use_recovery_code(stored)
   end
 
   def generate_recovery_codes
@@ -413,6 +405,31 @@ class User < ApplicationRecord
   end
 
   private
+
+  # The older codes are bcrypt's and slow to compare, so that is done before the lock,
+  # which holds up everybody's writes
+  def matching_recovery_code(normalized)
+    return if otp_recovery_codes.blank?
+
+    digest = recovery_code_digest(normalized)
+    JSON.parse(otp_recovery_codes).find do |stored|
+      if stored.start_with?("$2a$", "$2b$", "$2y$")
+        BCrypt::Password.new(stored) == normalized
+      else
+        ActiveSupport::SecurityUtils.secure_compare(stored, digest)
+      end
+    end
+  end
+
+  # Whether it was still there to use: another request may have been first
+  def use_recovery_code(stored)
+    with_lock do
+      codes = JSON.parse(otp_recovery_codes.presence || "[]")
+      next false unless codes.delete(stored)
+
+      update_column(:otp_recovery_codes, codes.to_json)
+    end
+  end
 
   def recovery_code_digest(code)
     OpenSSL::Digest::SHA256.hexdigest(code)

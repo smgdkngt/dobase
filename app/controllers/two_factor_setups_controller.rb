@@ -3,7 +3,7 @@
 class TwoFactorSetupsController < ApplicationController
   include CurrentPasswordLimited
 
-  limit_password_attempts only: :destroy, with: :refuse_more_attempts
+  limit_password_attempts only: %i[create destroy], with: :refuse_more_attempts
   before_action :refuse_another, only: %i[new create]
 
   def new
@@ -21,17 +21,16 @@ class TwoFactorSetupsController < ApplicationController
       return
     end
 
+    return refuse_setup(secret, _("Incorrect password.")) unless current_user.authenticate(params[:password].to_s)
+
     totp = ROTP::TOTP.new(secret, issuer: Rails.application.config.x.app.name)
-    if totp.verify(params[:code].to_s.strip, drift_behind: 15, drift_ahead: 15)
-      current_user.update!(otp_secret: secret, otp_required: true)
+    if used_at = totp.verify(params[:code].to_s.strip, drift_behind: 15, drift_ahead: 15)
+      current_user.update!(otp_secret: secret, otp_required: true, otp_last_used_at: used_at)
       @recovery_codes = current_user.generate_recovery_codes
       session.delete(:pending_otp_secret)
       SecurityMailer.two_factor_changed(current_user, true).deliver_later unless Demo.enabled?
     else
-      @otp_secret = secret
-      @qr_svg = generate_qr_svg(secret)
-      flash.now[:alert] = _("Invalid code. Please try again.")
-      render :new, status: :unprocessable_entity
+      refuse_setup(secret, _("Invalid code. Please try again."))
     end
   end
 
@@ -49,6 +48,14 @@ class TwoFactorSetupsController < ApplicationController
   # again would put another phone in the place of theirs without it
   def refuse_another
     redirect_to edit_profile_path(tab: "security") if current_user.otp_required?
+  end
+
+  # The same key again, which is in their app by now
+  def refuse_setup(secret, alert)
+    @otp_secret = secret
+    @qr_svg = generate_qr_svg(secret)
+    flash.now[:alert] = alert
+    render :new, status: :unprocessable_entity
   end
 
   def generate_qr_svg(secret)

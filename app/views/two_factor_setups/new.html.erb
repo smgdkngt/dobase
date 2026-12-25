@@ -40,6 +40,17 @@
         %>
       </div>
 
+      <div class="mt-8">
+        <p class="text-sm text-text-primary mb-3"><%= _("3. Enter your password") %></p>
+        <%= f.password_field :password,
+          id: "enable_two_factor_password",
+          class: "input max-w-[280px] mx-auto",
+          "aria-label": _("Password, to enable two-factor authentication"),
+          required: true,
+          autocomplete: "current-password"
+        %>
+      </div>
+
       <div class="flex gap-2 justify-end pt-6">
         <%= render "components/button",
           text: _("Cancel"),
