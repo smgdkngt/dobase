@@ -72,6 +72,20 @@ class CurrentPasswordLimitTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "switching two-factor on counts them too" do
+    @user.reset_two_factor!
+    get new_two_factor_setup_path
+    key = ROTP::TOTP.new(session[:pending_otp_secret])
+
+    LIMIT.times { post two_factor_setup_path, params: { code: key.now, password: "wrong" } }
+    assert_includes response.body, "Incorrect password."
+
+    post two_factor_setup_path, params: { code: key.now, password: "password" }
+    assert_response :unprocessable_entity
+    assert_includes response.body, "Too many attempts. Try again later."
+    assert_not @user.reload.otp_required?
+  end
+
   test "someone else isn't held up" do
     (LIMIT + 1).times { instance_exec("wrong", &FORMS["a new password"]) }
     sign_in_as users(:two)

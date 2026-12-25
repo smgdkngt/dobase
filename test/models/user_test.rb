@@ -251,6 +251,29 @@ class UserTest < ActiveSupport::TestCase
     assert_not user.verify_recovery_code("")
   end
 
+  test "a two-factor code counts once, also for a copy that was loaded before" do
+    user = users(:with_otp)
+    earlier = User.find(user.id)
+    code = user.otp.now
+
+    assert user.verify_otp(code)
+    assert_not user.verify_otp(code)
+    assert_not earlier.verify_otp(code)
+
+    travel 1.minute
+    assert earlier.verify_otp(earlier.otp.now)
+  end
+
+  test "a recovery code counts once, also for a copy that was loaded before" do
+    user = users(:with_otp)
+    code = user.generate_recovery_codes.first
+    earlier = User.find(user.id)
+
+    assert user.verify_recovery_code(code)
+    assert_not earlier.verify_recovery_code(code)
+    assert_equal User::RECOVERY_CODE_COUNT - 1, user.reload.recovery_codes_remaining
+  end
+
   test "legacy bcrypt recovery codes remain verifiable" do
     user = users(:with_otp)
     legacy_codes = [ "abcd1234", "ef567890" ]

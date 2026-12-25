@@ -2,9 +2,12 @@
 
 class TwoFactorChallengesController < ApplicationController
   allow_unauthenticated_access
-  rate_limit to: 10, within: 3.minutes, only: :create, with: -> { redirect_to new_two_factor_challenge_path, alert: _("Too many attempts. Try again later.") }
+  rate_limit to: 10, within: 3.minutes, only: :create, with: :refuse_more_attempts
 
   before_action :ensure_otp_user
+
+  # And per account, wherever the attempts come from: after ensure_otp_user, which finds it
+  rate_limit to: 10, within: 15.minutes, name: "account", by: -> { @user.id }, only: :create, with: :refuse_more_attempts
 
   def new
   end
@@ -24,6 +27,10 @@ class TwoFactorChallengesController < ApplicationController
   end
 
   private
+
+  def refuse_more_attempts
+    redirect_to new_two_factor_challenge_path, alert: _("Too many attempts. Try again later.")
+  end
 
   def ensure_otp_user
     @user = User.find_by(id: session[:otp_user_id])

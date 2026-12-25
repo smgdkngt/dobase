@@ -33,6 +33,29 @@ class AccountSecurityTest < ApplicationSystemTestCase
     assert_equal User::RECOVERY_CODE_COUNT - 1, user.reload.recovery_codes_remaining
   end
 
+  test "enabling two-factor asks for the password, and a wrong one keeps the key" do
+    user = users(:one)
+    sign_in_as user
+    visit edit_profile_path(tab: "security")
+    click_on "Enable"
+
+    find("summary", text: "Can't scan?").click
+    secret = find("details code").text
+    fill_in "code", with: ROTP::TOTP.new(secret).now
+    fill_in "enable_two_factor_password", with: "wrong"
+    click_on "Verify and enable"
+    assert_text "Incorrect password."
+    assert_not user.reload.otp_required?
+
+    find("summary", text: "Can't scan?").click
+    assert_equal secret, find("details code").text
+    fill_in "code", with: ROTP::TOTP.new(secret).now
+    fill_in "enable_two_factor_password", with: "password"
+    click_on "Verify and enable"
+    assert_button "Copy all codes"
+    assert user.reload.otp_required?
+  end
+
   test "regenerating recovery codes locks the profile modal until Done is clicked" do
     user = users(:one)
     sign_in_as user

@@ -23,7 +23,7 @@ class TwoFactorSetupsControllerTest < ActionDispatch::IntegrationTest
     valid_code = totp.now
 
     assert_enqueued_email_with SecurityMailer, :two_factor_changed, args: [ @user, true ] do
-      post two_factor_setup_path, params: { code: valid_code }
+      post two_factor_setup_path, params: { code: valid_code, password: "password" }
     end
     assert_response :success
 
@@ -40,11 +40,32 @@ class TwoFactorSetupsControllerTest < ActionDispatch::IntegrationTest
   test "create with invalid code re-renders setup" do
     get new_two_factor_setup_path
 
-    post two_factor_setup_path, params: { code: "000000" }
+    post two_factor_setup_path, params: { code: "000000", password: "password" }
     assert_response :unprocessable_entity
     # The page must actually show the flash.now alert, not just set it —
     # this view has no inline flash without the fix, so the message is lost.
     assert_includes response.body, "Invalid code"
+  end
+
+  test "create with a wrong password doesn't enable 2FA and keeps the key" do
+    get new_two_factor_setup_path
+    secret = session[:pending_otp_secret]
+
+    [ { password: "wrong" }, {} ].each do |password|
+      post two_factor_setup_path, params: { code: ROTP::TOTP.new(secret).now, **password }
+      assert_response :unprocessable_entity
+      assert_includes response.body, "Incorrect password."
+      assert_includes response.body, secret
+      assert_not @user.reload.otp_required?
+    end
+  end
+
+  test "the code it was set up with doesn't sign in as well" do
+    get new_two_factor_setup_path
+    code = ROTP::TOTP.new(session[:pending_otp_secret]).now
+    post two_factor_setup_path, params: { code: code, password: "password" }
+
+    assert_not @user.reload.verify_otp(code)
   end
 
   test "two-factor that is on can't be set up again without switching it off" do
