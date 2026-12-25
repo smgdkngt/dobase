@@ -1,8 +1,16 @@
 # frozen_string_literal: true
 
 class ProfilesController < ApplicationController
+  include CurrentPasswordLimited
+
   allow_access_tokens only: :show
   restrict_in_demo only: :update, if: -> { params.dig(:user, :avatar).present? }
+  before_action :set_user, only: %i[update destroy]
+  # The rest of the profile saves without a password, and as often as someone likes
+  limit_password_attempts only: :update, if: -> { new_password? || new_email? },
+    with: -> { refuse_password(_("Too many attempts. Try again later.")) }
+  limit_password_attempts only: :destroy, unless: -> { Demo.enabled? },
+    with: -> { refuse_destroy(_("Too many attempts. Try again later.")) }
 
   def show
     respond_to do |format|
@@ -19,16 +27,12 @@ class ProfilesController < ApplicationController
   end
 
   def update
-    @user = current_user
-    new_password = profile_params[:password].present?
+    new_password = new_password?
+    new_email = new_email?
     old_email = @user.email_address
-    new_email = profile_params[:email_address].present? &&
-      profile_params[:email_address].to_s.strip.downcase != old_email
 
     if (new_password || new_email) && !@user.authenticate(params.dig(:user, :current_password).to_s)
-      @user.email_address = profile_params[:email_address] if new_email
-      @require_password_for_email = new_email
-      return refuse_update(_("Your current password is incorrect."))
+      return refuse_password(_("Your current password is incorrect."))
     end
 
     if @user.update(profile_params)
@@ -49,8 +53,6 @@ class ProfilesController < ApplicationController
   end
 
   def destroy
-    @user = current_user
-
     unless Demo.enabled?
       unless @user.authenticate(params[:password].to_s)
         return refuse_destroy(_("Incorrect password."))
@@ -82,6 +84,25 @@ class ProfilesController < ApplicationController
   private
 
   TABS = %w[profile notifications security].freeze
+
+  def set_user
+    @user = current_user
+  end
+
+  def new_password? = profile_params[:password].present?
+
+  def new_email?
+    profile_params[:email_address].present? &&
+      profile_params[:email_address].to_s.strip.downcase != @user.email_address
+  end
+
+  def refuse_password(alert)
+    if new_email?
+      @user.email_address = profile_params[:email_address]
+      @require_password_for_email = true
+    end
+    refuse_update(alert)
+  end
 
   # The form that was sent comes back on the tab it was sent from, saying why. From
   # the profile dialog it comes back into the dialog (a stream), so the page the

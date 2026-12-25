@@ -47,6 +47,66 @@ module ApplicationCable
       assert_reject_connection { connect params: { token: token.token, access_token: token.token } }
     end
 
+    test "a session nobody used for months is turned away, as it is on a page" do
+      session = @user.sessions.create!(user_agent: "test", ip_address: "127.0.0.1")
+      session.update_column(:last_active_at, (Session::INACTIVITY_LIMIT + 1.day).ago)
+      cookies.signed[:session_id] = session.id
+
+      assert_reject_connection { connect }
+    end
+
+    test "ending a session closes its pages' connections, which then can't come back" do
+      session = @user.sessions.create!(user_agent: "test", ip_address: "127.0.0.1")
+      cookies.signed[:session_id] = session.id
+      connect
+      pages = "action_cable/#{connection.connection_identifier}"
+
+      assert_broadcast_on(pages, type: "disconnect", reconnect: true) { session.destroy! }
+      assert_reject_connection { connect }
+    end
+
+    test "a connection that didn't hear its session end is closed by what it asks next" do
+      session = @user.sessions.create!(user_agent: "test", ip_address: "127.0.0.1")
+      cookies.signed[:session_id] = session.id
+      connect
+      closed = nil
+      connection.define_singleton_method(:close) { |**how| closed = how }
+      assert_not connection.close_without_session
+
+      Session.where(id: session.id).delete_all
+      asked = false
+      connection.run_callbacks(:command) { asked = true }
+
+      assert_not asked
+      assert_equal({ reason: "unauthorized", reconnect: false }, closed)
+    end
+
+    test "every channel looks whether its session is still there" do
+      Rails.application.eager_load!
+
+      ActionCable::Channel::Base.descendants.select(&:name).each do |channel|
+        asked = []
+        listener = Object.new
+        listener.define_singleton_method(:method_missing) { |name, *| asked << name }
+        channel.periodic_timers.each { |callback, _| listener.instance_exec(&callback) }
+
+        assert_includes asked, :close_without_session, channel.name
+      end
+    end
+
+    test "ending a session leaves someone else's pages and the token listeners alone" do
+      session = @user.sessions.create!(user_agent: "test", ip_address: "127.0.0.1")
+      theirs = users(:two).sessions.create!(user_agent: "test", ip_address: "127.0.0.1")
+      cookies.signed[:session_id] = theirs.id
+      connect
+      others = "action_cable/#{connection.connection_identifier}"
+      token = @user.access_tokens.create!(name: "Listener")
+      connect headers: { "Authorization" => "Bearer #{token.token}" }
+      listener = "action_cable/#{connection.connection_identifier}"
+
+      assert_no_broadcasts(others) { assert_no_broadcasts(listener) { session.destroy! } }
+    end
+
     test "revoking a token closes its connections, and nobody else's" do
       token = @user.access_tokens.create!(name: "Listener")
       other = @user.access_tokens.create!(name: "Another")

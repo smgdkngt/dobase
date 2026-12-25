@@ -47,6 +47,20 @@ class TwoFactorSetupsControllerTest < ActionDispatch::IntegrationTest
     assert_includes response.body, "Invalid code"
   end
 
+  test "two-factor that is on can't be set up again without switching it off" do
+    get new_two_factor_setup_path
+    secret = session[:pending_otp_secret]
+    mine = ROTP::Base32.random
+    @user.update!(otp_secret: mine, otp_required: true)
+
+    get new_two_factor_setup_path
+    assert_redirected_to edit_profile_path(tab: "security")
+
+    post two_factor_setup_path, params: { code: ROTP::TOTP.new(secret).now }
+    assert_redirected_to edit_profile_path(tab: "security")
+    assert_equal mine, @user.reload.otp_secret
+  end
+
   test "destroy with correct password disables 2FA" do
     @user.update!(otp_secret: ROTP::Base32.random, otp_required: true)
 
