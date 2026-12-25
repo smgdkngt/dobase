@@ -65,7 +65,7 @@ class PasswordsControllerTest < ActionDispatch::IntegrationTest
     end
 
     assert_nil cookies[:session_id].presence
-    assert_equal otp_user.id, session[:otp_user_id]
+    assert_equal otp_user, User.find_by_token_for(:two_factor_challenge, session[:two_factor_token])
   end
 
   test "update with non matching passwords" do
