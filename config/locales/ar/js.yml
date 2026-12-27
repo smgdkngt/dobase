@@ -126,6 +126,7 @@ ar:
     "Yesterday, %{time}": "أمس، %{time}"
     "You": "أنت"
     "You have an unsent message. Discard it?": "لديك رسالة غير مرسلة. هل تريد تجاهلها؟"
+    "You no longer have access to this call.": "لم يعد لديك حق الوصول إلى هذه المكالمة."
     "You were disconnected from the call. Check your connection and join again.": "تم فصلك عن المكالمة. تحقق من اتصالك وانضم مجدداً."
     "You were disconnected from the call. Check your connection and try again.": "تم فصلك عن المكالمة. تحقق من اتصالك وحاول مجدداً."
     "You're presenting": "أنت تعرض الشاشة"

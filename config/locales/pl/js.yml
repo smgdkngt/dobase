@@ -124,6 +124,7 @@ pl:
     "Yesterday, %{time}": "Wczoraj, %{time}"
     "You": "Ty"
     "You have an unsent message. Discard it?": "Masz niewysłaną wiadomość. Odrzucić ją?"
+    "You no longer have access to this call.": "Nie masz już dostępu do tej rozmowy."
     "You were disconnected from the call. Check your connection and join again.": "Rozłączono z rozmową. Sprawdź połączenie i dołącz ponownie."
     "You were disconnected from the call. Check your connection and try again.": "Rozłączono z rozmową. Sprawdź połączenie i spróbuj ponownie."
     "You're presenting": "Udostępniasz ekran"

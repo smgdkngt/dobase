@@ -122,6 +122,7 @@ de:
     "Yesterday, %{time}": "Gestern, %{time}"
     "You": "Du"
     "You have an unsent message. Discard it?": "Du hast eine ungesendete Nachricht. Verwerfen?"
+    "You no longer have access to this call.": "Du hast keinen Zugriff mehr auf diesen Anruf."
     "You were disconnected from the call. Check your connection and join again.": "Die Verbindung zum Anruf wurde unterbrochen. Prüfe deine Verbindung und tritt erneut bei."
     "You were disconnected from the call. Check your connection and try again.": "Die Verbindung zum Anruf wurde unterbrochen. Prüfe deine Verbindung und versuche es erneut."
     "You're presenting": "Du präsentierst"

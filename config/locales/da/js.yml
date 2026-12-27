@@ -122,6 +122,7 @@ da:
     "Yesterday, %{time}": "I går, %{time}"
     "You": "Dig"
     "You have an unsent message. Discard it?": "Du har en usendt besked. Kasser den?"
+    "You no longer have access to this call.": "Du har ikke længere adgang til dette opkald."
     "You were disconnected from the call. Check your connection and join again.": "Du mistede forbindelsen til opkaldet. Tjek din forbindelse, og deltag igen."
     "You were disconnected from the call. Check your connection and try again.": "Du mistede forbindelsen til opkaldet. Tjek din forbindelse, og prøv igen."
     "You're presenting": "Du præsenterer"

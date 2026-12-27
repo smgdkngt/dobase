@@ -122,6 +122,7 @@ pt:
     "Yesterday, %{time}": "Ontem, %{time}"
     "You": "Você"
     "You have an unsent message. Discard it?": "Você tem uma mensagem não enviada. Descartar?"
+    "You no longer have access to this call.": "Você não tem mais acesso a esta chamada."
     "You were disconnected from the call. Check your connection and join again.": "Você foi desconectado da chamada. Verifique sua conexão e entre novamente."
     "You were disconnected from the call. Check your connection and try again.": "Você foi desconectado da chamada. Verifique sua conexão e tente novamente."
     "You're presenting": "Você está apresentando"

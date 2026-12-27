@@ -122,6 +122,7 @@ hi:
     "Yesterday, %{time}": "कल, %{time}"
     "You": "आप"
     "You have an unsent message. Discard it?": "आपका एक बिना भेजा गया संदेश है। क्या इसे त्यागें?"
+    "You no longer have access to this call.": "अब आपके पास इस कॉल तक पहुँच नहीं है।"
     "You were disconnected from the call. Check your connection and join again.": "आप कॉल से डिस्कनेक्ट हो गए थे। अपना कनेक्शन जाँचें और फिर से शामिल हों।"
     "You were disconnected from the call. Check your connection and try again.": "आप कॉल से डिस्कनेक्ट हो गए थे। अपना कनेक्शन जाँचें और पुनः प्रयास करें।"
     "You're presenting": "आप प्रस्तुत कर रहे हैं"

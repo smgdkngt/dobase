@@ -123,6 +123,7 @@ ro:
     "Yesterday, %{time}": "Ieri, %{time}"
     "You": "Tu"
     "You have an unsent message. Discard it?": "Ai un mesaj netrimis. Renunți la el?"
+    "You no longer have access to this call.": "Nu mai ai acces la acest apel."
     "You were disconnected from the call. Check your connection and join again.": "Ai fost deconectat din apel. Verifică conexiunea și intră din nou."
     "You were disconnected from the call. Check your connection and try again.": "Ai fost deconectat din apel. Verifică conexiunea și încearcă din nou."
     "You're presenting": "Prezinți ecranul"

@@ -4,10 +4,29 @@ module Rooms
   class Room < ApplicationRecord
     self.table_name = "rooms"
 
+    # A token is only for coming in: LiveKit hands whoever is in the call newer ones
+    # itself, which the client keeps for when its connection drops.
+    TOKEN_LIFETIME = 10.minutes
+    # When every token from before someone lost access has run out, with room for clocks that differ
+    CHECK_AGAIN_AFTER = TOKEN_LIFETIME + 2.minutes
+
     belongs_to :tool
     has_many :participants, class_name: "Rooms::Participant", dependent: :delete_all
 
     validates :tool_id, uniqueness: { message: ->(_object, _data) { Translation.translate("already has a room") } }
+
+    # A room only goes along with its tool
+    after_destroy_commit :end_call
+
+    def self.livekit_configured?
+      ENV["LIVEKIT_URL"].present? && ENV["LIVEKIT_API_KEY"].present? && ENV["LIVEKIT_API_SECRET"].present?
+    end
+
+    # LIVEKIT_ROOM_PREFIX keeps apart the rooms of apps sharing one LiveKit server,
+    # like a demo next to the real thing
+    def self.livekit_room_name(tool_id)
+      "#{ENV["LIVEKIT_ROOM_PREFIX"]}room-#{tool_id}"
+    end
 
     def active_participants(at: Time.current)
       participants.active(at: at).includes(:user).order(:created_at, :id)
@@ -54,10 +73,20 @@ module Rooms
       (stale_user_ids - remaining_active_ids).any?
     end
 
-    # LIVEKIT_ROOM_PREFIX keeps apart the rooms of apps sharing one LiveKit server,
-    # like a demo next to the real thing
-    def livekit_room_name
-      "#{ENV["LIVEKIT_ROOM_PREFIX"]}room-#{tool_id}"
+    def livekit_room_name = self.class.livekit_room_name(tool_id)
+
+    # Someone who may no longer open the tool leaves the call. Once more when the tokens
+    # given out before that have run out: until then one of those still lets them in. Who
+    # came back with one is looked for again (EndAccessJob).
+    def remove_from_call(user)
+      EndAccessJob.perform_later(tool_id, user.id)
+      EndAccessJob.check_again(tool_id, user.id)
+    end
+
+    # The tool is gone or in the trash: everyone leaves the call
+    def end_call
+      EndAccessJob.perform_later(tool_id)
+      EndAccessJob.check_again(tool_id, nil)
     end
 
     def generate_token_for(user)
@@ -66,7 +95,7 @@ module Rooms
         api_secret: ENV["LIVEKIT_API_SECRET"],
         identity: user.id.to_s,
         name: user.name,
-        ttl: 6.hours.to_i
+        ttl: TOKEN_LIFETIME.to_i
       )
       token.add_grant(LiveKit::VideoGrant.new(roomJoin: true, room: livekit_room_name))
       token.to_jwt

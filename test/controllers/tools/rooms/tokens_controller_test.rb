@@ -51,6 +51,19 @@ module Tools
         assert_equal @tool.room.livekit_room_name, body["room_name"]
       end
 
+      test "a token lets someone in for ten minutes" do
+        ENV["LIVEKIT_URL"] = "ws://localhost:7880"
+        ENV["LIVEKIT_API_KEY"] = "devkey"
+        ENV["LIVEKIT_API_SECRET"] = "devsecret"
+
+        freeze_time do
+          post tool_room_tokens_path(@tool), as: :json
+
+          claims, = JWT.decode(response.parsed_body["token"], "devsecret", true, algorithm: "HS256")
+          assert_equal 10.minutes.from_now.to_i, claims["exp"]
+        end
+      end
+
       test "requires tool access" do
         ENV["LIVEKIT_URL"] = "ws://localhost:7880"
         ENV["LIVEKIT_API_KEY"] = "devkey"

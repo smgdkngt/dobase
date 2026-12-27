@@ -124,6 +124,7 @@ uk:
     "Yesterday, %{time}": "Учора, %{time}"
     "You": "Ви"
     "You have an unsent message. Discard it?": "У вас є ненадіслане повідомлення. Видалити його?"
+    "You no longer have access to this call.": "Ви більше не маєте доступу до цього дзвінка."
     "You were disconnected from the call. Check your connection and join again.": "Вас відключено від дзвінка. Перевірте з'єднання і приєднайтеся знову."
     "You were disconnected from the call. Check your connection and try again.": "Вас відключено від дзвінка. Перевірте з'єднання і спробуйте ще раз."
     "You're presenting": "Ви показуєте екран"

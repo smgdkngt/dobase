@@ -121,6 +121,7 @@ id:
     "Yesterday, %{time}": "Kemarin, %{time}"
     "You": "Anda"
     "You have an unsent message. Discard it?": "Anda memiliki pesan yang belum dikirim. Buang pesan ini?"
+    "You no longer have access to this call.": "Anda tidak lagi memiliki akses ke panggilan ini."
     "You were disconnected from the call. Check your connection and join again.": "Anda terputus dari panggilan. Periksa koneksi Anda dan bergabung lagi."
     "You were disconnected from the call. Check your connection and try again.": "Anda terputus dari panggilan. Periksa koneksi Anda dan coba lagi."
     "You're presenting": "Anda sedang menyajikan layar"

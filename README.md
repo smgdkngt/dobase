@@ -198,7 +198,7 @@ Browser and mobile push notifications (for mentions, assignments and comments wh
 
 The Room tool requires a [LiveKit](https://livekit.io) server. All other tools work without it.
 
-LiveKit runs as a separate container — browsers connect to it directly via WebSocket, so it needs its own public URL.
+LiveKit runs as a separate container — browsers connect to it directly via WebSocket, so it needs its own public URL. Dobase itself also calls LiveKit's API at that address (`wss://` becomes `https://`), to take someone who lost access to a room out of its call. If the server can't reach it, calls still work, but someone who is removed stays in the call they are in; the log says so.
 
 | Method | How to run LiveKit |
 |--------|--------------------|
@@ -209,7 +209,7 @@ LiveKit runs as a separate container — browsers connect to it directly via Web
 
 | Variable | Default | Purpose |
 |----------|---------|---------|
-| `LIVEKIT_URL` | — | **Public** WebSocket URL browsers connect to (e.g. `wss://room.your-domain.com`) |
+| `LIVEKIT_URL` | — | **Public** WebSocket URL browsers connect to (e.g. `wss://room.your-domain.com`); the Dobase server should be able to reach it too |
 | `LIVEKIT_API_KEY` | — | LiveKit API key |
 | `LIVEKIT_API_SECRET` | — | LiveKit API secret |
 | `LIVEKIT_ROOM_PREFIX` | — | Prefix for room names, for installations sharing one LiveKit server (e.g. `demo-`) |

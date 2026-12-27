@@ -122,6 +122,7 @@ sv:
     "Yesterday, %{time}": "Igår, %{time}"
     "You": "Du"
     "You have an unsent message. Discard it?": "Du har ett oskickat meddelande. Kasta det?"
+    "You no longer have access to this call.": "Du har inte längre åtkomst till det här samtalet."
     "You were disconnected from the call. Check your connection and join again.": "Du kopplades bort från samtalet. Kontrollera din anslutning och gå med igen."
     "You were disconnected from the call. Check your connection and try again.": "Du kopplades bort från samtalet. Kontrollera din anslutning och försök igen."
     "You're presenting": "Du presenterar"
