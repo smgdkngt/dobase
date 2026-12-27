@@ -119,7 +119,7 @@ class SecretLinksTest < ActionDispatch::IntegrationTest
 
     [ token, shared, in_query ].each { |secret| assert_kept_out secret, report.to_json }
     assert_equal "http://www.example.com/passwords/[FILTERED]/edit", report[:request][:url]
-    assert_equal "http://www.example.com/s/[FILTERED]?token=[FILTERED]", report[:request][:headers]["Referer"]
+    assert_equal "http://www.example.com/s/[FILTERED]", report[:request][:headers]["Referer"]
     assert_match "Can't show /passwords/[FILTERED]/edit", report[:exception][:values].sole[:value]
   end
 
