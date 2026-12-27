@@ -16,13 +16,16 @@ module BlockedFileType
   CONTENT_TYPES = %w[
     application/x-msdownload
     application/x-executable
+    application/x-elf
+    application/x-sharedlib
     application/x-msdos-program
     application/x-sh
     application/x-shellscript
   ].freeze
 
   included do
-    validate :file_type_allowed, if: -> { file.attached? }
+    # Only as it comes in: one that is here already can still be moved and thrown away
+    validate :file_type_allowed, if: -> { attachment_changes["file"] && file.attached? }
   end
 
   # The blocked extension a name ends in, if it does. Windows drops dots and

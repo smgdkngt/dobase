@@ -70,11 +70,17 @@
         <% end %>
         <% if sheet.rows.any? %>
           <%= render "components/cell_table", rows: sheet.rows %>
-        <% else %>
+        <% elsif !sheet.more %>
           <p class="file-preview-note"><%= _("This sheet is empty.") %></p>
         <% end %>
         <% if sheet.more %>
-          <p class="file-preview-note"><%= _("Only the first %{max_rows} rows and %{max_columns} columns are shown here. Download the file for all of it.", max_rows: number_with_delimiter(FilePreview::MAX_ROWS), max_columns: FilePreview::MAX_COLUMNS) %></p>
+          <p class="file-preview-note">
+            <% unless sheet.cut %>
+              <%= _("Only the first %{max_rows} rows and %{max_columns} columns are shown here. Download the file for all of it.", max_rows: number_with_delimiter(FilePreview::MAX_ROWS), max_columns: FilePreview::MAX_COLUMNS) %>
+            <% else %>
+              <%= _("Only the first part of this file (%{size}) is shown here. Download the file for all of it.", size: file.human_file_size) %>
+            <% end %>
+          </p>
         <% end %>
       </section>
     <% end %>

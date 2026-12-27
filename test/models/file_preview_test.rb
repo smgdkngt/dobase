@@ -68,6 +68,7 @@ class FilePreviewTest < ActiveSupport::TestCase
     assert long.more
     assert_equal FilePreview::MAX_COLUMNS, wide.rows.first.size
     assert wide.more
+    assert_not wide.cut
   end
 
   test "a spreadsheet is its sheets, with dates as dates and a formula's result" do
@@ -307,6 +308,39 @@ class FilePreviewTest < ActiveSupport::TestCase
     assert_equal [ FilePreview::MAX_COLUMNS, FilePreview::MAX_CELL_LENGTH ], [ wide.blocks.first.rows.first.size, wide.blocks.first.rows.first.first.length ]
     assert wide.more
     assert_not short.more
+  end
+
+  test "one text in every cell of every sheet is shown as far as a page holds" do
+    row = "<row>#{%(<c t="s"><v>0</v></c>) * 50}</row>"
+    sheets = preview("same.xlsx", xlsx(strings: [ "x" * 500 ], one: row * 60, two: row * 60, three: row * 60)).sheets
+
+    assert_equal [ 60, 18, 0 ], sheets.map { |sheet| sheet.rows.size }
+    assert_equal [ false, true, true ], sheets.map(&:more)
+    assert_equal [ false, true, true ], sheets.map(&:cut)
+    assert_operator sheets.sum(&:length), :<=, FilePreview::MAX_TABLES_LENGTH
+  end
+
+  test "what takes more room on a page than in the file counts for what it takes there" do
+    row = "<row>#{%(<c t="s"><v>0</v></c>) * 50}</row>"
+    sheet = preview("quotes.xlsx", xlsx(strings: [ "&quot;" * 500 ], one: row * 100)).sheets.first
+
+    assert sheet.cut
+    assert_operator ApplicationController.render(partial: "components/cell_table", locals: { rows: sheet.rows }).bytesize, :<, FilePreview::MAX_TABLES_LENGTH * 1.1
+  end
+
+  test "empty cells count too, in a workbook and in a document" do
+    row = %(<row><c r="A1"><v>1</v></c><c r="AX1"><v>1</v></c></row>)
+    sheets = preview("empty.xlsx", xlsx(**(1..6).to_h { |n| [ :"s#{n}", row * 1000 ] })).sheets
+    table = "<w:tbl>#{"<w:tr>#{"<w:tc/>" * 50}</w:tr>" * 700}</w:tbl>"
+    cells = preview("cells.docx", docx(table * 2)).document
+    rows = preview("rows.docx", docx("<w:tbl>#{"<w:tr/>" * 900}</w:tbl>" * 60)).document
+
+    assert_operator sheets.sum(&:length), :<=, FilePreview::MAX_TABLES_LENGTH
+    assert_equal [ 1000, 0 ], [ sheets.first.rows.size, sheets.last.rows.size ]
+    [ cells, rows ].each do |document|
+      assert document.more
+      assert_operator document.blocks.sum { |block| block.rows.sum { |shown| 1 + shown.size } } * FilePreview::CELL_LENGTH, :<=, FilePreview::MAX_DOCUMENT_LENGTH + FilePreview::CELL_LENGTH
+    end
   end
 
   test "a document reads nothing from outside itself" do
