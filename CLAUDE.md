@@ -343,7 +343,7 @@ Notification URLs from notifiers return relative paths (`/tools/26/todo`). Use t
 
 ### Authentication
 
-Session-based with `Current` (ActiveSupport::CurrentAttributes). `Current.user` available everywhere. Sessions stored in DB with IP/user-agent tracking. Optional TOTP two-factor authentication (`rotp` + `rqrcode` gems) — setup via `TwoFactorSetupsController`, challenge via `TwoFactorChallengesController`.
+Session-based with `Current` (ActiveSupport::CurrentAttributes). `Current.user` available everywhere. Sessions stored in DB with IP/user-agent tracking. Optional TOTP two-factor authentication (`rotp` + `rqrcode` gems) — setup via `TwoFactorSetupsController`, challenge via `TwoFactorChallengesController`. `User#otp_secret` is encrypted in its column with a key from `secret_key_base` (a readable one from before still works; one that can't be decrypted reads as nil, and then only recovery codes sign in), so a query compares `self[:otp_secret]`, never `otp_secret`. Recovery codes are stored as SHA-256 digests without that key, on purpose: they are long enough (about 99 bits) and have to work when the key is lost. Going back to a version from before the encryption: first `bin/rails db:migrate:down:primary VERSION=20261227090000` with the newer version.
 
 **Registration** is invite-only by default. Open when: no users exist (first setup), user has a pending invitation token, or `OPEN_REGISTRATION=true`. ALTCHA proof-of-work widget protects signup (skipped for first user). The widget loads as a standalone script in `public/altcha.min.js` — it cannot be imported via importmap due to its embedded web worker.
 
@@ -542,7 +542,7 @@ link_to content, href, **html_options
 - Fixture dates are relative to today (the calendar's meeting is tomorrow), so a test that needs an event in view opens the week of that event, not "this week": on a Sunday tomorrow is next week.
 - Testing: Minitest with fixtures; namespaced models need `set_fixture_class` in test_helper. Fixtures bypass model callbacks, so `collaborators.yml` must have explicit owner records for every tool fixture (the `add_creator_as_owner` callback doesn't run for fixtures).
 - Ordering: position column + dedicated `PositionsController`
-- Encryption: mail/calendar passwords encrypted with `secret_key_base`
+- Encryption: mail/calendar passwords and two-factor secrets encrypted with `secret_key_base`
 - Importmap: all JS vendored locally (`vendor/javascript/`), no CDN dependencies. Update with `bin/importmap outdated` and `bin/importmap update`. Exception: ALTCHA lives in `public/altcha.min.js` (can't use importmap due to embedded web worker)
 - Releases: CalVer (`YYYY.MM.DD`). Create with `gh release create YYYY.MM.DD`
 - Tool creation callbacks: Board auto-creates 3 default columns; Chat auto-creates chat record; Tool adds creator as owner collaborator

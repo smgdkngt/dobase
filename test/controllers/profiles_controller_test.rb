@@ -151,6 +151,22 @@ class ProfilesControllerTest < ActionDispatch::IntegrationTest
     assert_redirected_to new_session_path
   end
 
+  test "deleting an account takes a recovery code, which fits in its field" do
+    otp_user = users(:with_otp)
+    code = otp_user.generate_recovery_codes.first
+    sign_in_as otp_user
+
+    get new_profile_deletion_path
+    assert_select "input[name=code]:not([inputmode])" do |fields|
+      assert_operator fields.first["maxlength"].to_i, :>=, code.length
+    end
+
+    assert_difference "User.count", -1 do
+      delete profile_path, params: { password: "password", code: code }
+    end
+    assert_redirected_to new_session_path
+  end
+
   test "deleting an account whose tool lives on with a co-owner keeps what they wrote" do
     tool = tools(:shared_board)
     tool.collaborators.find_by(user: users(:two)).update!(role: "owner")

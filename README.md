@@ -122,7 +122,7 @@ docker run -d \
 
 Visit `http://localhost` and sign up; the first account needs no invitation. Remove `DISABLE_SSL=true` when running behind a TLS proxy or with a domain.
 
-Without a `SECRET_KEY_BASE`, the container makes one on first start and keeps it in the storage volume, so it survives updates. If you pass your own, keep passing the same one: stored mail and calendar passwords are encrypted with it.
+Without a `SECRET_KEY_BASE`, the container makes one on first start and keeps it in the storage volume, so it survives updates. If you pass your own, keep passing the same one: stored mail and calendar passwords and two-factor secrets are encrypted with it. With another key, people who use two-factor authentication can only sign in with a recovery code.
 
 ### Docker Compose
 
@@ -160,7 +160,7 @@ volumes:
 
 | Variable | Default | Purpose |
 |----------|---------|---------|
-| `SECRET_KEY_BASE` | Kept in the storage volume | Signs sessions and encrypts stored mail and calendar passwords. The Docker image makes one on first start if unset; if you set it (`openssl rand -hex 64`), never change it |
+| `SECRET_KEY_BASE` | Kept in the storage volume | Signs sessions and encrypts stored mail and calendar passwords and two-factor secrets. The Docker image makes one on first start if unset; if you set it (`openssl rand -hex 64`), never change it |
 | `APP_NAME` | `Dobase` | App name in UI, emails, page titles |
 | `APP_HOST` | `localhost` | Host for the links in mail. ONCE's `BASE_URL` is used when this is unset |
 | `APP_LOGO_PATH` | `/icon.svg` | Logo path (sidebar, auth pages) |

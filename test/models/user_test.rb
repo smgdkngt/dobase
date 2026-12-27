@@ -249,8 +249,48 @@ class UserTest < ActiveSupport::TestCase
     assert_not user.verify_recovery_code(codes.first)
     assert_not user.verify_recovery_code("not-a-code")
     assert_not user.verify_recovery_code("")
-    assert user.verify_recovery_code(codes.second.insert(4, "-")), "a dash between the halves is no part of the code"
-    assert user.verify_recovery_code(codes.third.insert(4, " "))
+    assert user.verify_recovery_code(codes.second.delete("-")), "the dashes are no part of the code"
+    assert user.verify_recovery_code(codes.third.tr("-", " "))
+  end
+
+  test "recovery codes are too long to guess, in groups, without look-alikes" do
+    codes = users(:with_otp).generate_recovery_codes
+
+    codes.each { |code| assert_match(/\A[a-hjkmnp-z2-9]{4}(-[a-hjkmnp-z2-9]{4}){4}\z/, code) }
+    assert_operator 20 * Math.log2(User::RECOVERY_CODE_CHARACTERS.uniq.size), :>=, 80
+  end
+
+  test "the short recovery codes from before keep working" do
+    user = users(:with_otp)
+    user.update_column(:otp_recovery_codes, [ OpenSSL::Digest::SHA256.hexdigest("a1b2c3d0") ].to_json)
+
+    assert user.verify_recovery_code("a1b2-c3d0")
+    assert_not user.verify_recovery_code("a1b2c3d0")
+  end
+
+  test "the two-factor secret is encrypted in the database" do
+    user = users(:one)
+    secret = ROTP::Base32.random
+    user.update!(otp_secret: secret, otp_required: true)
+
+    stored = User.where(id: user.id).pick(:otp_secret)
+    assert_not_includes stored, secret
+    assert_no_match User::READABLE_OTP_SECRET, stored
+
+    user = User.find(user.id)
+    assert_equal secret, user.otp_secret
+    assert user.verify_otp(ROTP::TOTP.new(secret).now)
+  end
+
+  test "a two-factor secret from before they were encrypted keeps working" do
+    user = users(:with_otp)
+    secret = ROTP::Base32.random
+    User.where(id: user.id).update_all(otp_secret: secret)
+    user.reload
+
+    assert_equal secret, user.otp_secret
+    assert user.verify_otp(ROTP::TOTP.new(secret).now)
+    assert_equal secret, User.where(id: user.id).pick(:otp_secret), "using it doesn't rewrite it"
   end
 
   test "a code for a secret that was just replaced signs in nobody" do
