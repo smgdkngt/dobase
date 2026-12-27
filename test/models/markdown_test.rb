@@ -346,4 +346,11 @@ class MarkdownTest < ActiveSupport::TestCase
 
     assert_equal md, Markdown.from_html(Markdown.to_html(md, document: true))
   end
+
+  test "a cell with a backslash before a pipe stays one cell" do
+    html = "<table><tr><th>Pattern</th><th>Use</th></tr><tr><td>a\\|b</td><td>grep</td></tr></table>"
+    cells = Nokogiri::HTML5.fragment(Markdown.to_html(Markdown.from_html(html), document: true)).css("tbody td").map(&:text)
+
+    assert_equal [ "a\\|b", "grep" ], cells
+  end
 end
