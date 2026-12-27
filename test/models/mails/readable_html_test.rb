@@ -19,6 +19,18 @@ module Mails
       assert_not_includes html, "-moz-binding"
     end
 
+    test "a stylesheet keeps what is no script hook" do
+      css = %(<style>a > b { color: red; background: url("data:image/svg+xml,<svg></svg>") }</style>)
+
+      assert_includes readable("#{css}<p>Hi</p>"), css
+    end
+
+    test "pictures from outside are taken out, the rest stays" do
+      html = ReadableHtml.without_remote_images(readable(%(<img src="https://example.com/a.png" alt="A"><img src="cid:b"><p>src="https://example.com"</p>)))
+
+      assert_equal %(<img alt="A" data-blocked-src=""><img src="cid:b"><p>src="https://example.com"</p>), html
+    end
+
     test "scripts and what isn't text go, with their text" do
       html = readable(%(<html><head><title>Notice</title></head><body><p onclick="alert(1)">Hi</p><script>alert(2)</script><iframe src="https://example.com"></iframe><a href="javascript:alert(3)">Go</a></body></html>))
 
