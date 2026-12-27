@@ -60,6 +60,8 @@ class RoomsTest < ApplicationSystemTestCase
 
     find(".sidebar a", text: @tool.name).click
     wait_for_stimulus "room"
+    # The room is there before the change of pages is over, and a click during it is lost
+    wait_for_turbo
     find(".sidebar a", text: "My Files").click
     assert_selector "h1", text: "My Files"
     assert_no_selector "[data-controller~='room']"

@@ -691,8 +691,9 @@ class FilesTest < ApplicationSystemTestCase
   # Chrome saves to a .crdownload file and renames it once the download is done.
   def wait_for_download(path, timeout: 10)
     deadline = Time.now + timeout
-    sleep 0.2 until File.exist?(path) || Time.now > deadline
-    assert File.exist?(path), "Expected #{File.basename(path)} to be downloaded"
+    # Chrome holds the name with an empty file while the download is still on its way
+    sleep 0.2 until File.size?(path) || Time.now > deadline
+    assert File.size?(path), "Expected #{File.basename(path)} to be downloaded"
     path
   end
 
