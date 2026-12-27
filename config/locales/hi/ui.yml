@@ -1370,6 +1370,7 @@ hi:
     "the mail server couldn't be reached. Check the server name, or try again later.": "मेल सर्वर से संपर्क नहीं हो सका। सर्वर का नाम जाँचें, या बाद में पुनः प्रयास करें।"
     "the mail server didn't accept the username or password.": "मेल सर्वर ने उपयोगकर्ता नाम या पासवर्ड स्वीकार नहीं किया।"
     "the mail server didn't answer in time.": "मेल सर्वर ने समय पर उत्तर नहीं दिया।"
+    "the mail server offers no encryption (STARTTLS), so no password or mail was sent. Check the server name and port, or try port 465. With STARTTLS switched off, both are sent unencrypted.": "मेल सर्वर एन्क्रिप्शन (STARTTLS) नहीं देता, इसलिए न पासवर्ड भेजा गया, न मेल। सर्वर का नाम और पोर्ट जाँचें, या पोर्ट 465 आज़माएँ। STARTTLS बंद होने पर दोनों बिना एन्क्रिप्शन के भेजे जाते हैं।"
     "the mail server refused the connection. Check the server name and port.": "मेल सर्वर ने कनेक्शन अस्वीकार कर दिया। सर्वर का नाम और पोर्ट जाँचें।"
     "the server could not be found. Check the server name.": "सर्वर नहीं मिल सका। सर्वर का नाम जाँचें।"
     "this tool": "यह टूल"

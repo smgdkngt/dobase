@@ -1341,6 +1341,7 @@ zh:
     "the mail server couldn't be reached. Check the server name, or try again later.": "无法连接到邮件服务器，请检查服务器名称或稍后再试。"
     "the mail server didn't accept the username or password.": "邮件服务器拒绝了该用户名或密码。"
     "the mail server didn't answer in time.": "邮件服务器响应超时。"
+    "the mail server offers no encryption (STARTTLS), so no password or mail was sent. Check the server name and port, or try port 465. With STARTTLS switched off, both are sent unencrypted.": "邮件服务器不提供加密 (STARTTLS)，因此密码和邮件均未发送。请检查服务器名称和端口，或尝试端口 465。关闭 STARTTLS 后，两者都会以未加密方式发送。"
     "the mail server refused the connection. Check the server name and port.": "邮件服务器拒绝了连接，请检查服务器名称和端口。"
     "the server could not be found. Check the server name.": "找不到服务器，请检查服务器名称。"
     "this tool": "此工具"

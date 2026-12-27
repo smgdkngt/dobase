@@ -1370,6 +1370,7 @@ tr:
     "the mail server couldn't be reached. Check the server name, or try again later.": "posta sunucusuna ulaşılamadı. Sunucu adını kontrol edin veya daha sonra tekrar deneyin."
     "the mail server didn't accept the username or password.": "posta sunucusu kullanıcı adını veya parolayı kabul etmedi."
     "the mail server didn't answer in time.": "posta sunucusu zamanında yanıt vermedi."
+    "the mail server offers no encryption (STARTTLS), so no password or mail was sent. Check the server name and port, or try port 465. With STARTTLS switched off, both are sent unencrypted.": "posta sunucusu şifreleme (STARTTLS) sunmuyor, bu yüzden ne parola ne de posta gönderildi. Sunucu adını ve bağlantı noktasını kontrol edin veya 465 numaralı bağlantı noktasını deneyin. STARTTLS kapalıyken ikisi de şifrelenmeden gönderilir."
     "the mail server refused the connection. Check the server name and port.": "posta sunucusu bağlantıyı reddetti. Sunucu adını ve bağlantı noktasını kontrol edin."
     "the server could not be found. Check the server name.": "sunucu bulunamadı. Sunucu adını kontrol edin."
     "this tool": "bu araç"

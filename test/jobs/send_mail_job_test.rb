@@ -81,6 +81,19 @@ class SendMailJobTest < ActiveJob::TestCase
     assert_match "550 No such user", @sender.notifications.order(:created_at).last.message
   end
 
+  test "mail to a server that offers no encryption isn't tried again, is a draft again, and the sender hears why in their language" do
+    with_smtp_server(encryption: nil) do |server|
+      perform_enqueued_jobs(only: SendMailJob) { SendMailJob.perform_later(@draft, @sender) }
+
+      assert_equal [ "EHLO" ], server.commands
+    end
+
+    assert_equal [ "Drafts", true, false ], @draft.reload.values_at(:folder, :draft, :sending)
+    notification = @sender.notifications.order(:created_at).last
+    assert_match(/it's in your drafts: the mail server offers no encryption \(STARTTLS\).*port 465/, notification.message)
+    I18n.with_locale(:nl) { assert_match "de mailserver biedt geen versleuteling (STARTTLS) aan", notification.message }
+  end
+
   test "mail that can't be put together is a draft again, the sender hears why, and the error is reported" do
     original = mails_messages(:inbox_read)
     original.update!(body_html: %(<p>Lunch?</p><img src="cid:logo@example.com">))

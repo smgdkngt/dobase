@@ -1370,6 +1370,7 @@ sv:
     "the mail server couldn't be reached. Check the server name, or try again later.": "e-postservern kunde inte nås. Kontrollera servernamnet eller försök igen senare."
     "the mail server didn't accept the username or password.": "e-postservern godkände inte användarnamnet eller lösenordet."
     "the mail server didn't answer in time.": "e-postservern svarade inte i tid."
+    "the mail server offers no encryption (STARTTLS), so no password or mail was sent. Check the server name and port, or try port 465. With STARTTLS switched off, both are sent unencrypted.": "e-postservern erbjuder ingen kryptering (STARTTLS), så varken lösenord eller e-post skickades. Kontrollera servernamnet och porten, eller prova port 465. Med STARTTLS avstängt skickas båda okrypterat."
     "the mail server refused the connection. Check the server name and port.": "e-postservern nekade anslutningen. Kontrollera servernamnet och porten."
     "the server could not be found. Check the server name.": "servern kunde inte hittas. Kontrollera servernamnet."
     "this tool": "det här verktyget"

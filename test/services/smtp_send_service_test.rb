@@ -17,10 +17,54 @@ class SmtpSendServiceTest < ActiveSupport::TestCase
     smtp = SmtpSendService.new(@account).send(:build_smtp)
     context = smtp.instance_variable_get(:@ssl_context_starttls)
 
-    assert smtp.starttls_auto?
+    assert smtp.starttls_always?
     assert_equal OpenSSL::SSL::VERIFY_PEER, context.verify_mode
     assert context.verify_hostname
     assert_not_nil context.cert_store
+  end
+
+  test "a server without STARTTLS gets no password and no mail from an account that asks for encryption" do
+    with_smtp_server(encryption: nil) do |server|
+      error = assert_raises(SmtpSendService::NotEncrypted) { send_hello }
+
+      assert_equal SmtpSendService::NOT_ENCRYPTED, error.message
+      assert_equal [ "EHLO" ], server.commands
+      assert_empty server.messages
+    end
+    assert_not @account.messages.exists?(subject: "Hello")
+  end
+
+  test "a server with STARTTLS gets the password and the mail encrypted" do
+    with_smtp_server(encryption: :starttls) do |server|
+      send_hello
+
+      assert_equal %w[EHLO STARTTLS], server.lines.reject(&:encrypted).map(&:text).map { |line| line.split.first }
+      assert_equal %w[EHLO AUTH MAIL RCPT DATA], server.lines.select(&:encrypted).map { |line| line.text.split.first }.first(5)
+      assert_match "Subject: Hello", server.messages.sole
+    end
+  end
+
+  test "port 465 is encrypted from the start" do
+    @account.update!(smtp_port: 465, password: "typed-again")
+
+    with_smtp_server(encryption: :from_the_start) do |server|
+      send_hello
+
+      assert server.lines.all?(&:encrypted)
+      assert_equal %w[EHLO AUTH MAIL RCPT DATA], server.commands.first(5)
+      assert_match "Subject: Hello", server.messages.sole
+    end
+  end
+
+  test "an account that doesn't ask for encryption sends to a server that has none" do
+    @account.update!(smtp_tls: false, password: "typed-again")
+
+    with_smtp_server(encryption: nil) do |server|
+      send_hello
+
+      assert_equal %w[EHLO AUTH MAIL RCPT DATA], server.commands.first(5)
+      assert_match "Subject: Hello", server.messages.sole
+    end
   end
 
   test "the HTML part carries the editor's spacing inline, the text part has its paragraphs" do
@@ -217,5 +261,12 @@ class SmtpSendServiceTest < ActiveSupport::TestCase
       @service.send_email(to: "ann@example.com", subject: "Hi", body: "Hello")
     end
     assert_not_kind_of SmtpSendService::Unreachable, error
+  end
+
+  private
+
+  # Over a connection of its own, not the setup's FakeSmtp
+  def send_hello
+    SmtpSendService.new(@account).send_email(to: [ "friend@example.com" ], subject: "Hello", body: "Hi")
   end
 end

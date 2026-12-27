@@ -1341,6 +1341,7 @@ id:
     "the mail server couldn't be reached. Check the server name, or try again later.": "server email tidak dapat dijangkau. Periksa nama server, atau coba lagi nanti."
     "the mail server didn't accept the username or password.": "server email menolak nama pengguna atau kata sandi."
     "the mail server didn't answer in time.": "server email tidak merespons tepat waktu."
+    "the mail server offers no encryption (STARTTLS), so no password or mail was sent. Check the server name and port, or try port 465. With STARTTLS switched off, both are sent unencrypted.": "server email tidak menawarkan enkripsi (STARTTLS), jadi kata sandi dan email tidak dikirim. Periksa nama server dan port, atau coba port 465. Jika STARTTLS dimatikan, keduanya dikirim tanpa enkripsi."
     "the mail server refused the connection. Check the server name and port.": "server email menolak koneksi. Periksa nama server dan port."
     "the server could not be found. Check the server name.": "server tidak ditemukan. Periksa nama server."
     "this tool": "alat ini"

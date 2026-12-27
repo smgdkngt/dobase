@@ -1341,6 +1341,7 @@ ko:
     "the mail server couldn't be reached. Check the server name, or try again later.": "메일 서버에 연결할 수 없습니다. 서버 이름을 확인하거나 나중에 다시 시도하세요."
     "the mail server didn't accept the username or password.": "메일 서버에서 사용자 이름 또는 비밀번호를 거부했습니다."
     "the mail server didn't answer in time.": "메일 서버가 시간 내에 응답하지 않았습니다."
+    "the mail server offers no encryption (STARTTLS), so no password or mail was sent. Check the server name and port, or try port 465. With STARTTLS switched off, both are sent unencrypted.": "메일 서버가 암호화(STARTTLS)를 제공하지 않아 비밀번호와 메일을 보내지 않았습니다. 서버 이름과 포트를 확인하거나 포트 465를 사용해 보세요. STARTTLS를 끄면 둘 다 암호화되지 않은 채 전송됩니다."
     "the mail server refused the connection. Check the server name and port.": "메일 서버에서 연결을 거부했습니다. 서버 이름과 포트를 확인하세요."
     "the server could not be found. Check the server name.": "서버를 찾을 수 없습니다. 서버 이름을 확인하세요."
     "this tool": "이 도구"

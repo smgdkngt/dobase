@@ -1315,6 +1315,7 @@ fa:
     "the mail server couldn't be reached. Check the server name, or try again later.": "سرور ایمیل در دسترس نبود. نام سرور را بررسی کنید، یا بعداً دوباره تلاش کنید."
     "the mail server didn't accept the username or password.": "سرور ایمیل نام کاربری یا گذرواژه را نپذیرفت."
     "the mail server didn't answer in time.": "سرور ایمیل به‌موقع پاسخ نداد."
+    "the mail server offers no encryption (STARTTLS), so no password or mail was sent. Check the server name and port, or try port 465. With STARTTLS switched off, both are sent unencrypted.": "سرور ایمیل رمزنگاری (STARTTLS) ندارد، بنابراین نه گذرواژه فرستاده شد و نه ایمیل. نام سرور و درگاه را بررسی کنید یا درگاه ۴۶۵ را امتحان کنید. با خاموش بودن STARTTLS هر دو بدون رمزنگاری فرستاده می‌شوند."
     "the mail server refused the connection. Check the server name and port.": "سرور ایمیل اتصال را رد کرد. نام سرور و درگاه را بررسی کنید."
     "the mail server said: %{error}": "سرور ایمیل گفت: %{error}"
     "the server could not be found. Check the server name.": "سرور پیدا نشد. نام سرور را بررسی کنید."

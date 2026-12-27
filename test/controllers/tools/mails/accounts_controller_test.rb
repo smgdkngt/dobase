@@ -145,6 +145,31 @@ module Tools
         assert_equal [ 10, 10 ], [ smtp.open_timeout, smtp.read_timeout ]
       end
 
+      test "an outgoing server that offers no encryption is said on the setup form, and never gets the password" do
+        tool = Tool.create!(name: "Support", tool_type: tool_types(:mail), owner: users(:one))
+
+        with_smtp_server(encryption: nil) do |server|
+          assert_no_difference -> { ::Mails::Account.count } do
+            connect_to_imap(FakeImapServer.new) { post tool_mails_account_path(tool), params: { mails_account: connection } }
+          end
+          assert_equal [ "EHLO" ], server.commands
+        end
+
+        assert_response :unprocessable_entity
+        assert_select ".flash-error", text: /Outgoing mail \(smtp\.example\.com\): the mail server offers no encryption \(STARTTLS\).*port 465/
+      end
+
+      test "an outgoing server on port 465 connects the account" do
+        tool = Tool.create!(name: "Support", tool_type: tool_types(:mail), owner: users(:one))
+
+        with_smtp_server(encryption: :from_the_start) do
+          connect_to_imap(FakeImapServer.new) { post tool_mails_account_path(tool), params: { mails_account: connection(smtp_port: 465) } }
+        end
+
+        assert_redirected_to tool_mails_path(tool)
+        assert_equal 465, tool.reload.mail_account.smtp_port
+      end
+
       test "a server that can't be found, or is on this machine, is said in words without trying to connect" do
         tool = Tool.create!(name: "Support", tool_type: tool_types(:mail), owner: users(:one))
         imap = FakeImapServer.new

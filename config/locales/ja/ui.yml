@@ -1341,6 +1341,7 @@ ja:
     "the mail server couldn't be reached. Check the server name, or try again later.": "メールサーバーに接続できませんでした。サーバー名を確認するか、しばらくしてからもう一度お試しください。"
     "the mail server didn't accept the username or password.": "メールサーバーでユーザー名またはパスワードが拒否されました。"
     "the mail server didn't answer in time.": "メールサーバーからの応答がタイムアウトしました。"
+    "the mail server offers no encryption (STARTTLS), so no password or mail was sent. Check the server name and port, or try port 465. With STARTTLS switched off, both are sent unencrypted.": "メールサーバーが暗号化 (STARTTLS) に対応していないため、パスワードもメールも送信されませんでした。サーバー名とポート番号を確認するか、ポート 465 をお試しください。STARTTLS をオフにすると、どちらも暗号化されずに送信されます。"
     "the mail server refused the connection. Check the server name and port.": "メールサーバーへの接続が拒否されました。サーバー名とポート番号を確認してください。"
     "the server could not be found. Check the server name.": "サーバーが見つかりませんでした。サーバー名を確認してください。"
     "this tool": "このツール"

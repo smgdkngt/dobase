@@ -6,6 +6,13 @@ class SmtpSendService
   class SendError < StandardError; end
   # The mail server wasn't reached, so nothing went out and sending again is safe
   class Unreachable < SendError; end
+  # The account asks for encryption and the server offers none, so nothing went out. Trying
+  # again doesn't help: someone has to look at the settings.
+  class NotEncrypted < SendError; end
+
+  # Mails::ConnectionProblem has it in the reader's language
+  NOT_ENCRYPTED = "The mail server offers no encryption (STARTTLS), so no password or mail was sent. " \
+                  "Check the server name and port, or try port 465. With STARTTLS switched off, both are sent unencrypted."
 
   # Mail to nobody: what every way of sending says when To, Cc and Bcc hold no address
   NO_RECIPIENTS = "Add a recipient: To, Cc or Bcc is empty."
@@ -89,15 +96,22 @@ class SmtpSendService
   end
 
   # Logs in and out again, for an account that isn't saved yet (Mails::ConnectionCheck).
-  # Raises what Net::SMTP raises: Net::SMTPAuthenticationError for a login the server turns down.
+  # Raises NotEncrypted, or what Net::SMTP raises: Net::SMTPAuthenticationError for a login the server turns down.
   def check_login(timeout:)
     smtp = build_smtp
     smtp.open_timeout = timeout
     smtp.read_timeout = timeout
-    smtp.start(@account.smtp_host, @account.username, @account.password, @account.smtp_auth.to_sym) { true }
+    log_in(smtp) { true }
   end
 
   private
+
+  def log_in(smtp, &block)
+    smtp.start(@account.smtp_host, @account.username, @account.password, @account.smtp_auth.to_sym, &block)
+  rescue Net::SMTPUnsupportedCommand
+    # Net::SMTP raises this for a missing STARTTLS only, before it logs in
+    raise NotEncrypted, NOT_ENCRYPTED
+  end
 
   # The conversation up to the answered message, as far as it's known here, so mail
   # programs and the copy in Sent file the reply with it
@@ -111,19 +125,15 @@ class SmtpSendService
     reached = false
     mail = build_mail(**email)
 
-    smtp = build_smtp
-    smtp.start(
-      @account.smtp_host,
-      @account.username,
-      @account.password,
-      @account.smtp_auth.to_sym
-    ) do |server|
+    log_in(build_smtp) do |server|
       reached = true
       # The addresses of To, Cc and Bcc, without the names the headers may give them
       server.send_message(mail.to_s, @account.email_address, mail.smtp_envelope_to)
     end
 
     mail
+  rescue NotEncrypted
+    raise
   rescue Net::SMTPError => e
     raise SendError, "Failed to send email: #{e.message}"
   rescue StandardError => e
@@ -154,7 +164,14 @@ class SmtpSendService
       # a bare context trusts no one, so every certificate failed to verify
       ssl_context = OpenSSL::SSL::SSLContext.new
       ssl_context.set_params(verify_mode: OpenSSL::SSL::VERIFY_PEER)
-      smtp.enable_starttls_auto(ssl_context)
+
+      # Port 465 is encrypted from the first byte. On any other port STARTTLS is required:
+      # left optional, whoever sits on the line can take the offer out and read the password.
+      if @account.smtp_port == Net::SMTP.default_tls_port
+        smtp.enable_tls(ssl_context)
+      else
+        smtp.enable_starttls(ssl_context)
+      end
     end
 
     smtp

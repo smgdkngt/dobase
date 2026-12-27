@@ -1428,6 +1428,7 @@ uk:
     "the mail server couldn't be reached. Check the server name, or try again later.": "не вдалося підключитися до поштового сервера. Перевірте ім'я сервера або спробуйте пізніше."
     "the mail server didn't accept the username or password.": "поштовий сервер не прийняв ім'я користувача або пароль."
     "the mail server didn't answer in time.": "поштовий сервер не відповів вчасно."
+    "the mail server offers no encryption (STARTTLS), so no password or mail was sent. Check the server name and port, or try port 465. With STARTTLS switched off, both are sent unencrypted.": "поштовий сервер не пропонує шифрування (STARTTLS), тому ні пароль, ні лист не надіслано. Перевірте ім'я сервера та порт або спробуйте порт 465. Якщо STARTTLS вимкнено, вони надсилаються без шифрування."
     "the mail server refused the connection. Check the server name and port.": "поштовий сервер відхилив підключення. Перевірте ім'я сервера та порт."
     "the server could not be found. Check the server name.": "сервер не знайдено. Перевірте ім'я сервера."
     "this tool": "цей інструмент"

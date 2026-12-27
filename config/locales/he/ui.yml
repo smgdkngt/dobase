@@ -1399,6 +1399,7 @@ he:
     "the mail server couldn't be reached. Check the server name, or try again later.": "לא ניתן להגיע לשרת המייל. יש לבדוק את שם השרת או לנסות שוב מאוחר יותר."
     "the mail server didn't accept the username or password.": "שרת המייל לא קיבל את שם המשתמש או הסיסמה."
     "the mail server didn't answer in time.": "שרת המייל לא ענה בזמן."
+    "the mail server offers no encryption (STARTTLS), so no password or mail was sent. Check the server name and port, or try port 465. With STARTTLS switched off, both are sent unencrypted.": "שרת המייל לא מציע הצפנה (STARTTLS), ולכן לא נשלחו סיסמה או מייל. יש לבדוק את שם השרת והיציאה, או לנסות את יציאה 465. כש-STARTTLS כבוי, שניהם נשלחים ללא הצפנה."
     "the mail server refused the connection. Check the server name and port.": "שרת המייל דחה את החיבור. יש לבדוק את שם השרת והיציאה."
     "the server could not be found. Check the server name.": "השרת לא נמצא. יש לבדוק את שם השרת."
     "this tool": "כלי זה"
