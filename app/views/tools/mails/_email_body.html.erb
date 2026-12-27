@@ -16,7 +16,7 @@
     srcdoc = if images_trusted
       mail_frame_document(sanitized, remote_content: true)
     else
-      images_stripped = has_remote_images ? sanitized.gsub(/(<img\b[^>]*?)\bsrc\s*=\s*["']https?:\/\/[^"']*["']/i, '\1data-blocked-src=""') : sanitized
+      images_stripped = has_remote_images ? Mails::ReadableHtml.without_remote_images(sanitized) : sanitized
       mail_frame_document(images_stripped, images_from: mail_images_from(message.account.tool))
     end
     images_url = tool_mail_body_path(message.account.tool, message, fold_quote: (1 if fold_quote)) if has_remote_images && !images_trusted

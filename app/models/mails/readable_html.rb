@@ -30,6 +30,9 @@ module Mails
     class Scrubber < Rails::HTML::PermitScrubber
       SCRIPT_HOOKS = /expression\s*\(|javascript\s*:|-moz-binding|behavior\s*:/i
 
+      # What stands where a hook was, so that what was around it isn't joined into something else
+      def self.without_hooks(css) = css.gsub(SCRIPT_HOOKS, "_")
+
       def initialize
         super
         self.tags = TAGS
@@ -47,7 +50,7 @@ module Mails
 
       def scrub_css_attribute(node)
         style = node.attributes["style"]
-        style.value = style.value.gsub(SCRIPT_HOOKS, "") if style
+        style.value = self.class.without_hooks(style.value) if style
       end
     end
 
@@ -67,8 +70,23 @@ module Mails
       # Scrubbing drops elements it doesn't allow but keeps their text, which for these isn't
       # meant to be read (like the JSON-LD in GitHub's notifications)
       fragment.css("script, template, title").each(&:remove)
-      fragment.css("style").each { |style| style.content = style.content.gsub(Scrubber::SCRIPT_HOOKS, "") }
-      fragment.scrub!(Scrubber.new).to_html
+      fragment.css("style").each { |style| style.content = Scrubber.without_hooks(style.content) }
+      fragment.scrub!(Scrubber.new)
+      # A stylesheet is written out as it is, so it can only hold what stays inside it
+      fragment.css("style").each { |style| style.remove if style.content.match?(%r{</style}i) }
+      fragment.to_html
+    end
+
+    # Cleaned HTML without its pictures from outside: the image elements stay, with nothing to load
+    def self.without_remote_images(html)
+      fragment = Loofah.html5_fragment(html)
+      fragment.css("img[src]").each do |image|
+        next unless image["src"].match?(%r{\A\s*https?://}i)
+
+        image.remove_attribute("src")
+        image["data-blocked-src"] = ""
+      end
+      fragment.to_html
     end
   end
 end
