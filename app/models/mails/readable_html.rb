@@ -69,24 +69,31 @@ module Mails
       fragment = Loofah.html5_fragment(@html.to_s)
       # Scrubbing drops elements it doesn't allow but keeps their text, which for these isn't
       # meant to be read (like the JSON-LD in GitHub's notifications)
-      fragment.css("script, template, title").each(&:remove)
-      fragment.css("style").each { |style| style.content = Scrubber.without_hooks(style.content) }
+      self.class.elements(fragment, "script", "template", "title").each(&:remove)
+      self.class.elements(fragment, "style").each { |style| style.content = Scrubber.without_hooks(style.content) }
       fragment.scrub!(Scrubber.new)
       # A stylesheet is written out as it is, so it can only hold what stays inside it
-      fragment.css("style").each { |style| style.remove if style.content.match?(%r{</style}i) }
+      self.class.elements(fragment, "style").each { |style| style.remove if style.content.match?(%r{</style}i) }
       fragment.to_html
     end
 
     # Cleaned HTML without its pictures from outside: the image elements stay, with nothing to load
     def self.without_remote_images(html)
       fragment = Loofah.html5_fragment(html)
-      fragment.css("img[src]").each do |image|
-        next unless image["src"].match?(%r{\A\s*https?://}i)
+      elements(fragment, "img").each do |image|
+        next unless image["src"]&.match?(%r{\A\s*https?://}i)
 
         image.remove_attribute("src")
         image["data-blocked-src"] = ""
       end
       fragment.to_html
+    end
+
+    # In one walk: looking them up with a selector takes ever longer the more of them there are
+    def self.elements(fragment, *names)
+      found = []
+      fragment.traverse { |node| found << node if node.element? && names.include?(node.name) }
+      found
     end
   end
 end
