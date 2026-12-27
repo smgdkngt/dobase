@@ -8,16 +8,17 @@ module Tools
       before_action :set_tool
       before_action -> { authorize_tool_owner!(@tool) }
       before_action :set_mail_account, only: [ :update ]
+      before_action :keep_existing_account, only: %i[new create]
       restrict_in_demo only: %i[create update]
 
       def new
-        @mail_account = @tool.build_mail_account
+        @mail_account = ::Mails::Account.new(tool: @tool)
       end
 
       # The login is tried before anything is saved: a password the server turns down
       # is said here, not as an empty inbox later
       def create
-        @mail_account = @tool.build_mail_account(mail_account_params)
+        @mail_account = ::Mails::Account.new(mail_account_params.merge(tool: @tool))
 
         if connects? && @mail_account.save
           SyncEmailsJob.perform_later(@mail_account.id)
@@ -60,6 +61,13 @@ module Tools
       def set_mail_account
         @mail_account = @tool.mail_account
         redirect_to @tool, alert: _("No mail account configured.") unless @mail_account
+      end
+
+      # Setting up is for a tool without an account. One that has it is changed in the tool's
+      # settings: a new one in its place would take all of its mail along. That is also why
+      # it isn't `@tool.build_mail_account`, which deletes the old one without a save.
+      def keep_existing_account
+        redirect_to edit_tool_path(@tool, tab: "email") if @tool.mail_account
       end
 
       def mail_account_params

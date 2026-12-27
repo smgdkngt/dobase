@@ -10,6 +10,24 @@ module Tools
         @tool = Tool.create!(name: "Team Calendar", tool_type: tool_types(:calendar), owner: users(:one))
       end
 
+      # Opening this page once deleted the account that was there, with all of its appointments:
+      # a has_one's build_ removes the record it replaces at once
+      test "a tool that has an account keeps it, with everything in it, whatever is asked of the setup" do
+        account = calendars_accounts(:icloud_account)
+        kept = [ "::Calendars::Account.count", "::Calendars::Calendar.count", "::Calendars::Event.count" ]
+
+        assert_no_difference(kept) { get new_tool_calendar_account_path(account.tool) }
+        assert_redirected_to edit_tool_path(account.tool, tab: "calendar")
+
+        [ { provider: "local" }, { provider: "custom", caldav_url: "https://caldav.example.com/", username: "me", password: "secret" }, { provider: "custom" } ].each do |settings|
+          assert_no_difference(kept) do
+            assert_no_enqueued_jobs(only: SyncCalendarsJob) { post tool_calendar_account_path(account.tool), params: { calendars_account: settings } }
+          end
+          assert_redirected_to edit_tool_path(account.tool, tab: "calendar")
+        end
+        assert_equal account.attributes, account.tool.reload.calendar_account.attributes
+      end
+
       test "connecting a CalDAV account syncs it, looking for its calendars" do
         assert_enqueued_with job: SyncCalendarsJob, args: ->(args) { args.second == { discover: true } } do
           post tool_calendar_account_path(@tool), params: {

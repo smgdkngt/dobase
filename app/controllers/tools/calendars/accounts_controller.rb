@@ -8,15 +8,16 @@ module Tools
       before_action :set_tool
       before_action -> { authorize_tool_owner!(@tool) }
       before_action :set_calendar_account, only: %i[edit update]
+      before_action :keep_existing_account, only: %i[new create]
       # A local calendar stays in the app, so the demo keeps it
       restrict_in_demo only: %i[create update], unless: :local_calendar?
 
       def new
-        @calendar_account = @tool.build_calendar_account
+        @calendar_account = ::Calendars::Account.new(tool: @tool)
       end
 
       def create
-        @calendar_account = @tool.build_calendar_account(calendar_account_params)
+        @calendar_account = ::Calendars::Account.new(calendar_account_params.merge(tool: @tool))
 
         if @calendar_account.local?
           create_local_account
@@ -51,6 +52,13 @@ module Tools
       def set_calendar_account
         @calendar_account = @tool.calendar_account
         redirect_to @tool, alert: _("No calendar account configured.") unless @calendar_account
+      end
+
+      # Setting up is for a tool without an account. One that has it is changed in the tool's
+      # settings: a new one in its place would take all of its appointments along. That is also
+      # why it isn't `@tool.build_calendar_account`, which deletes the old one without a save.
+      def keep_existing_account
+        redirect_to edit_tool_path(@tool, tab: "calendar") if @tool.calendar_account
       end
 
       def calendar_account_params
