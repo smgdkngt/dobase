@@ -416,6 +416,26 @@ class ChatTest < ApplicationSystemTestCase
     sleep 0.3
   end
 
+  test "on a touch screen a button of the message box works at the first tap, without having been in the box" do
+    page.driver.browser.manage.window.resize_to(500, 900)
+    page.driver.browser.execute_cdp("Emulation.setTouchEmulationEnabled", enabled: true, maxTouchPoints: 1)
+    visit tool_chat_path(@tool)
+    wait_for_stimulus "chat"
+    execute_script("document.activeElement?.blur()")
+    execute_script(<<~JS)
+      window.tapped = 0
+      document.querySelector("button[title='Attach files']").addEventListener("click", (event) => { window.tapped++; event.preventDefault(); event.stopImmediatePropagation() }, true)
+    JS
+
+    find("button[title='Attach files']").click
+
+    assert_equal 1, evaluate_script("window.tapped")
+    assert_equal "flex", evaluate_script("getComputedStyle(document.querySelector('.mobile-bottom-bar')).display")
+  ensure
+    page.driver.browser.execute_cdp("Emulation.setTouchEmulationEnabled", enabled: false)
+    page.driver.browser.manage.window.resize_to(1400, 1400)
+  end
+
   test "on a touch screen the bottom bar steps aside while a message is written, also while Send has the focus" do
     page.driver.browser.manage.window.resize_to(500, 900)
     page.driver.browser.execute_cdp("Emulation.setTouchEmulationEnabled", enabled: true, maxTouchPoints: 1)

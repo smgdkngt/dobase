@@ -5,6 +5,7 @@ import { listen as listenForSounds } from "services/sound"
 import "services/keyboard_focus"
 import { listen as listenForSheetPulls } from "services/sheet"
 import { listen as listenForPullsToRefresh } from "services/pull_refresh"
+import { listen as listenForWriting } from "services/writing_form"
 import { listenForSignOut } from "services/web_push"
 import { rememberBrowserLocale } from "services/date_time_format"
 
@@ -17,6 +18,9 @@ listenForSheetPulls(document)
 // A page on a touch screen pulled down from its top draws itself again: an app on the
 // home screen has no other way to (services/pull_refresh.js)
 listenForPullsToRefresh(document)
+
+// A phone's bottom bar steps aside while something is written (services/writing_form.js)
+listenForWriting(document)
 
 // Unsubscribe browser push notifications when signing out (services/web_push.js)
 listenForSignOut(document)

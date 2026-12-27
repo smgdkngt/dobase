@@ -878,10 +878,19 @@ body[data-workspace] .main-content {
   padding: 0.4rem 0.5rem;
 }
 
-/* The box you write in keeps its toolbar until you are in it, and while it holds what you wrote */
+/* The box you write in has its toolbar while you are in it, and while it holds what you wrote.
+   It goes a moment after the box is left: what is pressed outside the box (a message's buttons,
+   just after sending) would move away under the pointer before the press ends. Only once
+   someone has been in it (data-visited, rich_text_input_controller.js): a box that is drawn
+   has no toolbar from the start */
 :is(:root[data-in-tile], .tile-page) .rich-text-input:not(:focus-within):has(.is-editor-empty) rhino-editor [role="toolbar"],
 :is(:root[data-in-tile], .tile-page) .rich-text-input:not(:focus-within):has(.is-editor-empty) rhino-editor::part(toolbar) {
   display: none;
+}
+
+:is(:root[data-in-tile], .tile-page) .rich-text-input[data-visited] rhino-editor [role="toolbar"],
+:is(:root[data-in-tile], .tile-page) .rich-text-input[data-visited] rhino-editor::part(toolbar) {
+  transition: display 0s 0.4s allow-discrete;
 }
 
 /* Documents: written to be read across a page, here they are read across a tile */

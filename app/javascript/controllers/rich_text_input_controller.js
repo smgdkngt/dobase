@@ -19,6 +19,7 @@ export default class extends Controller {
   }
 
   connect() {
+    this.element.addEventListener("focusin", this._visited)
     this.editorTarget.addEventListener("rhino-change", this._onInput)
 
     if (this.submitOnEnterValue) {
@@ -48,6 +49,7 @@ export default class extends Controller {
   }
 
   disconnect() {
+    this.element.removeEventListener("focusin", this._visited)
     this.editorTarget.removeEventListener("rhino-change", this._onInput)
     this.editorTarget.removeEventListener("keydown", this._noteMentionKey, true)
     this.editorTarget.removeEventListener("keydown", this._onKeydown)
@@ -55,6 +57,9 @@ export default class extends Controller {
     this._form?.removeEventListener("turbo:submit-start", this._sending)
     this._form?.removeEventListener("turbo:submit-end", this._sent)
   }
+
+  // Its toolbar takes its time to go from now on (workspace.css)
+  _visited = () => this.element.setAttribute("data-visited", "")
 
   // Cancelled: what was typed is let go of, and the field shows what it had
   discardDraft() {
