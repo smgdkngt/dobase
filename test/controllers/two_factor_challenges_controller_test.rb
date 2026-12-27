@@ -58,6 +58,33 @@ class TwoFactorChallengesControllerTest < ActionDispatch::IntegrationTest
     assert_equal codes.length - 1, remaining.length
   end
 
+  test "a secret that can't be decrypted refuses codes, and a recovery code still signs in" do
+    codes = @user.generate_recovery_codes
+    secret = ROTP::Base32.random
+    other_key = ActiveSupport::MessageEncryptor.new(SecureRandom.random_bytes(32))
+    User.where(id: @user.id).update_all(otp_secret: other_key.encrypt_and_sign(secret))
+
+    post session_path, params: { email_address: @user.email_address, password: "password" }
+    post two_factor_challenge_path, params: { code: ROTP::TOTP.new(secret).now }
+    assert_response :unprocessable_entity
+    assert_includes response.body, "Invalid code"
+    assert_nil cookies[:session_id].presence
+
+    post two_factor_challenge_path, params: { code: codes.first, mode: "recovery" }
+    assert_redirected_to root_path
+    assert cookies[:session_id].present?
+  end
+
+  test "a whole recovery code fits in the field" do
+    code = @user.generate_recovery_codes.first
+    post session_path, params: { email_address: @user.email_address, password: "password" }
+    post two_factor_challenge_path, params: { code: "wrongcode", mode: "recovery" }
+
+    assert_select "input[name=code]:not([inputmode])" do |fields|
+      assert_operator fields.first["maxlength"].to_i, :>=, code.length
+    end
+  end
+
   test "a code signs in once" do
     code = @user.otp.now
     post session_path, params: { email_address: @user.email_address, password: "password" }

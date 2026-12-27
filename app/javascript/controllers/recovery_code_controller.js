@@ -18,8 +18,8 @@ export default class extends Controller {
     this.subtitleTarget.textContent = this.recoverySubtitleValue
     this.labelTarget.textContent = this.recoveryLabelValue
     this.fieldTarget.removeAttribute("inputmode")
-    this.fieldTarget.setAttribute("maxlength", "20")
-    this.fieldTarget.setAttribute("placeholder", "a1b2c3d4")
+    this.fieldTarget.setAttribute("maxlength", "40")
+    this.fieldTarget.setAttribute("placeholder", "xxxx-xxxx-xxxx-xxxx-xxxx")
     this.fieldTarget.setAttribute("autocomplete", "off")
     this.fieldTarget.value = ""
     this.fieldTarget.focus()

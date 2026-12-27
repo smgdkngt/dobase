@@ -29,12 +29,12 @@
           </label>
           <%= f.text_field :code,
             class: "input text-center text-lg tracking-widest",
-            placeholder: (@recovery_mode ? "a1b2c3d4" : "000 000"),
+            placeholder: (@recovery_mode ? "xxxx-xxxx-xxxx-xxxx-xxxx" : "000 000"),
             required: true,
             autofocus: true,
             autocomplete: (@recovery_mode ? "off" : "one-time-code"),
             inputmode: (@recovery_mode ? nil : "numeric"),
-            maxlength: (@recovery_mode ? 20 : 8),
+            maxlength: (@recovery_mode ? 40 : 8),
             data: { recovery_code_target: "field" }
           %>
         </div>

@@ -360,6 +360,27 @@ class User < ApplicationRecord
   # --- Two-factor authentication ---
 
   RECOVERY_CODE_COUNT = 8
+  # Without the letters and digits that are easily taken for one another (i, l, 1, o, 0).
+  # Twenty of these are about 99 bits, too many to guess from the stored digests.
+  RECOVERY_CODE_CHARACTERS = [ *"a".."z", *"2".."9" ] - %w[i l o]
+  # What a secret from before they were encrypted looks like; an encrypted one always has dashes
+  READABLE_OTP_SECRET = /\A[A-Z2-7]+=*\z/i
+
+  # Encrypted with a key made from secret_key_base, so a copy of the database makes no codes.
+  # One that can't be read (another secret_key_base) counts as none: codes from the app are
+  # refused then, and recovery codes still work.
+  def otp_secret
+    stored = super
+    return stored if stored.blank? || stored.match?(READABLE_OTP_SECRET)
+
+    otp_secret_encryptor.decrypt_and_verify(stored)
+  rescue ActiveSupport::MessageEncryptor::InvalidMessage
+    nil
+  end
+
+  def otp_secret=(secret)
+    super(secret.presence && otp_secret_encryptor.encrypt_and_sign(secret))
+  end
 
   # A sign-in waiting for its code: it ends after fifteen minutes, with a new password and with
   # two-factor set up anew, so a kept cookie can't go on trying codes (or keep the account's limit full)
@@ -382,8 +403,9 @@ class User < ApplicationRecord
     used_at = otp.verify(code.to_s.delete(" "), drift_behind: 15, drift_ahead: 15, after: otp_last_used_at)
     return false unless used_at
 
-    # One update that asks again, so of two requests with the same code one gets in
-    User.where(id: id, otp_secret: otp_secret).where("otp_last_used_at IS NULL OR otp_last_used_at < ?", used_at)
+    # One update that asks again, so of two requests with the same code one gets in. The secret
+    # is compared as it is stored: encrypting it again gives another text.
+    User.where(id: id, otp_secret: self[:otp_secret]).where("otp_last_used_at IS NULL OR otp_last_used_at < ?", used_at)
       .update_all(otp_last_used_at: used_at) == 1
   end
 
@@ -396,7 +418,7 @@ class User < ApplicationRecord
   end
 
   def verify_recovery_code(code)
-    normalized = code.to_s.downcase.gsub(/[\s-]/, "")
+    normalized = normalize_recovery_code(code)
     return false if normalized.empty?
 
     stored = matching_recovery_code(normalized)
@@ -404,13 +426,23 @@ class User < ApplicationRecord
   end
 
   def generate_recovery_codes
-    plain_codes = RECOVERY_CODE_COUNT.times.map { SecureRandom.hex(4) }
-    hashed = plain_codes.map { |c| recovery_code_digest(c) }
+    plain_codes = RECOVERY_CODE_COUNT.times.map do
+      Array.new(5) { SecureRandom.alphanumeric(4, chars: RECOVERY_CODE_CHARACTERS) }.join("-")
+    end
+    hashed = plain_codes.map { |c| recovery_code_digest(normalize_recovery_code(c)) }
     update_column(:otp_recovery_codes, hashed.to_json)
     plain_codes
   end
 
   private
+
+  def otp_secret_encryptor
+    ActiveSupport::MessageEncryptor.new(Rails.application.key_generator.generate_key("users/otp_secret", 32))
+  end
+
+  def normalize_recovery_code(code)
+    code.to_s.downcase.gsub(/[\s-]/, "")
+  end
 
   # The older codes are bcrypt's and slow to compare, so that is done before the lock,
   # which holds up everybody's writes
