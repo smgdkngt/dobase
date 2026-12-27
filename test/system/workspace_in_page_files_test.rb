@@ -37,6 +37,23 @@ class WorkspaceInPageFilesTest < ApplicationSystemTestCase
     assert_selector "#{FILES} .files-pane", text: "Pick a file to see it here."
   end
 
+  test "a file that is deleted can be put back, and the tile goes on working" do
+    file = file_items(:readme)
+    find("#{FILES} #{item(file)}").right_click
+    find("#{FILES} .context-menu:popover-open, #{FILES} [popover]:popover-open").click_on "Delete"
+    find("dialog[open] button", text: "Delete").click
+
+    assert_selector ".flash-undo"
+    assert_no_selector "#{FILES} #{item(file)}"
+    find("#{FILES} #{item(file_folders(:documents))}").double_click
+    assert_selector "#{FILES} nav", text: "Documents"
+
+    find("#{FILES} nav a[href='#{tool_files_path(@tool)}']").click
+    within(".flash-undo") { click_on "Undo" }
+    assert_selector "#{FILES} #{item(file)}"
+    assert_no_selector ".flash-undo", wait: 2
+  end
+
   test "a folder is gone into in the tile, and its path leads back" do
     folder = file_folders(:documents)
     find("#{FILES} #{item(folder)}").double_click

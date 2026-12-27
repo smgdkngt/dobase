@@ -33,6 +33,9 @@ class TrashTest < ApplicationSystemTestCase
 
     assert_text "Document restored."
     assert_selector "[data-document-id='#{document.id}']"
+    # What the answer says stays to be read, longer than an undone notice takes to go
+    sleep 0.5
+    assert_text "Document restored."
     assert_not document.reload.trashed?
   end
 
