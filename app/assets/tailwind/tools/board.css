@@ -120,6 +120,7 @@
   }
 
   .board-card-title {
+    @apply wrap-anywhere;
     font-size: var(--font-size-base);
     font-weight: var(--font-weight-normal);
     line-height: 1.43;
@@ -323,7 +324,7 @@
   }
 
   .card-sheet-title {
-    @apply cursor-text text-text-primary;
+    @apply cursor-text text-text-primary wrap-anywhere;
     font-size: var(--font-size-2xl);
     font-weight: var(--font-weight-semibold);
     line-height: 1.3;

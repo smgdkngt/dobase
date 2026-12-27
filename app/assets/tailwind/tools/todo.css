@@ -92,7 +92,7 @@
   }
 
   .todo-item-title {
-    @apply text-[0.9375rem] text-text-primary leading-normal;
+    @apply min-w-0 text-[0.9375rem] text-text-primary leading-normal wrap-anywhere;
   }
 
   .todo-item-due {
