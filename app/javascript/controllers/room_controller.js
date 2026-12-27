@@ -150,7 +150,7 @@ export default class extends Controller {
   async _join() {
     this._clearJoinError()
 
-    const { Room, RoomEvent, Track } = await import("livekit-client")
+    const { Room, RoomEvent, Track, DisconnectReason } = await import("livekit-client")
     this.LiveKitTrack = Track
 
     let tokenData
@@ -172,7 +172,7 @@ export default class extends Controller {
       }
     })
     this.room = room
-    this._bindRoomEvents(RoomEvent)
+    this._bindRoomEvents(RoomEvent, DisconnectReason)
 
     try {
       await room.connect(tokenData.url, tokenData.token)
@@ -261,7 +261,7 @@ export default class extends Controller {
   // Takes the call off the page, whether it was left or it dropped: nothing may stay
   // behind that makes the next visit (connect() runs again on every one) take this
   // element for a call that is still going.
-  _endCall(wasOnRoomPage) {
+  _endCall(wasOnRoomPage, nextPath = this.toolPathValue) {
     this._stopHeartbeat()
     if (this.element._boundPageHide) {
       window.removeEventListener("pagehide", this.element._boundPageHide)
@@ -290,21 +290,30 @@ export default class extends Controller {
 
     // On room page: reload for fresh pre-join view
     if (wasOnRoomPage) {
-      Turbo.visit(this.toolPathValue, { action: "replace" })
+      Turbo.visit(nextPath, { action: "replace" })
     }
   }
 
-  // The connection gave out during a call. The room is gone, so the call ends here as it
-  // does for someone who leaves, and they are told why.
-  _callDropped() {
+  // The connection gave out during a call, or the server ended it. The room is gone, so the
+  // call ends here as it does for someone who leaves, and they are told why. Someone who was
+  // removed can't open the room's page any more and goes to the start page.
+  _callDropped({ removed }) {
     const wasOnRoomPage = window.location.pathname === this.toolPathValue
-    const message = _("You were disconnected from the call. Check your connection and join again.")
+    const message = removed
+      ? _("You no longer have access to this call.")
+      : _("You were disconnected from the call. Check your connection and join again.")
 
     this._pingActivity("DELETE")
-    this._endCall(wasOnRoomPage)
+    // In the workspace the page around the tiles says it, and takes this one away
+    if (removed && wasOnRoomPage && window.parent !== window) {
+      this._endCall(false)
+      window.parent.postMessage({ tile: "removed", message }, window.location.origin)
+      return
+    }
+    this._endCall(wasOnRoomPage, removed ? "/" : this.toolPathValue)
 
     if (wasOnRoomPage) {
-      // The fresh pre-join page brings its own place for the message
+      // The next page brings its own place for the message
       document.addEventListener("turbo:load", () => showFlash(message), { once: true })
     } else {
       showFlash(message)
@@ -982,7 +991,7 @@ export default class extends Controller {
     }
   }
 
-  _bindRoomEvents(RoomEvent) {
+  _bindRoomEvents(RoomEvent, DisconnectReason) {
     this.room
       .on(RoomEvent.ParticipantConnected, (participant) => {
         play("join")
@@ -1063,7 +1072,7 @@ export default class extends Controller {
         this._hideReconnecting()
         this._pingActivity("POST")
       })
-      .on(RoomEvent.Disconnected, () => {
+      .on(RoomEvent.Disconnected, (reason) => {
         const dropped = !this._leavingIntentionally
         this._leavingIntentionally = false
 
@@ -1076,7 +1085,8 @@ export default class extends Controller {
         if (!dropped) return
 
         if (this.element._liveKitRoom) {
-          this._callDropped()
+          // Taken out by the server: they may no longer open the tool, or it is gone
+          this._callDropped({ removed: [DisconnectReason.PARTICIPANT_REMOVED, DisconnectReason.ROOM_DELETED].includes(reason) })
         } else {
           // Dropped while still joining: back to the pre-join page it never left
           this._showPreJoin()

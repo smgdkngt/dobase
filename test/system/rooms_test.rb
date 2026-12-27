@@ -117,6 +117,38 @@ class RoomsTest < ApplicationSystemTestCase
     assert_selector "h1", text: "My Files"
   end
 
+  test "someone taken out of the call is told so, and leaves the room's page" do
+    visit tool_path(@tool)
+    wait_for_turbo
+    wait_for_stimulus "room"
+    assert_selector "[data-room-target='preJoinError']", text: /camera|microphone/i, wait: 5
+    start_call_without_a_server
+
+    collaborators(:one_my_room).destroy!
+    page.execute_script("window.__dropCall('PARTICIPANT_REMOVED')")
+
+    assert_text "You no longer have access to this call"
+    assert_no_selector "[data-controller~='room']", visible: :all
+    assert_no_selector "[data-in-call]"
+  end
+
+  test "in the workspace someone taken out of the call is told so, and the room's tile goes" do
+    page.driver.browser.manage.delete_cookie("workspace")
+    visit workspace_path(open: tool_path(@tool))
+    wait_for_stimulus "workspace"
+
+    within_frame(find(".workspace-tile > iframe")) do
+      wait_for_stimulus "room"
+      assert_selector "[data-room-target='preJoinError']", text: /camera|microphone/i, wait: 5
+      start_call_without_a_server
+      collaborators(:one_my_room).destroy!
+      page.execute_script("window.__dropCall('PARTICIPANT_REMOVED')")
+    end
+
+    assert_text "You no longer have access to this call"
+    assert_no_selector ".workspace-tile:not([data-leaving])"
+  end
+
   test "the small call window is dragged by its bar, and stops following when the touch is cancelled" do
     visit tool_path(@tool)
     wait_for_turbo
@@ -402,7 +434,7 @@ class RoomsTest < ApplicationSystemTestCase
   def start_call_without_a_server
     page.evaluate_async_script(<<~JS)
       const done = arguments[0]
-      import("livekit-client").then(({ RoomEvent, Track }) => {
+      import("livekit-client").then(({ RoomEvent, Track, DisconnectReason }) => {
         const element = document.querySelector("[data-controller~='room']")
         const controller = window.Stimulus.getControllerForElementAndIdentifier(element, "room")
         const handlers = {}
@@ -424,16 +456,16 @@ class RoomsTest < ApplicationSystemTestCase
           }
           return original(url, options)
         }
-        window.__dropCall = () => {
+        window.__dropCall = (reason) => {
           room.state = "disconnected"
           room.remoteParticipants.clear()
-          handlers[RoomEvent.Disconnected]()
+          handlers[RoomEvent.Disconnected](DisconnectReason[reason])
         }
 
         controller._stopPreview()
         controller.room = room
         controller.LiveKitTrack = Track
-        controller._bindRoomEvents(RoomEvent)
+        controller._bindRoomEvents(RoomEvent, DisconnectReason)
         element._liveKitRoom = room
         element._liveKitTrack = Track
         element._callNonce = "test-call-nonce"

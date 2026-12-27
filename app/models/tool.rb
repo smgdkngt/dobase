@@ -42,6 +42,8 @@ class Tool < ApplicationRecord
   end
 
   before_destroy :cleanup_notifications
+  # Nobody can open a tool in the trash, so nobody stays in its call
+  after_update_commit -> { room&.end_call }, if: -> { saved_change_to_deleted_at? && deleted? }
 
   after_create :add_creator_as_owner
   after_create :create_default_board, if: :boards_tool?

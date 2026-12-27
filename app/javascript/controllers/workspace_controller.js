@@ -1801,6 +1801,11 @@ export default class extends Controller {
         this.finishTileDrag(id, box && message.x != null ? box.left + message.x : null, box && message.y != null ? box.top + message.y : null)
         break
       }
+      case "removed":
+        // Taken out of a room's call, with why: the tool can't be opened any more
+        this.drop(id, { remember: false })
+        showFlash(message.message)
+        break
       case "gone":
         this.left(id)
         break

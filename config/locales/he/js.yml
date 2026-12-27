@@ -123,6 +123,7 @@ he:
     "Yesterday, %{time}": "אתמול, %{time}"
     "You": "אתה"
     "You have an unsent message. Discard it?": "יש הודעה שלא נשלחה. למחוק אותה?"
+    "You no longer have access to this call.": "אין לך יותר גישה לשיחה זו."
     "You were disconnected from the call. Check your connection and join again.": "נותקת מהשיחה. יש לבדוק את החיבור ולהצטרף שוב."
     "You were disconnected from the call. Check your connection and try again.": "נותקת מהשיחה. יש לבדוק את החיבור ולנסות שוב."
     "You're presenting": "שיתוף המסך שלך פעיל"

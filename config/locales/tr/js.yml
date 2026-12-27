@@ -122,6 +122,7 @@ tr:
     "Yesterday, %{time}": "Dün, %{time}"
     "You": "Siz"
     "You have an unsent message. Discard it?": "Gönderilmemiş bir mesajınız var. Silinsin mi?"
+    "You no longer have access to this call.": "Bu görüşmeye artık erişiminiz yok."
     "You were disconnected from the call. Check your connection and join again.": "Görüşme bağlantınız kesildi. Bağlantınızı kontrol edip tekrar katılın."
     "You were disconnected from the call. Check your connection and try again.": "Görüşme bağlantınız kesildi. Bağlantınızı kontrol edip tekrar deneyin."
     "You're presenting": "Sunum yapıyorsunuz"

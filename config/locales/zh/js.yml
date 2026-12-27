@@ -121,6 +121,7 @@ zh:
     "Yesterday, %{time}": "昨天 %{time}"
     "You": "你"
     "You have an unsent message. Discard it?": "你有一条未发送的消息，确定放弃吗？"
+    "You no longer have access to this call.": "你已无权访问此通话。"
     "You were disconnected from the call. Check your connection and join again.": "你已与通话断开连接，请检查网络后重新加入。"
     "You were disconnected from the call. Check your connection and try again.": "你已与通话断开连接，请检查网络后重试。"
     "You're presenting": "你正在共享屏幕"

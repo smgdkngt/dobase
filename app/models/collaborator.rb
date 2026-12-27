@@ -18,6 +18,7 @@ class Collaborator < ApplicationRecord
   after_destroy :unassign_tool_work
   after_destroy :hand_over_tool
   after_destroy_commit :reconnect_their_pages
+  after_destroy_commit :remove_from_call
 
   scope :owners, -> { where(role: "owner") }
   scope :muted, -> { where.not(muted_at: nil) }
@@ -92,6 +93,14 @@ class Collaborator < ApplicationRecord
     return if destroyed_by_association&.active_record == Tool
 
     ActionCable.server.remote_connections.where(current_user: user, access_token: nil).disconnect(reconnect: true)
+  end
+
+  # A video call runs over a connection to LiveKit, which goes on until LiveKit is told.
+  # When the tool itself goes, its room ends the call for everyone.
+  def remove_from_call
+    return if destroyed_by_association&.active_record == Tool
+
+    tool.room&.remove_from_call(user)
   end
 
   # Notifications render the tool's current card, todo and file names, so

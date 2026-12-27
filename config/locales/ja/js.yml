@@ -121,6 +121,7 @@ ja:
     "Yesterday, %{time}": "昨日 %{time}"
     "You": "あなた"
     "You have an unsent message. Discard it?": "未送信のメッセージがあります。破棄しますか？"
+    "You no longer have access to this call.": "この通話へのアクセス権がなくなりました。"
     "You were disconnected from the call. Check your connection and join again.": "通話から切断されました。通信状況を確認して、もう一度参加してください。"
     "You were disconnected from the call. Check your connection and try again.": "通話から切断されました。通信状況を確認して、もう一度お試しください。"
     "You're presenting": "画面を共有中"

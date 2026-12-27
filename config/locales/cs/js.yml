@@ -124,6 +124,7 @@ cs:
     "Yesterday, %{time}": "Včera, %{time}"
     "You": "Vy"
     "You have an unsent message. Discard it?": "Máte neodeslanou zprávu. Zahodit ji?"
+    "You no longer have access to this call.": "K tomuto hovoru už nemáte přístup."
     "You were disconnected from the call. Check your connection and join again.": "Byli jste odpojeni od hovoru. Zkontrolujte připojení a připojte se znovu."
     "You were disconnected from the call. Check your connection and try again.": "Byli jste odpojeni od hovoru. Zkontrolujte připojení a zkuste to znovu."
     "You're presenting": "Prezentujete"

@@ -122,6 +122,7 @@ nl:
     "Yesterday, %{time}": "Gisteren, %{time}"
     "You": "Jij"
     "You have an unsent message. Discard it?": "Je hebt een niet-verzonden bericht. Verwijderen?"
+    "You no longer have access to this call.": "Je hebt geen toegang meer tot dit gesprek."
     "You were disconnected from the call. Check your connection and join again.": "Je verbinding met het gesprek is verbroken. Controleer je verbinding en neem opnieuw deel."
     "You were disconnected from the call. Check your connection and try again.": "Je verbinding met het gesprek is verbroken. Controleer je verbinding en probeer het opnieuw."
     "You're presenting": "Je presenteert"

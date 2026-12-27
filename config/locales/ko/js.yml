@@ -121,6 +121,7 @@ ko:
     "Yesterday, %{time}": "어제 %{time}"
     "You": "나"
     "You have an unsent message. Discard it?": "보내지 않은 메시지가 있습니다. 삭제하시겠습니까?"
+    "You no longer have access to this call.": "이 통화에 더 이상 액세스할 수 없습니다."
     "You were disconnected from the call. Check your connection and join again.": "통화 연결이 끊어졌습니다. 네트워크 연결을 확인하고 다시 참여하세요."
     "You were disconnected from the call. Check your connection and try again.": "통화 연결이 끊어졌습니다. 네트워크 연결을 확인하고 다시 시도하세요."
     "You're presenting": "발표 중입니다"

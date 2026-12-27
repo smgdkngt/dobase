@@ -7,7 +7,7 @@ module Tools
       announces_no_change :create
 
       def create
-        return render_not_configured unless livekit_configured?
+        return render_not_configured unless ::Rooms::Room.livekit_configured?
 
         room = @tool.room
         render json: {
@@ -21,10 +21,6 @@ module Tools
       end
 
       private
-
-      def livekit_configured?
-        ENV["LIVEKIT_URL"].present? && ENV["LIVEKIT_API_KEY"].present? && ENV["LIVEKIT_API_SECRET"].present?
-      end
 
       def render_not_configured
         render json: {

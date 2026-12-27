@@ -311,6 +311,10 @@ A file is looked at without downloading it, wherever it hangs: a file in the Fil
 
 `User` model: `has_one_attached :avatar` with content type (PNG/JPEG/GIF/WebP) and size (5MB) validation. Displayed via `shared/avatar` partial with `variant(resize_to_fill: [200, 200])`. Requires `libvips` system library. Without a picture it is the initials in one of the theme's label colours over a shape in a second one, the same for the same person everywhere (`User#avatar_look`, `.avatar[data-avatar-hue]` in `components.css`; faces drawn in the browser get it through `services/avatar.js`).
 
+### Rooms (LiveKit)
+
+A call runs between the browser and LiveKit, so LiveKit has to be told when someone may no longer be in it. `Rooms::Room#remove_from_call(user)` (removed from the tool, account deactivated or deleted) and `#end_call` (tool in the trash or deleted) queue `Rooms::EndAccessJob`, which calls LiveKit's API at `LIVEKIT_URL`: at once, and again after twelve minutes, since a token from before (`TOKEN_LIFETIME`, ten minutes) still lets someone in. Someone found that second time was given newer tokens while they were in, so it looks again every twelve minutes until nobody is found, a day at most (someone who is out at just that moment is missed: LiveKit withdraws no token). The job asks each time whether they have access, so someone let back in meanwhile stays. A server that can't be reached is tried three times and then only logged. The token is for coming in only: LiveKit sends newer ones to whoever is connected and the client reconnects with those.
+
 ### Email Tool (IMAP/SMTP)
 
 All mail actions sync to the IMAP server: trash, archive, read/unread, star, move, delete. The `ImapSyncService` handles IMAP operations; controllers call `ImapSyncJob.perform_later` for async sync. The `archive_folder` setting on `Mails::Account` determines whether archiving moves to an IMAP folder or just marks as read.

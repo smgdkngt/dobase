@@ -81,6 +81,7 @@ class User < ApplicationRecord
       push_subscriptions.delete_all
     end
     ActionCable.server.remote_connections.where(current_user: self, access_token: nil).disconnect(reconnect: false)
+    Rooms::Room.where(tool_id: accessible_tools.select(:id)).find_each { |room| room.remove_from_call(self) }
   end
 
   def reactivate!

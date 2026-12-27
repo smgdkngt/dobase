@@ -122,6 +122,7 @@ fi:
     "Yesterday, %{time}": "Eilen, %{time}"
     "You": "Sinä"
     "You have an unsent message. Discard it?": "Sinulla on lähettämätön viesti. Hylätäänkö se?"
+    "You no longer have access to this call.": "Sinulla ei ole enää pääsyä tähän puheluun."
     "You were disconnected from the call. Check your connection and join again.": "Yhteytesi puheluun katkesi. Tarkista yhteytesi ja liity uudelleen."
     "You were disconnected from the call. Check your connection and try again.": "Yhteytesi puheluun katkesi. Tarkista yhteytesi ja yritä uudelleen."
     "You're presenting": "Esität näyttöäsi"

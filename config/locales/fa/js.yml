@@ -120,6 +120,7 @@ fa:
     "Yesterday, %{time}": "دیروز، %{time}"
     "You": "شما"
     "You have an unsent message. Discard it?": "پیامی فرستاده‌نشده دارید. دور ریخته شود؟"
+    "You no longer have access to this call.": "دیگر به این تماس دسترسی ندارید."
     "You were disconnected from the call. Check your connection and join again.": "ارتباط شما با تماس قطع شد. اتصال خود را بررسی کنید و دوباره بپیوندید."
     "You were disconnected from the call. Check your connection and try again.": "ارتباط شما با تماس قطع شد. اتصال خود را بررسی کنید و دوباره تلاش کنید."
     "You're presenting": "در حال ارائه هستید"
