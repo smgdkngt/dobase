@@ -547,6 +547,7 @@ link_to content, href, **html_options
 - Releases: CalVer (`YYYY.MM.DD`). Create with `gh release create YYYY.MM.DD`
 - Tool creation callbacks: Board auto-creates 3 default columns; Chat auto-creates chat record; Tool adds creator as owner collaborator
 - Board deep-linking: `?card=ID` URL param auto-opens card detail modal on board page load. Notification URLs use this pattern (`tool_board_path(tool, card: card.id)`)
+- Secrets in addresses: a route's `:token` (or any parameter named in `filter_parameters`) is taken out of every line of the log and of error reports by `SecretLinks` (`config/initializers/secret_links.rb`), which reads them off the routes; Thruster's own request log is off in the image (`LOG_REQUESTS`), since it writes the whole path. A new name for a path parameter goes in `filter_parameters` or in the test's list of harmless ones
 - Tabs with URL persistence: `tabs_controller` reads `?tab=` query param to restore active tab across redirects. Always include `tab:` param in redirects that should preserve tab state.
 - A form in a frame that is answered with a page without that frame (an event saved from its dialog, redirected to the calendar) goes to that page: `application.js` listens for `turbo:frame-missing`. Turbo alone writes "Content missing" into the frame.
 - Turbo frames in modals: Forms inside `<dialog>` should use turbo frames to update content in-place (e.g., share link appearing after creation). Use `turbo_frame: "_top"` on actions that should close the modal via full-page navigation (e.g., delete/destroy).
