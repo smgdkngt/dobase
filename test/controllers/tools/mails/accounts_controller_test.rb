@@ -11,6 +11,28 @@ module Tools
         @account = mails_accounts(:primary)
       end
 
+      # Opening this page once deleted the account that was there, with all of its mail: a
+      # has_one's build_ removes the record it replaces at once
+      test "opening the setup of a tool that has an account leads to its settings, and leaves everything there" do
+        assert_no_difference [ "::Mails::Account.count", "::Mails::Message.count" ] do
+          get new_tool_mails_account_path(@tool)
+        end
+
+        assert_redirected_to edit_tool_path(@tool, tab: "email")
+        assert_equal @account, @tool.reload.mail_account
+      end
+
+      test "a second account never takes the place of the one that is there, whether its login works or not" do
+        [ { username: "other@example.com" }, { imap_host: "" } ].each do |changes|
+          assert_no_difference [ "::Mails::Account.count", "::Mails::Message.count" ] do
+            assert_no_enqueued_jobs(only: SyncEmailsJob) { with_mail_servers { post tool_mails_account_path(@tool), params: { mails_account: connection(**changes) } } }
+          end
+
+          assert_redirected_to edit_tool_path(@tool, tab: "email")
+          assert_equal @account.attributes, @tool.reload.mail_account.attributes
+        end
+      end
+
       test "the settings show the mail page's one-minute refresh for an account that never chose one" do
         assert_nil @account.auto_refresh_interval
 
