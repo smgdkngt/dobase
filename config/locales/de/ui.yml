@@ -1370,6 +1370,7 @@ de:
     "the mail server couldn't be reached. Check the server name, or try again later.": "Der Mailserver konnte nicht erreicht werden. Prüfe den Servernamen oder versuche es später erneut."
     "the mail server didn't accept the username or password.": "Der Mailserver hat Benutzername oder Passwort abgelehnt."
     "the mail server didn't answer in time.": "Der Mailserver hat nicht rechtzeitig geantwortet."
+    "the mail server offers no encryption (STARTTLS), so no password or mail was sent. Check the server name and port, or try port 465. With STARTTLS switched off, both are sent unencrypted.": "Der Mailserver bietet keine Verschlüsselung (STARTTLS) an, daher wurden weder Passwort noch E-Mail gesendet. Prüfe Servername und Port oder versuche Port 465. Ist STARTTLS ausgeschaltet, wird beides unverschlüsselt gesendet."
     "the mail server refused the connection. Check the server name and port.": "Der Mailserver hat die Verbindung abgelehnt. Prüfe Servername und Port."
     "the server could not be found. Check the server name.": "Der Server wurde nicht gefunden. Prüfe den Servernamen."
     "this tool": "dieses Tool"

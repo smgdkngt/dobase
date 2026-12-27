@@ -3,8 +3,8 @@
 module Mails
   # The mail services the setup form fills in the servers for (mail_provider_controller.js).
   # Hosts and ports are the ones each service documents; SMTP goes over 587 with STARTTLS
-  # everywhere, since that is what SmtpSendService speaks (smtp_tls). Each needs an app
-  # password: their sign-in with a browser (OAuth) is nothing Dobase does.
+  # everywhere (smtp_tls). Each needs an app password: their sign-in with a browser (OAuth)
+  # is nothing Dobase does.
   module Provider
     ALL = {
       "gmail" => {

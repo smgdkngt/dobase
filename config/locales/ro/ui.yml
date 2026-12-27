@@ -1399,6 +1399,7 @@ ro:
     "the mail server couldn't be reached. Check the server name, or try again later.": "serverul de mail nu a putut fi contactat. Verifică numele serverului sau încearcă din nou mai târziu."
     "the mail server didn't accept the username or password.": "serverul de mail nu a acceptat numele de utilizator sau parola."
     "the mail server didn't answer in time.": "serverul de mail nu a răspuns la timp."
+    "the mail server offers no encryption (STARTTLS), so no password or mail was sent. Check the server name and port, or try port 465. With STARTTLS switched off, both are sent unencrypted.": "serverul de mail nu oferă criptare (STARTTLS), așa că nu s-a trimis nici parola, nici mailul. Verifică numele serverului și portul sau încearcă portul 465. Cu STARTTLS dezactivat, ambele se trimit necriptate."
     "the mail server refused the connection. Check the server name and port.": "serverul de mail a refuzat conexiunea. Verifică numele serverului și portul."
     "the server could not be found. Check the server name.": "serverul nu a putut fi găsit. Verifică numele serverului."
     "this tool": "acest instrument"

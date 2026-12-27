@@ -12,7 +12,13 @@ class MailNotSentNotifier < Noticed::Event
   notification_methods do
     def message
       subject = event.params[:draft]&.subject.presence || _("(No subject)")
-      _("Couldn't send “%{subject}”, it's in your drafts: %{error}", subject: subject, error: event.params[:error])
+      _("Couldn't send “%{subject}”, it's in your drafts: %{error}", subject: subject, error: reason)
+    end
+
+    # What the mail server said is kept as it said it; what Dobase says itself is in the reader's language
+    def reason
+      error = event.params[:error]
+      error == SmtpSendService::NOT_ENCRYPTED ? Mails::ConnectionProblem.in_words(error) : error
     end
 
     def url

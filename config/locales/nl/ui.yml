@@ -1370,6 +1370,7 @@ nl:
     "the mail server couldn't be reached. Check the server name, or try again later.": "de mailserver kon niet worden bereikt. Controleer de servernaam of probeer het later opnieuw."
     "the mail server didn't accept the username or password.": "de mailserver accepteerde de gebruikersnaam of het wachtwoord niet."
     "the mail server didn't answer in time.": "de mailserver reageerde niet op tijd."
+    "the mail server offers no encryption (STARTTLS), so no password or mail was sent. Check the server name and port, or try port 465. With STARTTLS switched off, both are sent unencrypted.": "de mailserver biedt geen versleuteling (STARTTLS) aan, dus er is geen wachtwoord of mail verstuurd. Controleer de servernaam en poort, of probeer poort 465. Met STARTTLS uit worden beide onversleuteld verstuurd."
     "the mail server refused the connection. Check the server name and port.": "de mailserver weigerde de verbinding. Controleer de servernaam en poort."
     "the server could not be found. Check the server name.": "de server kon niet worden gevonden. Controleer de servernaam."
     "this tool": "deze tool"

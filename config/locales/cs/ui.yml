@@ -1428,6 +1428,7 @@ cs:
     "the mail server couldn't be reached. Check the server name, or try again later.": "poštovní server je nedostupný. Zkontrolujte název serveru nebo to zkuste později."
     "the mail server didn't accept the username or password.": "poštovní server nepřijal uživatelské jméno nebo heslo."
     "the mail server didn't answer in time.": "poštovní server neodpověděl včas."
+    "the mail server offers no encryption (STARTTLS), so no password or mail was sent. Check the server name and port, or try port 465. With STARTTLS switched off, both are sent unencrypted.": "poštovní server nenabízí šifrování (STARTTLS), proto nebylo odesláno heslo ani zpráva. Zkontrolujte název serveru a port, nebo zkuste port 465. Při vypnutém STARTTLS se obojí odesílá nešifrovaně."
     "the mail server refused the connection. Check the server name and port.": "poštovní server odmítl připojení. Zkontrolujte název serveru a port."
     "the server could not be found. Check the server name.": "server nebyl nalezen. Zkontrolujte název serveru."
     "this tool": "tento nástroj"

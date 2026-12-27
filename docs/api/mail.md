@@ -682,7 +682,9 @@ as the draft has it, never the mail as it was written.
 An invalid address returns `422` without sending anything, and so does a `draft_id`
 that is no draft of this account (any more): a draft that was sent or deleted is
 never sent a second time. A mail server that
-refuses the email or can't be reached returns `422` too:
+refuses the email or can't be reached returns `422` too, and so does one that
+offers no encryption while the account asks for it (then neither the password nor
+the email was sent):
 
 ```json
 { "errors": ["Invalid email address: not an address"] }

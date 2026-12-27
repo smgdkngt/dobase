@@ -1486,6 +1486,7 @@ ar:
     "the mail server couldn't be reached. Check the server name, or try again later.": "تعذر الوصول إلى خادم البريد. تحقق من اسم الخادم، أو حاول مجدداً لاحقاً."
     "the mail server didn't accept the username or password.": "لم يقبل خادم البريد اسم المستخدم أو كلمة المرور."
     "the mail server didn't answer in time.": "لم يستجب خادم البريد في الوقت المناسب."
+    "the mail server offers no encryption (STARTTLS), so no password or mail was sent. Check the server name and port, or try port 465. With STARTTLS switched off, both are sent unencrypted.": "لا يوفر خادم البريد التشفير (STARTTLS)، لذلك لم تُرسل كلمة المرور ولا الرسالة. تحقق من اسم الخادم والمنفذ، أو جرّب المنفذ 465. عند إيقاف STARTTLS يُرسل كلاهما دون تشفير."
     "the mail server refused the connection. Check the server name and port.": "رفض خادم البريد الاتصال. تحقق من اسم الخادم والمنفذ."
     "the server could not be found. Check the server name.": "تعذر العثور على الخادم. تحقق من اسم الخادم."
     "this tool": "هذه الأداة"

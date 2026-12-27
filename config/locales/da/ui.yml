@@ -1370,6 +1370,7 @@ da:
     "the mail server couldn't be reached. Check the server name, or try again later.": "mailserveren kunne ikke nås. Tjek servernavnet, eller prøv igen senere."
     "the mail server didn't accept the username or password.": "mailserveren accepterede ikke brugernavnet eller adgangskoden."
     "the mail server didn't answer in time.": "mailserveren svarede ikke i tide."
+    "the mail server offers no encryption (STARTTLS), so no password or mail was sent. Check the server name and port, or try port 465. With STARTTLS switched off, both are sent unencrypted.": "mailserveren tilbyder ingen kryptering (STARTTLS), så hverken adgangskode eller mail blev sendt. Tjek servernavn og port, eller prøv port 465. Når STARTTLS er slået fra, sendes begge dele ukrypteret."
     "the mail server refused the connection. Check the server name and port.": "mailserveren afviste forbindelsen. Tjek servernavn og port."
     "the server could not be found. Check the server name.": "serveren kunne ikke findes. Tjek servernavnet."
     "this tool": "dette værktøj"

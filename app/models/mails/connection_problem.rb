@@ -11,6 +11,8 @@ module Mails
     def in_words(message)
       message = message.to_s.squish
       case message
+      when SmtpSendService::NOT_ENCRYPTED
+        Translation.translate("the mail server offers no encryption (STARTTLS), so no password or mail was sent. Check the server name and port, or try port 465. With STARTTLS switched off, both are sent unencrypted.")
       when Mails::Account::AUTHENTICATION_FAILED, /authenticat|invalid credentials|username and password|535|534 /i
         Translation.translate("the mail server didn't accept the username or password.")
       when /(\S+) could not be (found|looked up)/

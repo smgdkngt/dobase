@@ -1370,6 +1370,7 @@ fi:
     "the mail server couldn't be reached. Check the server name, or try again later.": "sähköpostipalvelimeen ei saatu yhteyttä. Tarkista palvelimen nimi tai yritä myöhemmin uudelleen."
     "the mail server didn't accept the username or password.": "sähköpostipalvelin ei hyväksynyt käyttäjätunnusta tai salasanaa."
     "the mail server didn't answer in time.": "sähköpostipalvelin ei vastannut ajoissa."
+    "the mail server offers no encryption (STARTTLS), so no password or mail was sent. Check the server name and port, or try port 465. With STARTTLS switched off, both are sent unencrypted.": "sähköpostipalvelin ei tarjoa salausta (STARTTLS), joten salasanaa tai viestiä ei lähetetty. Tarkista palvelimen nimi ja portti tai kokeile porttia 465. Kun STARTTLS on pois käytöstä, molemmat lähetetään salaamattomina."
     "the mail server refused the connection. Check the server name and port.": "sähköpostipalvelin hylkäsi yhteyden. Tarkista palvelimen nimi ja portti."
     "the server could not be found. Check the server name.": "palvelinta ei löytynyt. Tarkista palvelimen nimi."
     "this tool": "tämä työkalu"

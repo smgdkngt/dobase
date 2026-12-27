@@ -1428,6 +1428,7 @@ pl:
     "the mail server couldn't be reached. Check the server name, or try again later.": "nie udało się połączyć z serwerem poczty. Sprawdź nazwę serwera lub spróbuj ponownie później."
     "the mail server didn't accept the username or password.": "serwer poczty odrzucił nazwę użytkownika lub hasło."
     "the mail server didn't answer in time.": "serwer poczty nie odpowiedział na czas."
+    "the mail server offers no encryption (STARTTLS), so no password or mail was sent. Check the server name and port, or try port 465. With STARTTLS switched off, both are sent unencrypted.": "serwer poczty nie oferuje szyfrowania (STARTTLS), więc nie wysłano ani hasła, ani wiadomości. Sprawdź nazwę serwera i port albo spróbuj portu 465. Przy wyłączonym STARTTLS jedno i drugie jest wysyłane bez szyfrowania."
     "the mail server refused the connection. Check the server name and port.": "serwer poczty odrzucił połączenie. Sprawdź nazwę serwera i port."
     "the server could not be found. Check the server name.": "nie znaleziono serwera. Sprawdź nazwę serwera."
     "this tool": "to narzędzie"
