@@ -57,18 +57,24 @@ export default class extends Controller {
   }
 
   subscribe() {
+    this.lineWasDown = false
     this.channel = consumer.subscriptions.create(
       { channel: "PresenceChannel", tool_id: this.toolIdValue },
       {
         received: (data) => this.receive(data),
-        connected: ({ reconnected } = {}) => {
+        connected: () => {
           this.listening = true
           this.announce({ hello: true })
           // Back after the line was down (a laptop that slept): what changed in the
-          // meantime was said to nobody here
-          if (reconnected) this.dispatch("changed")
+          // meantime was said to nobody here. Kept here and not taken from Action Cable's
+          // "reconnected": of all the subscriptions on the line it tells only the first.
+          if (this.lineWasDown) this.dispatch("changed")
+          this.lineWasDown = false
         },
-        disconnected: () => { this.listening = false }
+        disconnected: () => {
+          this.listening = false
+          this.lineWasDown = true
+        }
       }
     )
   }

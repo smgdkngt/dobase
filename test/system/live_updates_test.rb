@@ -472,6 +472,27 @@ class LiveUpdatesTest < ApplicationSystemTestCase
     assert_equal [ false ], page.evaluate_script("window.heard")
   end
 
+  test "after the line was down every tile draws itself again, not just the first" do
+    board, todos = tools(:project_board), tools(:my_todos)
+    page.driver.browser.manage.delete_cookie("workspace")
+    visit workspace_path(open: tool_path(board))
+    wait_for_stimulus "workspace"
+    page.execute_script("window.dispatchEvent(new CustomEvent('workspace:open', { detail: { url: arguments[0] } }))", tool_path(todos))
+    [ board, todos ].each do |tool|
+      assert_selector ".tile-frame .tile-page h1", text: tool.name
+    end
+    assert_selector ".tile-page [data-controller~='presence'], .tile-page[data-controller~='presence']", count: 2
+    wait_until_listening ".tile-frame .tile-page"
+
+    the_line_drops
+    cards(:first_task).update!(title: "Renamed while asleep")
+    todo_items(:pending_one).update!(title: "Changed while asleep")
+    the_line_is_back
+
+    assert_text "Renamed while asleep"
+    assert_text "Changed while asleep"
+  end
+
   test "someone who can't open the tool hears nothing of it" do
     tool = tools(:project_board)
     assert_not tool.accessible_by?(users(:two))
@@ -510,6 +531,24 @@ class LiveUpdatesTest < ApplicationSystemTestCase
     end
 
     # Nothing loaded the page again: what was put on its window is still there
+    # A laptop that sleeps: the line is closed, and stays so until the_line_is_back
+    def the_line_drops
+      with_the_line("consumer.connection.open = () => false; consumer.connection.close({ allowReconnect: false })")
+      sleep 0.5
+    end
+
+    def the_line_is_back
+      # (as the monitor does it, which is what makes it a line that came back)
+      with_the_line("delete consumer.connection.open; consumer.connection.monitor.reconnectAttempts = 1; consumer.connection.open()")
+    end
+
+    def with_the_line(script)
+      page.evaluate_async_script(<<~JS)
+        const done = arguments[arguments.length - 1]
+        import("channels/consumer").then(({ default: consumer }) => { #{script}; done() })
+      JS
+    end
+
     def assert_same_page
       assert page.evaluate_script("window.sameWindow === true"), "The page was loaded again"
     end
