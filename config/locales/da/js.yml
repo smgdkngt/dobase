@@ -9,6 +9,7 @@ da:
     "%{desktop}, nothing open": "%{desktop}, intet åbent"
     "%{desktop}: %{names}": "%{desktop}: %{names}"
     "%{emoji} %{count}, from %{names}": "%{emoji} %{count}, fra %{names}"
+    "%{locked_by_name} is editing": "%{locked_by_name} redigerer"
     "%{name} alone": "Kun %{name}"
     "%{names} reacted with %{emoji}": "%{names} reagerede med %{emoji}"
     "%{title} · %{count} more behind it": "%{title} · %{count} flere bagved"

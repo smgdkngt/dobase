@@ -8,6 +8,7 @@ ja:
     "%{desktop}, nothing open": "%{desktop}、開いているタイルなし"
     "%{desktop}: %{names}": "%{desktop}：%{names}"
     "%{emoji} %{count}, from %{names}": "%{emoji} %{count}（%{names}）"
+    "%{locked_by_name} is editing": "%{locked_by_name} が編集中"
     "%{name} alone": "%{name} のみ表示"
     "%{names} reacted with %{emoji}": "%{names} が %{emoji} でリアクションしました"
     "%{title} · %{count} more behind it": "%{title} · 背後に他%{count}件"

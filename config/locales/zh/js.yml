@@ -8,6 +8,7 @@ zh:
     "%{desktop}, nothing open": "%{desktop}，未打开任何内容"
     "%{desktop}: %{names}": "%{desktop}：%{names}"
     "%{emoji} %{count}, from %{names}": "%{emoji} %{count}，来自 %{names}"
+    "%{locked_by_name} is editing": "%{locked_by_name} 正在编辑"
     "%{name} alone": "仅 %{name}"
     "%{names} reacted with %{emoji}": "%{names} 添加了 %{emoji} 回应"
     "%{title} · %{count} more behind it": "%{title} · 后面还有 %{count} 个"

@@ -9,6 +9,7 @@ pt:
     "%{desktop}, nothing open": "%{desktop}, nada aberto"
     "%{desktop}: %{names}": "%{desktop}: %{names}"
     "%{emoji} %{count}, from %{names}": "%{emoji} %{count}, de %{names}"
+    "%{locked_by_name} is editing": "%{locked_by_name} está editando"
     "%{name} alone": "Apenas %{name}"
     "%{names} reacted with %{emoji}": "%{names} reagiram com %{emoji}"
     "%{title} · %{count} more behind it": "%{title} · mais %{count} atrás"

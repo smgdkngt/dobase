@@ -9,6 +9,7 @@ sv:
     "%{desktop}, nothing open": "%{desktop}, inget öppet"
     "%{desktop}: %{names}": "%{desktop}: %{names}"
     "%{emoji} %{count}, from %{names}": "%{emoji} %{count}, från %{names}"
+    "%{locked_by_name} is editing": "%{locked_by_name} redigerar"
     "%{name} alone": "Bara %{name}"
     "%{names} reacted with %{emoji}": "%{names} reagerade med %{emoji}"
     "%{title} · %{count} more behind it": "%{title} · %{count} till bakom"

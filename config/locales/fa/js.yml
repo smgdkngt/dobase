@@ -7,6 +7,7 @@ fa:
     "%{desktop}, nothing open": "%{desktop}، چیزی باز نیست"
     "%{desktop}: %{names}": "%{desktop}: %{names}"
     "%{emoji} %{count}, from %{names}": "%{emoji} %{count}، از %{names}"
+    "%{locked_by_name} is editing": "%{locked_by_name} در حال ویرایش است"
     "%{name} alone": "فقط %{name}"
     "%{names} reacted with %{emoji}": "%{names} با %{emoji} واکنش نشان دادند"
     "%{title} · %{count} more behind it": "%{title} · %{count} مورد دیگر پشت آن"

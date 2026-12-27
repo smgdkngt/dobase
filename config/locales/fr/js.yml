@@ -9,6 +9,7 @@ fr:
     "%{desktop}, nothing open": "%{desktop}, rien d'ouvert"
     "%{desktop}: %{names}": "%{desktop} : %{names}"
     "%{emoji} %{count}, from %{names}": "%{emoji} %{count}, de %{names}"
+    "%{locked_by_name} is editing": "%{locked_by_name} est en train de modifier"
     "%{name} alone": "%{name} seul"
     "%{names} reacted with %{emoji}": "%{names} ont réagi avec %{emoji}"
     "%{title} · %{count} more behind it": "%{title} · %{count} de plus derrière"

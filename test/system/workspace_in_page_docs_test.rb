@@ -20,6 +20,34 @@ class WorkspaceInPageDocsTest < ApplicationSystemTestCase
     within(".workspace-hint") { click_on "Got it" }
   end
 
+  test "the list says in words who is writing, the dot beside it stays a dot" do
+    @document.update!(locked_by: users(:two), locked_at: Time.current)
+    page.refresh
+    wait_for_stimulus "docs-index"
+
+    row = "#{DOCS} .docs-row-item[data-document-id='#{@document.id}']"
+    assert_selector "#{row} [data-editing-label]", text: "#{users(:two).name} is editing"
+    # In the database too: the list asks who is writing once it listens, which can be after this
+    other = users(:with_otp)
+    @document.update!(locked_by: other)
+    ActionCable.server.broadcast(DocsChannel.broadcasting_for(@tool), { type: "locked", document_id: @document.id, user_name: other.name })
+    assert_selector "#{row} [data-editing-label]", text: "#{other.name} is editing"
+    assert_equal "", find("#{row} [data-editing-indicator]").text(:all).strip
+  end
+
+  test "back from a document you wrote in, the list doesn't say you are still writing" do
+    within(DOCS) { click_on @document.title, match: :first }
+    within(DOCS) { click_on "Edit" }
+    assert_selector "#{DOCS} rhino-editor .ProseMirror"
+    assert_db_change -> { @document.reload.locked? }
+
+    within(DOCS) { find("a[data-arrow-keys-target='back']").click }
+    assert_selector "#{DOCS} .docs-list-pane [data-document-id='#{@document.id}'], #{DOCS} .docs-row-item[data-document-id='#{@document.id}']"
+    assert_db_change -> { !@document.reload.locked? }
+
+    assert_no_selector "#{DOCS} [data-document-id='#{@document.id}'] [data-editing-label]", text: "is editing"
+  end
+
   test "a document opens in the tile beside the list, and the tool's name is the list again" do
     within(DOCS) { click_on @document.title, match: :first }
 

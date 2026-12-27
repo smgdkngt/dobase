@@ -11,6 +11,7 @@ uk:
     "%{desktop}, nothing open": "%{desktop}, нічого не відкрито"
     "%{desktop}: %{names}": "%{desktop}: %{names}"
     "%{emoji} %{count}, from %{names}": "%{emoji} %{count}, від %{names}"
+    "%{locked_by_name} is editing": "%{locked_by_name} редагує"
     "%{name} alone": "Лише %{name}"
     "%{names} reacted with %{emoji}": "%{names} відреагували: %{emoji}"
     "%{title} · %{count} more behind it": "%{title} · ще %{count} позаду"

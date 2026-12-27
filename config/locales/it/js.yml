@@ -9,6 +9,7 @@ it:
     "%{desktop}, nothing open": "%{desktop}, niente di aperto"
     "%{desktop}: %{names}": "%{desktop}: %{names}"
     "%{emoji} %{count}, from %{names}": "%{emoji} %{count}, da %{names}"
+    "%{locked_by_name} is editing": "%{locked_by_name} sta modificando"
     "%{name} alone": "Solo %{name}"
     "%{names} reacted with %{emoji}": "%{names} hanno reagito con %{emoji}"
     "%{title} · %{count} more behind it": "%{title} · %{count} in più dietro"

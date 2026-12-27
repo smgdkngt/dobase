@@ -11,6 +11,7 @@ pl:
     "%{desktop}, nothing open": "%{desktop}, nic nie jest otwarte"
     "%{desktop}: %{names}": "%{desktop}: %{names}"
     "%{emoji} %{count}, from %{names}": "%{emoji} %{count}, od: %{names}"
+    "%{locked_by_name} is editing": "%{locked_by_name} edytuje"
     "%{name} alone": "Tylko %{name}"
     "%{names} reacted with %{emoji}": "%{names}: reakcja %{emoji}"
     "%{title} · %{count} more behind it": "%{title} · jeszcze %{count} poniżej"

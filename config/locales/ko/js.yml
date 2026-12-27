@@ -8,6 +8,7 @@ ko:
     "%{desktop}, nothing open": "%{desktop}, 열린 항목 없음"
     "%{desktop}: %{names}": "%{desktop}: %{names}"
     "%{emoji} %{count}, from %{names}": "%{emoji} %{count} (%{names})"
+    "%{locked_by_name} is editing": "%{locked_by_name}님이 편집 중"
     "%{name} alone": "%{name} 단독 보기"
     "%{names} reacted with %{emoji}": "%{names}님이 %{emoji} 반응을 남겼습니다"
     "%{title} · %{count} more behind it": "%{title} · 뒤에 %{count}개 더 있음"
