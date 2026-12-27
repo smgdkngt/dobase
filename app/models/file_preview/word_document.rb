@@ -47,8 +47,8 @@ class FilePreview
         case name
         when "body" then @body = true
         when "tbl" then @rows = [] if (@tables += 1) == 1
-        when "tr" then @row = [] if @tables == 1
-        when "tc" then @cell = [] if @tables == 1
+        when "tr" then start_row if @tables == 1
+        when "tc" then start_cell if @tables == 1
         when "p" then start_paragraph if (@paragraphs += 1) == 1
         when "pStyle" then @style ||= attribute(attributes, "val").to_s
         when "numPr" then @list = true
@@ -92,6 +92,21 @@ class FilePreview
           @text << string
           @room -= string.length
         end
+      end
+
+      # A row and a cell count for more than their text: empty ones are drawn too
+      def start_row
+        @row = []
+        take_room(CELL_LENGTH)
+      end
+
+      def start_cell
+        @cell = []
+        take_room(CELL_LENGTH)
+      end
+
+      def take_room(length)
+        length > @room ? cut_short : @room -= length
       end
 
       def start_paragraph

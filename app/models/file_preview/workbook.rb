@@ -40,9 +40,13 @@ class FilePreview
         wanted = sheets.flat_map { |_, cells| cells.rows.flatten.grep(Integer) }.to_set
         strings = (package.read(STRINGS, Strings.new(wanted))&.strings if wanted.any?) || {}
 
+        room = MAX_TABLES_LENGTH
         sheets.map do |name, cells|
           rows = cells.rows.map { |row| row.map { |cell| cell.is_a?(Integer) ? strings[cell] : cell } }
-          Sheet.from(name, rows, more: cells.more)
+          sheet = Sheet.from(name, rows, more: cells.more, room: room)
+          # Once a sheet is cut short for room, there is none for the sheets after it
+          room = sheet.cut ? 0 : room - sheet.length
+          sheet
         end
       end
     end

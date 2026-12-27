@@ -205,6 +205,18 @@ module Tools
       end
     end
 
+    test "a program without an extension is refused, and one that is here already can still be thrown away" do
+      program = "\x7FELF\x02\x01\x01".b + "\0" * 9 + "\x02\0"
+      upload = Rack::Test::UploadedFile.new(StringIO.new(program), "application/octet-stream", original_filename: "tool")
+      assert_no_difference("::Files::Item.count") { post tool_files_uploads_path(@tool), params: { files: [ upload ] }, headers: @headers }
+      assert_response :unprocessable_entity
+
+      @readme.file.attach(io: StringIO.new("text"), filename: "tool")
+      @readme.file.blob.update_column(:content_type, "application/x-elf")
+      item = ::Files::Item.find(@readme.id)
+      assert item.update(trashed_at: Time.current), item.errors.full_messages.to_sentence
+    end
+
     test "a file that already has a blocked name can still be moved" do
       @readme.update_column(:name, "legacy.exe")
 

@@ -142,7 +142,8 @@ address in every tool, with that tool's id.
 
 - `kind` says what follows. `table` (a csv, tsv or xlsx) has `sheets`: every
   cell as text, a formula as its last result, a date as `2026-10-09`, a
-  percentage as `25%`, the first 1,000 rows and 50 columns, and `more` when the
+  percentage as `25%`, the first 1,000 rows and 50 columns (fewer of a very
+  large workbook), and `more` when the
   file has more. Every row is as wide as the widest, and a sheet that the
   workbook hides is left out. `document` (a docx) has `blocks`:
   `{"kind": "heading", "text": "...", "level": 1}`, `paragraph` and `list_item`

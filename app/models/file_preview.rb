@@ -34,6 +34,10 @@ class FilePreview
   MAX_COLUMNS = 50
   MAX_CELL_LENGTH = 500
   MAX_DOCUMENT_LENGTH = 500_000
+  # And of a whole workbook: one text can stand in every cell of every sheet, and is in
+  # the file once. In bytes as a page writes them; a cell counts for more than its text, since an empty one is drawn too.
+  MAX_TABLES_LENGTH = 2_000_000
+  CELL_LENGTH = 10
 
   SEPARATED_EXTENSIONS = %w[csv tsv].freeze
   SEPARATED_CONTENT_TYPES = %w[text/csv text/tab-separated-values].freeze
