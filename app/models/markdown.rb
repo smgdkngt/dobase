@@ -421,7 +421,7 @@ class Markdown
       .map { |part| part.tr("\n", " ").squeeze(" ").strip }
       .reject(&:empty?)
       .join("; ")
-      .gsub("|", '\\|')
+      .gsub(/(\\*)\|/) { "#{$1 * 2}\\|" }
   end
 
   def table_cell_blocks(nodes)
