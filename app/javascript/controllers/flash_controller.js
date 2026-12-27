@@ -49,6 +49,20 @@ export default class extends Controller {
     }
   }
 
+  // Undone: there is nothing left to offer
+  undone(event) {
+    if (!event.detail.success || !event.target.matches("[data-flash-undo]")) return
+
+    const message = event.target.closest("[data-flash-target='message']")
+    // The page that answers can draw what it says in this same element: that stays
+    if (message) this.dismissMessage(message, () => {
+      if (message.contains(event.target)) return true
+
+      message.dispatchEvent(new MouseEvent("mouseleave")) // its time starts anew (dismissLater)
+      return false
+    })
+  }
+
   keepShown(event) {
     if (event.target !== this.element || this.messageTargets.length === 0) return
     if (event.detail.newElement?.querySelector("[data-flash-target='message']")) return
@@ -56,9 +70,11 @@ export default class extends Controller {
     event.preventDefault()
   }
 
-  dismissMessage(message) {
+  dismissMessage(message, stillThatMessage = () => true) {
     message.classList.add("flash-dismiss")
     setTimeout(() => {
+      if (!stillThatMessage()) return
+
       message.remove()
       // An empty inline holder would leave its margin behind. The toast holder stays:
       // messages made on the page later are put in it.

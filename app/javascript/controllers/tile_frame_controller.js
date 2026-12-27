@@ -88,11 +88,12 @@ export default class extends Controller {
   // What the page has to tell after a form (a notice, what went wrong) is shown the
   // way the page around the tiles shows its own
   flashTargetConnected(message) {
-    // Its Undo button undoes in this tile, which the answer is drawn in
+    // Its Undo button undoes in this tile, which the answer is drawn in. (Asked for here:
+    // of a page that is new in the tile, this is called before connect)
     const undo = message.content.querySelector("[data-flash-undo]")
     if (undo instanceof HTMLFormElement) {
       undo.remove()
-      undo.dataset.turboFrame = this.frame.id
+      undo.dataset.turboFrame = this.element.closest(".tile-frame").id
     }
     showFlash(message.content.textContent.trim(), message.dataset.kind === "notice" ? "notice" : "alert", { undo })
     message.remove()
