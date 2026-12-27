@@ -51,10 +51,36 @@ module ErrorReporting
   end
 
   # Rails already filters passwords and tokens out of its own logs; the same list
-  # keeps them out of an error report.
+  # keeps them out of an error report. An address with a secret in its path
+  # (SecretLinks) can be anywhere in one: the page asked for, the page before it
+  # (Referer), what the error says, and what happened until then.
   def self.scrub(event)
     filter = ActiveSupport::ParameterFilter.new(Rails.application.config.filter_parameters)
-    event.request&.data = filter.filter(event.request.data) if event.request&.data.is_a?(Hash)
+    if (request = event.request)
+      request.data = filter.filter(request.data) if request.data.is_a?(Hash)
+      request.url = without_secret_links(request.url)
+      request.headers = without_secret_links(request.headers)
+    end
+
+    event.transaction = without_secret_links(event.transaction)
+    event.message = without_secret_links(event.message)
+    event.extra = without_secret_links(event.extra)
+    event.contexts = without_secret_links(event.contexts)
+    event.exception&.values&.each { |error| error.value = without_secret_links(error.value) }
+    event.breadcrumbs&.each do |breadcrumb|
+      breadcrumb.message = without_secret_links(breadcrumb.message)
+      breadcrumb.data = without_secret_links(breadcrumb.data)
+    end
     event
   end
+
+  def self.without_secret_links(value)
+    case value
+    when String then SecretLinks.filter(value)
+    when Hash then value.transform_values { |inner| without_secret_links(inner) }
+    when Array then value.map { |inner| without_secret_links(inner) }
+    else value
+    end
+  end
+  private_class_method :without_secret_links
 end
