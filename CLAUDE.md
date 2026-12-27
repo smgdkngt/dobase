@@ -172,7 +172,7 @@ Dobase is an MCP server for Claude and the CLI (`docs/api/mcp.md`). **An MCP too
 
 ### Real-time (ActionCable)
 
-- **ChatChannel** — messaging, typing indicators, presence
+- **ChatChannel** — typing indicators, presence. Messages come over Turbo's own connection (`turbo_stream_from`), which marks its element `connected`: when that mark comes back after the line was down, `chat_controller.js#catchUp` asks for the messages from the oldest on the page (`messages?from=`) and touches only what differs (`services/chat_catch_up.js`, by `data-message-version`). Something new that changes how a message is drawn goes into `chat_message_version`
 - **DocumentSyncChannel** — shared Yjs editing of a document: stores and relays updates (`Docs::Update`), relays cursors (awareness), and marks the document "open" (`locked_by`) for the documents list and the API. A write from outside the editor throws that copy away (`Docs::Document#reset_shared_copy!` bumps `shared_copy_generation`): changes to an older copy are refused and open editors load the document again. The vendored rhino-editor bundle carries the Collaboration extensions; see `vendor/javascript/README.md`
 - **DocumentChannel** — read-only viewers of a document: saved content and whether someone has it open
 - **PresenceChannel** — who is in a tool and what they have open (`presence:context` events, `data-presence-item`/`data-presence-target` in views), plus comment typing, and that something in the tool changed (below). Nothing stored: pages announce every 30s and forget anyone quiet for 90s. **WorkspacePresenceChannel** listens to every shared tool for the sidebar faces
