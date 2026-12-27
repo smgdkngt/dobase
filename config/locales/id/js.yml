@@ -8,6 +8,7 @@ id:
     "%{desktop}, nothing open": "%{desktop}, tidak ada yang terbuka"
     "%{desktop}: %{names}": "%{desktop}: %{names}"
     "%{emoji} %{count}, from %{names}": "%{emoji} %{count}, dari %{names}"
+    "%{locked_by_name} is editing": "%{locked_by_name} sedang mengedit"
     "%{name} alone": "Hanya %{name}"
     "%{names} reacted with %{emoji}": "%{names} bereaksi dengan %{emoji}"
     "%{title} · %{count} more behind it": "%{title} · %{count} lainnya di belakangnya"

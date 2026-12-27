@@ -9,6 +9,7 @@ fi:
     "%{desktop}, nothing open": "%{desktop}, ei mitään auki"
     "%{desktop}: %{names}": "%{desktop}: %{names}"
     "%{emoji} %{count}, from %{names}": "%{emoji} %{count}, lähettäjältä %{names}"
+    "%{locked_by_name} is editing": "%{locked_by_name} muokkaa"
     "%{name} alone": "Vain %{name}"
     "%{names} reacted with %{emoji}": "%{names} reagoivat emojilla %{emoji}"
     "%{title} · %{count} more behind it": "%{title} · %{count} muuta taustalla"

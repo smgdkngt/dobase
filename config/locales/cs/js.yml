@@ -11,6 +11,7 @@ cs:
     "%{desktop}, nothing open": "%{desktop}, nic není otevřeno"
     "%{desktop}: %{names}": "%{desktop}: %{names}"
     "%{emoji} %{count}, from %{names}": "%{emoji} %{count}, od %{names}"
+    "%{locked_by_name} is editing": "%{locked_by_name} právě upravuje"
     "%{name} alone": "Pouze %{name}"
     "%{names} reacted with %{emoji}": "%{names} reagovali pomocí %{emoji}"
     "%{title} · %{count} more behind it": "%{title} · a dalších %{count} za tím"

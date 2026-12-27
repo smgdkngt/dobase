@@ -9,6 +9,7 @@ tr:
     "%{desktop}, nothing open": "%{desktop}, açık bir şey yok"
     "%{desktop}: %{names}": "%{desktop}: %{names}"
     "%{emoji} %{count}, from %{names}": "%{emoji} %{count}, %{names} tarafından"
+    "%{locked_by_name} is editing": "%{locked_by_name} düzenliyor"
     "%{name} alone": "Yalnızca %{name}"
     "%{names} reacted with %{emoji}": "%{names}, %{emoji} ile tepki verdi"
     "%{title} · %{count} more behind it": "%{title} · arkasında %{count} tane daha"

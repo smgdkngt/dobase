@@ -9,6 +9,7 @@ hi:
     "%{desktop}, nothing open": "%{desktop}, कुछ भी खुला नहीं"
     "%{desktop}: %{names}": "%{desktop}: %{names}"
     "%{emoji} %{count}, from %{names}": "%{emoji} %{count}, %{names} की ओर से"
+    "%{locked_by_name} is editing": "%{locked_by_name} संपादित कर रहे हैं"
     "%{name} alone": "केवल %{name}"
     "%{names} reacted with %{emoji}": "%{names} ने %{emoji} से प्रतिक्रिया दी"
     "%{title} · %{count} more behind it": "%{title} · इसके पीछे %{count} और"

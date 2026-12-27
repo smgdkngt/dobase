@@ -49,7 +49,6 @@
         <% if local_assigns[:changed] %><%= render "components/news_dot", label: _("Changed since you read it") %><% end %>
         <span class="docs-row-editing <%= 'hidden' unless document.locked? %>"
               data-editing-indicator
-              data-editing-user="<%= document.locked_by&.name %>"
               aria-hidden="true"></span>
         <span class="docs-row-editing-label <%= 'hidden' unless document.locked? %>"
               data-editing-label>

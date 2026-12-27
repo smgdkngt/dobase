@@ -10,6 +10,7 @@ he:
     "%{desktop}, nothing open": "%{desktop}, שום דבר אינו פתוח"
     "%{desktop}: %{names}": "%{desktop}: %{names}"
     "%{emoji} %{count}, from %{names}": "%{emoji} %{count}, מאת %{names}"
+    "%{locked_by_name} is editing": "%{locked_by_name} עורך כעת"
     "%{name} alone": "%{name} בלבד"
     "%{names} reacted with %{emoji}": "%{names} הגיבו עם %{emoji}"
     "%{title} · %{count} more behind it": "%{title} · עוד %{count} מאחוריו"

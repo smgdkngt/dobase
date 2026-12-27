@@ -10,6 +10,7 @@ ro:
     "%{desktop}, nothing open": "%{desktop}, nimic deschis"
     "%{desktop}: %{names}": "%{desktop}: %{names}"
     "%{emoji} %{count}, from %{names}": "%{emoji} %{count}, de la %{names}"
+    "%{locked_by_name} is editing": "%{locked_by_name} editează"
     "%{name} alone": "Doar %{name}"
     "%{names} reacted with %{emoji}": "%{names} au reacționat cu %{emoji}"
     "%{title} · %{count} more behind it": "%{title} · încă %{count} în spate"

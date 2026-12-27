@@ -13,6 +13,7 @@ ar:
     "%{desktop}, nothing open": "%{desktop}، لا شيء مفتوح"
     "%{desktop}: %{names}": "%{desktop}: %{names}"
     "%{emoji} %{count}, from %{names}": "%{emoji} %{count}، من %{names}"
+    "%{locked_by_name} is editing": "%{locked_by_name} قيد التعديل"
     "%{name} alone": "%{name} فقط"
     "%{names} reacted with %{emoji}": "تفاعل %{names} بـ %{emoji}"
     "%{title} · %{count} more behind it": "%{title} · و%{count} أخرى خلفه"

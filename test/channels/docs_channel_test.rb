@@ -20,4 +20,16 @@ class DocsChannelTest < ActionCable::Channel::TestCase
     subscribe tool_id: 0
     assert subscription.rejected?
   end
+
+  test "a page that listens asks who is writing where" do
+    writing, stopped, stale = 3.times.map { |index| tools(:my_docs).documents.create!(title: "Document #{index}", created_by: users(:one)) }
+    writing.update_columns(locked_by_id: users(:one).id, locked_at: Time.current)
+    stale.update_columns(locked_by_id: users(:one).id, locked_at: 1.day.ago)
+
+    stub_connection current_user: users(:one)
+    subscribe tool_id: tools(:my_docs).id
+    perform :request_editing
+
+    assert_equal({ "type" => "editing", "documents" => [ { "document_id" => writing.id, "user_name" => users(:one).name } ] }, transmissions.last)
+  end
 end
