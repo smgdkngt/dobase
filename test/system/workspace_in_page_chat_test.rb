@@ -48,6 +48,51 @@ class WorkspaceInPageChatTest < ApplicationSystemTestCase
     assert_equal "", find("#{CHAT} form rhino-editor .ProseMirror").text
   end
 
+  test "the buttons of the message just sent work at the first click" do
+    30.times { |index| @tool.chat.messages.create!(user: @colleague, body: "Line #{index}") }
+    visit workspace_path
+    wait_for_stimulus "chat"
+    assert_selector "#{CHAT} .chat-messages", text: "Line 29"
+    editable = find("#{CHAT} form rhino-editor .ProseMirror")
+    editable.click
+    editable.send_keys("On my way", :enter)
+    message = find("#{CHAT} .chat-messages [data-message-id]", text: "On my way")
+    assert_selector "#{CHAT} form rhino-editor .ProseMirror:focus"
+
+    message.hover
+    # A press as long as a finger's: what moves away before it ends is missed
+    mouse = page.driver.browser.action
+    mouse.move_to(message.find("button[aria-label='More actions']").native).click_and_hold.pause(device: mouse.pointer_inputs.first, duration: 0.1).release.perform
+
+    assert_selector ".context-menu:popover-open"
+    # And the empty box, left by now, has put its toolbar away
+    assert_equal "none", page.evaluate_async_script(<<~JS)
+      const done = arguments[0]
+      const editor = document.querySelector(".chat-form rhino-editor, form rhino-editor")
+      setTimeout(() => done(getComputedStyle(editor.shadowRoot.querySelector("[part~='toolbar']")).display), 600)
+    JS
+  end
+
+  test "a chat opens without the toolbar of its box coming and going" do
+    page.execute_script(<<~JS, tool_path(@other))
+      window.shown = { with: 0, frames: 0 }
+      const look = () => {
+        const editor = [...document.querySelectorAll("turbo-frame.tile-frame rhino-editor")].find((one) => one.closest(".chat-layout, .tile-page")?.textContent.includes("Side Chat"))
+        if (editor?.querySelector(".is-editor-empty")) {
+          window.shown.frames++
+          if (getComputedStyle(editor.shadowRoot.querySelector("[part~='toolbar']")).display !== "none") window.shown.with++
+        }
+        requestAnimationFrame(look)
+      }
+      look()
+      window.dispatchEvent(new CustomEvent("workspace:open", { detail: { url: arguments[0] } }))
+    JS
+    assert_selector "#{CHAT} .tile-page h1", text: @other.name
+    page.document.synchronize { raise Capybara::ExpectationNotMet, "The box isn't there yet" if page.evaluate_script("window.shown.frames") < 40 }
+
+    assert_operator page.evaluate_script("window.shown.with"), :<, 5
+  end
+
   test "someone else's message arrives while you look" do
     assert_selector "#{CHAT} turbo-cable-stream-source[connected]", visible: :all
     @tool.chat.messages.create!(user: @colleague, body: "Bring the samples")

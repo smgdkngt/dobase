@@ -27,6 +27,7 @@
     "app/javascript/services/recipients.js",
     "app/javascript/services/live.js",
     "app/javascript/services/zoom.js",
+    "app/javascript/services/writing_form.js",
     "app/javascript/services/sheet.js",
     "app/javascript/services/link_text.js",
     "app/javascript/services/swipe.js",
