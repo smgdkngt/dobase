@@ -20,7 +20,7 @@ All branding is configurable via environment variables (defaults to "Dobase"):
 
 Config lives in `config/initializers/app_config.rb`. View helpers: `app_name`, `app_logo_path`.
 
-Mail (IMAP/SMTP) and calendar (CalDAV) connections go through `RemoteHost.verify!`, which refuses hosts that resolve to local addresses, and private networks unless `ALLOW_PRIVATE_NETWORK_HOSTS=true`. Tests use a fake resolver (`test/test_helper.rb`): names are public, `localhost` is local, `*.internal` is private, `*.invalid` doesn't resolve.
+Mail (IMAP/SMTP) and calendar (CalDAV) connections go through `RemoteHost`, which refuses hosts that resolve to local addresses, and private networks unless `ALLOW_PRIVATE_NETWORK_HOSTS=true`. What was checked is what is connected to, never the name again (DNS rebinding): ask `RemoteHost.addresses!(host)` and hand those to `RemoteHost::Imap`, `RemoteHost::Smtp` or `RemoteHost.start_http`. Tests use a fake resolver (`test/test_helper.rb`): names are public, `localhost` is local, `*.internal` is private, `*.invalid` doesn't resolve.
 
 ## Development Commands
 

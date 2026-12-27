@@ -1,6 +1,9 @@
 # frozen_string_literal: true
 
 require "ipaddr"
+require "net/http"
+require "net/imap"
+require "net/smtp"
 require "socket"
 
 # Mail and calendar accounts connect to servers that users type in. Refuse the ones that
@@ -8,6 +11,11 @@ require "socket"
 # services that aren't meant to be public, like other containers or cloud metadata.
 # Self-hosters with a mail or calendar server on their own network can allow private
 # addresses with ALLOW_PRIVATE_NETWORK_HOSTS=true. Local addresses are never allowed.
+#
+# A name can resolve to something else the next time it's asked (DNS rebinding), so what
+# was checked is also what is connected to: addresses! gives the checked addresses, and
+# RemoteHost::Imap, RemoteHost::Smtp and start_http connect to those. They keep the name
+# for TLS (SNI and the certificate) and for the Host header.
 module RemoteHost
   class Forbidden < StandardError; end
   # The name server didn't answer this time. Asking again later may work.
@@ -24,12 +32,81 @@ module RemoteHost
   mattr_accessor :resolver, default: ->(host) { Addrinfo.getaddrinfo(host, nil, nil, :STREAM).map(&:ip_address) }
 
   def self.verify!(host)
+    addresses!(host)
+    host
+  end
+
+  # The addresses to connect to for a host. In development nothing is checked and it's
+  # the name itself, looked up as the connection is made.
+  def self.addresses!(host)
     # Belt and braces: the demo switches off whatever talks to these servers
     raise Forbidden, "Mail and calendar servers can't be reached from the demo" if Demo.enabled?
-    return host if Rails.env.development?
+    return [ host ] if Rails.env.development?
 
     verify_addresses!(host)
-    host
+  end
+
+  # Yields an address and the seconds it gets until the block has a connection, and returns
+  # what the block returns. The block only connects: anything it sent could be sent twice.
+  # IPv4 goes first, so a machine whose IPv6 leads nowhere doesn't wait for it every time.
+  # Each address gets half of the time that is left and the last one all of it.
+  def self.first_to_connect(addresses, timeout:)
+    deadline = now + timeout
+    addresses = addresses.partition { |address| address.to_s.exclude?(":") }.flatten
+    failure = nil
+
+    addresses.each do |address|
+      left = [ deadline - now, 1 ].max
+      return yield(address, address == addresses.last ? left : left / 2.0)
+    rescue SystemCallError, SocketError, Net::OpenTimeout => error
+      failure ||= error
+    end
+
+    raise failure
+  end
+
+  def self.now = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+
+  # Net::HTTP#start with a block, to one of the checked addresses
+  def self.start_http(http, addresses)
+    first_to_connect(addresses, timeout: http.open_timeout) do |address, seconds|
+      http.ipaddr = address
+      http.open_timeout = seconds
+      http.start
+    end
+    yield http
+  ensure
+    http.finish if http.started?
+  end
+
+  # Net::IMAP and Net::SMTP open their connection in tcp_socket, and use the name they
+  # were made with for everything after it
+  module CheckedAddresses
+    def initialize(host, *arguments, addresses:, **options)
+      @checked_addresses = addresses
+      super(host, *arguments, **options)
+    end
+
+    private
+
+    def tcp_socket(_host, port)
+      RemoteHost.first_to_connect(@checked_addresses, timeout: open_timeout) do |address, seconds|
+        socket = Socket.tcp(address, port, connect_timeout: seconds)
+        # As Net::IMAP does itself: a connection that waits for mail is quiet for minutes
+        socket.setsockopt(:SOCKET, :KEEPALIVE, true)
+        socket
+      rescue Errno::ETIMEDOUT
+        raise Net::OpenTimeout, "Connecting to #{address}:#{port} timed out"
+      end
+    end
+  end
+
+  class Imap < Net::IMAP
+    include CheckedAddresses
+  end
+
+  class Smtp < Net::SMTP
+    include CheckedAddresses
   end
 
   def self.verify_addresses!(host, allow_private: private_networks_allowed?)

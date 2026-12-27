@@ -181,9 +181,9 @@ class WebPushDeliveryTest < ActiveSupport::TestCase
   test "caps payload body at 1,000 characters" do
     sub = PushSubscription.subscribe!(user: @recipient, **sample_push_subscription_params)
     sent_payloads = []
-    original_send = WebPush.method(:payload_send)
+    original_send = PushNotifications.method(:payload_send)
 
-    WebPush.define_singleton_method(:payload_send) do |**kwargs|
+    PushNotifications.define_singleton_method(:payload_send) do |**kwargs|
       sent_payloads << JSON.parse(kwargs[:message])
       original_send.call(**kwargs)
     end
@@ -208,7 +208,7 @@ class WebPushDeliveryTest < ActiveSupport::TestCase
     assert_equal 1000, body.length
     assert body.end_with?("...")
   ensure
-    WebPush.define_singleton_method(:payload_send, original_send) if original_send
+    PushNotifications.define_singleton_method(:payload_send, original_send) if original_send
   end
 
   test "skips subscription on 429 without deleting or retrying and honours Retry-After" do

@@ -142,10 +142,7 @@ class CaldavSyncService
     ics_data = Caldav::EventIcalendar.new(event).to_ical
     url = url_for_new(event)
 
-    response = http_client.put(url) do |req|
-      req.headers["Content-Type"] = "text/calendar; charset=utf-8"
-      req.body = ics_data
-    end
+    response = put(url, ics_data)
 
     check_change!(response, "Failed to create event")
 
@@ -161,13 +158,7 @@ class CaldavSyncService
     url = address_of(event) || url_for_new(event)
     ics_data = Caldav::EventIcalendar.new(event).to_ical
 
-    response = with_current_etag(url, event.etag) do |if_match|
-      http_client.put(url) do |req|
-        req.headers["Content-Type"] = "text/calendar; charset=utf-8"
-        req.headers["If-Match"] = if_match if if_match
-        req.body = ics_data
-      end
-    end
+    response = with_current_etag(url, event.etag) { |if_match| put(url, ics_data, if_match: if_match) }
 
     check_change!(response, "Failed to update event")
 
@@ -211,22 +202,50 @@ class CaldavSyncService
 
   private
 
-  # Checks the host of every request, including URLs that came from the server's responses
-  class RemoteHostCheck < Faraday::Middleware
-    def on_request(env)
-      RemoteHost.verify!(env.url.host)
+  # What a connection that can't be made, or that breaks, raises
+  NETWORK_ERRORS = [ SystemCallError, SocketError, IOError, Timeout::Error, Net::ProtocolError,
+                     Net::HTTPBadResponse, Net::HTTPHeaderSyntaxError ].freeze
+
+  def put(url, ics_data, if_match: nil)
+    send_request(Net::HTTP::Put, url, body: ics_data, headers: { "Content-Type" => "text/calendar; charset=utf-8", "If-Match" => if_match })
+  end
+
+  # A request about one event, which follows no redirects. Network trouble raises
+  # ConnectionError, which the jobs that send changes try again.
+  def send_request(request_class, url, body: nil, headers: {})
+    result_of(request_to(URI.parse(url), request_class, body, headers))
+  rescue *NETWORK_ERRORS => e
+    raise ConnectionError, "Connection failed: #{e.message}"
+  end
+
+  # Every request goes through here: its host is checked, also when the URL came from the
+  # server's responses, and the connection goes to the addresses that were checked
+  def request_to(uri, request_class, body, headers)
+    begin
+      addresses = RemoteHost.addresses!(uri.hostname)
     rescue RemoteHost::Forbidden => e
       raise ConnectionError, e.message
     end
-  end
 
-  # Network trouble raises ConnectionError, which the jobs that send changes try again
-  class NetworkErrors < Faraday::Middleware
-    def call(env)
-      super
-    rescue Faraday::ConnectionFailed, Faraday::TimeoutError => e
-      raise ConnectionError, "Connection failed: #{e.message}"
+    http = Net::HTTP.new(uri.hostname, uri.port)
+    if uri.scheme == "https"
+      http.use_ssl = true
+      http.verify_mode = OpenSSL::SSL::VERIFY_PEER
+      http.cert_store = OpenSSL::X509::Store.new
+      http.cert_store.set_default_paths
     end
+    http.open_timeout = 10
+    http.read_timeout = 30
+    http.write_timeout = 30
+    # Net::HTTP would repeat a PUT or DELETE by itself, with an etag the first one may have changed
+    http.max_retries = 0
+
+    request = request_class.new(uri.request_uri)
+    request.basic_auth(@account.username, @account.password)
+    headers.compact.each { |name, value| request[name] = value }
+    request.body = body if body
+
+    RemoteHost.start_http(http, addresses) { |connection| connection.request(request) }
   end
 
   def url_for_new(event)
@@ -266,20 +285,18 @@ class CaldavSyncService
     nil
   end
 
-  def http_client
-    @http_client ||= Faraday.new do |f|
-      f.use NetworkErrors
-      f.use RemoteHostCheck
-      f.request :authorization, :basic, @account.username, @account.password
-      f.options.timeout = 30
-      f.options.open_timeout = 10
-      f.adapter Faraday.default_adapter
-    end
+  def result_of(response)
+    OpenStruct.new(
+      status: response.code.to_i,
+      body: response.body,
+      success?: response.is_a?(Net::HTTPSuccess),
+      headers: response.each_header.to_h
+    )
   end
 
   def delete_resource(href, etag)
     response = with_current_etag(href, etag) do |if_match|
-      http_client.delete(href) { |req| req.headers["If-Match"] = if_match if if_match }
+      send_request(Net::HTTP::Delete, href, headers: { "If-Match" => if_match })
     end
 
     # 404: the event is gone already
@@ -295,7 +312,7 @@ class CaldavSyncService
     response = yield(etag.present? ? %("#{etag}") : nil)
     return response unless response.status == 412
 
-    current = http_client.head(url)
+    current = send_request(Net::HTTP::Head, url)
     current.success? ? yield(current.headers["etag"].presence) : current
   end
 
@@ -329,21 +346,6 @@ class CaldavSyncService
 
   def make_webdav_request(method, url, body, extra_headers = {}, redirects: MAX_REDIRECTS)
     uri = URI.parse(url)
-    begin
-      RemoteHost.verify!(uri.host)
-    rescue RemoteHost::Forbidden => e
-      raise ConnectionError, e.message
-    end
-    http = Net::HTTP.new(uri.host, uri.port)
-    if uri.scheme == "https"
-      http.use_ssl = true
-      http.verify_mode = OpenSSL::SSL::VERIFY_PEER
-      http.cert_store = OpenSSL::X509::Store.new
-      http.cert_store.set_default_paths
-    end
-    http.open_timeout = 10
-    http.read_timeout = 30
-
     request_class = case method.upcase
     when "PROPFIND" then Propfind
     when "REPORT" then Report
@@ -351,13 +353,7 @@ class CaldavSyncService
     else raise ArgumentError, "Unsupported WebDAV method: #{method}"
     end
 
-    request = request_class.new(uri.request_uri)
-    request.basic_auth(@account.username, @account.password)
-    request["Content-Type"] = "application/xml; charset=utf-8"
-    extra_headers.each { |k, v| request[k] = v }
-    request.body = body if body
-
-    response = http.request(request)
+    response = request_to(uri, request_class, body, { "Content-Type" => "application/xml; charset=utf-8" }.merge(extra_headers))
 
     if response.is_a?(Net::HTTPRedirection) && redirects.positive? && (location = same_host_location(uri, response["location"]))
       return make_webdav_request(method, location, body, extra_headers, redirects: redirects - 1)
@@ -366,13 +362,7 @@ class CaldavSyncService
     # The same username and password get the same answer for every calendar
     raise AuthenticationError, Calendars::Account::AUTHENTICATION_FAILED if response.is_a?(Net::HTTPUnauthorized)
 
-    # Wrap in a simple struct to match interface
-    OpenStruct.new(
-      status: response.code.to_i,
-      body: response.body,
-      success?: response.is_a?(Net::HTTPSuccess),
-      headers: response.to_hash
-    )
+    result_of(response)
   end
 
   def same_host_location(uri, location)
@@ -572,7 +562,7 @@ class CaldavSyncService
     calendar.events.where("uid LIKE ?", "%@#{uid_suffix}").where.not(remote_href: nil).find_each do |event|
       next unless (href = address_of(event))
 
-      response = http_client.head(href)
+      response = send_request(Net::HTTP::Head, href)
       if response.status == 404
         Rails.logger.info("Event #{event.uid} no longer exists on server, deleting locally")
         event.destroy

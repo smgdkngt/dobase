@@ -48,6 +48,65 @@ class RemoteHostTest < ActiveSupport::TestCase
     end
   end
 
+  test "the addresses to connect to are the ones that were checked, and in development the name" do
+    assert_equal [ "203.0.113.10" ], RemoteHost.addresses!("mail.example.com")
+    assert_equal [ "fd00::1" ], with_env("ALLOW_PRIVATE_NETWORK_HOSTS" => "true") { RemoteHost.addresses!("[fd00::1]") }
+
+    environment = Rails.env
+    Rails.env = "development"
+    assert_equal [ "localhost" ], RemoteHost.addresses!("localhost")
+  ensure
+    Rails.env = environment if environment
+  end
+
+  test "addresses are tried in turn, IPv4 first, until one takes the connection" do
+    tried = []
+    connection = RemoteHost.first_to_connect([ "2001:db8::1", "203.0.113.1", "203.0.113.2" ], timeout: 10) do |address, _seconds|
+      tried << address
+      raise Errno::ENETUNREACH if tried.size < 3
+      :connected
+    end
+
+    assert_equal :connected, connection
+    assert_equal [ "203.0.113.1", "203.0.113.2", "2001:db8::1" ], tried
+  end
+
+  test "the addresses share the time there is" do
+    clock = RemoteHost.method(:now)
+    time = 0
+    RemoteHost.define_singleton_method(:now) { time }
+
+    given = []
+    assert_raises(Net::OpenTimeout) do
+      RemoteHost.first_to_connect([ "203.0.113.1", "203.0.113.2", "203.0.113.3" ], timeout: 20) do |_address, seconds|
+        given << seconds
+        time += seconds
+        raise Net::OpenTimeout
+      end
+    end
+    assert_equal [ 10, 5, 5 ], given
+    assert_equal 20, RemoteHost.first_to_connect([ "203.0.113.1" ], timeout: 20) { |_address, seconds| seconds }
+  ensure
+    RemoteHost.define_singleton_method(:now, clock)
+  end
+
+  test "when no address answers, the first one says why" do
+    error = assert_raises(SystemCallError) do
+      RemoteHost.first_to_connect([ "2001:db8::1", "203.0.113.1" ], timeout: 10) do |address, _seconds|
+        raise address.include?(":") ? Errno::EADDRNOTAVAIL : Errno::ECONNREFUSED
+      end
+    end
+    assert_kind_of Errno::ECONNREFUSED, error
+  end
+
+  test "a certificate that is refused isn't a reason to try another address" do
+    tried = 0
+    assert_raises(OpenSSL::SSL::SSLError) do
+      RemoteHost.first_to_connect([ "203.0.113.1", "203.0.113.2" ], timeout: 10) { tried += 1; raise OpenSSL::SSL::SSLError }
+    end
+    assert_equal 1, tried
+  end
+
   private
 
   def with_failing_lookup(code)

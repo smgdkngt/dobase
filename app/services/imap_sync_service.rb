@@ -439,7 +439,7 @@ class ImapSyncService
   # open_timeout: how long to wait for the server to take the connection (Net::IMAP's own default is 30 seconds)
   def connect(open_timeout: nil)
     begin
-      RemoteHost.verify!(@account.imap_host)
+      addresses = RemoteHost.addresses!(@account.imap_host)
     rescue RemoteHost::LookupFailed => e
       raise Unreachable, e.message
     rescue RemoteHost::Forbidden => e
@@ -454,8 +454,9 @@ class ImapSyncService
       false
     end
 
-    imap = Net::IMAP.new(
+    imap = RemoteHost::Imap.new(
       @account.imap_host,
+      addresses: addresses,
       port: @account.imap_port,
       ssl: ssl_options,
       **{ open_timeout: open_timeout }.compact
