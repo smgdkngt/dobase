@@ -14,6 +14,19 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
   # processors, never fewer than four. PARALLEL_WORKERS still decides when it is set.
   parallelize(workers: [ (Concurrent.available_processor_count || Concurrent.processor_count).floor / 2, 4 ].max)
 
+  # Every worker looks for its port in a hundred of its own. Left to itself Capybara asks the
+  # system for a free one, lets go of it and binds it a moment later, so two workers starting
+  # together can end up with the same port. The second then takes the first one's server for its
+  # own (they are forks, so even the app's object_id is the same) and tests against its database.
+  parallelize_setup do |worker|
+    first = 20_000 + (worker * 100)
+    Capybara.server_port = (first...(first + 100)).find do |port|
+      TCPServer.new(Capybara.server_host || "127.0.0.1", port).close || true
+    rescue Errno::EADDRINUSE
+      false
+    end
+  end
+
   # Chrome warns that the fixtures' password, "password", was found in a data breach. After the
   # first sign-in in a new browser, that warning takes the keyboard and keys never reach the page.
   driven_by :selenium, using: :headless_chrome, screen_size: [ 1400, 1400 ] do |options|
