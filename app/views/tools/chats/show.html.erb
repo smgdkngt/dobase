@@ -22,6 +22,8 @@
      data-chat-user-id-value="<%= current_user.id %>"
      data-chat-can-moderate-value="<%= @tool.owned_by?(current_user) %>"
      data-chat-read-url-value="<%= tool_chat_read_path(@tool) %>"
+     data-chat-messages-url-value="<%= tool_chat_messages_path(@tool, first_unread_id: @first_unread_id) %>"
+     data-chat-ends-early-value="<%= @has_newer %>"
      <%# A mention or a search hit: the page opens on that message, not the newest %>
      <% if @focus %>data-chat-found-value="<%= @focus.id %>"<% end %>
      <%= tag.attributes(drop_attributes(tool: @tool, url: tool_chat_messages_path(@tool), done: _("Posted in %{display_name}", display_name: @tool.display_name))) %>>
@@ -42,7 +44,7 @@
     <!-- Main chat area -->
     <div class="flex-1 flex flex-col overflow-hidden min-h-0">
       <!-- Messages container -->
-      <%= turbo_stream_from @chat %>
+      <%= turbo_stream_from @chat, data: { chat_target: "line" } %>
       <div class="relative flex-1 flex flex-col overflow-hidden min-h-0">
         <%# The arrow keys start from the newest message (arrow_keys_controller.js) %>
         <div class="chat-scroll"

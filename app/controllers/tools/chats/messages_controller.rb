@@ -23,10 +23,15 @@ module Tools
       # The page back through the chat: the messages just before params[:before]
       # go in above the ones already on the page, and the "load older" trigger
       # is replaced with one that asks for the page before this one.
+      #
+      # With params[:from] instead: the messages from that moment on, as the page
+      # would draw them. An open chat whose line was down lays them beside its own.
       def index
         @chat = @tool.chat
-        @messages, @has_more = @chat.page_of_messages(before: params[:before])
         @first_unread_id = Integer(params[:first_unread_id], exception: false)
+        return render_messages_from(params[:from]) if params.key?(:from)
+
+        @messages, @has_more = @chat.page_of_messages(before: params[:before])
 
         render turbo_stream: [
           # The page already opens with this day's separator, above the message
@@ -93,6 +98,16 @@ module Tools
       end
 
       private
+
+      def render_messages_from(moment)
+        time = Time.iso8601(moment) if moment.present?
+        messages, has_more = @chat.messages_from(time)
+
+        render partial: "tools/chats/messages_from", formats: :html,
+          locals: { messages: messages, next_from: (messages.last.created_at if has_more), first_unread_id: @first_unread_id }
+      rescue ArgumentError
+        head :bad_request
+      end
 
       # The message the page opened with was the first of its group, so it drew
       # its author's name and avatar. Now that the message before it is on the

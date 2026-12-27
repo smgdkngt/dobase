@@ -6,10 +6,18 @@ import { play, unseen } from "services/sound"
 import { drawnScale, forgetInAddress, openPage } from "services/tile"
 import { _, n_ } from "services/i18n"
 import { clipboardFiles, droppedFiles, isExternalFileDrag, mergeFiles } from "services/chat_files"
+import { catchUpSteps, everythingFrom } from "services/chat_catch_up"
+import { refresher } from "services/live"
+
+// How long a page of missed messages may take to come, and how often and how soon it is
+// asked for again when it didn't
+const CATCH_UP_TIMEOUT_MS = 10000
+const CATCH_UP_TRIES = 5
+const CATCH_UP_AGAIN_MS = 5000
 
 export default class extends Controller {
-  static targets = ["messages", "typingIndicator", "fileInput", "filePreview", "form", "replyPreview", "replyToId", "replyAuthor", "replyContent", "imagePreviewTemplate", "filePreviewTemplate", "olderMessages", "olderMessagesTrigger", "olderMessagesPlaceholder", "unreadDivider", "newMessagesPill", "newMessagesLabel"]
-  static values = { chatId: Number, userId: Number, readUrl: String, canModerate: Boolean, found: Number }
+  static targets = ["line", "messages", "typingIndicator", "fileInput", "filePreview", "form", "replyPreview", "replyToId", "replyAuthor", "replyContent", "imagePreviewTemplate", "filePreviewTemplate", "olderMessages", "olderMessagesTrigger", "olderMessagesPlaceholder", "unreadDivider", "newMessagesPill", "newMessagesLabel"]
+  static values = { chatId: Number, userId: Number, readUrl: String, canModerate: Boolean, found: Number, messagesUrl: String, endsEarly: Boolean }
 
   connect() {
     this.selectedFiles = []
@@ -22,6 +30,8 @@ export default class extends Controller {
     this.unseenNewCount = 0
     this.unreadAnchor = null
     this.internalDrag = false
+    this.catchingUp = null
+    this.missed = refresher({ draw: () => this.catchUp(), busy: () => Boolean(this.catchingUp) })
 
     this.boundTurboRender = this.handleTurboRender.bind(this)
     document.addEventListener("turbo:before-stream-render", this.boundTurboRender)
@@ -72,6 +82,9 @@ export default class extends Controller {
     this.settling?.disconnect()
     clearTimeout(this.holdingFound)
     clearTimeout(this.holdingUnread)
+    clearTimeout(this.catchingUpAgain)
+    this.missed.stop()
+    this.asking?.abort()
     if (this.hasMessagesTarget) this.messagesTarget.removeEventListener("scroll", this.boundScrolled)
     if (this.typingTimeout) clearTimeout(this.typingTimeout)
   }
@@ -184,10 +197,178 @@ export default class extends Controller {
     this.channel.perform("stop_typing")
   }
 
+  // What was missed while the line was down
+  //
+  // Messages come over Turbo's own line, not over the one ChatChannel is on. Turbo marks
+  // its element "connected" while it hears its stream; the mark coming a second time is
+  // a line that was down, and what was said meanwhile was said to nobody here.
+  lineTargetConnected(line) {
+    let heardBefore = line.hasAttribute("connected")
+    this.lineWatcher?.disconnect()
+    this.lineWatcher = new MutationObserver(() => {
+      if (!line.hasAttribute("connected")) return
+      if (heardBefore) {
+        this.catchUpTries = 0
+        this.missed.changed()
+      }
+      heardBefore = true
+    })
+    this.lineWatcher.observe(line, { attributeFilter: ["connected"] })
+  }
+
+  lineTargetDisconnected(line) {
+    if (!this.hasLineTarget || this.lineTarget === line) this.lineWatcher?.disconnect()
+  }
+
+  // The messages on the page and everything after them are asked for again and laid beside
+  // what is here. What comes over the line in the meantime waits (handleTurboRender): it
+  // may be newer than the answer, which would then put back what was just changed.
+  catchUp() {
+    if (!this.hasMessagesTarget) return
+
+    clearTimeout(this.catchingUpAgain)
+    const asking = this.asking = new AbortController()
+    this.catchingUp = this.askForMessages(asking.signal)
+      .then((parts) => { if (!asking.signal.aborted) this.showCaughtUp(parts) })
+      .catch((error) => {
+        if (asking.signal.aborted) return
+        console.error("Failed to catch up with the chat:", error)
+        // (signed out, or no longer in this chat: the answer stays the same)
+        if (error.final || ++this.catchUpTries >= CATCH_UP_TRIES) return
+        this.catchingUpAgain = setTimeout(() => this.missed.changed(), CATCH_UP_AGAIN_MS)
+      })
+      .finally(() => { this.catchingUp = null })
+  }
+
+  askForMessages(signal) {
+    const shown = Array.from(this.messageList.children).filter((child) => child.dataset.messageId)
+    const until = shown.at(-1)?.dataset.messageSentAt || ""
+
+    return everythingFrom((from) => this.askForPage(from, signal), shown[0]?.dataset.messageSentAt || "", {
+      key: partKey,
+      // A page that ends before the newest message only needs what it shows
+      enough: (next) => this.endsEarlyValue && next > until
+    })
+  }
+
+  async askForPage(from, signal) {
+    const url = new URL(this.messagesUrlValue, window.location.origin)
+    url.searchParams.set("from", from)
+    const response = await fetch(url, {
+      // (a script's request: the server would take a page for the one you were last on)
+      headers: { "Accept": "text/html", "X-Requested-With": "XMLHttpRequest" },
+      redirect: "manual",
+      signal: AbortSignal.any([signal, AbortSignal.timeout(CATCH_UP_TIMEOUT_MS)])
+    })
+    if (!response.ok) throw Object.assign(new Error(`status ${response.status}`), { final: response.status < 500 })
+
+    const template = document.createElement("template")
+    template.innerHTML = await response.text()
+    const children = Array.from(template.content.children)
+    return {
+      parts: children.filter(partKey),
+      next: children.at(-1)?.dataset.chatNextFrom ?? null
+    }
+  }
+
+  showCaughtUp(now) {
+    const list = this.messageList
+    const shown = partsIn(list)
+    const versions = (parts) => Array.from(parts, ([key, part]) => ({ key, version: partVersion(part) }))
+    const steps = catchUpSteps(versions(shown), versions(now), { insert: !this.endsEarlyValue })
+    const follow = this.atNewestMessage
+    const place = this.readingPlace()
+
+    steps.remove.forEach((key) => shown.get(key).remove())
+    steps.replace.forEach((key) => {
+      // A message being rewritten here keeps its form, and what is typed in it
+      if (!shown.get(key).querySelector("rhino-editor")) shown.get(key).replaceWith(now.get(key))
+    })
+    const sending = list.querySelector("[data-chat-sending]")
+    const inPlace = partsIn(list)
+    steps.insert.forEach(({ key, before }) => {
+      list.insertBefore(now.get(key), before ? inPlace.get(before) : sending)
+      inPlace.set(key, now.get(key))
+    })
+    inPlace.forEach((part, key) => this.catchUpReactions(part, now.get(key)))
+    this.pageBackFromOldest()
+
+    const missed = steps.insert.filter(({ key }) => !shown.has(key)).map(({ key }) => now.get(key)).filter((part) => part.dataset.messageId)
+    const isOwn = (message) => Number(message.dataset.messageUserIdValue) === this.userIdValue
+    if (missed.some(isOwn)) this.#sent()
+
+    if (follow) {
+      this.scrollToBottom()
+      if (missed.length > 0 && document.hasFocus()) this.markAsRead()
+    } else {
+      this.returnTo(place)
+      this.unseenNewCount += missed.filter((message) => !isOwn(message)).length
+      this.updateNewMessagesPill()
+    }
+  }
+
+  // The reactions are sent as a row of their own, and so differ without the message
+  // having another version
+  catchUpReactions(message, now) {
+    const row = message.querySelector("[data-reactions-target='row']")
+    const rowNow = message === now ? null : now?.querySelector("[data-reactions-target='row']")
+    if (row && rowNow && reactionsIn(row) !== reactionsIn(rowNow)) row.replaceWith(rowNow)
+  }
+
+  // The link to older messages names the oldest one on the page, which may be gone now
+  pageBackFromOldest() {
+    const oldest = Array.from(this.messageList.children).find((child) => child.dataset.messageId)
+    if (!oldest || !this.hasOlderMessagesTriggerTarget) return
+
+    const url = new URL(this.olderMessagesTriggerTarget.href)
+    url.searchParams.set("before", oldest.dataset.messageId)
+    this.olderMessagesTriggerTarget.href = url.pathname + url.search
+  }
+
+  // The messages in sight and how far down each is, to put the first that is still there
+  // back where it was. Not where it is drawn: a message eases in from a little lower.
+  readingPlace() {
+    const list = this.messagesTarget.getBoundingClientRect()
+    return Array.from(this.messageList.children)
+      .filter((child) => {
+        const { top, bottom } = child.getBoundingClientRect()
+        return child.dataset.messageId && bottom > list.top && top < list.bottom
+      })
+      .map((message) => ({ id: message.id, down: message.offsetTop - this.messagesTarget.scrollTop }))
+  }
+
+  returnTo(place) {
+    const kept = place.find(({ id }) => document.getElementById(id))
+    if (!kept) return
+
+    // (counted from the top of what is in sight: most browsers have held the place already)
+    this.messagesTarget.scrollTop = document.getElementById(kept.id).offsetTop - kept.down
+    this.lastTop = this.messagesTarget.scrollTop
+  }
+
+  get messageList() {
+    return document.getElementById(this.partId("messages"))
+  }
+
+  // What is for another part of the page (another chat, another tile) needn't wait
+  waitsForCatchingUp(streamElement) {
+    if (!this.catchingUp) return false
+
+    const target = document.getElementById(streamElement.getAttribute("target"))
+    return !target || this.element.contains(target)
+  }
+
   // Turbo Stream handling
   handleTurboRender(event) {
     const fallback = event.detail.render
-    event.detail.render = (streamElement) => {
+    event.detail.render = async (streamElement) => {
+      if (this.waitsForCatchingUp(streamElement)) {
+        await this.catchingUp
+        // A new message that the chat caught up with stands where it belongs already
+        const id = this.incomingMessage(streamElement)?.id
+        if (id && document.getElementById(id)) return
+      }
+
       // A page of older messages goes in above what the reader is looking at:
       // hold their place instead of dropping them back at the newest message.
       if (this.isOlderMessagesStream(streamElement)) {
@@ -674,4 +855,23 @@ export default class extends Controller {
   get #editor() {
     return this.element.querySelector("rhino-editor")?.editor
   }
+}
+
+// What catching up lays side by side: the messages and the days between them by their id,
+// and the New line. What else is in the list (the empty state, a message on its way) has
+// no key and is left alone.
+function partKey(element) {
+  return element.id || (element.dataset.chatTarget === "unreadDivider" ? "unread" : "")
+}
+
+function partsIn(list) {
+  return new Map(Array.from(list.children).filter(partKey).map((part) => [partKey(part), part]))
+}
+
+function partVersion(part) {
+  return part.dataset.messageVersion ?? part.textContent.trim()
+}
+
+function reactionsIn(row) {
+  return Array.from(row.querySelectorAll("[data-emoji]"), (pill) => `${pill.dataset.emoji} ${pill.dataset.userIds}`).join()
 }

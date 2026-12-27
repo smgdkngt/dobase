@@ -31,6 +31,17 @@ module Chats
       [ page.first(limit).reverse, page.size > limit ]
     end
 
+    # The messages from a moment on (from the first without one), oldest first. Answers a
+    # page of them and whether there are more: the next page is asked for from the moment
+    # of the last one here.
+    def messages_from(time, limit: MAX_MESSAGES_PER_PAGE)
+      scope = messages.with_associations.chronological
+      scope = scope.where(created_at: time..) if time
+
+      page = scope.limit(limit + 1).to_a
+      [ page.first(limit), page.size > limit ]
+    end
+
     # The messages around one (a mention, a search hit): a few before it, and after it
     # as far as the newest, up to a page's worth. Answers the messages, whether there
     # are older ones, and whether there are newer ones than the page shows.

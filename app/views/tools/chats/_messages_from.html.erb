@@ -1,0 +1,13 @@
+<%#
+  The messages from a moment on, for a chat page whose line was down for a while
+  (chat_controller.js#catchUp).
+
+  Required:
+    messages:        the messages, oldest first
+    next_from:       when the last of them was sent if there are more after it, else nil
+    first_unread_id: id of the message the page has its New line above, or nil
+%>
+<%= render "tools/chats/messages", messages: messages, first_unread_id: first_unread_id %>
+<% if next_from %>
+  <div data-chat-next-from="<%= next_from.utc.iso8601(6) %>"></div>
+<% end %>

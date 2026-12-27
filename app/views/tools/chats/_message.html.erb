@@ -25,6 +25,8 @@
      data-message-user-id-value="<%= message.user_id %>"
      data-reactions-url-value="<%= tool_chat_message_reactions_path(tool, message) %>"
      data-message-id="<%= message.id %>"
+     data-message-sent-at="<%= message.created_at.utc.iso8601(6) %>"
+     data-message-version="<%= chat_message_version(message, is_continuation) %>"
      data-message-author="<%= name %>"
      data-message-content="<%= truncate(message.body.to_plain_text, length: 100) %>"
      data-context-menu>
