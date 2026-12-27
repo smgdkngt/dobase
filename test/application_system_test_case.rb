@@ -18,9 +18,10 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
   # system for a free one, lets go of it and binds it a moment later, so two workers starting
   # together can end up with the same port. The second then takes the first one's server for its
   # own (they are forks, so even the app's object_id is the same) and tests against its database.
+  # Where in its hundred it starts differs per run (the workers' parent), for two runs at once.
   parallelize_setup do |worker|
     first = 20_000 + (worker * 100)
-    Capybara.server_port = (first...(first + 100)).find do |port|
+    Capybara.server_port = (first...(first + 100)).to_a.rotate(Process.ppid % 100).find do |port|
       TCPServer.new(Capybara.server_host || "127.0.0.1", port).close || true
     rescue Errno::EADDRINUSE
       false
