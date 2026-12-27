@@ -18,6 +18,21 @@ module PushNotifications
     /\A(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+notify\.windows\.com\z/
   ].freeze
 
+  # web-push makes the request, but would look the host up again to send it. This sends it
+  # to the addresses that were checked, and reads the answer as web-push does.
+  class Request < ::WebPush::Request
+    def deliver(uri, addresses)
+      http = Net::HTTP.new(uri.host, uri.port)
+      http.use_ssl = true
+      http.open_timeout = OPEN_TIMEOUT
+      http.read_timeout = READ_TIMEOUT
+
+      response = RemoteHost.start_http(http, addresses) { |connection| connection.post(uri.request_uri, body, headers) }
+      verify_response(response)
+      response
+    end
+  end
+
   @rate_limit_lock = Mutex.new
   @rate_limited_until = {}
 
@@ -74,7 +89,7 @@ module PushNotifications
   def payload_send(endpoint:, p256dh:, auth:, message:, ttl: DEFAULT_TTL, urgency: "normal")
     raise Error, "Web Push is not configured" unless configured?
 
-    verify_endpoint!(endpoint)
+    uri, addresses = checked_endpoint(endpoint)
 
     vapid = {
       subject: subject,
@@ -83,17 +98,13 @@ module PushNotifications
     }
     vapid[:pem] = private_key if private_key.to_s.include?("-----BEGIN")
 
-    ::WebPush.payload_send(
+    Request.new(
       message: message.to_s,
-      endpoint: endpoint.to_s,
-      p256dh: p256dh.to_s,
-      auth: auth.to_s,
+      subscription: { endpoint: endpoint.to_s, keys: { p256dh: p256dh.to_s, auth: auth.to_s } },
       vapid: vapid,
       ttl: ttl.to_i,
-      urgency: urgency.to_s,
-      open_timeout: OPEN_TIMEOUT,
-      read_timeout: READ_TIMEOUT
-    )
+      urgency: urgency.to_s
+    ).deliver(uri, addresses)
   end
 
   def allowed_endpoint_host?(host)
@@ -102,13 +113,17 @@ module PushNotifications
   end
 
   def verify_endpoint!(endpoint)
+    checked_endpoint(endpoint).first
+  end
+
+  # The endpoint's URI, and the addresses its host was checked to have
+  def checked_endpoint(endpoint)
     uri = URI.parse(endpoint.to_s)
     unless uri.is_a?(URI::HTTPS) && uri.host.present? && uri.port == 443 && uri.userinfo.nil? && allowed_endpoint_host?(uri.host)
       raise Error, "Invalid push endpoint"
     end
 
-    RemoteHost.verify_addresses!(uri.host, allow_private: false)
-    uri
+    [ uri, RemoteHost.verify_addresses!(uri.host, allow_private: false) ]
   rescue URI::Error, RemoteHost::Forbidden => error
     raise Error, error.message
   end

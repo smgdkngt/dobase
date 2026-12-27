@@ -156,8 +156,8 @@ class SmtpSendService
   end
 
   def build_smtp
-    RemoteHost.verify!(@account.smtp_host)
-    smtp = Net::SMTP.new(@account.smtp_host, @account.smtp_port)
+    addresses = RemoteHost.addresses!(@account.smtp_host)
+    smtp = RemoteHost::Smtp.new(@account.smtp_host, @account.smtp_port, addresses: addresses)
 
     if @account.smtp_tls
       # set_params brings the system's certificate authorities and a host name check;
