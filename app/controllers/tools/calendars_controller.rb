@@ -142,7 +142,9 @@ module Tools
         [ start_date.beginning_of_day, end_date.end_of_day ]
       end
 
-      occurrences = schedule.occurrences_between(first, last).map do |occurrence_start|
+      # From as long before as one lasts, up to a year: it may have begun the day before and run into this range
+      starts = schedule.occurrences_between(first - [ duration, 1.year ].min, last).select { |start| start >= first || start + duration > first }
+      occurrences = starts.map do |occurrence_start|
         event.build_occurrence(starts_at: occurrence_start, ends_at: occurrence_start + duration, recurrence_id: occurrence_start)
       end
 

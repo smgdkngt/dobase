@@ -231,5 +231,44 @@ module Tools
       assert_includes blocks.first.inner_html, "Delete this event"
       assert_includes blocks.first.inner_html, "Delete all events"
     end
+
+    test "a daily event that lasts for ages shows its week without going through all of them" do
+      @personal.events.create!(
+        uid: "ages@dobase", summary: "Ages", starts_at: Time.utc(1000, 1, 1, 9), ends_at: Time.utc(9000, 1, 1, 9),
+        recurrence_frequency: "daily", recurrence_end_type: "never"
+      )
+
+      Timeout.timeout(8) { get tool_calendar_path(@tool, week_start: "2029-01-01") }
+      assert_response :success
+    end
+
+    test "a repeating event that runs past midnight shows on the week it ends in, also over New Year" do
+      party = @personal.events.create!(
+        uid: "new-year@dobase", summary: "New Year's Eve",
+        starts_at: Time.utc(2028, 12, 31, 21), ends_at: Time.utc(2029, 1, 1, 2),
+        recurrence_frequency: "yearly", recurrence_end_type: "never"
+      )
+
+      # Sunday 31 December until Monday 1 January, which starts a week
+      get tool_calendar_path(@tool, week_start: "2029-01-01")
+      assert_select ".week-column [data-event-id='#{party.id}']", count: 1
+
+      get tool_calendar_path(@tool, week_start: "2028-12-25")
+      assert_select ".week-column [data-event-id='#{party.id}']", count: 1
+
+      # A year later it is on two days of one week
+      get tool_calendar_path(@tool, week_start: "2029-12-31")
+      assert_select ".week-column [data-event-id='#{party.id}']", count: 2
+    end
+
+    test "a repeating event that ended as the week began is not in it" do
+      late = @personal.events.create!(
+        uid: "late@dobase", summary: "Late shift", starts_at: Time.utc(2030, 1, 6, 22), ends_at: Time.utc(2030, 1, 7),
+        recurrence_frequency: "weekly", recurrence_days_of_week: [ "SU" ], recurrence_end_type: "never"
+      )
+
+      get tool_calendar_path(@tool, start: "2030-01-07")
+      assert_select ".week-column [data-event-id='#{late.id}']", count: 1
+    end
   end
 end
