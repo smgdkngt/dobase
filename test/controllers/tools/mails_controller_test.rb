@@ -42,7 +42,20 @@ module Tools
       end
     end
 
+    test "one sync that went wrong is no strip yet, an hour of them is" do
+      @account.update!(last_synced_at: 10.minutes.ago)
+      @account.mark_sync_error!("execution expired")
+      get tool_mails_path(@tool)
+      assert_select ".sync-problem", count: 0
+
+      travel 55.minutes
+      @account.mark_sync_error!("execution expired")
+      get tool_mails_path(@tool)
+      assert_select ".sync-problem"
+    end
+
     test "the reasons a sync stops are said in words" do
+      @account.update!(last_synced_at: 2.hours.ago)
       {
         "Couldn't reach imap.example.com: execution expired" => "the mail server didn't answer in time.",
         "Connection refused - connect(2) for \"imap.example.com\" port 993" => "the mail server refused the connection. Check the server name and port.",

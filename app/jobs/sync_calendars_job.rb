@@ -42,6 +42,6 @@ class SyncCalendarsJob < ApplicationJob
     # the last sync went wrong
     def shown(account)
       [ account.calendars.order(:id).pluck(:id, :name, :color, :enabled), account.events.count, account.events.maximum(:updated_at),
-        account.sync_error ]
+        account.sync_error, account.sync_stopped? ]
     end
 end

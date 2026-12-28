@@ -6,6 +6,8 @@ module EncryptedPassword
   SYNC_STATUSES = %w[pending syncing synced error].freeze
   # How long the scheduled sync leaves an account alone after its server turned the login down
   LOGIN_RETRY = 1.hour
+  # How long syncs go wrong before the tool's page says so above what it shows
+  HICCUP = 1.hour
   # How long an account goes without a sync before its tool's owners hear of it
   STALL_NOTICE = 24.hours
   # How long after that they hear it once more, when it still hasn't synced
@@ -48,6 +50,13 @@ module EncryptedPassword
 
   def sync_error?
     sync_status == "error"
+  end
+
+  # The last sync went wrong, and not as a hiccup that is over by the next one: by then none had
+  # gone well for an hour, or the login was turned down. As of that last sync and not of now, so
+  # it only changes when a sync ends, which is when open pages hear of it (SyncCalendarsJob).
+  def sync_stopped?
+    sync_error? && (authentication_failed? || last_synced_at.nil? || last_synced_at <= updated_at - HICCUP)
   end
 
   def mark_syncing!
