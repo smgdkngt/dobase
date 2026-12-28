@@ -167,7 +167,7 @@
   <% elsif invite.cancelled? %>
     <div class="px-4 py-3 bg-background-secondary border-t border-border-light flex flex-wrap items-center gap-3">
       <p class="text-sm text-text-secondary"><%= _("This event has been cancelled.") %></p>
-      <% if (accepted = invite.method == "CANCEL" && invite.accepted_invitation) && (calendar_tool = accepted.added_to_calendar&.account&.tool) %>
+      <% if (accepted = invite.method == "CANCEL" && invite.accepted_invitation) && (calendar_tool = accepted.calendar_for(Current.user)&.account&.tool) %>
         <p class="text-sm text-text-secondary"><%= _("It's still in your calendar.") %></p>
         <%= render "components/button",
             text: _("View in Calendar"),
@@ -178,7 +178,7 @@
             data: { turbo_frame: "_top" } %>
       <% end %>
     </div>
-  <% elsif invite.accepted? && (event = invite.created_event) && (calendar = invite.added_to_calendar) %>
+  <% elsif invite.accepted? && (event = invite.created_event) && (calendar = invite.calendar_for(Current.user)) %>
     <%# Where the invitation went, for as long as it is there: whoever opens this mail again, anywhere, sees it %>
     <div class="invite-added">
       <%= render "shared/icon", name: "calendar-check", size: 16, class: "invite-added-icon" %>

@@ -225,7 +225,8 @@ Calendar invitations received by email appear under `calendar_invites` in
 - `POST /tools/:tool_id/calendar/invites` with `{"invite_id": 42}` (and an
   optional `calendar_id`, defaulting to the default calendar) accepts the
   invitation, adds the event to the calendar, pushes it to the CalDAV server,
-  and returns `201` with the invitation, target `calendar`, and `event_id`.
+  and returns `201` with the invitation, target `calendar`, and `event_id`. `calendar` and `event_id`
+  are `null` for someone who can't open the calendar it went to.
   Only non-cancelled `REQUEST` invitations can be accepted (`422` otherwise).
 - `DELETE /tools/:tool_id/calendar/invites/:id` declines the invitation and
   returns `200` with the updated invitation (`"status": "declined"`).

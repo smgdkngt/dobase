@@ -79,6 +79,12 @@ module Calendars
         .where.not(id: id)
     end
 
+    # Where it was added, for someone who can open that calendar: a shared mailbox shows an
+    # invitation to people who aren't on the calendar it went to
+    def calendar_for(user)
+      added_to_calendar if user && added_to_calendar&.account&.tool&.accessible_by?(user)
+    end
+
     # For a cancellation: the earlier invitation that was added to a calendar, if any
     def accepted_invitation
       same_event_invitations.where(status: "accepted").where.not(created_event_id: nil).first
