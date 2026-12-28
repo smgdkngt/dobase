@@ -705,6 +705,16 @@ module Calendars
       end
     end
 
+    test "only days of the week go into the rule, so nothing else reaches the calendar server" do
+      event = build_event(recurrence_frequency: "weekly", recurrence_end_type: "never",
+        recurrence_days_of_week: [ "mo", "MO;UNTIL=20300101\r\nATTENDEE:mailto:someone@example.com", "WE", "nonsense", "WE" ])
+      event.calendar = calendars_calendars(:personal)
+      event.valid?
+
+      assert_equal "FREQ=WEEKLY;BYDAY=MO,WE", event.rrule
+      assert_no_match(/ATTENDEE/, Caldav::EventIcalendar.new(event).to_ical)
+    end
+
     private
 
     def build_event(overrides = {})
