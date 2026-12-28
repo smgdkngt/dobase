@@ -67,7 +67,7 @@ module Mails
       return if @html.blank?
 
       fragment = Loofah.html5_fragment(@html)
-      start = look_through(fragment)
+      look_through(fragment)
       start = fragment.css(STARTS).find { |candidate| trailing?(candidate) }
       return unless start
 
