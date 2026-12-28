@@ -319,7 +319,7 @@ class ImapSyncService
           remove_from_folder(imap, [ uids.last ])
         else
           message.uid = uids.last
-          message.clear_attribute_change(:uid)
+          message.clear_attribute_changes([ :uid ])
         end
       end
     end

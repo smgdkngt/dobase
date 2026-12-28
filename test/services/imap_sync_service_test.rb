@@ -187,10 +187,17 @@ class ImapSyncServiceTest < ActiveSupport::TestCase
     draft = mails_messages(:draft_message)
     server = FakeImapServer.new(folders: [ "INBOX", "INBOX.Drafts" ], message_ids: { [ "INBOX.Drafts", draft.message_id ] => [ 9 ] })
 
+    log = StringIO.new
+    Rails.logger.broadcast_to(logger = ActiveSupport::Logger.new(log))
     connect_to_imap(server) { @service.save_draft(draft) }
 
     assert_equal [ [ "INBOX.Drafts", [ :Draft, :Seen ] ] ], server.appended
+    assert_equal 9, draft.uid
+    assert_not draft.changed?
     assert_equal 9, draft.reload.uid
+    assert_not_includes log.string, "Failed to save draft"
+  ensure
+    Rails.logger.stop_broadcasting_to(logger)
   end
 
   test "a draft is saved with its attachments, next to its text and HTML" do
