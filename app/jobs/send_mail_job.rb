@@ -59,6 +59,9 @@ class SendMailJob < ApplicationJob
     message.account.tool.announce_change
     # Saved to the server's Drafts folder too, like any draft
     SyncDraftJob.perform_later(message.id)
+    # Who was taken off the mailbox meanwhile hears nothing more of its mail
+    return unless message.account.tool.accessible_by?(sender)
+
     MailNotSentNotifier.with(draft: message, error: reason, tool: message.account.tool).deliver(sender)
   end
 end

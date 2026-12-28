@@ -68,6 +68,15 @@ class SendMailJobTest < ActiveJob::TestCase
                  notification.message
   end
 
+  test "someone who was taken off the mailbox meanwhile isn't told that the mail didn't go out" do
+    @draft.account.tool.collaborators.where(user: @sender).delete_all
+
+    assert_no_difference(-> { @sender.notifications.count }) do
+      with_mail_server(-> { true }) { perform_enqueued_jobs(only: SendMailJob) { SendMailJob.perform_later(@draft, @sender) } }
+    end
+    assert_equal [ "Drafts", true, false ], @draft.reload.values_at(:folder, :draft, :sending)
+  end
+
   test "mail the mail server turned down isn't tried again" do
     attempts = 0
     smtp = SmtpTestHelper::FakeSmtp.new
