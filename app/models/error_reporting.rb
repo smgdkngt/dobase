@@ -16,6 +16,7 @@ module ErrorReporting
     ActionController::ParameterMissing
     ActionController::InvalidAuthenticityToken
     ActionController::UnknownFormat
+    ActiveStorage::UnrepresentableError
     ActionDispatch::Http::MimeNegotiation::InvalidType
   ].freeze
 
