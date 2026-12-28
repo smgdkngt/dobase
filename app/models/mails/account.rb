@@ -366,7 +366,7 @@ module Mails
 
       to_move = []
       in_archive_folder.each do |message|
-        if archived_here.any? { |other| other.message_id == message.message_id }
+        if archived_here.any? { |other| other.message_id == message.message_id && other.same_mail?(message) }
           message.destroy
         else
           to_move << message
