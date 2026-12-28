@@ -19,6 +19,38 @@ module Tools
       assert_includes response.body, "Team Meeting"
     end
 
+    test "a sync that went wrong says so above the week, with a way to try again and to the settings" do
+      account = calendars_accounts(:icloud_account)
+      account.update!(last_synced_at: Time.zone.parse("2026-11-15 09:41"))
+      account.mark_sync_error!(::Calendars::Account::AUTHENTICATION_FAILED)
+
+      travel_to(Time.zone.parse("2026-11-15 10:30")) { get tool_calendar_path(@tool) }
+
+      assert_select ".sync-problem[role='alert']" do
+        assert_select ".sync-problem-text", text: "Not updated since 09:41: the calendar server didn't accept the username or password."
+        assert_select "a[href='#{tool_calendar_sync_path(@tool)}'][data-turbo-method='post']", text: "Try again"
+        assert_select "a[href='#{edit_tool_path(@tool, tab: "calendar")}']", text: "Settings"
+      end
+    end
+
+    test "the reasons a calendar doesn't sync are said in words" do
+      {
+        "Connection failed: execution expired" => "the calendar server didn't answer in time.",
+        "Connection failed: Connection failed: Connection refused - connect(2)" => "the calendar server couldn't be reached. Check the CalDAV URL, or try again later.",
+        "Connection failed: getaddrinfo: Name or service not known" => "the server could not be found. Check the CalDAV URL.",
+        "Connection failed: certificate verify failed" => "no secure connection to the calendar server could be made.",
+        "No CalDAV server found at this address. Check the CalDAV URL." => "the calendar couldn't be synced (No CalDAV server found at this address. Check the CalDAV URL)."
+      }.each do |error, words|
+        assert_equal words, ::Calendars::ConnectionProblem.in_words(error)
+      end
+    end
+
+    test "a calendar that syncs has no strip above the week" do
+      get tool_calendar_path(@tool)
+
+      assert_select ".sync-problem", count: 0
+    end
+
     test "week view shows the days in the user's time zone" do
       users(:one).update!(timezone: "Eastern Time (US & Canada)")
       # Tuesday 22:00 in New York until 03:00 the next morning

@@ -38,8 +38,10 @@ class SyncCalendarsJob < ApplicationJob
   end
 
   private
-    # What a calendar's page shows of an account: its calendars and their events
+    # What a calendar's page shows of an account: its calendars and their events, and that
+    # the last sync went wrong
     def shown(account)
-      [ account.calendars.order(:id).pluck(:id, :name, :color, :enabled), account.events.count, account.events.maximum(:updated_at) ]
+      [ account.calendars.order(:id).pluck(:id, :name, :color, :enabled), account.events.count, account.events.maximum(:updated_at),
+        account.sync_error ]
     end
 end

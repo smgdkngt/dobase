@@ -1,0 +1,25 @@
+<%#
+  Sync problem component - a mail or calendar account isn't being updated, why, and what to do about it
+
+  Above what the tool shows, which would otherwise look like nothing new. Nothing while the sync is well.
+
+  Required:
+    account: A Mails::Account or Calendars::Account
+    text: Since when and why (mail_sync_problem, calendar_sync_problem)
+    sync_path: Where a sync is asked for
+    settings_tab: The account's tab in the tool's settings, for its owners
+%>
+<div class="sync-problem" role="alert">
+  <%= render "shared/icon", name: "alert-circle", size: 16, class: "shrink-0 mt-0.5" %>
+  <div class="min-w-0 flex-1">
+    <p class="sync-problem-text"><%= text %></p>
+    <div class="sync-problem-actions">
+      <%= render "components/button", text: _("Try again"), icon: "refresh-cw", size: :sm, variant: :secondary,
+            href: sync_path, method: :post %>
+      <% if account.tool.owned_by?(current_user) %>
+        <%= render "components/button", text: _("Settings"), icon: "settings", size: :sm, variant: :ghost,
+              href: edit_tool_path(account.tool, tab: settings_tab) %>
+      <% end %>
+    </div>
+  </div>
+</div>

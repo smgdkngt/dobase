@@ -24,6 +24,18 @@ class SyncStallNoticeTest < ActiveSupport::TestCase
     assert_equal "/tools/#{@tool.id}/edit?tab=email", notification.url
   end
 
+  test "a mailbox that still hasn't synced a week later is told once more, and then no more" do
+    @mail.update!(last_synced_at: 25.hours.ago)
+    @mail.tell_owners_of_stall
+
+    travel 6.days
+    assert_no_difference(-> { users(:one).notifications.count }) { @mail.tell_owners_of_stall }
+    travel 2.days
+    assert_difference(-> { users(:one).notifications.count }, 1) { @mail.tell_owners_of_stall }
+    travel 30.days
+    assert_no_difference(-> { users(:one).notifications.count }) { @mail.tell_owners_of_stall }
+  end
+
   test "a mailbox that synced again and stalled again is told again" do
     @mail.update!(last_synced_at: 25.hours.ago)
     @mail.tell_owners_of_stall

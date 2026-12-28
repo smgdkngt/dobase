@@ -68,6 +68,12 @@
     <%= render "components/button", text: _("New event"), icon: "plus", size: :sm, type: :button, data: { controller: "hotkey", action: "calendar#newEvent", hotkey: "n" } %>
   <% end %>
 
+  <%# A sync that went wrong would otherwise look like a week without news %>
+  <% if syncs && @calendar_account.sync_error? %>
+    <%= render "components/sync_problem", account: @calendar_account, text: calendar_sync_problem(@calendar_account),
+          sync_path: tool_calendar_sync_path(@tool), settings_tab: "calendar" %>
+  <% end %>
+
   <!-- Week grid -->
   <div class="tool-scroll-area calendar-week-container" id="calendar-week-container" data-calendar-target="grid" data-arrow-keys-target="scroller">
     <%= render "tools/calendars/week_grid",

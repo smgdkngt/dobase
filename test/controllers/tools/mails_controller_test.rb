@@ -35,8 +35,8 @@ module Tools
         get tool_mails_path(@tool)
       end
 
-      assert_select ".mail-sync-problem[role='alert']" do
-        assert_select ".mail-sync-problem-text", text: "Not updated since 09:41: the mail server didn't accept the username or password."
+      assert_select ".sync-problem[role='alert']" do
+        assert_select ".sync-problem-text", text: "Not updated since 09:41: the mail server didn't accept the username or password."
         assert_select "a[href='#{tool_sync_path(@tool)}'][data-turbo-method='post']", text: "Try again"
         assert_select "a[href='#{edit_tool_path(@tool, tab: "email")}']", text: "Settings"
       end
@@ -52,7 +52,7 @@ module Tools
       }.each do |error, words|
         @account.mark_sync_error!(error)
         get tool_mails_path(@tool)
-        assert_select ".mail-sync-problem-text", text: /: #{Regexp.escape(words)}\z/
+        assert_select ".sync-problem-text", text: /: #{Regexp.escape(words)}\z/
       end
     end
 
@@ -62,7 +62,7 @@ module Tools
 
       get tool_mails_path(@tool)
 
-      assert_select ".mail-sync-problem-text", text: "Couldn't get mail: the mail server didn't answer in time."
+      assert_select ".sync-problem-text", text: "Couldn't get mail: the mail server didn't answer in time."
     end
 
     test "collaborators see the sync problem but not the settings" do
@@ -72,7 +72,7 @@ module Tools
 
       get tool_mails_path(@tool)
 
-      assert_select ".mail-sync-problem" do
+      assert_select ".sync-problem" do
         assert_select "a", text: "Try again"
         assert_select "a", text: "Settings", count: 0
       end
@@ -82,7 +82,7 @@ module Tools
     test "a mailbox that syncs has no strip, and its owners reach the settings from its top bar's menu" do
       get tool_mails_path(@tool)
 
-      assert_select ".mail-sync-problem", count: 0
+      assert_select ".sync-problem", count: 0
       assert_select ".mail-topbar .tool-topbar-more a[href='#{edit_tool_path(@tool, tab: "email")}']", text: "Mailbox settings"
     end
 

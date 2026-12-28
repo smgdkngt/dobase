@@ -15,6 +15,11 @@ module CalendarsHelper
     [ [ chosen.nil? ? _("Add an alert") : _("None"), "" ] ] + choices
   end
 
+  # Why a calendar isn't updated, in a line above its week: since when, and why in words
+  def calendar_sync_problem(account)
+    "#{not_updated_since(account) || _("Couldn't get the calendar")}: #{Calendars::ConnectionProblem.in_words(account.sync_error)}"
+  end
+
   def navigate_date(date, direction)
     case direction.to_sym
     when :prev

@@ -354,6 +354,21 @@
     @apply static w-full h-auto cursor-text text-text-primary placeholder:text-text-tertiary;
   }
 
+  /* Above a mailbox or a calendar that isn't being updated (components/sync_problem) */
+  .sync-problem {
+    @apply flex items-start gap-2.5 px-3 py-2.5 border-b text-[0.8125rem] text-error;
+    border-color: color-mix(in srgb, var(--color-error) 35%, transparent);
+    background: var(--color-error-light);
+  }
+
+  .sync-problem-text {
+    @apply text-text-primary;
+  }
+
+  .sync-problem-actions {
+    @apply flex items-center gap-2 mt-2;
+  }
+
   /* How a mail or calendar account's sync goes (components/sync_status): heard, not seen, while all is well */
   .sync-status {
     @apply inline-flex items-center gap-1.5 shrink-0 text-xs text-text-tertiary whitespace-nowrap;

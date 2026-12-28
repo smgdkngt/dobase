@@ -79,20 +79,8 @@
   <% end %>
 
   <% if @mail_account.sync_error? %>
-    <div class="mail-sync-problem" role="alert">
-      <%= render "shared/icon", name: "alert-circle", size: 16, class: "shrink-0 mt-0.5" %>
-      <div class="min-w-0 flex-1">
-        <p class="mail-sync-problem-text"><%= mail_sync_problem(@mail_account) %></p>
-        <div class="mail-sync-problem-actions">
-          <%= render "components/button", text: _("Try again"), icon: "refresh-cw", size: :sm, variant: :secondary,
-                href: tool_sync_path(@tool), method: :post %>
-          <% if @tool.owned_by?(current_user) %>
-            <%= render "components/button", text: _("Settings"), icon: "settings", size: :sm, variant: :ghost,
-                  href: edit_tool_path(@tool, tab: "email") %>
-          <% end %>
-        </div>
-      </div>
-    </div>
+    <%= render "components/sync_problem", account: @mail_account, text: mail_sync_problem(@mail_account),
+          sync_path: tool_sync_path(@tool), settings_tab: "email" %>
   <% end %>
 
   <%# Narrow / phone column switcher tabs %>

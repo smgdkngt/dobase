@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 # A mail or calendar account that hasn't synced for a day: its tool's owners hear it
-# once (EncryptedPassword#tell_owners_of_stall), in the app and in their digest.
+# (EncryptedPassword#tell_owners_of_stall), and once more a week later, in the app and in their digest.
 class SyncStalledNotifier < Noticed::Event
   required_params :account, :tool, :since
 

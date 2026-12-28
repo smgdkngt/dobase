@@ -127,6 +127,17 @@ class SyncCalendarsJobTest < ActiveJob::TestCase
     assert_no_broadcasts(pages) { SyncCalendarsJob.perform_now(@account.id) }
   end
 
+  test "the pages that have the calendar open hear when its sync starts failing and when it works again, not each time in between" do
+    add_calendar
+    pages = PresenceChannel.broadcasting_for(@account.tool)
+
+    refused = stub_request(:any, /caldav\.example\.com\/cal\/work/).to_return(status: 401)
+    assert_broadcasts(pages, 1) { 2.times { SyncCalendarsJob.perform_now(@account.id) } }
+
+    remove_request_stub(refused)
+    assert_broadcasts(pages, 1) { SyncCalendarsJob.perform_now(@account.id) }
+  end
+
   test "the scheduled sync skips an account whose password was turned down, until its settings change or someone asks for a sync" do
     @account.mark_sync_error!(Calendars::Account::AUTHENTICATION_FAILED)
 
