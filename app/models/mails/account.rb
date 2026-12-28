@@ -60,11 +60,7 @@ module Mails
       junk_folder? ? VIEWS : VIEWS - [ "junk" ]
     end
 
-    # Images load straight away in mail from a trusted sender, and in your own
-    def shows_images_from?(address)
-      return false if address.blank?
-      address.casecmp?(email_address) || trusted_senders.exists?(email_address: address)
-    end
+    def trusts?(address) = address.present? && trusted_senders.exists?(email_address: address)
 
     def custom_folders
       return [] if synced_folders.blank?

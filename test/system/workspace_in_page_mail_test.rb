@@ -179,7 +179,7 @@ class WorkspaceInPageMailTest < ApplicationSystemTestCase
     find("#{MAIL} button[aria-label='Always show images from sender@example.com']").click
 
     assert_selector "#{MAIL} .email-images-note-quiet", text: "Images shown for this sender"
-    assert @tool.mail_account.shows_images_from?("sender@example.com")
+    assert @tool.mail_account.trusts?("sender@example.com")
     assert_selector "#{MAIL} .mail-subject", text: "Welcome to Dobase"
     assert_selector "#{MAIL} .mail-list-item", text: "Your weekly report"
     assert_no_text "Create your first tool"
