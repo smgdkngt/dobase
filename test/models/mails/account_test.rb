@@ -196,6 +196,24 @@ module Mails
     end
 
     # Mail without a Message-ID is known by its UID, and every folder counts its own
+    test "unarchiving takes along the archive's copy of a mail, not another mail with its Message-ID" do
+      @account.update!(archive_folder: "Archive")
+      mail = mails_messages(:inbox_read)
+      mail.update!(archived: true, uid: 7)
+      copy, other = [ mail.subject, "Something else" ].map.with_index do |subject, index|
+        @account.messages.create!(message_id: mail.message_id, folder: "Archive", uid: 20 + index, subject: subject, from_address: mail.from_address, sent_at: mail.sent_at, to_addresses: "[]").tap do |message|
+          # One folder has one mail with an ID, so they are tried one after the other
+          @account.unarchive([ mail.reload, message ])
+          mail.update!(archived: true)
+        end
+      end
+
+      assert_not Mails::Message.exists?(copy.id)
+      assert_equal "INBOX", other.reload.folder
+      assert_equal "INBOX", mail.reload.folder
+      assert_not_equal mail.message_id, other.message_id
+    end
+
     test "different mails with the same Message-ID all stay when they are moved or trashed" do
       %w[Clients Trash].each do |target|
         [ [ "INBOX", target ], %w[INBOX Receipts] ].each do |folders|

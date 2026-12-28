@@ -397,6 +397,16 @@ module Mails
         (sent_at == other.sent_at || (sent_at && other.sent_at && (sent_at - other.sent_at).abs < 1.minute))
     end
 
+    # The other way round: a folder that comes to be known as `folder` brings this mail along.
+    # A copy of what is there goes, another mail stays under an ID of its own.
+    def make_way_in(folder)
+      others = account.messages.where(folder: folder, message_id: message_id).where.not(id: id).to_a
+      return if others.empty?
+      return destroy if others.any? { |other| same_mail?(other) }
+
+      update!(message_id: id_of_its_own)
+    end
+
     # Into the server's trash, where Mails::Account#trash moves it on the server
     def move_to_trash!
       make_room_in(Account::TRASH)
@@ -544,7 +554,11 @@ module Mails
     def make_room_in(target_folder)
       same, others = account.messages.where(folder: target_folder, message_id: message_id).where.not(id: id).partition { |other| same_mail?(other) }
       same.each(&:destroy)
-      self.message_id = "#{SecureRandom.uuid}@#{account.imap_host}" if others.any?
+      self.message_id = id_of_its_own if others.any?
+    end
+
+    def id_of_its_own
+      "#{SecureRandom.uuid}@#{account.imap_host}"
     end
 
     def set_thread_id

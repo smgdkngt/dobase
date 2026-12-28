@@ -627,7 +627,7 @@ class ImapSyncService
     earlier = @account.messages.where(folder: server_name)
     return unless earlier.exists?
 
-    earlier.where(message_id: @account.messages.where(folder: folder).select(:message_id)).delete_all
+    earlier.where(message_id: @account.messages.where(folder: folder).select(:message_id)).find_each { |message| message.make_way_in(folder) }
     earlier.update_all(folder: folder, **(folder == Mails::Account::TRASH ? { trashed: true, trashed_at: Time.current } : {}))
   end
 

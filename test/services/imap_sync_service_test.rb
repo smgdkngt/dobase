@@ -393,6 +393,21 @@ class ImapSyncServiceTest < ActiveSupport::TestCase
     assert_equal "Done", @account.reload.archive_folder
   end
 
+  test "mail in a trash known by its own name before is only taken for a copy when it is the same mail" do
+    kept = mails_messages(:inbox_read)
+    kept.update!(folder: "Trash", trashed: true, uid: 4)
+    copy, other = [ kept.subject, "Something else" ].map.with_index do |subject, index|
+      message = @account.messages.create!(message_id: kept.message_id, folder: "Deleted Messages", uid: 5 + index, subject: subject, from_address: kept.from_address, sent_at: kept.sent_at, to_addresses: "[]")
+      @service.send(:adopt_special_folder, "Deleted Messages", "Trash")
+      message
+    end
+
+    assert_not Mails::Message.exists?(copy.id)
+    assert_equal [ "Trash", true, 6 ], [ other.reload.folder, other.trashed?, other.uid ]
+    assert_not_equal kept.message_id, other.message_id
+    assert Mails::Message.exists?(kept.id)
+  end
+
   test "the server's trash is known as Trash, and mail synced from it before is trashed mail" do
     earlier = mails_messages(:inbox_read)
     earlier.update!(folder: "Deleted Messages", uid: 5)
