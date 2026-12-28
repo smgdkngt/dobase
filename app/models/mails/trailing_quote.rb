@@ -24,13 +24,18 @@ module Mails
     # The HTML with its quote at the end inside <details class="mail-quote">, or as it was
     def self.fold_html(html)
       new(html).folded || html.to_s
+    rescue ArgumentError
+      # The fold is a level more than is read
+      html.to_s
     end
 
     # The HTML without its quote at the end
     def self.strip_html(html)
-      fragment = Loofah.html5_fragment(new(html).folded || html.to_s)
+      fragment = Loofah.html5_fragment(fold_html(html))
       fragment.css("details.mail-quote").each(&:remove)
       fragment.to_html
+    rescue ArgumentError
+      html.to_s
     end
 
     # A mail of text split into what was written and the "> " lines at its end, with the
@@ -62,6 +67,7 @@ module Mails
       return if @html.blank?
 
       fragment = Loofah.html5_fragment(@html)
+      start = look_through(fragment)
       start = fragment.css(STARTS).find { |candidate| trailing?(candidate) }
       return unless start
 
@@ -79,11 +85,32 @@ module Mails
     # Nothing written after it, at its own level (but for Outlook's header, which the mail
     # it answers follows) or around it
     def trailing?(node)
-      return false if node.ancestors.any? { |ancestor| ancestor.name == "details" }
+      around = node["id"] == "divRplyFwdMsg" ? node.parent : node
+      @ends[around.pointer_id] >= @last_words && !@folded.include?(node.pointer_id)
+    end
 
-      following_blank = ->(element) { element.next_sibling.nil? || siblings_after(element).all? { |sibling| blank?(sibling) } }
-      (node["id"] == "divRplyFwdMsg" || following_blank.(node)) &&
-        node.ancestors.take_while { |ancestor| ancestor.is_a?(Nokogiri::XML::Element) }.all?(&following_blank)
+    # Once through the whole mail, for what is asked of its elements after: which say
+    # something, where each ends, and where the last words are. Asking it of each element
+    # by itself takes ever longer the more of them there are.
+    def look_through(fragment)
+      @says = Set.new
+      @ends = {}
+      @folded = Set.new
+      @last_words = 0
+      look_at(fragment, in_details: false)
+    end
+
+    def look_at(node, in_details:)
+      id = node.pointer_id
+      @folded << id if in_details
+      inside = in_details || node.name == "details"
+      says = %w[img hr].include?(node.name) || ((node.text? || node.cdata?) && node.text.match?(/[^[:space:]]/))
+      own_words = says
+      node.children.each { |child| says = true if look_at(child, in_details: inside) }
+      @ends[id] = @ends.size + 1
+      @last_words = @ends[id] if own_words
+      @says << id if says
+      says
     end
 
     # Outlook draws a line above its header
@@ -119,11 +146,7 @@ module Mails
     end
 
     def blank?(node)
-      return true if node.comment?
-      return node.text.strip.empty? if node.text?
-      return false unless node.element?
-
-      %w[img hr].exclude?(node.name) && node.css("img, hr").empty? && node.text.gsub(/[[:space:]]/, "").empty?
+      !@says.include?(node.pointer_id)
     end
 
     # The quote and whatever follows it at its level go into the fold, where it was

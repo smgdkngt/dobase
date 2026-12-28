@@ -66,14 +66,15 @@ module Mails
     end
 
     def to_s
-      fragment = Loofah.html5_fragment(@html.to_s)
+      fragment = BoundedHtml.fragment(@html)
       # Scrubbing drops elements it doesn't allow but keeps their text, which for these isn't
       # meant to be read (like the JSON-LD in GitHub's notifications)
-      self.class.elements(fragment, "script", "template", "title").each(&:remove)
-      self.class.elements(fragment, "style").each { |style| style.content = Scrubber.without_hooks(style.content) }
+      styles, unread = self.class.elements(fragment, "script", "template", "title", "style").partition { |element| element.name == "style" }
+      unread.each(&:remove)
+      styles.each { |style| style.content = Scrubber.without_hooks(style.content) }
       fragment.scrub!(Scrubber.new)
       # A stylesheet is written out as it is, so it can only hold what stays inside it
-      self.class.elements(fragment, "style").each { |style| style.remove if style.content.match?(%r{</style}i) }
+      styles.each { |style| style.remove if style.content.match?(%r{</style}i) }
       fragment.to_html
     end
 

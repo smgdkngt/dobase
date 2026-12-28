@@ -18,31 +18,28 @@ module Mcp
 
     # `attributes` go on every link besides its href (a mail read here opens them elsewhere)
     def self.link(line, attributes: "")
-      html = +""
-      rest = 0
-      line.to_enum(:scan, URL).map { Regexp.last_match }.each do |match|
-        url = trim(match[0])
-        next if url.end_with?("://")
+      # Text and addresses in turn
+      line.split(/(#{URL})/).each_with_index.map do |part, index|
+        url = trim(part) if index.odd?
+        next ERB::Util.html_escape(part) if url.nil? || url.end_with?("://")
 
-        html << ERB::Util.html_escape(line[rest...match.begin(0)])
-        html << %(<a#{attributes} href="#{ERB::Util.html_escape(url)}">#{ERB::Util.html_escape(url)}</a>)
-        rest = match.begin(0) + url.length
-      end
-      html << ERB::Util.html_escape(line[rest..])
+        address = ERB::Util.html_escape(url)
+        %(<a#{attributes} href="#{address}">#{address}</a>#{ERB::Util.html_escape(part[url.length..])})
+      end.join
     end
 
     # Punctuation that ends a sentence isn't part of an address, nor is a ")"
     # that closes a bracket opened before it
     def self.trim(url)
-      loop do
-        if TRAILING.include?(url[-1])
-          url = url[...-1]
-        elsif url.end_with?(")") && url.count(")") > url.count("(")
-          url = url[...-1]
-        else
-          return url
-        end
+      unopened = url.count(")") - url.count("(")
+      length = url.length
+      url.reverse.each_char do |last|
+        break unless TRAILING.include?(last) || (last == ")" && unopened.positive?)
+
+        unopened -= 1 if last == ")"
+        length -= 1
       end
+      url[0, length]
     end
   end
 end

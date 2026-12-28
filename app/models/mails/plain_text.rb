@@ -17,7 +17,8 @@ module Mails
 
     def initialize(html, links: false)
       @links = links
-      @fragment = Loofah.html5_fragment(html.to_s)
+      # What goes out is what someone wrote here, and goes whole
+      @fragment = links ? Loofah.html5_fragment(html.to_s) : BoundedHtml.fragment(html)
       @fragment.css("style, script, title, head").each(&:remove)
     end
 
