@@ -23,7 +23,7 @@ module Tools
       test "create trusts the sender, and their mail shows its images" do
         post tool_mail_trusted_sender_path(@tool, @message)
 
-        assert @account.shows_images_from?("Sender@Example.com")
+        assert @account.trusts?("Sender@Example.com")
         get tool_mail_path(@tool, @message)
         assert_select "iframe[srcdoc*='https://tracker.example.com/logo.png']"
         # Said in passing, not in a box above every mail of theirs
@@ -42,7 +42,7 @@ module Tools
 
         delete tool_mail_trusted_sender_path(@tool, @message)
 
-        assert_not @account.shows_images_from?("sender@example.com")
+        assert_not @account.trusts?("sender@example.com")
       end
 
       # A tile that is part of the workspace's page sends its forms from the workspace's
@@ -84,8 +84,16 @@ module Tools
         assert_redirected_to tool_mails_url(@tool, folder: "archive")
       end
 
-      test "your own mail shows its images" do
-        assert @account.shows_images_from?("TestUser@example.com")
+      test "your own mail shows its images, and mail that came in under your address doesn't" do
+        own = mails_messages(:sent_message)
+        own.update!(from_address: "TestUser@example.com")
+        @message.update!(from_address: "TestUser@example.com")
+
+        assert own.shows_images?
+        assert_not @message.shows_images?
+
+        @account.trusted_senders.create!(email_address: "testuser@example.com")
+        assert @message.reload.shows_images?
       end
 
       test "a message from another account's mail trusts nobody" do

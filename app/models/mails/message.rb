@@ -291,10 +291,11 @@ module Mails
       folder == Account::JUNK && !trashed?
     end
 
-    # Images load straight away from a trusted sender (Account#shows_images_from?), never in
-    # junk: who it says it is from is what spam lies about, and an image tells it the mail was read
+    # Images load straight away from a trusted sender and in mail written here, never in junk: who
+    # it says it is from is what spam lies about, and an image tells it the mail was read. For the
+    # same reason mail that came in under your own address isn't your own.
     def shows_images?
-      !junk? && account.shows_images_from?(from_address)
+      !junk? && (draft? || folder == "Sent" || account.trusts?(from_address))
     end
 
     # Read and starred are the message's, whichever copy of it is changed: mail archived here
