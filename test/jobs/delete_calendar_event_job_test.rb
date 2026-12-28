@@ -32,6 +32,17 @@ class DeleteCalendarEventJobTest < ActiveJob::TestCase
     assert_requested deletion
   end
 
+  test "waits for a calendar that has to be found on the server again, and deletes the event there" do
+    account = @event.calendar.account
+    account.update!(caldav_url: "https://new.example.com/dav/", password: "typed-again")
+    assert_enqueued_with(job: DeleteCalendarEventJob) { DeleteCalendarEventJob.perform_now(@event_data) }
+
+    @event.calendar.update!(remote_url: "https://new.example.com/dav/personal/")
+    deletion = stub_request(:delete, "https://new.example.com/dav/personal/#{@event.uid}.ics").to_return(status: 204)
+    DeleteCalendarEventJob.perform_now(@event_data)
+    assert_requested deletion
+  end
+
   test "tries again when the server can't be reached or fails" do
     stub_request(:delete, @event.remote_href).to_timeout.then.to_return(status: 503)
 

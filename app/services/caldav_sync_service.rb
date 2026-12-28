@@ -80,7 +80,9 @@ class CaldavSyncService
   def sync_all_calendars
     return if @account.local?
 
-    calendars = @account.calendars.enabled.to_a
+    calendars = @account.calendars.enabled.with_address.to_a
+    raise SyncError, "The account was changed since this sync began" unless account_unchanged?
+
     failures = calendars.filter_map do |calendar|
       sync_calendar(calendar)
       nil
@@ -127,7 +129,7 @@ class CaldavSyncService
   # Asks the server whether the user can change a calendar and remembers the answer:
   # true when it's read-only, false when it isn't, nil when the server doesn't say
   def refresh_write_access(calendar)
-    return if calendar.local?
+    return if calendar.local? || calendar.remote_url.blank?
 
     response = propfind(calendar.remote_url, depth: 0, body: Caldav::Xml.ctag)
     note_write_access(calendar, Caldav::Xml.parse(response.body)) if response.success?
@@ -138,7 +140,7 @@ class CaldavSyncService
 
     calendar = event.calendar
     ics_data = Caldav::EventIcalendar.new(event).to_ical
-    url = "#{calendar.remote_url}#{event.uid}.ics"
+    url = url_for_new(event)
 
     response = http_client.put(url) do |req|
       req.headers["Content-Type"] = "text/calendar; charset=utf-8"
@@ -156,7 +158,7 @@ class CaldavSyncService
   def update_event(event)
     return if event.calendar.local?
 
-    url = event.remote_href.presence || "#{event.calendar.remote_url}#{event.uid}.ics"
+    url = address_of(event) || url_for_new(event)
     ics_data = Caldav::EventIcalendar.new(event).to_ical
 
     response = with_current_etag(url, event.etag) do |if_match|
@@ -177,7 +179,7 @@ class CaldavSyncService
   def move_event(event)
     return if event.calendar.local?
 
-    old_href, old_etag = event.remote_href, event.etag
+    old_href, old_etag = address_of(event), event.etag
     create_event(event)
     return if old_href.blank? || old_href == event.remote_href
 
@@ -191,14 +193,14 @@ class CaldavSyncService
 
   def delete_event(event)
     return if event.calendar.local?
-    return unless event.remote_href.present?
+    return if event.uid.blank? && address_of(event).nil?
 
-    delete_resource(event.remote_href, event.etag)
+    delete_resource(address_of(event) || url_for_new(event), event.etag)
   end
 
   def update_calendar(calendar)
     return if calendar.local?
-    return unless calendar.remote_url.present?
+    return unless on_own_server?(calendar.remote_url)
 
     response = proppatch(calendar.remote_url, Caldav::Xml.calendar_proppatch(calendar))
 
@@ -225,6 +227,43 @@ class CaldavSyncService
     rescue Faraday::ConnectionFailed, Faraday::TimeoutError => e
       raise ConnectionError, "Connection failed: #{e.message}"
     end
+  end
+
+  def url_for_new(event)
+    calendar = event.calendar
+    # Its address was let go of (Account#forget_addresses), or belongs to a server the account had
+    # before. The next sync finds it again, so the jobs try again until then.
+    raise ConnectionError, "#{calendar.name} wasn't found on the calendar server yet" unless on_own_server?(calendar.remote_url)
+
+    "#{calendar.remote_url}#{event.uid}.ics"
+  end
+
+  # Where the server said an event is
+  def address_of(event)
+    event.remote_href if on_own_server?(event.remote_href)
+  end
+
+  # Whether an address is on a server of this account: the password goes along with whatever
+  # is asked there. No server is, once the account has another than it was read with.
+  def on_own_server?(url)
+    return false if url.blank?
+
+    @servers ||= [ @account.caldav_url, *@account.calendars.with_address.pluck(:remote_url) ].filter_map { |address| server_of(address) }
+    server_of(url).in?(@servers) && account_unchanged?
+  end
+
+  # Whether the account still is what its password was read with (never from the job's query cache)
+  def account_unchanged?
+    Calendars::Account.uncached do
+      Calendars::Account.exists?(id: @account.id, caldav_url: @account.caldav_url, username: @account.username)
+    end
+  end
+
+  def server_of(url)
+    uri = URI.parse(url)
+    [ uri.scheme, uri.host&.downcase, uri.port ]
+  rescue URI::Error
+    nil
   end
 
   def http_client
@@ -417,7 +456,17 @@ class CaldavSyncService
     calendars
   end
 
+  # In one go with the question whether the account is still what was asked with: these are
+  # the addresses its password goes to, and the server may have been changed while it answered
   def save_discovered_calendars(calendars)
+    Calendars::Calendar.transaction do
+      raise SyncError, "The account was changed while its calendars were looked for" unless account_unchanged?
+
+      save_calendars(calendars)
+    end
+  end
+
+  def save_calendars(calendars)
     calendars.each_with_index do |cal_data, index|
       calendar = @account.calendars.find_or_initialize_by(remote_id: cal_data[:remote_id])
       is_new = calendar.new_record?
@@ -521,7 +570,9 @@ class CaldavSyncService
     # Events synced from server are authoritative and don't need verification
     uid_suffix = Rails.application.config.x.app.name.parameterize
     calendar.events.where("uid LIKE ?", "%@#{uid_suffix}").where.not(remote_href: nil).find_each do |event|
-      response = http_client.head(event.remote_href)
+      next unless (href = address_of(event))
+
+      response = http_client.head(href)
       if response.status == 404
         Rails.logger.info("Event #{event.uid} no longer exists on server, deleting locally")
         event.destroy

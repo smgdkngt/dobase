@@ -193,7 +193,7 @@ class SmtpSendServiceTest < ActiveSupport::TestCase
     assert_equal [ "text/plain", "text/html" ], mail.parts.map(&:mime_type)
   end
   test "a mail server on a private network isn't contacted" do
-    @account.update!(smtp_host: "mail.internal")
+    @account.update!(smtp_host: "mail.internal", password: "typed-again")
 
     error = assert_raises(SmtpSendService::SendError) do
       SmtpSendService.new(@account).send_email(to: "ann@example.com", subject: "Hi", body: "Hello")

@@ -1859,3 +1859,4 @@ hi:
     "Show notes in conversations": "बातचीत में नोट्स दिखाएं"
     "Show internal notes inside conversations and the Note button to add them. Status and labels stay visible when switched off.": "बातचीत के भीतर आंतरिक नोट्स और उन्हें जोड़ने के लिए नोट बटन दिखाएं। बंद होने पर भी स्थिति और लेबल दिखाई देते रहेंगे।"
     "Switched off, notes can't be added here, but they keep working through the CLI, the API and MCP.": "बंद होने पर यहाँ नोट नहीं जोड़े जा सकते, लेकिन वे CLI, API और MCP के ज़रिए काम करते रहते हैं।"
+    "has to be entered again when the server or the username changes": "सर्वर या उपयोगकर्ता नाम बदलने पर फिर से दर्ज करना होगा"

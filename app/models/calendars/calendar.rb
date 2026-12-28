@@ -13,6 +13,8 @@ module Calendars
     validates :name, presence: true
 
     scope :enabled, -> { where(enabled: true) }
+    # Where its server says it is. One without an address waits for a sync to find it there (Account#forget_addresses)
+    scope :with_address, -> { where.not(remote_url: [ nil, "" ]) }
     scope :writable, -> { where(read_only: false) }
     scope :by_position, -> { order(position: :asc) }
 

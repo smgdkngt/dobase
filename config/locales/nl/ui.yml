@@ -1859,3 +1859,4 @@ nl:
     "Show notes in conversations": "Notities in gesprekken tonen"
     "Show internal notes inside conversations and the Note button to add them. Status and labels stay visible when switched off.": "Toon interne notities in gesprekken en de knop Notitie om ze toe te voegen. Status en labels blijven zichtbaar als dit uitstaat."
     "Switched off, notes can't be added here, but they keep working through the CLI, the API and MCP.": "Staat het uit, dan kun je hier geen notities toevoegen, maar via de CLI, de API en MCP blijven ze werken."
+    "has to be entered again when the server or the username changes": "moet opnieuw worden ingevuld als de server of de gebruikersnaam verandert"

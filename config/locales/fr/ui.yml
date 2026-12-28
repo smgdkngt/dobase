@@ -1859,3 +1859,4 @@ fr:
     "Show notes in conversations": "Afficher les notes dans les conversations"
     "Show internal notes inside conversations and the Note button to add them. Status and labels stay visible when switched off.": "Affiche les notes internes dans les conversations et le bouton Note pour en ajouter. Le statut et les étiquettes restent visibles lorsqu'il est désactivé."
     "Switched off, notes can't be added here, but they keep working through the CLI, the API and MCP.": "Désactivé, on ne peut plus ajouter de notes ici, mais elles restent disponibles via la CLI, l'API et MCP."
+    "has to be entered again when the server or the username changes": "doit être saisi à nouveau lorsque le serveur ou le nom d'utilisateur change"

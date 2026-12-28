@@ -1366,6 +1366,10 @@ class MailsTest < ApplicationSystemTestCase
 
     assert_text "IMAP server can't be blank"
     fill_in "IMAP Server", with: "imap.fixed.example.com"
+    click_on "Save Changes"
+
+    assert_text "Password has to be entered again when the server or the username changes"
+    fill_in "Password", with: "typed-again"
     with_mail_servers do
       click_on "Save Changes"
       assert_text "Mail account updated successfully."

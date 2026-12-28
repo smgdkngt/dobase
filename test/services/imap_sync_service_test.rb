@@ -952,7 +952,7 @@ class ImapSyncServiceTest < ActiveSupport::TestCase
   end
 
   test "a server on a local address isn't contacted" do
-    @account.update!(imap_host: "127.0.0.1")
+    @account.update!(imap_host: "127.0.0.1", password: "typed-again")
 
     error = assert_raises(ImapSyncService::ConnectionError) { @service.sync_folders }
     assert_match "local address", error.message

@@ -1859,3 +1859,4 @@ tr:
     "Show notes in conversations": "Görüşmelerde notları göster"
     "Show internal notes inside conversations and the Note button to add them. Status and labels stay visible when switched off.": "Görüşmelerin içinde dahili notları ve bunları eklemek için Not düğmesini gösterir. Kapatıldığında durum ve etiketler görünür kalır."
     "Switched off, notes can't be added here, but they keep working through the CLI, the API and MCP.": "Kapalıyken buraya not eklenemez, ancak notlar CLI, API ve MCP üzerinden çalışmaya devam eder."
+    "has to be entered again when the server or the username changes": "sunucu veya kullanıcı adı değiştiğinde yeniden girilmelidir"

@@ -1859,3 +1859,4 @@ da:
     "Show notes in conversations": "Vis noter i samtaler"
     "Show internal notes inside conversations and the Note button to add them. Status and labels stay visible when switched off.": "Vis interne noter i samtaler og knappen Note til at tilføje dem. Status og etiketter forbliver synlige, når det er slået fra."
     "Switched off, notes can't be added here, but they keep working through the CLI, the API and MCP.": "Når det er slået fra, kan noter ikke tilføjes her, men de virker stadig via CLI'en, API'et og MCP."
+    "has to be entered again when the server or the username changes": "skal indtastes igen, når serveren eller brugernavnet ændres"

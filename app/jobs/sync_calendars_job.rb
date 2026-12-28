@@ -5,7 +5,7 @@ class SyncCalendarsJob < ApplicationJob
   skip_in_demo
 
   # Recurring syncs don't look for new calendars (a few requests every 15 minutes for
-  # something that rarely changes), unless the account has none yet. A sync someone
+  # something that rarely changes), unless none has an address yet. A sync someone
   # asked for, or a newly connected account, does.
   def perform(calendar_account_id, discover: false)
     account = Calendars::Account.find_by(id: calendar_account_id)
@@ -15,7 +15,7 @@ class SyncCalendarsJob < ApplicationJob
     account.mark_syncing!
 
     service = CaldavSyncService.new(account)
-    service.discover_calendars if discover || account.calendars.none?
+    service.discover_calendars if discover || account.calendars.with_address.none?
     service.sync_all_calendars
 
     account.mark_synced!

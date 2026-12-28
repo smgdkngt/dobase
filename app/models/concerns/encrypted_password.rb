@@ -12,6 +12,8 @@ module EncryptedPassword
   included do
     validates :sync_status, inclusion: { in: SYNC_STATUSES }
 
+    before_update :password_stays_with_its_server
+
     scope :synced, -> { where(sync_status: "synced") }
     scope :needs_sync, -> { where(sync_status: %w[pending error]) }
   end
@@ -81,6 +83,29 @@ module EncryptedPassword
   end
 
   private
+
+  # The password that is kept goes only where it was typed for. A tool can have several
+  # owners: one of them could otherwise have another's password sent to a server of their own.
+  def password_typed_for_new_server
+    # Not on top of what is wrong with those settings themselves
+    return if errors.any? || encrypted_password_was.blank? || will_save_change_to_encrypted_password?
+    return unless changed.intersect?(self.class::PASSWORD_GOES_TO)
+
+    errors.add(:password, _("has to be entered again when the server or the username changes"))
+  end
+
+  # Someone else can have saved between reading the account and saving it, and only what
+  # changed is written: a password typed for the one server would end up beside the other.
+  # Asked within the save's own transaction, which holds the database's one write lock.
+  def password_stays_with_its_server
+    where_it_goes = self.class::PASSWORD_GOES_TO
+    return unless changed.intersect?([ *where_it_goes, "encrypted_password" ])
+    kept = self.class.uncached { self.class.where(id: id).pick(*where_it_goes) }
+    return if kept == where_it_goes.map { |setting| attribute_in_database(setting) }
+
+    errors.add(:password, _("has to be entered again when the server or the username changes"))
+    throw :abort
+  end
 
   def encryptor
     key = ActiveSupport::KeyGenerator.new(

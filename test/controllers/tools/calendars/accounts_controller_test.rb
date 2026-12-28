@@ -111,6 +111,25 @@ module Tools
           assert_select "##{label['for']}", 1
         end
       end
+
+      test "another server or username asks for the password again, also by way of a local calendar" do
+        account = calendars_accounts(:icloud_account)
+        before = account.attributes
+
+        [ { caldav_url: "https://caldav.elsewhere.example/" }, { caldav_url: "http://caldav.icloud.com/" }, { username: "someone" },
+          { provider: "local", caldav_url: "https://caldav.elsewhere.example/" } ].each do |settings|
+          assert_no_enqueued_jobs(only: SyncCalendarsJob) do
+            patch tool_calendar_account_path(account.tool), params: { calendars_account: settings.merge(password: "") }
+          end
+          assert_response :unprocessable_entity
+          assert_select "body", text: /Password has to be entered again/
+          assert_equal before, account.reload.attributes
+        end
+
+        patch tool_calendar_account_path(account.tool), params: { calendars_account: { caldav_url: "https://caldav.elsewhere.example/", password: "typed-again" } }
+        assert_redirected_to tool_calendar_path(account.tool)
+        assert_equal "typed-again", account.reload.password
+      end
     end
   end
 end
