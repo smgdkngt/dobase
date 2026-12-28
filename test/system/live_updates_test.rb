@@ -7,6 +7,8 @@ require "net/http"
 # loaded again: here the change comes through the API with an access token, the way
 # the CLI makes it (AnnouncesChanges, live_controller.js).
 class LiveUpdatesTest < ApplicationSystemTestCase
+  include CacheTestHelper
+
   # Whether a page knows of a change it has not drawn yet
   BEHIND = "Stimulus.getControllerForElementAndIdentifier(document.querySelector('%s'), 'live').refresher.behind"
 
@@ -510,6 +512,39 @@ class LiveUpdatesTest < ApplicationSystemTestCase
 
     assert_text "Renamed while asleep"
     assert_text "Changed while asleep"
+  end
+
+  test "a change made after a page was drawn and before it listens is shown" do
+    with_a_cache do
+      tool = tools(:project_board)
+      visit tool_todo_path(tools(:my_todos))
+      wait_until_listening
+      # The line is down as the board is opened, so the board is drawn and can't listen yet
+      the_line_drops
+      page.execute_script("window.sameWindow = true; Turbo.visit(arguments[0])", tool_board_path(tool))
+      assert_selector "h1", text: tool.name
+      wait_for_stimulus "live"
+
+      created = through_the_api :post, column_cards_path(columns(:todo)), card: { title: "Made in the gap" }
+      assert_no_selector "#board-card-#{created["id"]}", wait: 1
+
+      the_line_is_back
+      assert_selector "#board-card-#{created["id"]}", text: "Made in the gap"
+      assert_same_page
+    end
+  end
+
+  test "a page nothing changed for is not drawn a second time as it begins to listen" do
+    with_a_cache do
+      tool = tools(:project_board)
+      through_the_api :post, column_cards_path(columns(:todo)), card: { title: "Made before" }
+      open_live tool_board_path(tool)
+      sleep 0.5
+      assert_equal false, page.evaluate_script(format(BEHIND, "main"))
+
+      drawn = page.evaluate_script("performance.getEntriesByType('resource').filter((e) => new URL(e.name).pathname === location.pathname).length")
+      assert_equal 0, drawn
+    end
   end
 
   test "someone who can't open the tool hears nothing of it" do

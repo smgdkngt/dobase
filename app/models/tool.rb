@@ -79,8 +79,28 @@ class Tool < ApplicationRecord
   # again (live_controller.js). Only that it changed is said, never what: the page
   # asks for itself, and gets what its reader may see. `by` is the request that did
   # it, which the page that sent it knows as its own.
-  def announce_change(by: nil)
+  #
+  # A page that is drawn but doesn't listen yet hears nothing of it. For that page the
+  # change leaves a mark too, before it is said: the page is drawn with the mark of that
+  # moment and names it once it listens (PresenceChannel#announce).
+  def announce_change(by: nil, leave_mark: true)
+    mark_change if leave_mark
     PresenceChannel.broadcast_to(self, { type: "changed", tool_id: id, by: by }.compact)
+  end
+
+  # Which change was the last one, "" when none is known
+  def change_mark
+    Rails.cache.read(change_mark_key).to_s
+  end
+
+  def mark_change
+    SecureRandom.hex(8).tap { |mark| Rails.cache.write(change_mark_key, mark, expires_in: 1.day) }
+  end
+
+  # Whether something changed since a page was drawn with this mark. One that is
+  # forgotten by now says nothing.
+  def changed_since?(mark)
+    change_mark.then { |last| last.present? && last != mark }
   end
 
   # Matches emoji at the start of the name (including compound emoji with ZWJ, skin tones, variation selectors)
@@ -224,6 +244,10 @@ class Tool < ApplicationRecord
   end
 
   private
+
+  def change_mark_key
+    "tool-change/#{id}"
+  end
 
   def deletion_content_parts
     parts = []

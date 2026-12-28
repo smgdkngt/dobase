@@ -3,6 +3,8 @@
 require "test_helper"
 
 class PresenceChannelTest < ActionCable::Channel::TestCase
+  include CacheTestHelper
+
   setup do
     @tool = tools(:shared_board)
     @user = users(:one)
@@ -22,6 +24,33 @@ class PresenceChannelTest < ActionCable::Channel::TestCase
 
     assert_broadcast_on(PresenceChannel.broadcasting_for(@tool), here(context: "card:3", hello: true, at: 1789000000000)) do
       perform :announce, context: "card:3", hello: "1", at: "1789000000000"
+    end
+  end
+
+  test "a page that was drawn before the last change hears of it as it says hello, and only that page" do
+    with_a_cache do
+      before = @tool.change_mark
+      @tool.announce_change
+      stub_connection current_user: @user
+      subscribe tool_id: @tool.id
+
+      perform :announce, hello: "1", drawn: @tool.change_mark
+      perform :announce, hello: "1"
+      assert_not_includes transmissions.pluck("type"), "changed"
+
+      perform :announce, hello: "1", drawn: before
+      assert_equal({ "type" => "changed", "tool_id" => @tool.id }, transmissions.last)
+    end
+  end
+
+  test "a page hears of nothing when no change is known" do
+    with_a_cache do
+      stub_connection current_user: @user
+      subscribe tool_id: @tool.id
+
+      perform :announce, hello: "1", drawn: ""
+      perform :announce, hello: "1", drawn: "forgotten"
+      assert_not_includes transmissions.pluck("type"), "changed"
     end
   end
 

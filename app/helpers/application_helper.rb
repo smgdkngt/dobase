@@ -272,6 +272,8 @@ module ApplicationHelper
     # The mail board drawn around a reply (a reply in its panel, reloaded) is the board:
     # the reply marks itself busy, so nothing is drawn while it is open.
     live = "live" if data.any? && ("#{controller_path}##{action_name}".in?(LIVE_PAGES) || (@from_board && @composing))
+    # What had changed last when this page was drawn, for the changes made before it listens
+    data = data.merge(presence_drawn_value: @change_mark.to_s) if live
     { data: data.merge(controller: [ data[:controller], live, "arrow-keys" ].compact.join(" "), arrow_keys_main_value: true) }
   end
 

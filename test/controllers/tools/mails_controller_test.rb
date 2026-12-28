@@ -4,6 +4,8 @@ require "test_helper"
 
 module Tools
   class MailsControllerTest < ActionDispatch::IntegrationTest
+    include CacheTestHelper
+
     setup do
       sign_in_as users(:one)
       @tool = tools(:my_mail)
@@ -235,6 +237,17 @@ module Tools
         assert_select "dd:nth-of-type(1) .mail-recipient", text: "guest9@example.com"
         assert_select "dd:nth-of-type(2) .mail-recipient", text: "boss@example.com"
         assert_select "dt", text: "Bcc", count: 0
+      end
+    end
+
+    test "a mail that is read by opening it is drawn with that change, not as a page that missed one" do
+      with_a_cache do
+        @tool.announce_change
+        before = @tool.change_mark
+        get tool_mail_path(@tool, mails_messages(:inbox_unread))
+
+        assert_not_equal before, @tool.change_mark
+        assert_select "main[data-presence-drawn-value=?]", @tool.change_mark
       end
     end
 
