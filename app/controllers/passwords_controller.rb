@@ -18,7 +18,8 @@ class PasswordsController < ApplicationController
   end
 
   def update
-    if @user.update(params.permit(:password, :password_confirmation))
+    # An empty password is no new one: has_secure_password skips "" and refuses nil
+    if @user.update(password: params[:password].presence, password_confirmation: params[:password_confirmation])
       @user.sessions.destroy_all
       SecurityMailer.password_changed(@user).deliver_later unless Demo.enabled?
       if @user.otp_required?

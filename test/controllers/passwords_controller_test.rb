@@ -68,6 +68,19 @@ class PasswordsControllerTest < ActionDispatch::IntegrationTest
     assert_equal otp_user, User.find_by_token_for(:two_factor_challenge, session[:two_factor_token])
   end
 
+  test "an empty password changes nothing and says so" do
+    prior_session = @user.sessions.create!
+    token = @user.password_reset_token
+
+    [ { password: "", password_confirmation: "" }, {} ].each do |empty|
+      assert_no_enqueued_emails { put password_path(token), params: empty }
+      assert_redirected_to edit_password_path(token)
+      assert_equal "Password can't be blank", flash[:alert]
+    end
+    assert Session.exists?(prior_session.id)
+    assert cookies[:session_id].blank?
+  end
+
   test "update with non matching passwords" do
     token = @user.password_reset_token
     assert_no_changes -> { @user.reload.password_digest } do
