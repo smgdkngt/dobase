@@ -201,6 +201,9 @@ class MailBoardTest < ApplicationSystemTestCase
     JS
 
     assert_no_selector ".mail-board-panel .mail-subject"
+    page.document.synchronize do
+      raise Capybara::ExpectationNotMet, "The panel's visit hasn't started yet" unless page.evaluate_script("window.drawingWas")
+    end
     assert_equal "canceled", page.evaluate_script("window.drawingWas"), "The panel's visit didn't cancel the drawing"
     assert_selector "#mail-board-column-#{@tool.id}-picked_up #mail-board-card-#{read.id}"
     assert page.evaluate_script("window.sameWindow"), "The page was loaded anew"
