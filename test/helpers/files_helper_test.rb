@@ -25,6 +25,24 @@ class FilesHelperTest < ActionView::TestCase
     assert_not_includes html, "<script>"
   end
 
+  test "code that takes too long to mark up goes on as plain text, all of it" do
+    seconds = MAX_HIGHLIGHT_SECONDS
+    silence_warnings { FilesHelper.const_set(:MAX_HIGHLIGHT_SECONDS, 0) }
+    code = "def é\r\n  \"<b>\"\r\nend\n"
+
+    html = highlighted_code(code, Rouge::Lexers::Ruby)
+    assert_equal code.gsub("\r\n", "\n"), Nokogiri::HTML5.fragment(html).text
+    assert_not_includes html, "<b>"
+  ensure
+    silence_warnings { FilesHelper.const_set(:MAX_HIGHLIGHT_SECONDS, seconds) }
+  end
+
+  test "a markdown file that is a much larger page than a file, or nested deeper than is read, is shown as its text" do
+    wide = "|#{"a|" * 2000}\n|#{"-|" * 2000}\n#{"|x|\n" * 150}"
+    Timeout.timeout(4) { assert_equal "<pre>#{wide}</pre>", markdown_preview(wide).sub("<pre>\n", "<pre>") }
+    assert_dom_equal "<pre>#{"&gt;" * 500} x</pre>", markdown_preview("#{">" * 500} x")
+  end
+
   test "markdown renders without letting raw html through" do
     html = markdown_preview("# Title\n\n<script>alert(1)</script>\n\nA [link](https://example.com).")
 
