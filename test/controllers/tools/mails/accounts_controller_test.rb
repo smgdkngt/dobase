@@ -33,6 +33,21 @@ module Tools
         end
       end
 
+      test "someone who is no owner anymore when the mail server has answered changes nothing" do
+        # Past the request's query cache, as when another process does it
+        owner = @tool.collaborators.find_by!(user: users(:one))
+        demote = "UPDATE collaborators SET role = 'collaborator' WHERE id = #{owner.id}"
+        imap = FakeImapServer.new
+        imap.define_singleton_method(:login) { |*| ActiveRecord::Base.connection.raw_connection.execute(demote) }
+
+        with_mail_servers(imap: imap) do
+          patch tool_mails_account_path(@tool), params: { mails_account: connection(imap_host: "imap.elsewhere.example") }
+        end
+
+        assert_redirected_to root_path
+        assert_equal "imap.example.com", @account.reload.imap_host
+      end
+
       test "the settings show the mail page's one-minute refresh for an account that never chose one" do
         assert_nil @account.auto_refresh_interval
 
