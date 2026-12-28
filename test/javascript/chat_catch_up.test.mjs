@@ -6,7 +6,7 @@ import { catchUpSteps, everythingFrom } from "services/chat_catch_up"
  * "day a b*": the star is another version of the same part
  * @param {string} text
  */
-const parts = (text) => text.split(" ").filter(Boolean).map((part) => ({ key: part.replace("*", ""), version: part.includes("*") ? "new" : "old" }))
+const parts = (text) => text.split(" ").filter(Boolean).map((part) => ({ key: part.replaceAll("*", ""), version: part.includes("*") ? "new" : "old" }))
 
 /**
  * What the page shows once the steps are done
