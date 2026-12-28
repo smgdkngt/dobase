@@ -48,6 +48,8 @@ module Mails
     scope :in_thread, ->(thread_id) { where(thread_id: thread_id).order(sent_at: :asc) }
 
     before_save :set_thread_id
+    # A draft restored from the trash, or sent, isn't waited for in the folder it was missing from
+    before_save -> { self.missing_since = nil }, if: -> { draft_changed? || (draft? && folder_changed?) }
     after_save :follow_thread_key_change, if: -> { saved_change_to_thread_id? || saved_change_to_message_id? }
 
     # What the search index holds of a message
