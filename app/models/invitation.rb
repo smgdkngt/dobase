@@ -22,7 +22,8 @@ class Invitation < ApplicationRecord
   scope :active, -> { pending.not_expired }
   scope :declined, -> { where(status: "declined") }
 
-  validate :cannot_invite_existing_member
+  # Answering one is still possible for who got on the tool another way
+  validate :cannot_invite_existing_member, if: :pending?
   validate :one_pending_invitation_per_address
 
   after_destroy :cleanup_invitee_notifications
@@ -138,7 +139,7 @@ class Invitation < ApplicationRecord
   def accept!(user, notify: true, cleanup: true)
     transaction do
       update!(status: "accepted", accepted_at: Time.current)
-      tool.collaborators.create!(user: user, role: "collaborator")
+      tool.collaborators.create_with(role: "collaborator").find_or_create_by!(user: user)
     end
     self.class.cleanup_notifications_for(user) if cleanup
     self.class.notify_answers([ self ], answer: "accepted", respondent: user) if notify
