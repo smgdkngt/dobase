@@ -251,6 +251,27 @@ module Tools
       end
     end
 
+    test "a change by someone else while a mail is being opened is one the page missed" do
+      with_a_cache do
+        @tool.announce_change
+        # In a thread, as another request: this one's memory of the cache doesn't know of it
+        theirs = nil
+        mark_as_read = ::Mails::Message.instance_method(:mark_as_read!)
+        tool = @tool
+        ::Mails::Message.define_method(:mark_as_read!) do
+          theirs ||= Thread.new { tool.mark_change }.value
+          mark_as_read.bind_call(self)
+        end
+
+        Rails.cache.with_local_cache { get tool_mail_path(@tool, mails_messages(:inbox_unread)) }
+
+        assert theirs
+        assert @tool.changed_since?(css_select("main").first["data-presence-drawn-value"])
+      ensure
+        ::Mails::Message.define_method(:mark_as_read!, mark_as_read)
+      end
+    end
+
     test "a conversation opens every message that was unread, and the last one; the others are a line that starts on their text" do
       messages = create_long_conversation
 

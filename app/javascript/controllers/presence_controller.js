@@ -64,7 +64,7 @@ export default class extends Controller {
       {
         received: (data) => this.receive(data),
         connected: () => {
-          this.listening = true
+          this.listening = this.channel.confirmed = true
           // The first time, what changed since the page was drawn was said to nobody
           // here either: the server answers "changed" when something did
           this.announce({ hello: true, drawn: this.hasDrawnValue && !this.lineWasDown ? this.drawnValue : undefined })
@@ -75,11 +75,23 @@ export default class extends Controller {
           this.lineWasDown = false
         },
         disconnected: () => {
-          this.listening = false
+          this.listening = this.channel.confirmed = false
           this.lineWasDown = true
         }
       }
     )
+    this._joinConfirmedLine()
+  }
+
+  // The same tool in a second tile: the server has this subscription already and doesn't
+  // confirm it again, so Action Cable would never say "connected", and go on asking
+  _joinConfirmedLine() {
+    const { identifier } = this.channel
+    const others = consumer.subscriptions.findAll(identifier).filter((channel) => channel !== this.channel)
+    if (!others.some((channel) => channel.confirmed)) return
+
+    consumer.subscriptions.confirmSubscription(identifier)
+    this.channel.connected()
   }
 
   // What this page is looking at, as a type and an id: "card:12", "board".

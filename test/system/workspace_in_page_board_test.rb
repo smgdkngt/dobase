@@ -337,6 +337,15 @@ class WorkspaceInPageBoardTest < ApplicationSystemTestCase
     assert_equal "green", theirs.reload.color
   end
 
+  test "the same board in a second tile listens too" do
+    wait_until_listening "#{BOARD} .tile-page"
+    page.execute_script("window.dispatchEvent(new CustomEvent('workspace:open', { detail: { url: arguments[0], fresh: true } }))", tool_path(@board))
+    assert_selector "#{TILE} > turbo-frame.tile-frame .tile-page h1", text: @board.name, count: 2
+
+    second = page.evaluate_script("'#' + document.querySelectorAll('turbo-frame.tile-frame')[1].id")
+    wait_until_listening "#{second} .tile-page"
+  end
+
   test "the same board in two tiles: a change in the second tile's sheet is drawn in that sheet only" do
     page.execute_script("window.dispatchEvent(new CustomEvent('workspace:open', { detail: { url: arguments[0], fresh: true } }))", tool_path(@board))
     assert_selector "#{TILE} > turbo-frame.tile-frame .tile-page h1", text: @board.name, count: 2
