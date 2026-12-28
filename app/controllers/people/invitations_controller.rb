@@ -27,7 +27,7 @@ module People
     end
 
     def update
-      invitation = AccountInvitation.find(params[:id])
+      invitation = AccountInvitation.where.not(status: "accepted").find(params[:id])
 
       if invitation.update(status: "pending", expires_at: 7.days.from_now)
         AccountInvitationMailer.invitation(invitation).deliver_later

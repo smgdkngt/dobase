@@ -109,6 +109,15 @@ class PeopleControllerTest < ActionDispatch::IntegrationTest
     assert_equal "Invitation already pending.", flash[:alert]
   end
 
+  test "an invitation that was accepted isn't sent again" do
+    accepted = AccountInvitation.create!(email: "priya@example.com", invited_by: @admin, status: "accepted")
+    sign_in_as @admin
+
+    assert_no_enqueued_emails { patch people_invitation_path(accepted) }
+    assert_redirected_to root_path
+    assert_equal "accepted", accepted.reload.status
+  end
+
   test "inviting again after expiry replaces the expired invitation" do
     expired = AccountInvitation.create!(email: "priya@example.com", invited_by: @admin)
     expired.update_column(:expires_at, 1.day.ago)
