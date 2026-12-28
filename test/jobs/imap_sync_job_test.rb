@@ -144,6 +144,20 @@ class ImapSyncJobTest < ActiveJob::TestCase
     assert_equal [ [ 101 ] ], @server.expunged
   end
 
+  test "mail without a UID that was restored while its deletion waited for the server isn't deleted there either" do
+    @account.update!(synced_folders: %w[INBOX Sent].to_json)
+    restored = mails_messages(:inbox_read)
+    restored.update!(uid: nil)
+    server = FakeImapServer.new(message_ids: { [ "INBOX", restored.message_id ] => [ 102 ] })
+
+    assert_enqueued_jobs(1, only: ImapSyncJob) { @account.trash([ restored ]) }
+    @account.restore([ restored.reload ])
+    restored.update!(uid: 102)
+    connect_to_imap(server) { perform_enqueued_jobs(only: ImapSyncJob) }
+
+    assert_empty server.stored
+  end
+
   test "a change the server turns down isn't tried again" do
     stores = 0
     @server.define_singleton_method(:uid_store) do |*|

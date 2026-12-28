@@ -25,6 +25,7 @@ module Mails
 
     validates :smtp_auth, inclusion: { in: SMTP_AUTH_METHODS }
     validate :password_typed_for_new_server, on: :update
+    before_update :number_mailbox_anew, if: -> { imap_host_changed? || username_changed? }
 
     AUTHENTICATION_FAILED = "The mail server didn't accept the username or password"
     # Changing these is worth another try after the server turned the login down
@@ -225,7 +226,7 @@ module Mails
           next if msg.message_id.blank?
 
           entry = (by_folder[archive_folder] ||= { "uids" => [], "message_ids" => [] })
-          entry["message_ids"] << msg.message_id
+          entry["message_ids"] << msg.id_in_archive
         else
           folder = msg.folder || "INBOX"
           if msg.uid.present?
@@ -410,13 +411,13 @@ module Mails
     def move(messages, target_folder)
       on_server = uids_by_folder(messages)
       by_message_id = without_uid_by_folder(messages.reject { |message| archived_on_server?(message) })
-      archived = messages.select { |message| archived_on_server?(message) }.map(&:message_id)
+      archived = messages.select { |message| archived_on_server?(message) }.map(&:id_in_archive)
 
       moved = Hash.new { |hash, message_id| hash[message_id] = [] }
       messages.each do |message|
         # Of a message with a copy in several folders the first one stays: moved after it, a
         # second would take the first for the copy that was there, and both would be gone
-        earlier = moved[message.message_id]
+        earlier = moved[message.id_on_server]
         next self.messages.where(id: message.id).destroy_all if earlier.any? { |other| other.same_mail?(message) }
 
         earlier << message
@@ -445,15 +446,18 @@ module Mails
       messages = messages.reject(&:trashed?)
       was_in = messages.to_h { |message| [ message.id, message.folder ] }
       on_server = uids_by_folder(messages)
-      archived = messages.select { |message| archived_on_server?(message) }.map(&:message_id)
+      by_message_id = without_uid_by_folder(messages.reject { |message| archived_on_server?(message) })
+      archived = messages.select { |message| archived_on_server?(message) }.map(&:id_in_archive)
 
       if server_trash?
         messages.each(&:move_to_trash!)
         on_server.each { |folder, uids| ImapSyncJob.perform_later(id, "move_to_folder", uids, folder, TRASH) }
+        by_message_id.each { |folder, message_id| ImapSyncJob.perform_later(id, "move_to_folder_by_message_id", nil, folder, TRASH, message_id) }
         archived.each { |message_id| ImapSyncJob.perform_later(id, "move_to_folder_by_message_id", nil, archive_folder, TRASH, message_id) }
       else
         messages.each { |message| message.update!(trashed: true, archived: false) }
         on_server.each { |folder, uids| ImapSyncJob.perform_later(id, "delete_message", uids, folder) }
+        by_message_id.each { |folder, message_id| ImapSyncJob.perform_later(id, "delete_message_by_message_id", nil, folder, message_id) }
         archived.each { |message_id| ImapSyncJob.perform_later(id, "delete_message_by_message_id", nil, archive_folder, message_id) }
       end
       messages.each { |message| message.draft? ? message.record_discarded : message.record_event(:deleted, moved_from: was_in[message.id]) }
@@ -514,6 +518,23 @@ module Mails
     def authentication_failed?
       sync_error? && sync_error == AUTHENTICATION_FAILED
     end
+
+    # A full sync got through the inbox and no further. Syncs of only the inbox go well in
+    # between and say so (mark_synced!), so since when it goes on is kept apart from that.
+    def sync_broke_off!(error)
+      Rails.cache.write(broken_off_key, { since: broken_off&.fetch(:since) || Time.current, at: Time.current, error: error }, expires_in: 30.days)
+    end
+
+    def sync_finished!
+      Rails.cache.delete(broken_off_key) if broken_off
+    end
+
+    def sync_stopped?
+      super || (broken_off.present? && broken_off[:since] <= broken_off[:at] - HICCUP)
+    end
+
+    def behind_since = [ super, broken_off&.fetch(:since) ].compact.min
+    def behind_because = super || broken_off&.fetch(:error)
 
     # The installed app's icon counts unread mail, on every page each of the tool's people has open
     def broadcast_unread_mail
@@ -589,6 +610,14 @@ module Mails
 
     private
 
+    def broken_off = Rails.cache.read(broken_off_key)
+    def broken_off_key = [ "mail-sync-broken-off", id ]
+
+    # Another mailbox can say the same UIDVALIDITY as the one before, where its numbers are other mail's
+    def number_mailbox_anew
+      self.uid_validities = messages.distinct.pluck(:folder).compact.index_with(NO_UID_VALIDITY)
+    end
+
     # On what is kept now: another sync of the account may have written another folder's meanwhile
     def change_uid_validities
       transaction do
@@ -612,7 +641,7 @@ module Mails
       # have can be another message's there, so it's moved back to the folder it was archived
       # from by its Message-ID, and the next sync gives it its new UID there.
       folder = message.folder || "INBOX"
-      message_id = message.message_id
+      message_id = message.id_in_archive
       message.update!(uid: nil) if message.uid.present?
       ActiveRecord.after_all_transactions_commit do
         ImapSyncJob.perform_later(id, "move_to_folder_by_message_id", nil, archive_folder, folder, message_id)
@@ -640,7 +669,7 @@ module Mails
           ImapSyncJob.perform_later(id, "set_starred", uids, folder, on)
         end
       end
-      archived.each { |message| ImapSyncJob.perform_later(id, "set_flag_by_message_id", nil, archive_folder, imap_flag, on, message.message_id) }
+      archived.each { |message| ImapSyncJob.perform_later(id, "set_flag_by_message_id", nil, archive_folder, imap_flag, on, message.id_in_archive) }
       by_message_id.each { |folder, message_id| ImapSyncJob.perform_later(id, "set_flag_by_message_id", nil, folder, imap_flag, on, message_id) }
       targets
     end

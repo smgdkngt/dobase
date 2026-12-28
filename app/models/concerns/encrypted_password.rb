@@ -59,6 +59,10 @@ module EncryptedPassword
     sync_error? && (authentication_failed? || last_synced_at.nil? || last_synced_at <= updated_at - HICCUP)
   end
 
+  # Since when what is here isn't up to date, and why. A mail sync can break off halfway too (Mails::Account).
+  def behind_since = last_synced_at
+  def behind_because = sync_error
+
   def mark_syncing!
     update!(sync_status: "syncing", sync_error: nil)
   end
@@ -84,13 +88,13 @@ module EncryptedPassword
   # without one the tool's owners are told, and once more a week later when nothing changed (SyncStalledNotifier).
   # An account that never synced shows its error where it was set up.
   def tell_owners_of_stall
-    return unless last_synced_at&.before?(STALL_NOTICE.ago)
+    return unless behind_since&.before?(STALL_NOTICE.ago)
 
-    since = last_synced_at.iso8601
+    since = behind_since.iso8601
     told = tool.notification_events.where(type: "SyncStalledNotifier").select { |event| event.params[:since] == since }
     return if told.many? || told.any? { |event| event.created_at.after?(STALL_REMINDER.ago) }
 
-    SyncStalledNotifier.with(account: self, tool: tool, since: since, error: sync_error)
+    SyncStalledNotifier.with(account: self, tool: tool, since: since, error: behind_because)
       .deliver(User.where(id: tool.collaborators.owners.select(:user_id)))
   end
 

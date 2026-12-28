@@ -17,6 +17,7 @@ class SyncEmailsJob < ApplicationJob
     service = ::ImapSyncService.new(mail_account)
     service.sync_folders
     service.sync_inbox(limit: 50)
+    past_inbox = true
     before = announce_if_changed(mail_account, before)
     service.sync_sent(limit: 50)
 
@@ -25,6 +26,7 @@ class SyncEmailsJob < ApplicationJob
     end
 
     mail_account.broadcast_unread_mail
+    mail_account.sync_finished!
     synced = true
   # Every failure is shown on the account, or the mail page says "Syncing..." forever.
   # A rejected login is tried again after a while (EncryptedPassword#waiting_after_refused_login?), a server that can't be reached
@@ -33,8 +35,10 @@ class SyncEmailsJob < ApplicationJob
   rescue ::ImapSyncService::ConnectionError, ::ImapSyncService::AuthenticationError, *::ImapSyncService::UNREACHABLE => e
     Rails.logger.error("Mail sync failed for account #{mail_account_id}: #{e.message}")
     mail_account.mark_sync_error!(e.message)
+    mail_account.sync_broke_off!(e.message) if past_inbox
   rescue StandardError => e
     mail_account&.mark_sync_error!(e.message)
+    mail_account.sync_broke_off!(e.message) if past_inbox
     raise
   ensure
     # Mail that came in, and what another mail program did (Mails::SyncEvents)

@@ -71,6 +71,18 @@ module Mails
       assert_includes @account.messages.inbox, first
     end
 
+    test "mail without a UID is trashed on the server by its Message-ID, a draft that was never there isn't" do
+      message, draft = mails_messages(:inbox_read), mails_messages(:draft_message)
+      { %w[INBOX Trash] => [ "move_to_folder_by_message_id", nil, "INBOX", "Trash", message.message_id ],
+        %w[INBOX] => [ "delete_message_by_message_id", nil, "INBOX", message.message_id ] }.each do |folders, change|
+        @account.update!(synced_folders: folders.to_json)
+        [ message, draft ].each { |each| each.update!(folder: each.draft? ? "Drafts" : "INBOX", trashed: false, uid: nil) }
+
+        assert_enqueued_jobs(1, only: ImapSyncJob) { @account.trash([ message, draft ]) }
+        assert_enqueued_with(job: ImapSyncJob, args: [ @account.id, *change ])
+      end
+    end
+
     test "mail deleted for good from the server's trash goes there too" do
       @account.update!(synced_folders: %w[INBOX Trash].to_json)
       synced, just_trashed = mails_messages(:inbox_read), mails_messages(:inbox_unread)

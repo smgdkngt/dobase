@@ -191,7 +191,7 @@ class SmtpSendService
     mail.message_id = "<#{message_id || "#{SecureRandom.uuid}@#{@account.smtp_host}"}>"
 
     if in_reply_to
-      mail.in_reply_to = in_reply_to
+      mail.in_reply_to = @account.messages.find_by(message_id: in_reply_to)&.id_on_server || in_reply_to
       mail.references = references
     end
 

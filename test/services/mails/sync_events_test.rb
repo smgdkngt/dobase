@@ -125,6 +125,7 @@ module Mails
     end
 
     test "mail another program moved is one move, whichever folder is synced first" do
+      synced_before "msg-002"
       events = run_of("INBOX" => @inbox.except(102), "Receipts" => { 7 => "msg-002" })
 
       message = @account.messages.find_by!(message_id: "msg-002@example.com")
@@ -136,6 +137,7 @@ module Mails
     end
 
     test "mail another program archived, brought back or threw away" do
+      synced_before "msg-002"
       events = run_of("INBOX" => @inbox.except(102), "Archive" => { 3 => "msg-002" })
       assert_equal [ [ "mail.archived", "Archive", "INBOX" ] ], events.map { |event| [ event.kind, event.data["folder"], event.data["moved_from"] ] }
 
@@ -162,6 +164,7 @@ module Mails
     # A run fetches so much new mail per folder (ImapSyncService::BACKFILL_BATCH): the rest
     # of what was moved there is on the server, where this run didn't look
     test "more mail moved by another program than one run reads is not deleted mail" do
+      synced_before "msg-001", "msg-002", "msg-003"
       stub_const(ImapSyncService, :BACKFILL_BATCH, 1) do
         events = run_of("INBOX" => {}, "Receipts" => { 7 => "msg-001", 8 => "msg-002", 9 => "msg-003" })
 
@@ -230,6 +233,7 @@ module Mails
     end
 
     test "mail moved here is not moved again by the sync that finds it on the server" do
+      synced_before "msg-002"
       mails_messages(:inbox_read).move_to_folder!("Receipts")
 
       events = run_of("INBOX" => @inbox.except(102), "Receipts" => { 7 => "msg-002" })
@@ -263,6 +267,13 @@ module Mails
     end
 
     private
+      # The fixtures' mail as an earlier run would have kept what fetch_data gives: the same mail, not another with its Message-ID
+      def synced_before(*ids)
+        ids.each do |id|
+          @account.messages.where(message_id: "#{id}@example.com").update_all(from_address: "ann@example.com", from_name: "Ann", subject: id, sent_at: 1.minute.ago)
+        end
+      end
+
       # One run of the sync over these folders: { folder => { uid => message id, or [ id, when the server took it in, what it answers ] } }
       def run_of(complete: true, **folders)
         before = Event.maximum(:id).to_i

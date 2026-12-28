@@ -50,6 +50,59 @@ class Mails::CostlyMailTest < ActiveSupport::TestCase
     silence_warnings { Mails::IncomingMessage.const_set(:MAX_ATTACHMENTS, most) }
   end
 
+  test "what a mail that took too long still misses comes with the next sync, whatever came in since" do
+    invitation = "BEGIN:VCALENDAR\r\nMETHOD:REQUEST\r\nBEGIN:VEVENT\r\nUID:slow-1\r\nSUMMARY:Lunch\r\nDTSTART:20270105T110000Z\r\nDTEND:20270105T120000Z\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n"
+    slow = Mail.new(from: "ann@example.com", to: "me@example.com", subject: "Slow", message_id: "<slow@example.com>", body: "Hello")
+    %w[a.txt same.txt same.txt].each_with_index { |name, n| slow.add_file(filename: name, content: "content #{n}") }
+    slow.add_file(filename: "invite.ics", content: invitation)
+    messages = { [ "INBOX", 5 ] => slow.to_s }
+    server = FakeImapServer.new(messages: messages)
+    most = ImapSyncService::MAX_SECONDS_PER_MESSAGE
+    silence_warnings { ImapSyncService.const_set(:MAX_SECONDS_PER_MESSAGE, 1) }
+    # The third attachment doesn't come in time
+    seen = 0
+    @service.send(:incoming_message).define_singleton_method(:content_id_of) { |part| (seen += 1) == 3 ? sleep(5) : super(part) }
+
+    connect_to_imap(server) do
+      assert_error_reported(Timeout::Error) { @service.sync_inbox }
+      mail = @account.messages.find_by!(subject: "Slow")
+      assert_operator mail.attachments.count, :<, 3
+      assert_empty mail.calendar_invites
+
+      silence_warnings { ImapSyncService.const_set(:MAX_SECONDS_PER_MESSAGE, most) }
+      messages[[ "INBOX", 6 ]] = Mail.new(from: "ann@example.com", to: "me@example.com", subject: "Later", message_id: "<later@example.com>", body: "Hello").to_s
+      2.times { ImapSyncService.new(@account).sync_inbox(limit: 1) }
+
+      assert_equal %w[a.txt same.txt same.txt invite.ics], mail.reload.attachments.order(:id).pluck(:filename)
+      assert_equal [ "content 0", "content 1", "content 2" ], mail.attachments.order(:id).first(3).map { |attachment| attachment.file.download }
+      assert_equal [ "Lunch" ], mail.calendar_invites.pluck(:summary)
+      assert_equal 5, mail.uid
+    end
+  ensure
+    silence_warnings { ImapSyncService.const_set(:MAX_SECONDS_PER_MESSAGE, most) }
+  end
+
+  test "mail that takes too long every time is fetched again for an hour and then stays as far as it came" do
+    mail = Mail.new(from: "ann@example.com", to: "me@example.com", subject: "Stuck", message_id: "<stuck@example.com>", body: "Hello")
+    mail.add_file(filename: "a.txt", content: "content")
+    tries = 0
+    stuck = lambda do |service|
+      service.send(:incoming_message).define_singleton_method(:detect_calendar_invite) { |*| (tries += 1) && raise(Timeout::Error) }
+      assert_error_reported(Timeout::Error) { service.sync_inbox }
+    end
+
+    connect_to_imap(FakeImapServer.new(messages: { [ "INBOX", 5 ] => mail.to_s })) do
+      stuck.call(@service)
+      assert_nil @account.messages.find_by!(subject: "Stuck").uid
+
+      travel 61.minutes
+      stuck.call(ImapSyncService.new(@account))
+      2.times { ImapSyncService.new(@account).sync_inbox }
+      assert_equal 2, tries
+      assert_equal [ 5, 1 ], @account.messages.find_by!(subject: "Stuck").then { |kept| [ kept.uid, kept.attachments.count ] }
+    end
+  end
+
   test "HTML of more elements than are read, or nested deeper, is there as far as it goes" do
     most = Mails::BoundedHtml::MAX_TAGS
     silence_warnings { Mails::BoundedHtml.const_set(:MAX_TAGS, 1000) }
