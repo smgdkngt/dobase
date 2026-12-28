@@ -401,14 +401,16 @@ module Mails
     def move(messages, target_folder)
       on_server = uids_by_folder(messages)
       by_message_id = without_uid_by_folder(messages.reject { |message| archived_on_server?(message) })
-      archived = messages.select { |message| archived_on_server?(message) }
+      archived = messages.select { |message| archived_on_server?(message) }.map(&:message_id)
 
-      moved = Set.new
+      moved = Hash.new { |hash, message_id| hash[message_id] = [] }
       messages.each do |message|
         # Of a message with a copy in several folders the first one stays: moved after it, a
         # second would take the first for the copy that was there, and both would be gone
-        next self.messages.where(id: message.id).destroy_all unless moved.add?(message.message_id)
+        earlier = moved[message.message_id]
+        next self.messages.where(id: message.id).destroy_all if earlier.any? { |other| other.same_mail?(message) }
 
+        earlier << message
         was_in = message.folder
         message.move_to_folder!(target_folder, on_server: false)
         message.record_event(:moved, moved_from: was_in)
@@ -416,7 +418,7 @@ module Mails
 
       on_server.each { |folder, uids| ImapSyncJob.perform_later(id, "move_to_folder", uids, folder, target_folder) }
       by_message_id.each { |folder, message_id| ImapSyncJob.perform_later(id, "move_to_folder_by_message_id", nil, folder, target_folder, message_id) }
-      archived.each { |message| ImapSyncJob.perform_later(id, "move_to_folder_by_message_id", nil, archive_folder, target_folder, message.message_id) }
+      archived.each { |message_id| ImapSyncJob.perform_later(id, "move_to_folder_by_message_id", nil, archive_folder, target_folder, message_id) }
       messages
     end
 
@@ -434,16 +436,16 @@ module Mails
       messages = messages.reject(&:trashed?)
       was_in = messages.to_h { |message| [ message.id, message.folder ] }
       on_server = uids_by_folder(messages)
-      archived = messages.select { |message| archived_on_server?(message) }
+      archived = messages.select { |message| archived_on_server?(message) }.map(&:message_id)
 
       if server_trash?
         messages.each(&:move_to_trash!)
         on_server.each { |folder, uids| ImapSyncJob.perform_later(id, "move_to_folder", uids, folder, TRASH) }
-        archived.each { |message| ImapSyncJob.perform_later(id, "move_to_folder_by_message_id", nil, archive_folder, TRASH, message.message_id) }
+        archived.each { |message_id| ImapSyncJob.perform_later(id, "move_to_folder_by_message_id", nil, archive_folder, TRASH, message_id) }
       else
         messages.each { |message| message.update!(trashed: true, archived: false) }
         on_server.each { |folder, uids| ImapSyncJob.perform_later(id, "delete_message", uids, folder) }
-        archived.each { |message| ImapSyncJob.perform_later(id, "delete_message_by_message_id", nil, archive_folder, message.message_id) }
+        archived.each { |message_id| ImapSyncJob.perform_later(id, "delete_message_by_message_id", nil, archive_folder, message_id) }
       end
       messages.each { |message| message.draft? ? message.record_discarded : message.record_event(:deleted, moved_from: was_in[message.id]) }
       messages
