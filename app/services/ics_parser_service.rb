@@ -26,7 +26,39 @@ class IcsParserService
     empty_result
   end
 
+  # What an invitation is about, and how new it is. occurrence_ids is nil when it's about the
+  # whole event; otherwise it only changes those occurrences of a series, to what occurrences says.
+  def revision
+    return {} if @ics_data.blank?
+
+    IcalendarFile.within_time { read_revision }
+  rescue Icalendar::Parser::ParseError, StandardError => e
+    Rails.logger.warn("Failed to parse ICS data: #{e.message}")
+    {}
+  end
+
   private
+
+  def read_revision
+    calendar = IcalendarFile.parse(@ics_data).first
+    event = calendar && main_event(calendar)
+    return {} unless event
+
+    @timezones = calendar.timezones
+    changed = calendar.events.select { |component| component.recurrence_id && component.uid.to_s == event.uid.to_s } if event.recurrence_id
+    {
+      sequence: event.sequence.to_i,
+      # icalendar fills in the current time where there is none
+      written_at: (parse_datetime(event.dtstamp) if @ics_data.match?(/^DTSTAMP/i)),
+      occurrence_ids: changed&.filter_map { |component| parse_datetime(component.recurrence_id)&.to_i },
+      occurrences: parse_overrides(changed.to_a)
+    }
+  end
+
+  # A series comes with its moved and cancelled occurrences, which have a RECURRENCE-ID
+  def main_event(calendar)
+    calendar.events.find { |component| component.recurrence_id.nil? } || calendar.events.first
+  end
 
   def read
     calendars = IcalendarFile.parse(@ics_data)
@@ -34,8 +66,7 @@ class IcsParserService
 
     calendar = calendars.first
     @timezones = calendar.timezones
-    # A series comes with its moved and cancelled occurrences, which have a RECURRENCE-ID
-    event = calendar.events.find { |component| component.recurrence_id.nil? } || calendar.events.first
+    event = main_event(calendar)
     return empty_result unless event
 
     overrides = calendar.events.select { |component| component.recurrence_id && component.uid.to_s == event.uid.to_s && component != event }

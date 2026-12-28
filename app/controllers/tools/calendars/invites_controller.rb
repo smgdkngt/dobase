@@ -53,10 +53,21 @@ module Tools
         elsif ::Calendars::Invite.exists?(created_event_id: @event.id)
           @event.remote_href.present? ? :update : :create
         end
-        @event.assign_attributes(invite_attributes) if push
+
+        if @event.persisted? && outdated?
+          respond_to do |format|
+            format.html { redirect_to invite_mail_path, alert: _("This invitation is no longer valid.") }
+            format.json { render json: { error: "This invitation is no longer valid." }, status: :unprocessable_entity }
+          end
+          return
+        end
+
+        # An invitation for one occurrence changes that one, and leaves the rest of the series
+        occurrences = @invite.revision[:occurrences] if push && @event.is_recurring? && @invite.revision[:occurrence_ids]
+        @event.assign_attributes(invite_attributes) if push && !occurrences
 
         created = @event.new_record?
-        if @event.save
+        if occurrences ? change_occurrences(occurrences) : @event.save
           @invite.update!(
             status: "accepted",
             added_to_calendar: @calendar,
@@ -118,6 +129,21 @@ module Tools
       def invite_mail_path
         message = @invite.mail_message
         tool_mail_path(message.account.tool, message)
+      end
+
+      # Whether the event has what a later invitation said already
+      def outdated?
+        ::Calendars::Invite.accepted.where(created_event_id: @event.id).where.not(id: @invite.id)
+          .any? { |other| @invite.about_the_same?(other) && @invite.older_than?(other) }
+      end
+
+      def change_occurrences(occurrences)
+        @event.transaction do
+          occurrences.all? do |occurrence|
+            changes = occurrence.except("recurrence_id").merge("summary" => occurrence["summary"].presence || @event.summary)
+            @event.update_occurrence(@event.parse_occurrence_time(occurrence["recurrence_id"]), changes)
+          end || raise(ActiveRecord::Rollback)
+        end
       end
 
       def invite_attributes
