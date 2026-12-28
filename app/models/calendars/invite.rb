@@ -17,6 +17,7 @@ module Calendars
     validates :method, inclusion: { in: METHODS }, allow_nil: true
 
     scope :pending, -> { where(status: "pending") }
+    scope :accepted, -> { where(status: "accepted") }
     scope :upcoming, -> { where("starts_at > ?", Time.current).order(starts_at: :asc) }
 
     def duration_display
@@ -85,9 +86,28 @@ module Calendars
       added_to_calendar if user && added_to_calendar&.account&.tool&.accessible_by?(user)
     end
 
-    # For a cancellation: the earlier invitation that was added to a calendar, if any
-    def accepted_invitation
-      same_event_invitations.where(status: "accepted").where.not(created_event_id: nil).first
+    # For a cancellation: the earlier invitation that was added to a calendar this person can open, if any
+    def accepted_invitation(user)
+      same_event_invitations.where(status: "accepted").where.not(created_event_id: nil).order(:id).find { |invite| invite.calendar_for(user) }
+    end
+
+    # What it is about and how new it is (IcsParserService#revision)
+    def revision
+      @revision ||= IcsParserService.new(raw_icalendar, time_zone: mail_message.account.tool.owner.timezone).revision
+    end
+
+    # Both about the whole event, or about the same occurrence of a series
+    def about_the_same?(other)
+      mine, theirs = revision[:occurrence_ids], other.revision[:occurrence_ids]
+      mine && theirs ? mine.intersect?(theirs) : mine == theirs
+    end
+
+    # SEQUENCE goes up with every change that matters; between two of the same the later one written counts
+    def older_than?(other)
+      return revision[:sequence].to_i < other.revision[:sequence].to_i if revision[:sequence].to_i != other.revision[:sequence].to_i
+
+      written_at, other_written_at = revision[:written_at], other.revision[:written_at]
+      written_at.present? && other_written_at.present? && written_at < other_written_at
     end
 
     def attendees

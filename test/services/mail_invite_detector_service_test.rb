@@ -111,6 +111,20 @@ class MailInviteDetectorServiceTest < ActiveSupport::TestCase
     assert pending.reload.cancelled?
   end
 
+  test "a cancellation of one occurrence leaves the invitation for the series open, and closes the one for that occurrence" do
+    ics = ->(method, *lines) do
+      [ "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Test//Test//EN", "METHOD:#{method}", "BEGIN:VEVENT", "UID:weekly@example.com",
+        "DTSTART:20301021T080000Z", "DTEND:20301021T083000Z", "SUMMARY:Weekly", *lines, "END:VEVENT", "END:VCALENDAR", "" ].join("\r\n")
+    end
+    detect = ->(message, data) { MailInviteDetectorService.new(mails_messages(message), calendar_data: data).detect_and_create_invite }
+    series = detect.(:inbox_unread, ics.("REQUEST", "RRULE:FREQ=WEEKLY"))
+    moved = detect.(:inbox_read, ics.("REQUEST", "RECURRENCE-ID:20301028T080000Z"))
+
+    cancelled = detect.(:starred_message, ics.("CANCEL", "RECURRENCE-ID;TZID=Europe/Amsterdam:20301028T090000", "STATUS:CANCELLED"))
+
+    assert_equal %w[pending cancelled cancelled], [ series, moved, cancelled ].map { |invite| invite.reload.status }
+  end
+
   test "finds an invitation that came inline instead of as an attachment" do
     ics = <<~ICS
       BEGIN:VCALENDAR

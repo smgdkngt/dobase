@@ -140,6 +140,75 @@ module Tools
         assert_enqueued_with job: PushEventJob, args: [ event.id, :update ]
       end
 
+      test "accepting an invitation for one occurrence moves that occurrence and leaves the series" do
+        calendar = calendars_calendars(:personal)
+        accept detect(:inbox_unread, series_ics), calendar
+        event = calendar.events.find_by!(uid: "weekly@example.com")
+        event.update!(etag: "pushed", remote_href: "#{calendar.remote_url}weekly.ics")
+        moved = detect(:inbox_read, occurrence_ics("20301021", "20301021T120000Z", "20301021T123000Z"))
+
+        assert_no_difference(-> { ::Calendars::Event.count }) { accept moved, calendar }
+
+        event.reload
+        assert_equal [ true, "FREQ=WEEKLY;COUNT=5", Time.utc(2030, 10, 7, 8) ], [ event.is_recurring?, event.rrule, event.starts_at ]
+        assert_equal [ Time.utc(2030, 10, 21, 12), "Weekly sync (moved)" ],
+          event.occurrence_at(Time.utc(2030, 10, 21, 8)).then { |occurrence| [ occurrence.starts_at, occurrence.summary ] }
+        assert_equal Time.utc(2030, 10, 14, 8), event.occurrence_at(Time.utc(2030, 10, 14, 8)).starts_at
+        assert_equal [ "accepted", event ], [ moved.reload.status, moved.created_event ]
+        assert_enqueued_with job: PushEventJob, args: [ event.id, :update ]
+
+        sent = IcalendarFile.parse(Caldav::EventIcalendar.new(event).to_ical).first.events
+        assert_equal [ "FREQ=WEEKLY;COUNT=5", nil ], sent.map { |component| component.rrule.first&.value_ical }
+        assert_equal Time.utc(2030, 10, 21, 8), sent.last.recurrence_id.to_time
+      end
+
+      test "accepting an invitation for an occurrence the series doesn't have changes nothing" do
+        calendar = calendars_calendars(:personal)
+        accept detect(:inbox_unread, series_ics), calendar
+        event = calendar.events.find_by!(uid: "weekly@example.com")
+        moved = detect(:inbox_read, occurrence_ics("20301022", "20301022T120000Z", "20301022T123000Z"))
+
+        assert_no_changes(-> { event.reload.attributes }) { accept moved, calendar }
+
+        assert_match "Occurrence not found", flash[:alert]
+        assert_equal "pending", moved.reload.status
+      end
+
+      test "accepting an invitation for one occurrence of a series that isn't here adds it by itself" do
+        calendar = calendars_calendars(:personal)
+        accept detect(:inbox_read, occurrence_ics("20301021", "20301021T120000Z", "20301021T123000Z")), calendar
+
+        event = calendar.events.find_by!(uid: "weekly@example.com")
+        assert_equal [ false, Time.utc(2030, 10, 21, 12) ], [ event.is_recurring?, event.starts_at ]
+      end
+
+      test "an older invitation doesn't undo a newer one" do
+        calendar = calendars_calendars(:personal)
+        # An update counts up its SEQUENCE; one that doesn't is still written later (DTSTAMP)
+        [ [ 1, "20300901T100000Z" ], [ 0, "20300902T100000Z" ] ].each_with_index do |(sequence, stamp), index|
+          uid = "review-#{index}@example.com"
+          older = detect(:inbox_unread, single_ics(uid, "20301007", sequence: 0, stamp: "20300901T100000Z"))
+          accept detect(:inbox_read, single_ics(uid, "20301009", sequence: sequence, stamp: stamp)), calendar
+          event = calendar.events.find_by!(uid: uid)
+
+          assert_no_enqueued_jobs(only: PushEventJob) { accept older, calendar }
+
+          assert_equal "This invitation is no longer valid.", flash[:alert]
+          assert_equal [ Time.utc(2030, 10, 9, 8), "pending" ], [ event.reload.starts_at, older.reload.status ]
+        end
+      end
+
+      test "an older invitation for another occurrence still counts" do
+        calendar = calendars_calendars(:personal)
+        accept detect(:inbox_unread, series_ics), calendar
+        accept detect(:inbox_read, occurrence_ics("20301021", "20301021T120000Z", "20301021T123000Z", sequence: 3)), calendar
+        accept detect(:starred_message, occurrence_ics("20301028", "20301028T120000Z", "20301028T123000Z", sequence: 1)), calendar
+
+        event = calendar.events.find_by!(uid: "weekly@example.com")
+        assert_equal [ Time.utc(2030, 10, 21, 12), Time.utc(2030, 10, 28, 12) ],
+          event.recurrence_overrides.map { |override| Time.iso8601(override["starts_at"]).utc }
+      end
+
       test "accepting an invite without a title adds an untitled event" do
         @own_invite.update!(summary: nil)
         calendar = calendars_calendars(:personal)
@@ -261,6 +330,32 @@ module Tools
       end
 
       private
+
+      def accept(invite, calendar)
+        post tool_calendar_invites_path(@calendar_tool), params: { invite_id: invite.id, calendar_id: calendar.id }
+      end
+
+      def detect(message, ics)
+        MailInviteDetectorService.new(mails_messages(message), calendar_data: ics).detect_and_create_invite
+      end
+
+      def request_ics(*lines)
+        [ "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Test//Test//EN", "METHOD:REQUEST", "BEGIN:VEVENT", *lines, "END:VEVENT", "END:VCALENDAR", "" ].join("\r\n")
+      end
+
+      def series_ics
+        request_ics("UID:weekly@example.com", "DTSTAMP:20300901T100000Z", "DTSTART:20301007T080000Z", "DTEND:20301007T083000Z",
+          "RRULE:FREQ=WEEKLY;COUNT=5", "SEQUENCE:0", "SUMMARY:Weekly sync")
+      end
+
+      def occurrence_ics(day, starts_at, ends_at, sequence: 1)
+        request_ics("UID:weekly@example.com", "DTSTAMP:20300902T100000Z", "RECURRENCE-ID:#{day}T080000Z", "DTSTART:#{starts_at}", "DTEND:#{ends_at}",
+          "SEQUENCE:#{sequence}", "SUMMARY:Weekly sync (moved)")
+      end
+
+      def single_ics(uid, day, sequence:, stamp:)
+        request_ics("UID:#{uid}", "DTSTAMP:#{stamp}", "DTSTART:#{day}T080000Z", "DTEND:#{day}T083000Z", "SEQUENCE:#{sequence}", "SUMMARY:Review")
+      end
 
       def invite_for(message, summary:, method: "REQUEST", status: "pending")
         message.calendar_invites.create!(

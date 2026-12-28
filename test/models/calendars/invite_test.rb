@@ -19,6 +19,18 @@ module Calendars
       assert_equal [ nil, nil ], [ invite.added_to_calendar_id, invite.created_event_id ]
     end
 
+    test "a cancellation points at the invitation in a calendar the reader can open" do
+      event = calendars_events(:meeting)
+      colleagues = Calendar.create!(account: calendars_accounts(:pending_account), name: "Colleague's", remote_id: "/theirs/")
+      copy = colleagues.events.create!(uid: event.uid, summary: "Meeting", starts_at: event.starts_at, ends_at: event.ends_at)
+      # The colleague added it first
+      mails_messages(:inbox_read).calendar_invites.create!(uid: event.uid, status: "accepted", added_to_calendar: colleagues, created_event: copy)
+      mine = accepted_invite
+      cancellation = mails_messages(:starred_message).calendar_invites.create!(uid: event.uid, method: "CANCEL", status: "cancelled")
+
+      assert_equal mine, cancellation.accepted_invitation(users(:one))
+    end
+
     test "duration_display pluralizes minutes, hours and days" do
       starts_at = Time.utc(2026, 10, 1, 9)
       durations = [ 1.minute, 45.minutes, 1.hour, 90.minutes, 3.hours, 1.day, 36.hours ].map do |length|

@@ -66,11 +66,18 @@ class MailInviteDetectorService
     )
 
     invite.save!
-    # A cancelled event can't be accepted from its earlier invitations anymore
-    invite.same_event_invitations.where(status: %w[pending tentative]).update_all(status: "cancelled") if invite.cancelled?
+    close_earlier_invitations(invite) if invite.cancelled?
     invite
   rescue ActiveRecord::RecordInvalid => e
     Rails.logger.error("Failed to create calendar invite: #{e.message}")
     nil
+  end
+
+  # A cancelled event can't be accepted from its earlier invitations anymore. When only an
+  # occurrence was cancelled, the series can.
+  def close_earlier_invitations(invite)
+    earlier = invite.same_event_invitations.where(status: %w[pending tentative])
+    earlier = earlier.where(id: earlier.select { |other| invite.about_the_same?(other) }) if invite.revision[:occurrence_ids]
+    earlier.update_all(status: "cancelled")
   end
 end
