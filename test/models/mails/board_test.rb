@@ -8,6 +8,8 @@ module Mails
       @user = users(:one)
       @account = mails_accounts(:primary)
       @account.update_column(:supports_keywords, false)
+      # "Done today" is about the day: ten minutes ago is yesterday just after midnight
+      travel_to Time.current.noon
     end
 
     test "groups conversations into the five columns according to status and folder rules" do
