@@ -12,9 +12,10 @@ class FakeImapServer
   # messages: { [folder, uid] => raw message }, for fetching them
   # namespace: what the server keeps the account's own folders under, like "INBOX."; it says so when it has NAMESPACE
   # counts: { folder => how many messages STATUS says it has }, nil for one it won't open; others have none
+  # uid_validities: { folder => what the folder's numbers are good for }, said on SELECT; others don't say
   # refuses_login: what the server answers a login with, when it turns every login down
   def initialize(folders: [ "INBOX" ], message_ids: {}, messages: {}, capabilities: %w[IMAP4REV1 UIDPLUS], namespace: "", delimiter: "/", counts: {},
-                 refuses_login: nil, permanent_flags: [ :Seen, :Answered, :Flagged, :Deleted, :Draft, :* ], flags: {})
+                 refuses_login: nil, permanent_flags: [ :Seen, :Answered, :Flagged, :Deleted, :Draft, :* ], flags: {}, uid_validities: {})
     @refuses_login = refuses_login
     @tried_logins = []
     @folders = folders
@@ -26,6 +27,7 @@ class FakeImapServer
     @capabilities = capabilities
     @permanent_flags = permanent_flags
     @flags = flags
+    @uid_validities = uid_validities
     @selected, @searched, @stored, @copied, @appended, @appended_messages, @expunged, @lists, @created, @renamed, @deleted = [], [], [], [], [], [], [], 0, [], [], []
   end
 
@@ -125,6 +127,8 @@ class FakeImapServer
     if type.to_s.upcase == "PERMANENTFLAGS"
       flags = @permanent_flags.is_a?(Hash) ? @permanent_flags[@selected.last] : @permanent_flags
       flags.nil? ? [] : [ flags ]
+    elsif type.to_s.upcase == "UIDVALIDITY"
+      [ @uid_validities[@selected.last] ].compact
     else
       type ? [] : {}
     end

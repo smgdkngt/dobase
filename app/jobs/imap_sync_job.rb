@@ -19,11 +19,22 @@ class ImapSyncJob < ApplicationJob
     Rails.logger.error("Gave up on #{job.arguments.second} for mail account #{job.arguments.first}: #{error.message}")
   end
 
+  # The numbering its UIDs are from goes with a job, also when it is tried again later: a server
+  # that was away may have numbered its folders anew meanwhile (ImapSyncService#renumbered?)
+  def serialize
+    super.merge("uid_validities" => @uid_validities ||= Mails::Account.find_by(id: arguments.first)&.uid_validities)
+  end
+
+  def deserialize(job_data)
+    super
+    @uid_validities = job_data["uid_validities"]
+  end
+
   def perform(mail_account_id, action, uid, folder, *args)
     mail_account = Mails::Account.find_by(id: mail_account_id)
     return unless mail_account
 
-    service = ImapSyncService.new(mail_account)
+    service = ImapSyncService.new(mail_account, uid_validities: @uid_validities)
 
     case action
     when "mark_as_read"
@@ -58,7 +69,7 @@ class ImapSyncJob < ApplicationJob
     when "delete_message_by_message_id"
       service.delete_message_by_message_id(args.first, folder: folder)
     when "delete_draft"
-      service.delete_draft(uid)
+      service.delete_draft(uid, message_id: args.first)
     end
   end
 end

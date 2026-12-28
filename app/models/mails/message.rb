@@ -239,7 +239,7 @@ module Mails
     # A draft that is sent off: out of Drafts and into Sent from that moment, where its
     # conversation shows it, under the Message-ID it goes out with. SendMailJob sends it.
     def start_sending!
-      ImapSyncJob.perform_later(account.id, "delete_draft", uid, "Drafts") if uid
+      ImapSyncJob.perform_later(account.id, "delete_draft", uid, "Drafts", message_id) if uid
       # Mail that starts a conversation is its thread
       self.thread_id = nil if thread_id == message_id
       update!(draft: false, sending: true, send_started_at: nil, folder: "Sent", uid: nil, message_id: "#{SecureRandom.uuid}@#{account.smtp_host}")
@@ -405,6 +405,11 @@ module Mails
       return destroy if others.any? { |other| same_mail?(other) }
 
       update!(message_id: id_of_its_own)
+    end
+
+    # A name no other mail has, in a conversation of its own; its notes and labels go along
+    def rename_apart!
+      update!(message_id: id_of_its_own, thread_id: nil)
     end
 
     # Into the server's trash, where Mails::Account#trash moves it on the server

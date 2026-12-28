@@ -142,7 +142,9 @@ module Mails
       return if is_new_email && awaiting_its_move?(message_id, folder_name)
       # Mail archived here keeps its place in its folder, flagged archived, while the server has
       # it in the archive folder. In its folder again under a new UID, another mail program moved it back.
-      email.archived = false if email.archived? && @account.archive_folder.present? && email.uid.present? && email.uid != uid
+      # One without a UID may have been archived just now, with its move still to come.
+      email.archived = false if email.archived? && @account.archive_folder.present? && email.uid != uid &&
+        (email.uid.present? || email.updated_at < AWAITING_MOVE.ago)
 
       email.assign_attributes(
         folder: folder_name,

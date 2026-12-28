@@ -43,6 +43,19 @@ module Mails
     # What the mail page lists itself, before the account's own folders. Junk only for an account whose server has it (#views).
     VIEWS = %w[inbox drafts starred sent archive junk trash].freeze
 
+    # The UIDVALIDITY each folder's UIDs were given under, by the folder's name here:
+    # { "INBOX" => 1700000001 }. A folder without one hasn't been synced since this is kept.
+    serialize :uid_validities, type: Hash, coder: JSON
+    # No folder says this one (RFC 9051: it isn't zero), so a folder kept with it is numbered anew at its next sync
+    NO_UID_VALIDITY = 0
+
+    def remember_uid_validity(folder, validity) = change_uid_validities { |kept| kept.merge(folder => validity) }
+
+    # Its UIDs stay what they are under another name
+    def folder_renamed(from, to)
+      change_uid_validities { |kept| kept.key?(from) ? kept.except(from).merge(to => kept[from]) : kept }
+    end
+
     def views
       junk_folder? ? VIEWS : VIEWS - [ "junk" ]
     end
@@ -467,7 +480,7 @@ module Mails
 
     # A draft thrown away for good at once, from here and from the server's Drafts
     def discard(draft)
-      ImapSyncJob.perform_later(id, "delete_draft", draft.uid, "Drafts") if draft.uid
+      ImapSyncJob.perform_later(id, "delete_draft", draft.uid, "Drafts", draft.message_id) if draft.uid
       draft.destroy
       draft.record_discarded
     end
@@ -579,6 +592,13 @@ module Mails
     end
 
     private
+
+    # On what is kept now: another sync of the account may have written another folder's meanwhile
+    def change_uid_validities
+      transaction do
+        update_column(:uid_validities, yield(self.class.where(id: id).pick(:uid_validities) || {}))
+      end
+    end
 
     def recipient_names_for(addresses)
       messages.where.not(recipient_names: nil)

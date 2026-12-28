@@ -981,6 +981,252 @@ class ImapSyncServiceTest < ActiveSupport::TestCase
     assert_nothing_raised { @service.sync_folder("Projects") }
   end
 
+  # --- A folder numbered anew (UIDVALIDITY) ---------------------------------------
+
+  test "the numbering of a folder is remembered, and nothing else happens the first time" do
+    before = @account.messages.order(:id).pluck(:id, :uid)
+    connect_to_imap(renumbered_server("Projects" => {})) { @service.sync_folder("Projects") }
+
+    assert_equal({ "Projects" => 2 }, @account.reload.uid_validities)
+    assert_equal before, @account.messages.order(:id).pluck(:id, :uid)
+  end
+
+  test "mail of a folder numbered anew gets its new numbers and stays what it was" do
+    one, two, gone = %w[one two gone].each_with_index.map { |id, index| save_in_projects(index + 1, id) }
+    one.update_columns(subject: "Kept as it was")
+    @account.remember_uid_validity("Projects", 1)
+    # The old numbers are other mail's now
+    server = renumbered_server("Projects" => { 1 => "two", 2 => "one", 3 => "new" })
+
+    last_event = Event.maximum(:id).to_i
+    connect_to_imap(server) do
+      @service.sync_folder("Projects", limit: 0)
+      @service.record_events(complete: true)
+    end
+
+    assert_equal [ 2, "Kept as it was" ], [ one.reload.uid, one.subject ]
+    assert_equal 1, two.reload.uid
+    assert_not Mails::Message.exists?(gone.id)
+    assert_equal 3, @account.messages.find_by!(message_id: "new@example.com").uid
+    assert_equal 2, @account.reload.uid_validities["Projects"]
+    # Only the mail that came in meanwhile is news
+    new = @account.messages.find_by!(message_id: "new@example.com")
+    assert_equal [ [ "mail.received", new.id ] ], Event.where(id: last_event + 1..).pluck(:kind, :record_id)
+  end
+
+  test "archived mail and drafts the renumbered folder doesn't have stay, without a number" do
+    archived, draft = save_in_projects(1, "archived"), save_in_projects(2, "draft")
+    archived.update_columns(archived: true)
+    draft.update_columns(draft: true, message_id: "<draft@example.com>")
+    @account.remember_uid_validity("Projects", 1)
+
+    connect_to_imap(renumbered_server("Projects" => { 9 => "draft" })) { @service.sync_folder("Projects", limit: 0) }
+
+    assert_equal [ nil, 9 ], [ archived.reload.uid, draft.reload.uid ]
+  end
+
+  test "mail named after its number isn't taken for the mail that has the number now" do
+    kept = save_in_projects(1, "nameless")
+    kept.update_columns(archived: true, message_id: "1@imap.example.com")
+    fetched = save_in_projects(2, "nameless-2")
+    fetched.update_columns(message_id: "2@imap.example.com")
+    @account.remember_uid_validity("Projects", 1)
+
+    connect_to_imap(renumbered_server("Projects" => { 7 => "other" })) { @service.sync_folder("Projects") }
+
+    assert_nil kept.reload.uid
+    assert_not_equal "1@imap.example.com", kept.message_id
+    assert_not Mails::Message.exists?(fetched.id)
+  end
+
+  test "mail the server doesn't tell of is searched for before it counts as gone" do
+    untold, gone, told = save_in_projects(1, "untold"), save_in_projects(2, "gone"), save_in_projects(3, "told")
+    archived = save_in_projects(4, "archived").tap { |message| message.update_columns(archived: true) }
+    @account.remember_uid_validity("Projects", 1)
+    server = renumbered_server("Projects" => { 5 => "untold", 6 => "told", 8 => "archived" },
+      message_ids: { [ "Projects", "<untold@example.com>" ] => [ 5 ], [ "Projects", "<archived@example.com>" ] => [ 8 ] })
+    server.define_singleton_method(:uid_fetch) { |uids, attrs| super(uids - [ 5, 8 ], attrs) }
+
+    connect_to_imap(server) { @service.sync_folder("Projects") }
+
+    assert_equal [ 5, 6, 8 ], [ untold, told, archived ].map { |message| message.reload.uid }
+    assert_predicate archived, :archived?
+    assert_not Mails::Message.exists?(gone.id)
+    assert_equal 2, @account.reload.uid_validities["Projects"]
+  end
+
+  test "a server that refuses to tell which mail it has is asked for each" do
+    message = save_in_projects(1, "one")
+    @account.remember_uid_validity("Projects", 1)
+    server = renumbered_server("Projects" => { 5 => "one" }, message_ids: { [ "Projects", "<one@example.com>" ] => [ 5 ] })
+    server.define_singleton_method(:uid_fetch) do |uids, attrs|
+      next super(uids, attrs) if attrs.include?("BODY.PEEK[]")
+      raise Net::IMAP::NoResponseError, Net::IMAP::TaggedResponse.new("A1", "NO", Net::IMAP::ResponseText.new(nil, "Broken message"), "")
+    end
+
+    connect_to_imap(server) { @service.sync_folder("Projects") }
+    assert_equal 5, message.reload.uid
+  end
+
+  test "sent mail isn't filed on the server again when it doesn't tell of all it has" do
+    @account.messages.where(folder: "Sent").destroy_all
+    save_in_projects(1, "deleted-elsewhere").update_columns(folder: "Sent")
+    save_in_projects(2, "nameless").update_columns(folder: "Sent", message_id: "2@imap.example.com")
+    @account.remember_uid_validity("Sent", 1)
+    server = FakeImapServer.new(folders: [ "INBOX", [ "Sent", :Sent ] ], uid_validities: { "Sent" => 2 },
+      messages: { [ "Sent", 7 ] => mail_with_id("untold").to_s })
+    server.define_singleton_method(:uid_fetch) { |_uids, _attrs| [] }
+
+    connect_to_imap(server) { @service.sync_sent }
+
+    assert_empty server.appended
+    assert_empty @account.messages.where(folder: "Sent")
+  end
+
+  test "a draft thrown away after the drafts folder was numbered anew is found by its Message-ID" do
+    @account.remember_uid_validity("Drafts", 1)
+    server = FakeImapServer.new(folders: [ "INBOX", [ "Drafts", :Drafts ] ], uid_validities: { "Drafts" => 2 },
+      message_ids: { [ "Drafts", "<draft-1@local>" ] => [ 9 ] })
+
+    connect_to_imap(server) do
+      @service.delete_draft(7, message_id: "<draft-1@local>")
+      @service.delete_draft(7)
+    end
+    assert_equal [ [ 9 ] ], server.expunged
+  end
+
+  test "numbering that stopped halfway is done again" do
+    message = save_in_projects(1, "one")
+    @account.remember_uid_validity("Projects", 1)
+    @service.define_singleton_method(:number_anew) { |*, **| raise "stopped" }
+    server = renumbered_server("Projects" => { 5 => "one" })
+    connect_to_imap(server) { assert_raises(RuntimeError) { @service.sync_folder("Projects") } }
+    assert_equal 1, message.reload.uid
+
+    again = ImapSyncService.new(Mails::Account.find(@account.id))
+    connect_to_imap(server) { again.mark_as_read(1, folder: "Projects") }
+    assert_empty server.stored
+    connect_to_imap(server) { again.sync_folder("Projects") }
+    assert_equal 5, message.reload.uid
+  end
+
+  test "a draft saved after the drafts folder was numbered anew replaces its own copy, not another draft" do
+    draft = @account.new_draft(subject: "Mine", uid: 7).tap(&:save!)
+    other = @account.new_draft(subject: "Another", uid: 8).tap(&:save!)
+    @account.remember_uid_validity("Drafts", 1)
+    server = FakeImapServer.new(folders: [ "INBOX", [ "Drafts", :Drafts ] ], uid_validities: { "Drafts" => 2 },
+      messages: { [ "Drafts", 7 ] => "x", [ "Drafts", 9 ] => "x" },
+      message_ids: { 7 => other, 9 => draft }.to_h { |uid, message| [ [ "Drafts", message.message_id ], [ uid ] ] })
+
+    connect_to_imap(server) { @service.save_draft(draft) }
+
+    assert_equal [ [ 9 ] ], server.expunged.map { |uids| Array(uids) }
+    assert_equal 7, other.reload.uid
+    assert_equal 2, @account.reload.uid_validities["Drafts"]
+  end
+
+  test "the drafts folder's numbering is remembered by saving a draft" do
+    draft = @account.new_draft(subject: "Mine").tap(&:save!)
+    server = FakeImapServer.new(folders: [ "INBOX", [ "Drafts", :Drafts ] ], uid_validities: { "Drafts" => 4 })
+    connect_to_imap(server) { @service.save_draft(draft) }
+
+    assert_equal 4, @account.reload.uid_validities["Drafts"]
+  end
+
+  test "mail of two folders of the server that end up in one is numbered anew" do
+    @account.messages.where(folder: "Junk").destroy_all
+    was_junk, joins = save_in_projects(7, "was-junk"), save_in_projects(8, "joins")
+    was_junk.update_columns(folder: "Junk")
+    joins.update_columns(folder: "INBOX.spam", uid: 7)
+    @account.remember_uid_validity("Junk", 100)
+    @account.remember_uid_validity("INBOX.spam", 200)
+
+    @service.send(:adopt_special_folder, "INBOX.spam", "Junk")
+    server = FakeImapServer.new(folders: [ "INBOX", [ "INBOX.spam", :Junk ] ], uid_validities: { "INBOX.spam" => 200 },
+      messages: { [ "INBOX.spam", 7 ] => mail_with_id("joins").to_s })
+    connect_to_imap(server) { @service.sync_folder("Junk") }
+
+    assert_equal 7, joins.reload.uid
+    assert_not Mails::Message.exists?(was_junk.id)
+    assert_equal({ "Junk" => 200 }, @account.reload.uid_validities)
+  end
+
+  test "archived mail a renumbered folder still has is moved to the archive by its new number" do
+    @account.update!(archive_folder: "Archive")
+    save_in_projects(1, "waiting").update_columns(archived: true)
+    @account.remember_uid_validity("Projects", 1)
+
+    assert_enqueued_with(job: ImapSyncJob, args: [ @account.id, "move_to_folder", [ 4 ], "Projects", "Archive" ]) do
+      connect_to_imap(renumbered_server("Projects" => { 4 => "waiting" })) { @service.sync_folder("Projects") }
+    end
+    assert_predicate @account.messages.find_by!(message_id: "waiting@example.com"), :archived?
+  end
+
+  test "archived mail without a number that another program put back is back here, unless it was archived just now" do
+    @account.update!(archive_folder: "Archive")
+    back, just_now = save_in_projects(1, "back"), save_in_projects(2, "just-now")
+    back.update_columns(archived: true, uid: nil, updated_at: 1.day.ago)
+    just_now.update_columns(archived: true, uid: nil, updated_at: Time.current)
+
+    connect_to_imap(renumbered_server("Projects" => { 5 => "back", 6 => "just-now" })) { @service.sync_folder("Projects") }
+
+    assert_not_predicate back.reload, :archived?
+    assert_predicate just_now.reload, :archived?
+  end
+
+  test "notes on mail named after its number don't turn up at the mail that has the number now" do
+    nameless = save_in_projects(1, "nameless")
+    nameless.update!(message_id: "1@imap.example.com", thread_id: nil)
+    note = @account.notes.create!(user: users(:one), thread_key: nameless.thread_key, body: "About the first one")
+    @account.remember_uid_validity("Projects", 1)
+
+    connect_to_imap(renumbered_server("Projects" => { 7 => "other" })) { @service.sync_folder("Projects") }
+    assert_not_equal "1@imap.example.com", note.reload.thread_key
+  end
+
+  test "a server that doesn't say how a folder is numbered changes nothing" do
+    message = save_in_projects(1, "one")
+    @account.remember_uid_validity("Projects", 1)
+    server = FakeImapServer.new(messages: { [ "Projects", 1 ] => mail_with_id("one").to_s })
+
+    connect_to_imap(server) do
+      @service.sync_folder("Projects")
+      @service.mark_as_read(1, folder: "Projects")
+    end
+
+    assert_equal 1, message.reload.uid
+    assert_equal 1, @account.reload.uid_validities["Projects"]
+    assert_equal 1, server.stored.size
+  end
+
+  test "a change by a number from before isn't made to the mail that has it now" do
+    @account.remember_uid_validity("Projects", 1)
+    server = renumbered_server("Projects" => { 1 => "other" })
+
+    connect_to_imap(server) do
+      @service.mark_as_read(1, folder: "Projects")
+      @service.mark_as_unread(1, folder: "Projects")
+      @service.set_starred(1, true, folder: "Projects")
+      @service.update_keywords(1, add: [ "work" ], folder: "Projects")
+      @service.update_thread_keywords({ "Projects" => { "uids" => [ 1 ] } }, add: [ "work" ])
+      @service.move_to_folder(1, source_folder: "Projects", destination_folder: "INBOX")
+      @service.delete_message(1, folder: "Projects")
+    end
+
+    assert_empty server.stored + server.copied + server.expunged
+  end
+
+  test "one folder's numbering is written beside what another sync wrote meanwhile" do
+    stale = Mails::Account.find(@account.id)
+    stale.uid_validities
+    @account.remember_uid_validity("INBOX.a \"b\"", 1)
+    stale.remember_uid_validity("Sent", 2)
+    assert_equal({ "INBOX.a \"b\"" => 1, "Sent" => 2 }, @account.reload.uid_validities)
+
+    @account.folder_renamed("INBOX.a \"b\"", "INBOX.c")
+    assert_equal({ "INBOX.c" => 1, "Sent" => 2 }, @account.reload.uid_validities)
+  end
+
   # --- Folders -----------------------------------------------------------------
   # A message can be in several folders on the server (Mail.app lists it in each),
   # and folders other than INBOX and Sent hold mail of any age.
@@ -1457,6 +1703,17 @@ class ImapSyncServiceTest < ActiveSupport::TestCase
   end
 
   private
+    # Its folders are numbered for the second time: { folder => { uid => name of the mail } }
+    def renumbered_server(message_ids: {}, **folders)
+      FakeImapServer.new(folders: [ "INBOX", *folders.keys ], uid_validities: folders.transform_values { 2 }, message_ids: message_ids,
+        messages: folders.flat_map { |folder, mail| mail.map { |uid, id| [ [ folder, uid ], mail_with_id(id).to_s ] } }.to_h)
+    end
+
+    def save_in_projects(uid, id)
+      incoming_message.send(:save_email, fetch_data(uid, mail_with_id(id).to_s), "Projects")
+      @account.messages.find_by!(message_id: "#{id}@example.com", folder: "Projects")
+    end
+
     def special_folder(folder, folders)
       mailboxes = folders.map { |name, *attributes| Net::IMAP::MailboxList.new(attributes, "/", name) }
       @service.send(:find_special_folder, mailboxes, folder)

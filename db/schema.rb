@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_28_020000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_28_090000) do
   create_table "access_tokens", force: :cascade do |t|
     t.datetime "created_at", null: false
     t.datetime "last_used_at"
@@ -492,6 +492,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_020000) do
     t.boolean "supports_keywords"
     t.boolean "archive_on_done", default: false, null: false
     t.boolean "notes_panel", default: true, null: false
+    t.text "uid_validities"
     t.index ["tool_id"], name: "index_mail_accounts_on_tool_id", unique: true
   end
 
