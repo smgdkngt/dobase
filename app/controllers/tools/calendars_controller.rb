@@ -188,8 +188,7 @@ module Tools
         event_end_date = event.ends_at.to_date
 
         # Handle multi-day events
-        (event_start_date..event_end_date).each do |date|
-          next unless days.key?(date)
+        ([ event_start_date, week_start ].max..[ event_end_date, week_end ].min).each do |date|
           days[date] << event
         end
       end
