@@ -74,10 +74,13 @@ class MailInviteDetectorService
   end
 
   # A cancelled event can't be accepted from its earlier invitations anymore. When only an
-  # occurrence was cancelled, the series can.
+  # occurrence was cancelled, the series can. Every guest knows an event's UID, so only who
+  # sent an invitation, or its organizer, can cancel it.
   def close_earlier_invitations(invite)
-    earlier = invite.same_event_invitations.where(status: %w[pending tentative])
-    earlier = earlier.where(id: earlier.select { |other| invite.about_the_same?(other) }) if invite.revision[:occurrence_ids]
-    earlier.update_all(status: "cancelled")
+    earlier = invite.same_event_invitations.where(status: %w[pending tentative]).includes(:mail_message).select do |other|
+      [ other.mail_message.from_address, other.organizer_email ].any? { |address| address.present? && address.casecmp?(@message.from_address.to_s) } &&
+        (invite.revision[:occurrence_ids].nil? || invite.about_the_same?(other))
+    end
+    Calendars::Invite.where(id: earlier).update_all(status: "cancelled")
   end
 end

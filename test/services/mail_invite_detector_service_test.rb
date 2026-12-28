@@ -89,7 +89,8 @@ class MailInviteDetectorServiceTest < ActiveSupport::TestCase
   end
 
   test "a cancellation is saved and closes the earlier invitation" do
-    pending = mails_messages(:inbox_read).calendar_invites.create!(uid: "standup-9@example.com", method: "REQUEST", status: "pending", summary: "Standup")
+    pending = mails_messages(:inbox_read).calendar_invites.create!(uid: "standup-9@example.com", method: "REQUEST", status: "pending", summary: "Standup",
+      organizer_email: "Sender@example.com")
     attach_ics <<~ICS
       BEGIN:VCALENDAR
       VERSION:2.0
@@ -111,7 +112,22 @@ class MailInviteDetectorServiceTest < ActiveSupport::TestCase
     assert pending.reload.cancelled?
   end
 
+  test "a cancellation from another guest closes nothing" do
+    pending = mails_messages(:inbox_read).calendar_invites.create!(uid: "standup-9@example.com", method: "REQUEST", status: "pending", summary: "Standup",
+      organizer_email: "ann@example.com")
+    ics = [ "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Test//Test//EN", "METHOD:CANCEL", "BEGIN:VEVENT", "UID:standup-9@example.com",
+      "DTSTART:20261001T090000Z", "ORGANIZER:mailto:ann@example.com", "END:VEVENT", "END:VCALENDAR", "" ].join("\r\n")
+
+    MailInviteDetectorService.new(@message, calendar_data: ics).detect_and_create_invite
+    assert pending.reload.pending?
+
+    @message.update!(from_address: pending.mail_message.from_address)
+    MailInviteDetectorService.new(@message, calendar_data: ics).detect_and_create_invite
+    assert pending.reload.cancelled?
+  end
+
   test "a cancellation of one occurrence leaves the invitation for the series open, and closes the one for that occurrence" do
+    %i[inbox_read starred_message].each { |message| mails_messages(message).update!(from_address: "sender@example.com") }
     ics = ->(method, *lines) do
       [ "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Test//Test//EN", "METHOD:#{method}", "BEGIN:VEVENT", "UID:weekly@example.com",
         "DTSTART:20301021T080000Z", "DTEND:20301021T083000Z", "SUMMARY:Weekly", *lines, "END:VEVENT", "END:VCALENDAR", "" ].join("\r\n")
