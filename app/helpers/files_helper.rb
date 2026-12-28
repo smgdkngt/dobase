@@ -7,6 +7,11 @@ module FilesHelper
   MARKDOWN_ATTRIBUTES = (ActionView::Base.sanitized_allowed_attributes.to_a +
     %w[align colspan rowspan type checked disabled]).freeze
 
+  # A table of a few kilobytes can name more cells than a page holds, and marking up some
+  # texts takes longer the more there is of it: past these the file is shown as its text
+  MAX_MARKDOWN_HTML = 1.megabyte
+  MAX_HIGHLIGHT_SECONDS = 2
+
   # Markdown from a file someone sent, as HTML that is safe to put on the page: raw HTML in
   # the file is escaped rather than rendered, and the result goes through the sanitizer
   # too. Links open in a new tab, since a preview sits inside the app.
@@ -16,8 +21,13 @@ module FilesHelper
       extension: { table: true, strikethrough: true, autolink: true, tasklist: true, footnotes: true }
     })
 
+    return tag.pre(text) if html.bytesize > MAX_MARKDOWN_HTML
+
     safe = sanitize(html, tags: MARKDOWN_TAGS, attributes: MARKDOWN_ATTRIBUTES)
     externalize_links(pictures_as_links(safe), rel: "noopener noreferrer")
+  rescue ArgumentError
+    # Nested deeper than is read
+    tag.pre(text)
   end
 
   # A picture in a markdown file is at an address outside the app, and loading it tells
@@ -81,7 +91,24 @@ module FilesHelper
   # the text it formats, so what comes back is safe to put on the page.
   def highlighted_code(text, lexer)
     formatter = ::Rouge::Formatters::HTML.new
-    formatter.format(lexer.new.lex(text.to_s)).html_safe
+    text = text.to_s.gsub("\r\n", "\n") # as the lexer reads it
+    formatter.format(tokens_within_time(lexer.new.lex(text), text)).html_safe
+  end
+
+  # The marked up pieces of a text, and when that takes too long the rest of it in one piece
+  def tokens_within_time(tokens, text)
+    Enumerator.new do |pieces|
+      ends = Process.clock_gettime(Process::CLOCK_MONOTONIC) + MAX_HIGHLIGHT_SECONDS
+      read = 0
+      tokens.each do |kind, piece|
+        pieces.yield(kind, piece)
+        read += piece.bytesize
+        next if Process.clock_gettime(Process::CLOCK_MONOTONIC) < ends
+
+        pieces.yield(::Rouge::Token::Tokens::Text, text.byteslice(read..).to_s.scrub)
+        break
+      end
+    end
   end
 
   def file_sort_next_dir(field, current_sort, current_dir)
