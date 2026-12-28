@@ -153,7 +153,86 @@ class InvitationAcceptancesControllerTest < ActionDispatch::IntegrationTest
     assert_select ".invitation-context", text: /User One invited you to Launch Plan/
   end
 
+  # Nobody checks an address someone types: until a link mailed there is used, it says nothing
+  test "an address someone gave themselves shows no invitations and no link to them" do
+    Invitation.create!(tool: tools(:my_docs), invited_by: users(:one), email: "bob@example.com")
+    thief = users(:two)
+    sign_in_as thief
+    patch profile_path, params: { user: { email_address: "bob@example.com", current_password: "password" } }
+    assert_equal "bob@example.com", thief.reload.email_address
+
+    # The link would come from an invitation of one's own, by another account
+    invite_from_one("bob@example.com")
+
+    assert_empty links_told(thief)
+  end
+
+  test "an invitation told before the address was changed says nothing of the new one" do
+    thief = users(:two)
+    invite_from_one(thief.email_address, tools: [ tools(:project_board), tools(:my_docs) ])
+    assert_not_empty links_told(thief)
+    thief.update!(email_address: "bob@example.com")
+    [ :project_board, :my_docs ].each { |name| Invitation.create!(tool: tools(name), invited_by: users(:one), email: "bob@example.com") }
+
+    assert_empty links_told(thief)
+  end
+
+  test "someone who signed up with an address hears of invitations in the app after using a mailed link" do
+    with_open_registration do
+      post signup_path, params: { user: { first_name: "Bob", last_name: "B", email_address: "bob@example.com", password: "password123", password_confirmation: "password123" }, altcha: "solved" }
+    end
+    bob = User.find_by!(email_address: "bob@example.com")
+    assert_nil bob.email_confirmed_at
+
+    invitation = invite_from_one("bob@example.com")
+    assert_empty links_told(bob)
+
+    sign_in_as bob
+    post invitation_acceptance_path(token: invitation.token)
+    assert tools(:project_board).accessible_by?(bob)
+    assert bob.reload.email_confirmed_at
+
+    invite_from_one("bob@example.com", tools: [ tools(:my_docs) ])
+    assert_not_empty links_told(bob)
+  end
+
+  test "without a mail server invitations are told in the app to whoever has the address" do
+    users(:two).update_column(:email_confirmed_at, nil)
+    Rails.application.config.x.sends_mail = false
+    invitation = invite_from_one(users(:two).email_address)
+
+    assert_equal [ invitation_acceptance_path(token: invitation.token) ], links_told(users(:two))
+    sign_in_as users(:two)
+    post invitation_acceptance_path(token: invitation.token)
+    assert tools(:project_board).accessible_by?(users(:two))
+    assert_nil users(:two).reload.email_confirmed_at
+  ensure
+    Rails.application.config.x.sends_mail = nil
+  end
+
   private
+
+  def invite_from_one(email, tools: [ tools(:project_board) ])
+    session = open_session
+    session.post session_path, params: { email_address: users(:one).email_address, password: "password" }
+    session.post tool_collaborators_path(tools.first), params: { email: email, tool_ids: tools.drop(1).map(&:id) }
+    Invitation.active.find_by!(tool: tools.first, email: email)
+  end
+
+  def links_told(user)
+    user.notifications.reload.select { |notification| notification.event.type == "ToolInvitationNotifier" }
+      .map(&:url).select { |url| url.include?("/invitations/") }
+  end
+
+  def with_open_registration
+    original = RegistrationsController.instance_method(:verify_altcha)
+    RegistrationsController.define_method(:verify_altcha) { true }
+    Installation.set_open_registration!(true)
+    yield
+  ensure
+    RegistrationsController.define_method(:verify_altcha, original)
+    RegistrationsController.send(:private, :verify_altcha)
+  end
 
   def invite(email)
     @tool.invitations.create!(email: email, invited_by: users(:one))

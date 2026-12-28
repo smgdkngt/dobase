@@ -267,6 +267,10 @@ Collaborators are always added via invitation (never direct-add). Flow:
 
 `Invitation` model: auto-generates token, 7-day expiry, statuses: `pending`/`accepted`/`declined`. Declined invitations show in collaborators panel with a "Reinvite" option.
 
+**An address is known to be someone's** (`User#address_known?`, `users.email_confirmed_at`) once they used an invitation link that was mailed to it; a new address starts over. The link itself is the proof, so it is shown inside the app (the invitation's notification) only to whoever's address is known already: anyone can type anyone's address. An installation without a mail server (no `SMTP_ADDRESS`: `Installation.sends_mail?`) takes an address as it is.
+
+**A password that is kept goes only where it was typed for**: changing the server, port, encryption or username of a mail or calendar account asks for the password again (`EncryptedPassword`, `PASSWORD_GOES_TO`), since a tool can have several owners. A new setting that says where a kept secret goes is added there. The addresses a calendar server gave (`remote_url`, `remote_href`) go with it: `Calendars::Account#forget_addresses` empties them, and the next sync finds them again.
+
 ### Languages (English and Persian)
 
 The interface is in English or Persian (`Translation::LANGUAGES`), chosen per person under Profile → Settings (`users.locale`), else by a `locale` cookie, else by `Accept-Language`. The JSON API, MCP and anything a token asks for stay English.

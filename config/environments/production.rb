@@ -59,6 +59,7 @@ Rails.application.configure do
   # A mail that couldn't be sent is an error, which MailDeliveryJob tries again or reports.
   # An installation without a mail server sends none, and nobody has to hear of each.
   config.action_mailer.raise_delivery_errors = ENV["SMTP_ADDRESS"].present?
+  config.x.sends_mail = ENV["SMTP_ADDRESS"].present?
 
   # Where links in mail go: APP_HOST, or the address ONCE gives an installation
   # (BASE_URL, e.g. "https://dobase.example.com"). Without TLS the links are http.

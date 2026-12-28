@@ -30,7 +30,7 @@ module Tools
 
       def notify_invitation(invitation)
         invited_user = User.find_by(email_address: invitation.email)
-        return unless invited_user
+        return unless invited_user&.address_known?
 
         remove_existing_notifications(invited_user, invitation)
         ToolInvitationNotifier.with(

@@ -190,7 +190,7 @@ module Tools
 
     def notify_invitations(invitations, email)
       invited_user = User.find_by(email_address: email)
-      return unless invited_user
+      return unless invited_user&.address_known?
 
       first = invitations.first
       payload = {
