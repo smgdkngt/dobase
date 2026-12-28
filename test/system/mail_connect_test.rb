@@ -73,8 +73,8 @@ class MailConnectTest < ApplicationSystemTestCase
 
     visit tool_mails_path(tools(:my_mail))
 
-    assert_selector ".mail-sync-problem", text: "the mail server didn't accept the username or password."
-    within(".mail-sync-problem") do
+    assert_selector ".sync-problem", text: "the mail server didn't accept the username or password."
+    within(".sync-problem") do
       assert_selector "a", text: "Try again", visible: true
       click_on "Settings"
     end

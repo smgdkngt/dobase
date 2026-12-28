@@ -35,6 +35,25 @@ class LiveUpdatesTest < ApplicationSystemTestCase
     assert_same_page
   end
 
+  test "a calendar whose sync stops says why above the week while it is open, on a phone too" do
+    account = calendars_accounts(:icloud_account)
+    open_live tool_calendar_path(account.tool)
+    assert_no_selector ".sync-problem"
+
+    account.mark_sync_error!(Calendars::Account::AUTHENTICATION_FAILED)
+    account.tool.announce_change
+    assert_selector ".sync-problem", text: "the calendar server didn't accept the username or password."
+
+    assert_same_page
+
+    page.current_window.resize_to(390, 844)
+    within(".sync-problem") do
+      assert_selector "a", text: "Try again", visible: true
+      click_on "Settings"
+    end
+    assert_selector "[data-tab='calendar'] input[name='calendars_account[password]']", visible: true
+  end
+
   test "a todo list shows a todo that was added and one that was ticked off elsewhere" do
     tool = tools(:my_todos)
     item = todo_items(:pending_one)

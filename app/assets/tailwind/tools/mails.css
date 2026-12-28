@@ -1309,21 +1309,6 @@ body:has(.mail-layout) .flash-toast {
   .mail-connect-servers[open] .mail-connect-servers-chevron {
     transform: rotate(90deg);
   }
-
-  /* Above the list: the mailbox isn't being updated, why, and what to do about it */
-  .mail-sync-problem {
-    @apply flex items-start gap-2.5 px-3 py-2.5 border-b text-[0.8125rem] text-error;
-    border-color: color-mix(in srgb, var(--color-error) 35%, transparent);
-    background: var(--color-error-light);
-  }
-
-  .mail-sync-problem-text {
-    @apply text-text-primary;
-  }
-
-  .mail-sync-problem-actions {
-    @apply flex items-center gap-2 mt-2;
-  }
 }
 
 /* An invitation that was added to a calendar says where, for as long as it is there
