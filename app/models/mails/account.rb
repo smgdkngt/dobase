@@ -403,7 +403,12 @@ module Mails
       by_message_id = without_uid_by_folder(messages.reject { |message| archived_on_server?(message) })
       archived = messages.select { |message| archived_on_server?(message) }
 
+      moved = Set.new
       messages.each do |message|
+        # Of a message with a copy in several folders the first one stays: moved after it, a
+        # second would take the first for the copy that was there, and both would be gone
+        next self.messages.where(id: message.id).destroy_all unless moved.add?(message.message_id)
+
         was_in = message.folder
         message.move_to_folder!(target_folder, on_server: false)
         message.record_event(:moved, moved_from: was_in)

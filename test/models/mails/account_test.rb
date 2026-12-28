@@ -180,5 +180,19 @@ module Mails
       assert_equal "Carol Ray", names["carol@example.com"]
       assert_not names.key?("outside@example.com")
     end
+
+    test "of a message with a copy in the folder it goes to one stays, whichever comes first" do
+      [ %w[INBOX Clients], %w[Clients INBOX], %w[INBOX Receipts], %w[INBOX Clients Receipts] ].each do |folders|
+        copies = folders.map.with_index do |folder, n|
+          @account.messages.create!(message_id: "twice@example.com", folder: folder, uid: 7000 + n, from_address: "a@example.com", sent_at: Time.current)
+        end
+
+        @account.move(copies, "Clients")
+
+        left = @account.messages.where(message_id: "twice@example.com")
+        assert_equal [ [ copies.first.id, "Clients" ] ], left.pluck(:id, :folder), folders.inspect
+        left.destroy_all
+      end
+    end
   end
 end
