@@ -248,13 +248,14 @@ class CaldavSyncService
     RemoteHost.start_http(http, addresses) { |connection| connection.request(request) }
   end
 
+  # Named after its UID, which an invitation's sender wrote: nothing in it may lead elsewhere
   def url_for_new(event)
     calendar = event.calendar
     # Its address was let go of (Account#forget_addresses), or belongs to a server the account had
     # before. The next sync finds it again, so the jobs try again until then.
     raise ConnectionError, "#{calendar.name} wasn't found on the calendar server yet" unless on_own_server?(calendar.remote_url)
 
-    "#{calendar.remote_url}#{event.uid}.ics"
+    "#{calendar.remote_url}#{ERB::Util.url_encode(event.uid).gsub("%40", "@")}.ics"
   end
 
   # Where the server said an event is
@@ -369,7 +370,7 @@ class CaldavSyncService
     return if location.blank?
 
     target = uri.merge(location)
-    target.to_s if target.is_a?(URI::HTTP) && target.host == uri.host
+    target.to_s if target.is_a?(URI::HTTP) && target.host == uri.host && !(uri.scheme == "https" && target.scheme == "http")
   rescue URI::Error
     nil
   end
