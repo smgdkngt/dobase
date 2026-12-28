@@ -86,6 +86,48 @@ class CaldavSyncServiceTest < ActiveSupport::TestCase
     assert_equal original_ctag, existing.ctag
   end
 
+  test "looking for calendars again leaves the default calendar as it was, also when a new one is listed first" do
+    personal = calendars_calendars(:personal)
+    stub_discovery(calendars_list_response(remote_id: personal.remote_id))
+    @service.discover_calendars
+    assert personal.reload.is_default?
+
+    listed = calendars_list_response(remote_id: personal.remote_id)[/<d:response>.*<\/d:response>/m]
+    stub_discovery(calendars_list_response.sub("</d:multistatus>", "#{listed}</d:multistatus>"))
+    @service.discover_calendars
+    assert @account.calendars.exists?(remote_id: "/123456789/calendars/new-personal/")
+    assert_equal [ personal ], @account.calendars.where(is_default: true).to_a
+  end
+
+  test "after a change of server new events go to a calendar of the new one, and the old events stay" do
+    @account.update!(caldav_url: "https://new.example.com/", password: "typed-again")
+    stub_discovery(calendars_list_response, at: "https://new.example.com")
+
+    assert_no_difference(-> { Calendars::Event.count }) do
+      2.times { CaldavSyncService.new(@account.reload).discover_calendars }
+    end
+
+    found = @account.calendars.find_by!(remote_id: "/123456789/calendars/new-personal/")
+    assert_equal [ found ], @account.calendars.enabled.writable.to_a
+    assert_equal [ found ], @account.calendars.where(is_default: true).to_a
+
+    # Back on the server from before, its calendar takes events again
+    @account.reload.update!(caldav_url: "https://caldav.icloud.com/", password: "typed-again")
+    personal = calendars_calendars(:personal)
+    stub_discovery(calendars_list_response(remote_id: personal.remote_id))
+    CaldavSyncService.new(@account.reload).discover_calendars
+    assert_equal [ personal ], @account.calendars.enabled.writable.where(is_default: true).to_a
+  end
+
+  test "a server that lists no calendars leaves the ones here writable" do
+    @account.update!(username: "someone", password: "typed-again")
+    stub_discovery(empty_multistatus_response)
+
+    CaldavSyncService.new(@account.reload).discover_calendars
+
+    assert_not calendars_calendars(:personal).read_only?
+  end
+
   test "discover_calendars raises error when principal not found" do
     stub_request(:propfind, @account.caldav_url)
       .to_return(status: 207, body: empty_multistatus_response)
@@ -454,6 +496,23 @@ class CaldavSyncServiceTest < ActiveSupport::TestCase
 
     assert_equal "Large", kept.reload.summary
     assert_raises(IcalendarFile::Unreadable) { Caldav::EventIcalendar.new(kept).to_ical }
+  ensure
+    silence_warnings { IcalendarFile.const_set(:MAX_BYTES, most) }
+  end
+
+  test "an event that can't be read also stays after its address was let go of" do
+    calendar = calendars_calendars(:personal)
+    address, kept = calendar.remote_url, calendars_events(:meeting).id
+    @account.update!(username: "someone", password: "typed-again")
+    calendar.reload.update!(remote_url: address)
+    most = IcalendarFile::MAX_BYTES
+    silence_warnings { IcalendarFile.const_set(:MAX_BYTES, 10) }
+    stub_request(:report, address).to_return(status: 207, body: calendar_query_response([ { uid: "meeting-123@dobase" } ]))
+    stub_request(:propfind, address).to_return(status: 207, body: sync_token_response)
+
+    CaldavSyncService.new(@account.reload).sync_calendar(calendar)
+
+    assert Calendars::Event.exists?(kept)
   ensure
     silence_warnings { IcalendarFile.const_set(:MAX_BYTES, most) }
   end
@@ -1224,6 +1283,12 @@ class CaldavSyncServiceTest < ActiveSupport::TestCase
   end
 
   private
+
+  def stub_discovery(calendars, at: "https://caldav.icloud.com")
+    stub_request(:propfind, "#{at}/").to_return(status: 207, body: principal_response)
+    stub_request(:propfind, "#{at}/123456789/principal/").to_return(status: 207, body: calendar_home_response)
+    stub_request(:propfind, "#{at}/123456789/calendars/").to_return(status: 207, body: calendars)
+  end
 
   def events_of
     before = Event.maximum(:id).to_i
