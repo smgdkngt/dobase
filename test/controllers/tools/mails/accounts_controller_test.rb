@@ -212,7 +212,64 @@ module Tools
         assert_select "a[href='#{tool_path(tool)}']", text: "Cancel", count: 0
       end
 
+      test "another server or username asks for the password again, and nothing is sent there without it" do
+        { imap_host: "imap.elsewhere.example", imap_port: 1993, imap_ssl: "0", smtp_host: "smtp.elsewhere.example", smtp_port: 2525, smtp_tls: "0", username: "someone" }.each do |setting, value|
+          [ nil, "", " " ].each do |password|
+            before = @account.reload.attributes
+            imap, smtp = FakeImapServer.new, SmtpTestHelper::FakeSmtp.new
+            tried = false
+            stub_const_method(::Mails::ConnectionCheck, :new, ->(*) { tried = true; raise "tried the login" }) do
+              with_mail_servers(imap: imap, smtp: smtp) do
+                assert_no_enqueued_jobs(only: SyncEmailsJob) do
+                  patch tool_mails_account_path(@tool), params: { mails_account: { setting => value, password: password }.compact }
+                end
+              end
+            end
+
+            assert_response :unprocessable_entity, setting
+            assert_not tried
+            assert_select "[data-tab='email'] .flash-error", text: /Password has to be entered again/
+            assert_equal before, @account.reload.attributes
+          end
+        end
+      end
+
+      test "with its password another server is saved, and the same settings sent again ask for nothing" do
+        with_mail_servers do
+          patch tool_mails_account_path(@tool), params: { mails_account: { imap_host: "imap.elsewhere.example", password: "typed-again" } }
+          assert_redirected_to tool_mails_path(@tool)
+          assert_equal [ "imap.elsewhere.example", "typed-again" ], @account.reload.then { [ _1.imap_host, _1.password ] }
+
+          same = @account.attributes.slice("imap_host", "imap_port", "smtp_host", "smtp_port", "username").merge(imap_ssl: "1", smtp_tls: "1", password: "", display_name: "New")
+          patch tool_mails_account_path(@tool), params: { mails_account: same }
+          assert_redirected_to tool_mails_path(@tool)
+          assert_equal "New", @account.reload.display_name
+        end
+      end
+
+      test "a password typed while another owner changes the server isn't saved for that server" do
+        change = -> { ::Mails::Account.find(@account.id).update!(imap_host: "imap.elsewhere.example", password: "someone-elses") }
+        stub_const_method(::Mails::ConnectionCheck, :new, ->(*) { Struct.new(:problem).new(change.call && nil) }) do
+          assert_no_enqueued_jobs(only: SyncEmailsJob) do
+            patch tool_mails_account_path(@tool), params: { mails_account: { password: "typed-here" } }
+          end
+        end
+
+        assert_response :unprocessable_entity
+        assert_select "[data-tab='email'] .flash-error", text: /Password has to be entered again/
+        assert_equal [ "imap.elsewhere.example", "someone-elses" ], @account.reload.then { [ _1.imap_host, _1.password ] }
+      end
+
       private
+
+      def stub_const_method(object, name, replacement)
+        original = object.method(name)
+        object.define_singleton_method(name, &replacement)
+        yield
+      ensure
+        object.define_singleton_method(name, original)
+      end
+
         def connection(**overrides)
           { email_address: "ann@example.com", username: "ann@example.com", password: "wrong",
             imap_host: "imap.example.com", imap_port: 993, imap_ssl: "1",

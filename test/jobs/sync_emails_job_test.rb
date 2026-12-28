@@ -107,7 +107,7 @@ class SyncEmailsJobTest < ActiveJob::TestCase
   end
 
   test "a server that can't be found shows as a sync error" do
-    @account.update!(imap_host: "imap.example.invalid")
+    @account.update!(imap_host: "imap.example.invalid", password: "typed-again")
     @account.mark_syncing!
 
     SyncEmailsJob.perform_now(@account.id)

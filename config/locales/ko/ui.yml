@@ -1795,3 +1795,4 @@ ko:
     "Show notes in conversations": "대화 안에 메모 표시"
     "Show internal notes inside conversations and the Note button to add them. Status and labels stay visible when switched off.": "대화 안에 내부 메모와 메모 추가 버튼을 표시합니다. 꺼져 있어도 상태와 라벨은 계속 표시됩니다."
     "Switched off, notes can't be added here, but they keep working through the CLI, the API and MCP.": "끄면 여기서 메모를 추가할 수 없지만, CLI, API, MCP를 통해서는 계속 사용할 수 있습니다."
+    "has to be entered again when the server or the username changes": "서버 또는 사용자 이름을 변경하면 다시 입력해야 합니다"

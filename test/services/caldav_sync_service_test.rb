@@ -98,7 +98,7 @@ class CaldavSyncServiceTest < ActiveSupport::TestCase
   end
 
   test "discover_calendars finds the server through its well-known address" do
-    @account.update!(caldav_url: "https://cloud.example.com/")
+    @account.update!(caldav_url: "https://cloud.example.com/", password: "typed-again")
     stub_request(:propfind, "https://cloud.example.com/").to_return(status: 207, body: empty_multistatus_response)
     stub_request(:propfind, "https://cloud.example.com/.well-known/caldav")
       .to_return(status: 301, headers: { "Location" => "/remote.php/dav/" })
@@ -111,8 +111,75 @@ class CaldavSyncServiceTest < ActiveSupport::TestCase
     assert_requested calendars
   end
 
+  # An owner could point the account at a server of their own, let it name its calendars, and
+  # put the address back: the next password someone typed went to those calendars too
+  test "another server or username lets go of every address the one before gave" do
+    calendar, event = calendars_calendars(:personal), calendars_events(:meeting)
+    event.update_columns(calendar_id: calendar.id, remote_href: "#{calendar.remote_url}meeting.ics", etag: "kept")
+    address = @account.caldav_url
+
+    [ { caldav_url: "https://elsewhere.example.net/" }, { caldav_url: address }, { username: "someone" } ].each do |settings|
+      calendar.update_columns(remote_url: "https://elsewhere.example.net/planted/", ctag: "1", sync_token: "2")
+      event.update_columns(remote_href: "https://elsewhere.example.net/planted/meeting.ics")
+      @account.update!(**settings, password: "typed-again")
+
+      assert_equal [ nil, nil, nil ], calendar.reload.then { [ _1.remote_url, _1.ctag, _1.sync_token ] }
+      assert_equal [ nil, "kept" ], event.reload.then { [ _1.remote_href, _1.etag ] }
+    end
+
+    elsewhere = stub_request(:any, /elsewhere/)
+    service = CaldavSyncService.new(@account.reload)
+    service.sync_all_calendars
+    assert_raises(CaldavSyncService::ConnectionError) { service.create_event(event) }
+    assert_raises(CaldavSyncService::ConnectionError) { service.update_event(event) }
+    assert_not_requested elsewhere
+  end
+
+  # The job holds the account as it was; the calendars it reads are already the new server's
+  test "a sync that began before the server was changed doesn't send the old password to the new one" do
+    @account.password
+    Calendars::Account.find(@account.id).update!(caldav_url: "https://new.example.com/", password: "typed-again")
+    @account.calendars.update_all(remote_url: "https://new.example.com/personal/")
+    new_server = stub_request(:any, /new.example.com/)
+
+    assert_raises(CaldavSyncService::SyncError) { @service.sync_all_calendars }
+    @service.update_calendar(calendars_calendars(:personal).reload)
+    assert_raises(CaldavSyncService::ConnectionError) { @service.create_event(calendars_events(:meeting)) }
+    assert_not_requested new_server
+  end
+
+  test "calendars found while the account's server was changed aren't saved" do
+    stub_request(:propfind, @account.caldav_url).to_return(status: 207, body: principal_response)
+    stub_request(:propfind, "https://caldav.icloud.com/123456789/principal/").to_return(status: 207, body: calendar_home_response)
+    stub_request(:propfind, "https://caldav.icloud.com/123456789/calendars/").to_return do
+      Calendars::Account.find(@account.id).update!(caldav_url: "https://new.example.com/", password: "typed-again")
+      { status: 207, body: calendars_list_response }
+    end
+
+    assert_no_difference -> { @account.calendars.count } do
+      assert_raises(CaldavSyncService::SyncError) { @service.discover_calendars }
+    end
+    assert_empty Calendars::Calendar.where(calendar_account_id: @account.id).where.not(remote_url: nil)
+  end
+
+  test "an event with an address on a server that isn't the account's is never sent there" do
+    calendar, event = calendars_calendars(:personal), calendars_events(:meeting)
+    event.update_columns(calendar_id: calendar.id, remote_href: "https://elsewhere.example.net/meeting.ics")
+    elsewhere = stub_request(:any, /elsewhere/)
+    own = stub_request(:put, "#{calendar.remote_url}#{event.uid}.ics").to_return(status: 204)
+
+    own_deletion = stub_request(:delete, "#{calendar.remote_url}#{event.uid}.ics").to_return(status: 404)
+
+    @service.delete_event(event.reload)
+    @service.update_event(event)
+
+    assert_requested own
+    assert_requested own_deletion
+    assert_not_requested elsewhere
+  end
+
   test "discovery doesn't follow a redirect to another host" do
-    @account.update!(caldav_url: "https://cloud.example.com/")
+    @account.update!(caldav_url: "https://cloud.example.com/", password: "typed-again")
     stub_request(:propfind, "https://cloud.example.com/").to_return(status: 207, body: empty_multistatus_response)
     stub_request(:propfind, "https://cloud.example.com/.well-known/caldav")
       .to_return(status: 307, headers: { "Location" => "https://elsewhere.example.net/dav/" })
@@ -123,7 +190,7 @@ class CaldavSyncServiceTest < ActiveSupport::TestCase
   end
 
   test "a server on a port of its own is found, and its calendars and events are at that port" do
-    @account.update!(caldav_url: "https://dav.example.com:5232/")
+    @account.update!(caldav_url: "https://dav.example.com:5232/", password: "typed-again")
     stub_request(:propfind, "https://dav.example.com:5232/").to_return(status: 207, body: principal_response)
     stub_request(:propfind, "https://dav.example.com:5232/123456789/principal/").to_return(status: 207, body: calendar_home_response)
     stub_request(:propfind, "https://dav.example.com:5232/123456789/calendars/").to_return(status: 207, body: calendars_list_response)
@@ -472,7 +539,7 @@ class CaldavSyncServiceTest < ActiveSupport::TestCase
   # Event push tests
 
   test "a calendar server on a local address isn't contacted" do
-    @account.update!(caldav_url: "http://169.254.169.254/latest/")
+    @account.update!(caldav_url: "http://169.254.169.254/latest/", password: "typed-again")
 
     error = assert_raises(CaldavSyncService::ConnectionError) { @service.discover_calendars }
     assert_match "local address", error.message
@@ -886,14 +953,17 @@ class CaldavSyncServiceTest < ActiveSupport::TestCase
     end
   end
 
-  test "delete_event skips events without remote_href" do
+  test "delete_event finds an event without an address by its UID, and skips one that has neither" do
     event = calendars_events(:meeting)
-    event.update!(remote_href: nil)
+    deletion = stub_request(:delete, "#{event.calendar.remote_url}#{event.uid}.ics").to_return(status: 204)
+    event.remote_href = nil
 
-    # No stub needed - should not make request
-    assert_nothing_raised do
-      @service.delete_event(event)
-    end
+    @service.delete_event(event)
+    assert_requested deletion
+
+    event.uid = nil
+    @service.delete_event(event)
+    assert_requested deletion, times: 1
   end
 
   # ICS generation tests

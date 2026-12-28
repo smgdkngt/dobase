@@ -1741,3 +1741,4 @@ fa:
     "Show notes in conversations": "نمایش یادداشت‌ها در گفتگوها"
     "Show internal notes inside conversations and the Note button to add them. Status and labels stay visible when switched off.": "یادداشت‌های داخلی را در خود گفتگوها و دکمه یادداشت را برای افزودن آن‌ها نشان می‌دهد. در صورت خاموش بودن، وضعیت و برچسب‌ها همچنان دیده می‌شوند."
     "Switched off, notes can't be added here, but they keep working through the CLI, the API and MCP.": "وقتی خاموش است، نمی‌توان اینجا یادداشت افزود، اما یادداشت‌ها از طریق CLI، API و MCP همچنان کار می‌کنند."
+    "has to be entered again when the server or the username changes": "با تغییر سرور یا نام کاربری باید دوباره وارد شود"

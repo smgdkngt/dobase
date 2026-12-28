@@ -24,10 +24,13 @@ module Mails
     SMTP_AUTH_METHODS = %w[plain login cram_md5].freeze
 
     validates :smtp_auth, inclusion: { in: SMTP_AUTH_METHODS }
+    validate :password_typed_for_new_server, on: :update
 
     AUTHENTICATION_FAILED = "The mail server didn't accept the username or password"
     # Changing these is worth another try after the server turned the login down
     CONNECTION_SETTINGS = %w[imap_host imap_port imap_ssl username encrypted_password].freeze
+    # Where the password is sent and how: changing one of these asks for it again (EncryptedPassword)
+    PASSWORD_GOES_TO = %w[imap_host imap_port imap_ssl smtp_host smtp_port smtp_tls username].freeze
 
     # The folders the mail page has views of. A second spam folder beside the server's junk
     # folder (Roundcube's "INBOX.Junk" beside a filter's "INBOX.spam") is one of the account's own.

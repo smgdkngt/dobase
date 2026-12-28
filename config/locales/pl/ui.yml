@@ -1983,3 +1983,4 @@ pl:
     "Show notes in conversations": "Pokazuj notatki w rozmowach"
     "Show internal notes inside conversations and the Note button to add them. Status and labels stay visible when switched off.": "Wyświetla notatki wewnętrzne w rozmowach oraz przycisk Notatka do ich dodawania. Po wyłączeniu status i etykiety pozostają widoczne."
     "Switched off, notes can't be added here, but they keep working through the CLI, the API and MCP.": "Po wyłączeniu nie można tu dodawać notatek, ale nadal działają przez CLI, API i MCP."
+    "has to be entered again when the server or the username changes": "należy wpisać ponownie, gdy zmienia się serwer lub nazwa użytkownika"

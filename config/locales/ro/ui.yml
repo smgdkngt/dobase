@@ -1921,3 +1921,4 @@ ro:
     "Show notes in conversations": "Afișează notele în conversații"
     "Show internal notes inside conversations and the Note button to add them. Status and labels stay visible when switched off.": "Afișează notele interne în conversații și butonul Notă pentru a le adăuga. Starea și etichetele rămân vizibile când este dezactivat."
     "Switched off, notes can't be added here, but they keep working through the CLI, the API and MCP.": "Când este oprit, notele nu pot fi adăugate aici, dar funcționează în continuare prin CLI, API și MCP."
+    "has to be entered again when the server or the username changes": "trebuie introdusă din nou când se schimbă serverul sau numele de utilizator"

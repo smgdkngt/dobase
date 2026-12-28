@@ -21,6 +21,19 @@ class PushEventJobTest < ActiveJob::TestCase
     end
   end
 
+  test "waits for a calendar that has to be found on the server again" do
+    @event.calendar.account.update!(caldav_url: "https://new.example.com/dav/", password: "typed-again")
+
+    %i[create update move].each do |action|
+      assert_enqueued_with(job: PushEventJob, args: [ @event.id, action ]) { PushEventJob.perform_now(@event.id, action) }
+    end
+
+    @event.calendar.update!(remote_url: "https://new.example.com/dav/personal/")
+    sent = stub_request(:put, "https://new.example.com/dav/personal/#{@event.uid}.ics").to_return(status: 201)
+    PushEventJob.perform_now(@event.id, :update)
+    assert_requested sent
+  end
+
   test "moves an event that changed calendars on the server too" do
     old_href = @event.remote_href
     work = calendars_calendars(:work)

@@ -1795,3 +1795,4 @@ id:
     "Show notes in conversations": "Tampilkan catatan di dalam percakapan"
     "Show internal notes inside conversations and the Note button to add them. Status and labels stay visible when switched off.": "Tampilkan catatan internal di dalam percakapan dan tombol Catatan untuk menambahkannya. Status dan label tetap terlihat saat dimatikan."
     "Switched off, notes can't be added here, but they keep working through the CLI, the API and MCP.": "Jika dimatikan, catatan tidak dapat ditambahkan di sini, tetapi tetap berfungsi melalui CLI, API, dan MCP."
+    "has to be entered again when the server or the username changes": "harus dimasukkan lagi jika server atau nama pengguna berubah"

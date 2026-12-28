@@ -4,6 +4,20 @@ require "test_helper"
 
 module Calendars
   class AccountTest < ActiveSupport::TestCase
+    # The login is tried between reading the account and saving it, which takes seconds
+    test "a password isn't saved beside a server another owner set in the meantime" do
+      saving = Calendars::Account.find(calendars_accounts(:icloud_account).id)
+      saving.password = "typed-for-the-old-server"
+      Calendars::Account.find(calendars_accounts(:icloud_account).id).update!(caldav_url: "https://elsewhere.example.net/", password: "someone-elses")
+
+      assert_not saving.save
+      assert_equal [ "Password has to be entered again when the server or the username changes" ], saving.errors.full_messages
+      assert_equal "someone-elses", calendars_accounts(:icloud_account).reload.password
+
+      calendars_accounts(:icloud_account).update!(password: "typed-again")
+      assert_equal "typed-again", calendars_accounts(:icloud_account).reload.password
+    end
+
     test "belongs to a tool" do
       account = calendars_accounts(:icloud_account)
       assert_equal tools(:my_calendar), account.tool
@@ -49,7 +63,7 @@ module Calendars
         assert_predicate account.errors[:caldav_url], :any?, url.inspect
       end
 
-      account.caldav_url = "  https://caldav.example.com/dav/ "
+      account.assign_attributes(caldav_url: "  https://caldav.example.com/dav/ ", password: "typed-again")
       assert account.valid?
       assert_equal "https://caldav.example.com/dav/", account.caldav_url
     end

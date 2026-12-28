@@ -1859,3 +1859,4 @@ sv:
     "Show notes in conversations": "Visa anteckningar i konversationer"
     "Show internal notes inside conversations and the Note button to add them. Status and labels stay visible when switched off.": "Visa interna anteckningar i konversationer och knappen Anteckning för att lägga till dem. Status och etiketter förblir synliga när det är avstängt."
     "Switched off, notes can't be added here, but they keep working through the CLI, the API and MCP.": "När den är avstängd kan anteckningar inte läggas till här, men de fungerar fortfarande via CLI:t, API:t och MCP."
+    "has to be entered again when the server or the username changes": "måste anges igen när servern eller användarnamnet ändras"

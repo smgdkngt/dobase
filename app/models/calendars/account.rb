@@ -20,10 +20,15 @@ module Calendars
     end
     validates :username, presence: true, unless: :local?
     validates :encrypted_password, presence: true, unless: :local?
+    validate :password_typed_for_new_server, on: :update
+
+    after_update :forget_addresses, if: -> { saved_change_to_caldav_url? || saved_change_to_username? }
 
     PROVIDERS = %w[fastmail icloud nextcloud google custom local].freeze
     AUTHENTICATION_FAILED = "The calendar server didn't accept the username or password"
     CONNECTION_SETTINGS = %w[caldav_url username encrypted_password].freeze
+    # Where the password is sent: changing one of these asks for it again (EncryptedPassword)
+    PASSWORD_GOES_TO = %w[caldav_url username].freeze
 
     def local?
       provider == "local"
@@ -35,6 +40,14 @@ module Calendars
     end
 
     private
+
+    # The server says where its calendars and events are, and the password goes there. What
+    # another server said, or this one of another user, is let go of: the next sync asks
+    # again. The events stay, with the version (etag) that says the server had them.
+    def forget_addresses
+      Event.where(calendar_id: calendars.select(:id)).update_all(remote_href: nil)
+      calendars.update_all(remote_url: nil, ctag: nil, sync_token: nil)
+    end
 
     def caldav_url_is_a_web_address
       return if caldav_url.blank?
