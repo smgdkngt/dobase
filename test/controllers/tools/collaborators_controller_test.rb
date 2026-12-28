@@ -114,6 +114,18 @@ module Tools
       assert_equal "User Two is now a collaborator.", flash[:notice]
     end
 
+    test "a role that isn't one, or none, changes nothing" do
+      other = collaborators(:two_shared_board)
+      sign_in_as users(:one)
+
+      [ {}, { role: "" }, { role: "Collaborator" }, { role: "admin" } ].each do |params|
+        patch tool_collaborator_path(@tool, other), params: params
+
+        assert_response :bad_request
+        assert_equal "collaborator", other.reload.role
+      end
+    end
+
     test "cannot demote the only owner" do
       sole_owner = collaborators(:one_shared_board)
       sign_in_as users(:one)

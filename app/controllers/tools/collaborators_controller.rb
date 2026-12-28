@@ -45,7 +45,8 @@ module Tools
 
     def update
       collaborator = @tool.collaborators.find(params[:id])
-      role = params[:role].presence_in(Collaborator::ROLES) || "owner"
+      role = params[:role].presence_in(Collaborator::ROLES)
+      return head :bad_request unless role
 
       if role == "collaborator" && collaborator.role == "owner" && @tool.collaborators.owners.count <= 1
         redirect_to edit_tool_path(@tool, tab: "collaborators"), alert: _("At least one owner is required.")
