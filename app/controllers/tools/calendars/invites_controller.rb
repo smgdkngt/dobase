@@ -64,10 +64,11 @@ module Tools
 
         # An invitation for one occurrence changes that one, and leaves the rest of the series
         occurrences = @invite.revision[:occurrences] if push && @event.is_recurring? && @invite.revision[:occurrence_ids]
+        moved = moved_before if push && !occurrences
         @event.assign_attributes(invite_attributes) if push && !occurrences
 
         created = @event.new_record?
-        if occurrences ? change_occurrences(occurrences) : @event.save
+        if occurrences ? change_occurrences(occurrences) : save_with(moved)
           @invite.update!(
             status: "accepted",
             added_to_calendar: @calendar,
@@ -134,16 +135,42 @@ module Tools
       # Whether the event has what a later invitation said already
       def outdated?
         ::Calendars::Invite.accepted.where(created_event_id: @event.id).where.not(id: @invite.id)
-          .any? { |other| @invite.about_the_same?(other) && @invite.older_than?(other) }
+          .any? { |other| (@invite.about_the_same?(other) || @invite.said_by_series?(other)) && @invite.older_than?(other) }
+      end
+
+      # The occurrences accepted by themselves that an invitation for the series leaves as they are: those
+      # that are newer than it, and older ones it says nothing about while the series stays when it was
+      def moved_before
+        parsed = invite_recurrence
+        return [] unless parsed[:is_recurring]
+
+        same_times = @event.is_recurring? && @event.rrule == parsed[:rrule] && @event.starts_at == @invite.starts_at
+        accepted = ::Calendars::Invite.accepted.where(created_event_id: @event.id).where.not(id: @invite.id).order(:updated_at)
+        accepted.select { |other| other.revision[:occurrence_ids] }.flat_map do |other|
+          stays = other.older_than?(@invite) ? same_times && !other.said_by_series?(@invite) : true
+          stays ? other.revision[:occurrences] : []
+        end
+      end
+
+      def save_with(moved)
+        @event.transaction do
+          next false unless @event.save
+
+          # One the series doesn't have anymore has nowhere to go
+          moved.to_a.each { |occurrence| change_occurrence(occurrence) || @event.errors.clear }
+          true
+        end
       end
 
       def change_occurrences(occurrences)
         @event.transaction do
-          occurrences.all? do |occurrence|
-            changes = occurrence.except("recurrence_id").merge("summary" => occurrence["summary"].presence || @event.summary)
-            @event.update_occurrence(@event.parse_occurrence_time(occurrence["recurrence_id"]), changes)
-          end || raise(ActiveRecord::Rollback)
+          occurrences.all? { |occurrence| change_occurrence(occurrence) } || raise(ActiveRecord::Rollback)
         end
+      end
+
+      def change_occurrence(occurrence)
+        changes = occurrence.except("recurrence_id").merge("summary" => occurrence["summary"].presence || @event.summary)
+        @event.update_occurrence(@event.parse_occurrence_time(occurrence["recurrence_id"]), changes)
       end
 
       def invite_attributes
@@ -180,7 +207,8 @@ module Tools
         if params[:calendar_id].present?
           @calendar_account.calendars.find(params[:calendar_id])
         else
-          @calendar_account.calendars.find_by(is_default: true) ||
+          @calendar_account.calendars.enabled.where(read_only: false).order(is_default: :desc, position: :asc).first ||
+            @calendar_account.calendars.find_by(is_default: true) ||
             @calendar_account.calendars.enabled.first
         end
       end

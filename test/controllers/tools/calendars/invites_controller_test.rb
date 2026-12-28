@@ -209,6 +209,56 @@ module Tools
           event.recurrence_overrides.map { |override| Time.iso8601(override["starts_at"]).utc }
       end
 
+      test "an invitation for the series leaves an occurrence that was moved by itself where it is" do
+        calendar = calendars_calendars(:personal)
+        moved = occurrence_ics("20301021", "20301021T120000Z", "20301021T123000Z", sequence: 2)
+        # Older than the moved occurrence, and newer with nothing about when it is
+        [ { sequence: 1, stamp: "20300903T100000Z" }, { sequence: 3, stamp: "20300904T100000Z" } ].each do |update|
+          ::Calendars::Invite.where(uid: "weekly@example.com").delete_all
+          calendar.events.where(uid: "weekly@example.com").destroy_all
+          accept detect(:inbox_unread, series_ics), calendar
+          accept detect(:inbox_read, moved), calendar
+          accept detect(:starred_message, series_ics(summary: "Renamed", **update)), calendar
+
+          event = calendar.events.find_by!(uid: "weekly@example.com")
+          assert_equal [ "Renamed", Time.utc(2030, 10, 21, 12) ], [ event.summary, event.occurrence_at(Time.utc(2030, 10, 21, 8)).starts_at ]
+          sent = IcalendarFile.parse(Caldav::EventIcalendar.new(event).to_ical).first.events
+          assert_equal [ Time.utc(2030, 10, 21, 8) ], sent.filter_map { |component| component.recurrence_id&.to_time&.utc }
+        end
+      end
+
+      test "a series that was added after one of its occurrences keeps that one moved" do
+        calendar = calendars_calendars(:personal)
+        accept detect(:inbox_read, occurrence_ics("20301021", "20301021T120000Z", "20301021T123000Z")), calendar
+        accept detect(:inbox_unread, series_ics), calendar
+
+        event = calendar.events.find_by!(uid: "weekly@example.com")
+        assert_equal Time.utc(2030, 10, 21, 12), event.occurrence_at(Time.utc(2030, 10, 21, 8)).starts_at
+      end
+
+      test "an occurrence goes by what the newest invitation says, also when that is the one for the series" do
+        calendar = calendars_calendars(:personal)
+        accept detect(:inbox_unread, series_ics), calendar
+        older = detect(:inbox_read, occurrence_ics("20301021", "20301021T120000Z", "20301021T123000Z"))
+        accept detect(:starred_message, series_ics("END:VEVENT", "BEGIN:VEVENT", "UID:weekly@example.com", "DTSTAMP:20300905T100000Z",
+          "RECURRENCE-ID:20301021T080000Z", "DTSTART:20301021T150000Z", "DTEND:20301021T153000Z", "SEQUENCE:2", "SUMMARY:Weekly sync",
+          sequence: 2, stamp: "20300905T100000Z")), calendar
+
+        accept older, calendar
+
+        assert_equal "This invitation is no longer valid.", flash[:alert]
+        event = calendar.events.find_by!(uid: "weekly@example.com")
+        assert_equal Time.utc(2030, 10, 21, 15), event.occurrence_at(Time.utc(2030, 10, 21, 8)).starts_at
+      end
+
+      test "without a calendar named, an invitation goes to one that takes events" do
+        calendars_calendars(:personal).update!(is_default: true, enabled: false)
+
+        post tool_calendar_invites_path(@calendar_tool), params: { invite_id: @own_invite.id }
+
+        assert_equal [ "accepted", calendars_calendars(:work) ], [ @own_invite.reload.status, @own_invite.added_to_calendar ]
+      end
+
       test "accepting an invite without a title adds an untitled event" do
         @own_invite.update!(summary: nil)
         calendar = calendars_calendars(:personal)
@@ -343,9 +393,9 @@ module Tools
         [ "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Test//Test//EN", "METHOD:REQUEST", "BEGIN:VEVENT", *lines, "END:VEVENT", "END:VCALENDAR", "" ].join("\r\n")
       end
 
-      def series_ics
-        request_ics("UID:weekly@example.com", "DTSTAMP:20300901T100000Z", "DTSTART:20301007T080000Z", "DTEND:20301007T083000Z",
-          "RRULE:FREQ=WEEKLY;COUNT=5", "SEQUENCE:0", "SUMMARY:Weekly sync")
+      def series_ics(*more, sequence: 0, stamp: "20300901T100000Z", summary: "Weekly sync")
+        request_ics("UID:weekly@example.com", "DTSTAMP:#{stamp}", "DTSTART:20301007T080000Z", "DTEND:20301007T083000Z",
+          "RRULE:FREQ=WEEKLY;COUNT=5", "SEQUENCE:#{sequence}", "SUMMARY:#{summary}", *more)
       end
 
       def occurrence_ics(day, starts_at, ends_at, sequence: 1)

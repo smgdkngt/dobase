@@ -480,7 +480,7 @@ class CaldavSyncService
   def save_calendars(calendars)
     default_listed = @account.calendars.exists?(is_default: true, remote_id: calendars.pluck(:remote_id))
 
-    calendars.each_with_index do |cal_data, index|
+    listed = calendars.map.with_index do |cal_data, index|
       calendar = @account.calendars.find_or_initialize_by(remote_id: cal_data[:remote_id])
       is_new = calendar.new_record?
 
@@ -493,12 +493,14 @@ class CaldavSyncService
         sync_token: is_new ? cal_data[:sync_token] : calendar.sync_token,
         position: is_new ? index : calendar.position,
         enabled: is_new ? true : calendar.enabled,
-        is_default: default_listed ? calendar.is_default : index == 0,
+        is_default: default_listed && calendar.is_default,
         # A server that doesn't say what the user may do gets another try: a refused change marks it again
         read_only: cal_data[:read_only] || false
       )
       calendar.save!
+      calendar
     end
+    listed.find { |calendar| calendar.enabled? && !calendar.read_only? }&.update!(is_default: true) unless default_listed
 
     # Calendars of a server the account had before keep their events, but a new one would go nowhere
     @account.calendars.where(remote_url: [ nil, "" ]).update_all(read_only: true) if calendars.any?
