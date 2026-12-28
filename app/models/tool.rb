@@ -88,9 +88,12 @@ class Tool < ApplicationRecord
     PresenceChannel.broadcast_to(self, { type: "changed", tool_id: id, by: by }.compact)
   end
 
-  # Which change was the last one, "" when none is known
+  # Which change was the last one, "" when none is known. Solid Cache answers a second
+  # read in the same request from memory: within with_local_cache it looks again.
   def change_mark
-    Rails.cache.read(change_mark_key).to_s
+    cache = Rails.cache
+    read = -> { cache.read(change_mark_key).to_s }
+    cache.respond_to?(:with_local_cache) ? cache.with_local_cache(&read) : read.call
   end
 
   def mark_change
