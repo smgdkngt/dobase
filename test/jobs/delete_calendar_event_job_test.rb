@@ -43,6 +43,25 @@ class DeleteCalendarEventJobTest < ActiveJob::TestCase
     assert_requested deletion
   end
 
+  test "an event whose address was let go of is looked up when it isn't where its UID says" do
+    calendar = @event.calendar
+    stub_request(:delete, "#{calendar.remote_url}#{@event.uid}.ics").to_return(status: 404)
+    ics = [ "BEGIN:VCALENDAR", "BEGIN:VEVENT", "UID:#{@event.uid}", "DTSTART:20301007T080000Z", "SUMMARY:Team Meeting", "END:VEVENT", "END:VCALENDAR", "" ].join("\n")
+    stub_request(:report, calendar.remote_url).to_return(status: 207, body: <<~XML)
+      <d:multistatus xmlns:d="DAV:" xmlns:c="urn:ietf:params:xml:ns:caldav">
+        <d:response>
+          <d:href>/123456789/calendars/personal/8F3A.ics</d:href>
+          <d:propstat><d:prop><c:calendar-data>#{ics}</c:calendar-data></d:prop><d:status>HTTP/1.1 200 OK</d:status></d:propstat>
+        </d:response>
+      </d:multistatus>
+    XML
+    deletion = stub_request(:delete, "#{calendar.remote_url}8F3A.ics").to_return(status: 204)
+
+    DeleteCalendarEventJob.perform_now(@event_data.merge(remote_href: nil))
+
+    assert_requested deletion
+  end
+
   test "tries again when the server can't be reached or fails" do
     stub_request(:delete, @event.remote_href).to_timeout.then.to_return(status: 503)
 

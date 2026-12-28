@@ -186,7 +186,13 @@ class CaldavSyncService
     return if event.calendar.local?
     return if event.uid.blank? && address_of(event).nil?
 
-    delete_resource(address_of(event) || url_for_new(event), event.etag)
+    deleted = delete_resource(address_of(event) || url_for_new(event), event.etag)
+    return if deleted || event.remote_href.present? || event.etag.blank?
+
+    # The server had it, but its address was let go of (Account#forget_addresses) and it has another
+    # name than its UID there. Left at that, the next sync would bring it back.
+    found = address_by_uid(event)
+    delete_resource(found, event.etag) if found
   end
 
   def update_calendar(calendar)
@@ -263,6 +269,16 @@ class CaldavSyncService
     event.remote_href if on_own_server?(event.remote_href)
   end
 
+  # Looked up among everything the calendar has, so only for an event that has no other way
+  def address_by_uid(event)
+    response = send_request(Report, event.calendar.remote_url, body: Caldav::Xml.calendar_query,
+      headers: { "Content-Type" => "application/xml; charset=utf-8", "Depth" => "1" })
+    check_change!(response, "Failed to look up event")
+
+    href = parse_calendar_data_response(Caldav::Xml.parse(response.body)).find { |data| data[:uid] == event.uid }&.dig(:remote_url)
+    href if on_own_server?(href)
+  end
+
   # Whether an address is on a server of this account: the password goes along with whatever
   # is asked there. No server is, once the account has another than it was read with.
   def on_own_server?(url)
@@ -295,13 +311,17 @@ class CaldavSyncService
     )
   end
 
+  # Whether there was something to delete
   def delete_resource(href, etag)
     response = with_current_etag(href, etag) do |if_match|
       send_request(Net::HTTP::Delete, href, headers: { "If-Match" => if_match })
     end
 
     # 404: the event is gone already
-    check_change!(response, "Failed to delete event") unless response.status == 404
+    return false if response.status == 404
+
+    check_change!(response, "Failed to delete event")
+    true
   end
 
   # Sends a change for the version of an event that was synced last. A 412 means the event changed
@@ -458,6 +478,8 @@ class CaldavSyncService
   end
 
   def save_calendars(calendars)
+    default_listed = @account.calendars.exists?(is_default: true, remote_id: calendars.pluck(:remote_id))
+
     calendars.each_with_index do |cal_data, index|
       calendar = @account.calendars.find_or_initialize_by(remote_id: cal_data[:remote_id])
       is_new = calendar.new_record?
@@ -471,12 +493,15 @@ class CaldavSyncService
         sync_token: is_new ? cal_data[:sync_token] : calendar.sync_token,
         position: is_new ? index : calendar.position,
         enabled: is_new ? true : calendar.enabled,
-        is_default: is_new && index == 0,
+        is_default: default_listed ? calendar.is_default : index == 0,
         # A server that doesn't say what the user may do gets another try: a refused change marks it again
         read_only: cal_data[:read_only] || false
       )
       calendar.save!
     end
+
+    # Calendars of a server the account had before keep their events, but a new one would go nowhere
+    @account.calendars.where(remote_url: [ nil, "" ]).update_all(read_only: true) if calendars.any?
   end
 
   def full_sync(calendar)
@@ -503,8 +528,11 @@ class CaldavSyncService
       event_data[:uid]
     end
 
-    # Remove events that no longer exist on server
-    removed_ids = known_to_server.reject { |_id, uid, href| synced_uids.include?(uid) || @unread_urls.include?(href) }.map(&:first)
+    # Remove events that no longer exist on server. One whose address was let go of (Account#forget_addresses)
+    # may be any of those that couldn't be read.
+    removed_ids = known_to_server.reject do |_id, uid, href|
+      synced_uids.include?(uid) || @unread_urls.include?(href) || (href.blank? && @unread_urls.any?)
+    end.map(&:first)
     calendar.events.where(id: removed_ids).destroy_all if removed_ids.any?
 
     # Update sync token

@@ -10,6 +10,7 @@ class PurgeNotificationEventsJob < ApplicationJob
   SETTLE = 1.day
 
   def perform
-    Noticed::Event.where.missing(:notifications).where(created_at: ...SETTLE.ago).delete_all
+    # A stalled sync's are how it's known that its owners were told (EncryptedPassword#tell_owners_of_stall)
+    Noticed::Event.where.missing(:notifications).where(created_at: ...SETTLE.ago).where.not(type: "SyncStalledNotifier").delete_all
   end
 end

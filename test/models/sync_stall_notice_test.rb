@@ -36,6 +36,20 @@ class SyncStallNoticeTest < ActiveSupport::TestCase
     assert_no_difference(-> { users(:one).notifications.count }) { @mail.tell_owners_of_stall }
   end
 
+  test "clearing the notifications doesn't bring one back before the week is over, nor after the second" do
+    @mail.update!(last_synced_at: 25.hours.ago)
+    @mail.tell_owners_of_stall
+    told_after = ->(time) do
+      users(:one).notifications.delete_all
+      travel time
+      PurgeNotificationEventsJob.perform_now
+      @mail.tell_owners_of_stall
+      users(:one).notifications.count
+    end
+
+    assert_equal [ 0, 1, 0 ], [ told_after.(2.days), told_after.(6.days), told_after.(30.days) ]
+  end
+
   test "a mailbox that synced again and stalled again is told again" do
     @mail.update!(last_synced_at: 25.hours.ago)
     @mail.tell_owners_of_stall
