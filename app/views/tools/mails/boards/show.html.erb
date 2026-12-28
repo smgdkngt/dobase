@@ -78,7 +78,7 @@
         data: { controller: "hotkey", hotkey: "c", turbo_frame: mail_frame_id(@tool) } %>
   <% end %>
 
-  <% if @mail_account.sync_error? %>
+  <% if @mail_account.sync_stopped? %>
     <%= render "components/sync_problem", account: @mail_account, text: mail_sync_problem(@mail_account),
           sync_path: tool_sync_path(@tool), settings_tab: "email" %>
   <% end %>

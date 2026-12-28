@@ -1,6 +1,6 @@
   <div class="tool-scroll-area mail-list-panel bg-surface border-e border-border-light overflow-y-auto flex flex-col" data-mail-keyboard-target="list">
     <%# A sync that went wrong would otherwise look like a quiet inbox %>
-    <% if @mail_account.sync_error? %>
+    <% if @mail_account.sync_stopped? %>
       <%= render "components/sync_problem", account: @mail_account, text: mail_sync_problem(@mail_account),
             sync_path: tool_sync_path(@tool), settings_tab: "email" %>
     <% end %>

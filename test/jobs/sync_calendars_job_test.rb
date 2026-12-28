@@ -138,6 +138,21 @@ class SyncCalendarsJobTest < ActiveJob::TestCase
     assert_broadcasts(pages, 1) { SyncCalendarsJob.perform_now(@account.id) }
   end
 
+  test "the pages that have the calendar open hear when it has gone wrong for an hour" do
+    add_calendar
+    @account.update!(last_synced_at: Time.current)
+    pages = PresenceChannel.broadcasting_for(@account.tool)
+    stub_request(:any, /caldav\.example\.com\/cal\/work/).to_return(status: 503)
+
+    travel 15.minutes
+    assert_broadcasts(pages, 1) { SyncCalendarsJob.perform_now(@account.id) }
+    travel 30.minutes
+    assert_no_broadcasts(pages) { SyncCalendarsJob.perform_now(@account.id) }
+    travel 30.minutes
+    assert_broadcasts(pages, 1) { SyncCalendarsJob.perform_now(@account.id) }
+    assert @account.reload.sync_stopped?
+  end
+
   test "the scheduled sync skips an account whose password was turned down, until its settings change or someone asks for a sync" do
     @account.mark_sync_error!(Calendars::Account::AUTHENTICATION_FAILED)
 

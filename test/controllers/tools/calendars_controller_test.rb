@@ -45,7 +45,13 @@ module Tools
       end
     end
 
-    test "a calendar that syncs has no strip above the week" do
+    test "a calendar that syncs, or failed to once, has no strip above the week" do
+      get tool_calendar_path(@tool)
+      assert_select ".sync-problem", count: 0
+
+      account = calendars_accounts(:icloud_account)
+      account.update!(last_synced_at: 15.minutes.ago)
+      account.mark_sync_error!("Connection failed: execution expired")
       get tool_calendar_path(@tool)
 
       assert_select ".sync-problem", count: 0
