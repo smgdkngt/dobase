@@ -978,7 +978,7 @@ func TestFileSearchSortAndUploadOnConflict(t *testing.T) {
     "dir": "desc",
     "folder": null,
     "breadcrumbs": [],
-    "folders": [],
+    "folders": [{"id": 7, "name": "Budgets", "shared": false}],
     "files": [
       {"id": 41, "name": "overleg.md", "folder_path": "Acme", "excerpt": "…approved budget for Q3…", "file_size": 1200, "created_at": "2026-10-01T10:00:00Z", "shared": false}
     ]
