@@ -451,6 +451,19 @@ class ImapSyncServiceTest < ActiveSupport::TestCase
     assert_not Mails::Message.exists?(draft.id)
   end
 
+  test "a draft that was sent off and taken back stays as it was written in the trash too" do
+    draft = mails_messages(:draft_message)
+    draft.start_sending!
+    assert draft.take_back!
+    draft.move_to_trash!
+    on_server = Mail.new(from: "testuser@example.com", to: "recipient@example.com", subject: "Draft email", message_id: draft.message_id, body: "With its quote")
+
+    incoming_message.send(:save_email, fetch_data(7, on_server.to_s), "Trash")
+
+    assert_equal [ 7, true, "<p>This is a draft message.</p>", "This is a draft message." ],
+      [ draft.reload.uid, draft.draft?, draft.body_html, draft.body_plain ]
+  end
+
   test "a draft without a UID, like one restored from the trash, replaces its copy on the server" do
     draft = mails_messages(:draft_message)
     server = FakeImapServer.new(folders: [ "INBOX", "Drafts" ], message_ids: { [ "Drafts", draft.message_id ] => [ 41 ] })
@@ -1113,11 +1126,12 @@ class ImapSyncServiceTest < ActiveSupport::TestCase
     assert_equal [ nil, nil ], messages.map { |message| message.reload.uid }
     assert messages.all?(&:missing_since)
 
-    # Missing for almost a day, and then there again
+    # Missing for almost a day, and then there again, with the dates it had
+    server = renumbered_server("Projects" => { 1 => "two", 2 => "one" })
     travel 23.hours
-    connect_to_imap(renumbered_server("Projects" => { 1 => "two", 2 => "one" })) { @service.sync_folder("Projects") }
+    connect_to_imap(server) { @service.sync_folder("Projects") }
     travel 2.hours
-    connect_to_imap(renumbered_server("Projects" => { 1 => "two", 2 => "one" })) { @service.sync_folder("Projects") }
+    connect_to_imap(server) { @service.sync_folder("Projects") }
 
     assert_equal [ [ 2, nil ], [ 1, nil ] ], messages.map { |message| message.reload.values_at(:uid, :missing_since) }
     assert_equal [ note, label ], [ @account.notes.find_by(thread_key: messages.first.thread_key), @account.labels.active.find_by(thread_key: messages.first.thread_key) ]
@@ -1476,7 +1490,7 @@ class ImapSyncServiceTest < ActiveSupport::TestCase
 
   test "archived mail that had no UID yet stays archived when the sync gives it one" do
     @account.update!(archive_folder: "Archive")
-    archived = @account.messages.create!(message_id: "pending-7@example.com", folder: "INBOX", archived: true, from_address: "ann@example.com", to_addresses: "[]", sent_at: Time.current)
+    archived = @account.messages.create!(message_id: "pending-7@example.com", folder: "INBOX", archived: true, subject: "pending-7", from_address: "ann@example.com", to_addresses: "[]", sent_at: Time.current)
 
     @service.send(:fetch_recent_emails, FakeImap.new(uids: [ 9 ], messages: [ fetch_data(9, mail_with_id("pending-7").to_s) ]), "INBOX", 50)
 

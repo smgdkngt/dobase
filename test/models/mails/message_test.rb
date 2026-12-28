@@ -146,7 +146,23 @@ module Mails
       assert_equal "Beste klant", preheader.preview
     end
 
-    test "recipient_names normalizes keys, drops blanks and address-only names, and stores nil when empty" do
+    test "the ID of its own is made of what the server says of the mail, and says which it has there" do
+      message = Message.new(message_id: "order-7@example.com", from_address: "ann@example.com", subject: %(Straße <a> & "b"), sent_at: Time.utc(2026, 1, 1))
+      own_id = "b659cb5b60f659ebd3992473df0571ca+order-7@example.com"
+
+      assert_equal [ own_id, "order-7@example.com" ], [ message.id_of_its_own, message.id_on_server ]
+      message.message_id = own_id
+      assert_equal [ own_id, "order-7@example.com" ], [ message.id_of_its_own, message.id_on_server ]
+
+      assert_equal "544b82d8c1aa4b28c18193b04d636663+order-7@example.com", Message.new(message_id: "order-7@example.com").id_of_its_own
+      # As an earlier version read the subject
+      assert_equal own_id, Message.new(message_id: "order-7@example.com", from_address: "ann@example.com", subject: %(Stra\uFFFD\uFFFDe <a> & "b"), sent_at: Time.utc(2026, 1, 1)).id_of_its_own
+      # A sender's own that only looks like one
+      message.message_id = "#{"0" * 32}+order-7@example.com"
+      assert_equal message.message_id, message.id_on_server
+    end
+
+    test "recipient_names normalizes keys,drops blanks and address-only names, and stores nil when empty" do
       @message.update!(recipient_names: { " Ann@Example.com " => " Ann Lee ", "same@example.com" => "SAME@EXAMPLE.COM", "blank@example.com" => "  " })
       assert_equal({ "ann@example.com" => "Ann Lee" }, @message.reload.recipient_names)
 

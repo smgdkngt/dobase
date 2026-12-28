@@ -171,6 +171,17 @@ class SmtpSendServiceTest < ActiveSupport::TestCase
     assert_equal parent.thread_id, reply.thread_id
   end
 
+  test "a reply to mail that has an ID of its own here names it by the one its sender gave it" do
+    answered = @account.messages.create!(message_id: "fixed@example.com", folder: "INBOX", from_address: "ann@example.com", subject: "Plans", sent_at: Time.current)
+    answered.update!(message_id: answered.id_of_its_own)
+
+    @service.send_email(to: [ "ann@example.com" ], subject: "Re: Plans", body: "Yes", in_reply_to: answered.message_id)
+
+    message = @smtp.deliveries.sole[:message]
+    assert_match "In-Reply-To: <fixed@example.com>", message
+    assert_match "References: <fixed@example.com>", message
+  end
+
   test "a reply to a message that isn't here still names it" do
     @service.send_email(to: [ "friend@example.com" ], subject: "Re: Plans", body: "Yes", in_reply_to: "plans@example.com")
 

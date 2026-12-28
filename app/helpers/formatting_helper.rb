@@ -25,7 +25,7 @@ module FormattingHelper
 
   # Since when a mail or calendar account isn't updated, nil when it never was
   def not_updated_since(account)
-    since = account.last_synced_at or return
+    since = account.behind_since or return
     today = since.in_time_zone.to_date == Time.zone.today
     _("Not updated since %{time}", time: today ? format_time(since) : format_datetime(since))
   end

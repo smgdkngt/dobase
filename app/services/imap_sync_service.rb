@@ -34,6 +34,8 @@ class ImapSyncService
   FEW_GONE = 20
   FEW_GONE_PART = 0.1
   MISSING_FOR = 1.day
+  # For how long mail that took too long to save is fetched again, after it first came in
+  FETCHED_AGAIN_FOR = 1.hour
   # A mail that takes longer to save is left for the next sync
   MAX_SECONDS_PER_MESSAGE = 60
 
@@ -148,7 +150,7 @@ class ImapSyncService
   def set_flag_by_message_id(message_id, flag, on, folder:)
     changing_server("#{on ? "set" : "clear"} #{flag} on #{message_id} in #{folder}") do |imap|
       select_folder(imap, folder)
-      uids = find_by_message_id(imap, message_id)
+      uids = uids_of(imap, message_id, folder)
       imap.uid_store(uids, on ? "+FLAGS" : "-FLAGS", [ flag.to_sym ]) if uids.any?
     end
   end
@@ -184,7 +186,7 @@ class ImapSyncService
 
           uids = [] if renumbered?(imap, folder)
           if message_ids.any?
-            found_uids = message_ids.flat_map { |message_id| find_by_message_id(imap, message_id) }
+            found_uids = message_ids.flat_map { |message_id| uids_of(imap, message_id, folder) }
             uids = (uids + found_uids).uniq
           end
           next if uids.empty?
@@ -228,7 +230,7 @@ class ImapSyncService
       select_folder(imap, folder)
       next if @account.keywords_local_only?
 
-      uids = find_by_message_id(imap, message_id)
+      uids = uids_of(imap, message_id, folder)
       next if uids.empty?
 
       imap.uid_store(uids, "-FLAGS", remove_atoms) if remove_atoms.any?
@@ -340,7 +342,8 @@ class ImapSyncService
   def delete_message(uids, folder:)
     changing_server("delete email #{Array(uids).join(", ")} from #{folder}") do |imap|
       select_folder(imap, folder)
-      remove_from_folder(imap, uids) unless renumbered?(imap, folder)
+      uids = discarded_drafts(imap, folder, now_in: folder, uid: uids) if renumbered?(imap, folder)
+      remove_from_folder(imap, uids) if Array(uids).any?
     end
   end
 
@@ -348,7 +351,8 @@ class ImapSyncService
     changing_server("move email #{Array(uid).join(", ")} from #{source_folder} to #{destination_folder}") do |imap|
       source, destination = server_folder_names(imap, source_folder, destination_folder)
       imap.select(source)
-      next if renumbered?(imap, source_folder)
+      uid = discarded_drafts(imap, source_folder, now_in: destination_folder, uid: nil) if renumbered?(imap, source_folder)
+      next if Array(uid).empty?
 
       unrepeatable!
       imap.uid_copy(uid, destination)
@@ -359,7 +363,7 @@ class ImapSyncService
   def delete_message_by_message_id(message_id, folder:)
     changing_server("delete email #{message_id} from #{folder}") do |imap|
       select_folder(imap, folder)
-      uids = find_by_message_id(imap, message_id)
+      uids = uids_of(imap, message_id, folder)
       remove_from_folder(imap, uids) if uids.any?
     end
   end
@@ -370,7 +374,7 @@ class ImapSyncService
     changing_server("move email #{message_id} from #{source_folder} to #{destination_folder}") do |imap|
       source, destination = server_folder_names(imap, source_folder, destination_folder)
       imap.select(source)
-      uids = find_by_message_id(imap, message_id)
+      uids = uids_of(imap, message_id, source_folder, moved: true)
       next if uids.empty?
 
       unrepeatable!
@@ -419,7 +423,7 @@ class ImapSyncService
       uid = message.uid unless @account.archived_on_server?(message) || renumbered?(imap, folder)
       raw = fetch_body_by_uid(imap, uid) if uid.present?
       if raw.nil? && message.message_id.present?
-        uids = find_by_message_id(imap, message.message_id)
+        uids = uids_of(imap, @account.archived_on_server?(message) ? message.id_in_archive : message.message_id, folder)
         raw = fetch_body_by_uid(imap, uids.last) if uids.any?
       end
       raw
@@ -572,34 +576,42 @@ class ImapSyncService
   # each by its Message-ID, before it counts as gone. Drafts only that way: they are few, and one
   # that can't be read would keep the others from being saved.
   def numbers_by_message_id(imap, folder_name)
-    ours = @account.messages.where(folder: folder_name).where.not(uid: nil).pluck(:message_id).to_set { |message_id| message_id.delete("<>") }
+    ours = @account.messages.where(folder: folder_name).where.not(uid: nil)
+      .select(:id, :message_id, :folder, :archived, :trashed, :draft, :from_address, :subject, :sent_at).index_by { |message| message.message_id.delete("<>") }
     server_uids = imap.uid_search([ "ALL" ]) || []
     numbers = {}
-    told = folder_name == "Drafts" ? [] : tell_message_ids(imap, server_uids) { |message_id, uid| numbers[message_id] = uid if ours.include?(message_id) }
+    told = folder_name == "Drafts" ? [] : tell_mails(imap, server_uids) do |mail, uid|
+      own_id = mail.id_of_its_own
+      next numbers[own_id] = uid if ours.key?(own_id)
+
+      # Another mail with the Message-ID doesn't take the number from the one it is about
+      message = ours[mail.message_id] or next
+      numbers[mail.message_id] = uid if message.same_mail?(mail) || !(numbers.key?(mail.message_id) || kept_without_server?(message))
+    end
 
     if (server_uids - told).any?
-      (ours - numbers.keys).each { |message_id| numbers[message_id] = number_of(imap, message_id) }
+      (ours.keys - numbers.keys).each { |message_id| numbers[message_id] = number_of(imap, message_id, folder_name) }
     end
     numbers.compact
   end
 
   # The UID of the mail in the selected folder, nil when it isn't there, false when the server won't say
-  def number_of(imap, message_id)
-    find_by_message_id(imap, message_id).last
+  def number_of(imap, message_id, folder)
+    uids_of(imap, message_id, folder).last
   rescue Net::IMAP::NoResponseError, Net::IMAP::BadResponseError, Net::IMAP::DataFormatError => e
     Rails.logger.warn("Couldn't search for #{message_id}: #{e.message}")
     false
   end
 
-  # Yields each message's Message-ID and UID, and answers the UIDs the server told of
-  def tell_message_ids(imap, uids)
+  # Yields what the server says of each message (IncomingMessage#told_of) and its UID, and answers the UIDs it told of
+  def tell_mails(imap, uids)
     told = []
     uids.each_slice(NUMBERS_SLICE) do |slice|
-      Array(imap.uid_fetch(slice, [ "UID", "ENVELOPE" ])).each do |msg|
+      Array(imap.uid_fetch(slice, [ "UID", "ENVELOPE", "INTERNALDATE" ])).each do |msg|
         next unless msg.attr["UID"] && msg.attr["ENVELOPE"]
 
         told << msg.attr["UID"]
-        yield msg.attr["ENVELOPE"].message_id.to_s.delete("<>").strip, msg.attr["UID"]
+        yield incoming_message.told_of(msg), msg.attr["UID"]
       end
     rescue Net::IMAP::NoResponseError => e
       Rails.logger.warn("Couldn't ask for the Message-IDs of #{slice.size} messages: #{e.message}")
@@ -654,7 +666,7 @@ class ImapSyncService
   # very big folder only the last months are fetched, so older mail that is back wasn't seen.
   def settle_missing(imap, folder_name)
     @account.messages.where(folder: folder_name, missing_since: ..MISSING_FOR.ago).find_each do |message|
-      uid = number_of(imap, message.message_id)
+      uid = number_of(imap, message.message_id, folder_name)
       next if uid == false
 
       if uid || kept_without_server?(message)
@@ -669,6 +681,8 @@ class ImapSyncService
   # by such a number would be made to another mail. The next sync finds the new numbers.
   def renumbered?(imap, folder)
     known = (@uid_validities || @account.uid_validities)[folder]
+    # The account may have gone to another mailbox since the change was asked for
+    known = Mails::Account::NO_UID_VALIDITY if @account.uid_validities[folder] == Mails::Account::NO_UID_VALIDITY
     return false if known.nil? || [ nil, known ].include?(uid_validity(imap))
 
     Rails.logger.warn("#{folder} of mail account #{@account.id} was numbered anew on the server, so its earlier UIDs aren't used")
@@ -699,7 +713,18 @@ class ImapSyncService
   def save_message(msg, folder_name)
     Timeout.timeout(MAX_SECONDS_PER_MESSAGE) { incoming_message.save(msg, folder_name) }
   rescue StandardError, SystemStackError => error
+    fetch_again(folder_name, msg.attr["UID"]) if error.is_a?(Timeout::Error)
     Rails.error.report(error, context: { mail_account_id: @account.id, folder: folder_name, uid: msg.attr["UID"] })
+  end
+
+  # What was saved of a mail that took too long waits without its number, so the next sync
+  # fetches it as new and saves the rest. The attachment it was at may have no file yet.
+  # One that takes too long every time stays as far as it came.
+  def fetch_again(folder_name, uid)
+    message = @account.messages.where(created_at: FETCHED_AGAIN_FOR.ago..).find_by(folder: folder_name, uid: uid) or return
+
+    message.attachments.where(created_at: (MAX_SECONDS_PER_MESSAGE + 1).seconds.ago..).order(:id).last&.destroy
+    message.update_columns(uid: nil, missing_since: Time.current)
   end
 
   def reconcile_local_messages(folder_name, server_uids)
@@ -729,10 +754,10 @@ class ImapSyncService
   # is still being sent waits until it has gone out. Missing mail had a copy (number_anew).
   def file_sent_mail(imap, sent_folder)
     @account.messages.where(folder: "Sent", uid: nil, missing_since: nil, draft: false, sending: false, trashed: false, archived: false).find_each do |message|
-      uid = find_by_message_id(imap, message.message_id).last
+      uid = uids_of(imap, message.message_id, "Sent").last
       unless uid
         imap.append(sent_folder, build_raw_email(message), [ :Seen ], message.sent_at || Time.current)
-        uid = find_by_message_id(imap, message.message_id).last
+        uid = uids_of(imap, message.message_id, "Sent").last
       end
       message.update_column(:uid, uid) if uid
     rescue Net::IMAP::Error, ActiveStorage::FileNotFoundError => e
@@ -743,6 +768,49 @@ class ImapSyncService
   # A search matches parts of a header, so it's done with the angle brackets: only this whole Message-ID matches
   def find_by_message_id(imap, message_id)
     imap.uid_search([ "HEADER", "Message-ID", "<#{message_id.delete("<>")}>" ]) || []
+  end
+
+  # The numbers in the selected folder of the mail that is known by this ID there. Another mail
+  # can have its Message-ID too: then what the server says of each tells which it is.
+  def uids_of(imap, message_id, folder, moved: false)
+    uids = find_by_message_id(imap, message_id)
+    real = message_id.sub(Mails::Message::OWN_ID, "")
+    if uids.empty? && real != message_id
+      return own_ids_of(imap, find_by_message_id(imap, real)).select { |_, own_id| own_id == message_id }.keys
+    end
+    return uids unless uids.many? || others_number?(message_id, folder, uids)
+
+    own_ids = own_ids_of(imap, uids)
+    return uids if own_ids.empty?
+
+    known = @account.messages.where(message_id: own_ids.values).pluck(:folder, :message_id)
+    own_ids = own_ids.reject { |_, own_id| known.include?([ folder, own_id ]) }
+    return own_ids.keys if own_ids.values.uniq.size < 2
+
+    # One that has its number here is found by that, so it's another the ID is about
+    named = @account.messages.where(message_id: message_id).to_a
+    named = named.reject { |message| message.folder == folder && own_ids.key?(message.uid) }.presence || named
+    # The mail may go by another ID by now, in the folder it was moved to here
+    choices = [ named.map(&:id_of_its_own), (known.map(&:last) if moved) ].compact
+    choices.map { |ids| own_ids.select { |_, own_id| ids.include?(own_id) }.keys }.find(&:any?) || []
+  end
+
+  def others_number?(message_id, folder, uids)
+    @account.messages.where(folder: folder, uid: uids).pluck(:message_id).any? { |id| id != message_id && id.sub(Mails::Message::OWN_ID, "") == message_id }
+  end
+
+  # By UID, the ID each would have if it had to be told from another with its Message-ID
+  def own_ids_of(imap, uids)
+    {}.tap { |own_ids| tell_mails(imap, uids) { |mail, uid| own_ids[uid] = mail.id_of_its_own } }
+  end
+
+  # Drafts thrown away here that are still in the drafts folder, after that was numbered anew:
+  # it isn't synced, so nothing else would put this right later
+  def discarded_drafts(imap, folder, now_in:, uid:)
+    return [] unless folder == "Drafts"
+
+    @account.messages.where(folder: now_in, draft: true, trashed: true, uid: uid).pluck(:message_id)
+      .flat_map { |message_id| find_by_message_id(imap, message_id) }
   end
 
   def find_sent_folder(imap)
@@ -884,13 +952,13 @@ class ImapSyncService
 
   def build_raw_email(message)
     mail = Mail.new
-    mail.message_id = message.message_id
+    mail.message_id = message.id_on_server
     mail.from = message.from_name.present? ? Mail::Address.new(message.from_address).tap { |address| address.display_name = message.from_name }.to_s : message.from_address
     mail.to = JSON.parse(message.to_addresses || "[]")
     mail.cc = JSON.parse(message.cc_addresses || "[]") if message.cc_addresses.present?
     mail.subject = message.subject
     mail.date = message.sent_at || Time.current
-    mail.in_reply_to = message.in_reply_to if message.in_reply_to.present?
+    mail.in_reply_to = message.answered_message&.id_on_server || message.in_reply_to if message.in_reply_to.present?
     mail.references = message.references if message.references.present?
 
     attachments = message.attachments.select { |attachment| attachment.file.attached? }

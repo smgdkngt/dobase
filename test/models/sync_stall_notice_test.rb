@@ -69,6 +69,26 @@ class SyncStallNoticeTest < ActiveSupport::TestCase
     assert_equal 0, Noticed::Event.where(type: "SyncStalledNotifier").count
   end
 
+  test "a mailbox whose sync breaks off after the inbox for a day is told to its owners once" do
+    previous, Rails.cache = Rails.cache, ActiveSupport::Cache::MemoryStore.new
+    server = FakeImapServer.new(folders: %w[INBOX Sent])
+    server.define_singleton_method(:select) { |folder| folder == "Sent" ? raise(Errno::ECONNRESET) : super(folder) }
+
+    connect_to_imap(server) do
+      SyncEmailsJob.perform_now(@mail.id)
+      travel 23.hours
+      SyncEmailsJob.perform_now(@mail.id)
+      assert_no_difference(-> { users(:one).notifications.count }) { @mail.reload.tell_owners_of_stall }
+
+      travel 2.hours
+      SyncEmailsJob.perform_now(@mail.id)
+      assert_difference(-> { users(:one).notifications.count }, 1) { 2.times { @mail.reload.tell_owners_of_stall } }
+      assert_match "Connection reset", users(:one).notifications.last.message
+    end
+  ensure
+    Rails.cache = previous
+  end
+
   test "a calendar a day without a sync is told to its owners, with a link to its settings" do
     calendar = calendars_accounts(:icloud_account)
     calendar.update!(last_synced_at: 2.days.ago)

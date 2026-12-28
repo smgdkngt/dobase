@@ -56,6 +56,40 @@ module Tools
       assert_select ".sync-problem"
     end
 
+    test "a sync that breaks off after the inbox every time gets the strip after an hour, also while the inbox itself syncs" do
+      previous, Rails.cache = Rails.cache, ActiveSupport::Cache::MemoryStore.new
+      travel_to Time.zone.parse("2026-11-15 09:41")
+      sync = ->(broken: true) do
+        server = FakeImapServer.new(folders: %w[INBOX Sent])
+        server.define_singleton_method(:select) { |folder| broken && folder == "Sent" ? raise(Errno::ECONNRESET) : super(folder) }
+        connect_to_imap(server) { SyncEmailsJob.perform_now(@account.id) }
+      end
+      strip = -> do
+        get tool_mails_path(@tool)
+        css_select(".sync-problem-text").map(&:text)
+      end
+
+      sync.call
+      assert_empty strip.call
+      travel 55.minutes
+      sync.call
+      assert_empty strip.call
+
+      travel 10.minutes
+      sync.call
+      said = [ "Not updated since 09:41: the mail server couldn't be reached. Check the server name, or try again later." ]
+      assert_equal said, strip.call
+      connect_to_imap(FakeImapServer.new) { SyncInboxJob.perform_now(@account.id) }
+      assert_equal said, strip.call
+
+      sync.call(broken: false)
+      assert_empty strip.call
+      sync.call
+      assert_empty strip.call
+    ensure
+      Rails.cache = previous
+    end
+
     test "the reasons a sync stops are said in words" do
       @account.update!(last_synced_at: 2.hours.ago)
       {

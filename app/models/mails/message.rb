@@ -45,6 +45,10 @@ module Mails
     scope :unread, -> { where(read: false) }
     scope :starred, -> { where(starred: true).not_trashed.not_draft }
 
+    # Of two different mails with one Message-ID in a folder, the second is known here by that ID
+    # with this in front of it (id_of_its_own)
+    OWN_ID = /\A[0-9a-f]{32}\+(?=.)/
+
     scope :in_thread, ->(thread_id) { where(thread_id: thread_id).order(sent_at: :asc) }
 
     before_save :set_thread_id
@@ -374,20 +378,37 @@ module Mails
     def move_to_folder!(target_folder, on_server: true)
       source_folder, source_uid = folder || "INBOX", uid
       in_archive = account.archived_on_server?(self)
-      id_on_server = message_id
+      archive_id = id_in_archive if in_archive
+      earlier_id = message_id
       make_room_in(target_folder)
       update!(folder: target_folder, archived: false, trashed: false, uid: nil)
       return unless on_server
 
       if source_uid
         ImapSyncJob.perform_later(account.id, "move_to_folder", source_uid, source_folder, target_folder)
-      elsif !in_archive && !draft? && id_on_server.present?
+      elsif !in_archive && !draft? && earlier_id.present?
         # Moved here a moment ago (an undo puts it back), before a sync gave it its UID in
         # that folder: there it's found by its Message-ID
-        ImapSyncJob.perform_later(account.id, "move_to_folder_by_message_id", nil, source_folder, target_folder, id_on_server)
+        ImapSyncJob.perform_later(account.id, "move_to_folder_by_message_id", nil, source_folder, target_folder, earlier_id)
       end
       # Archived here, the server has it in the archive folder, under another UID
-      ImapSyncJob.perform_later(account.id, "move_to_folder_by_message_id", nil, account.archive_folder, target_folder, id_on_server) if in_archive
+      ImapSyncJob.perform_later(account.id, "move_to_folder_by_message_id", nil, account.archive_folder, target_folder, archive_id) if in_archive
+    end
+
+    # Made of what the server says of the mail, so every sync comes to the same one
+    def id_of_its_own = own_id_with(id_on_server)
+
+    # A sender's Message-ID can look like an ID of its own: it is one when it comes out the same
+    def id_on_server
+      real = message_id.sub(OWN_ID, "")
+      real != message_id && own_id_with(real) == message_id ? real : message_id
+    end
+
+    # What finds mail archived here in the archive folder. Another mail with its Message-ID
+    # can have that name there.
+    def id_in_archive
+      namesakes = account.messages.where(message_id: message_id).where.not(id: id)
+      namesakes.any? { |other| !same_mail?(other) } ? id_of_its_own : message_id
     end
 
     # Whether a message with the same Message-ID is this mail in another folder. It isn't
@@ -395,15 +416,22 @@ module Mails
     # and some senders use one twice. A draft has one of its own and changes while it's written.
     def same_mail?(other)
       return true if draft? || other.draft?
+      return id_of_its_own == other.id_of_its_own if message_id != other.message_id
 
-      from_address == other.from_address && subject == other.subject &&
+      plain_words == other.plain_words &&
         (sent_at == other.sent_at || (sent_at && other.sent_at && (sent_at - other.sent_at).abs < 1.minute))
+    end
+
+    # The sender and the subject by their plain letters and digits only. Mail that was fetched
+    # long ago can have the others as an earlier version read them.
+    def plain_words
+      [ from_address, subject ].map { |text| text.to_s.b.gsub(/[^A-Za-z0-9]/n, "").force_encoding(Encoding::UTF_8) }
     end
 
     # The other way round: a folder that comes to be known as `folder` brings this mail along.
     # A copy of what is there goes, another mail stays under an ID of its own.
     def make_way_in(folder)
-      others = account.messages.where(folder: folder, message_id: message_id).where.not(id: id).to_a
+      others = namesakes_in(folder).to_a
       return if others.empty?
       return destroy if others.any? { |other| same_mail?(other) }
 
@@ -412,7 +440,7 @@ module Mails
 
     # A name no other mail has, in a conversation of its own; its notes and labels go along
     def rename_apart!
-      update!(message_id: id_of_its_own, thread_id: nil)
+      update!(message_id: "#{SecureRandom.uuid}@#{account.imap_host}", thread_id: nil)
     end
 
     # Into the server's trash, where Mails::Account#trash moves it on the server
@@ -480,7 +508,7 @@ module Mails
 
     # The References of a reply to this message: the messages before it, then this one (RFC 5322, 3.6.4)
     def reply_references
-      [ references.presence || in_reply_to, message_id ].compact_blank.join(" ")
+      [ references.presence || in_reply_to, id_on_server ].compact_blank.join(" ")
     end
 
     def unsubscribe_target
@@ -549,7 +577,7 @@ module Mails
       return unless account.present?
 
       if account.archived_on_server?(self)
-        ImapSyncJob.perform_later(account.id, "set_flag_by_message_id", nil, account.archive_folder, IMAP_FLAGS.fetch(flag), on, message_id)
+        ImapSyncJob.perform_later(account.id, "set_flag_by_message_id", nil, account.archive_folder, IMAP_FLAGS.fetch(flag), on, id_in_archive)
       elsif uid.present? && flag == :read
         ImapSyncJob.perform_later(account.id, "mark_as_#{on ? 'read' : 'unread'}", uid, folder || "INBOX")
       elsif uid.present?
@@ -560,13 +588,18 @@ module Mails
     # A folder has one message with a given Message-ID. A copy of this mail makes way for it;
     # for another mail this one goes on under an ID of its own, so that neither is lost.
     def make_room_in(target_folder)
-      same, others = account.messages.where(folder: target_folder, message_id: message_id).where.not(id: id).partition { |other| same_mail?(other) }
+      same, others = namesakes_in(target_folder).partition { |other| same_mail?(other) }
       same.each(&:destroy)
-      self.message_id = id_of_its_own if others.any?
+      self.message_id = id_of_its_own if others.any? { |other| other.message_id == message_id }
     end
 
-    def id_of_its_own
-      "#{SecureRandom.uuid}@#{account.imap_host}"
+    def namesakes_in(folder)
+      account.messages.where(folder: folder, message_id: [ message_id, id_on_server, id_of_its_own ].uniq).where.not(id: id)
+    end
+
+    def own_id_with(real)
+      named = real.delete("<>").force_encoding(Encoding::UTF_8).scrub
+      "#{Digest::SHA256.hexdigest(JSON.generate([ named, *plain_words, sent_at&.to_i ])).first(32)}+#{real}"
     end
 
     def set_thread_id

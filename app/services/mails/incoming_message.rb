@@ -65,6 +65,20 @@ module Mails
       end
     end
 
+    # What the envelope says of a mail: enough to tell it from another with its Message-ID
+    def told_of(msg)
+      envelope = msg.attr["ENVELOPE"]
+      from = envelope.from&.first
+      sent_at = begin
+        Time.parse(envelope.date.to_s)
+      rescue
+        msg.attr["INTERNALDATE"]
+      end
+      # A message without a Message-ID, or with an empty one ("<>"), is known by its UID
+      message_id = envelope.message_id.to_s.delete("<>").strip.presence || "#{msg.attr['UID']}@#{@account.imap_host}"
+      Message.new(message_id: message_id, from_address: from && "#{from.mailbox}@#{from.host}", subject: decode_rfc2047(envelope.subject), sent_at: sent_at)
+    end
+
     private
 
     # Mail that was trashed, restored or filed here a moment ago is in its new folder
@@ -73,9 +87,42 @@ module Mails
     # saving it would put it back where it was just taken from. When the server never
     # moves it (the job gave up), the folder gets it back after a while. Sent mail and
     # drafts have no UID for reasons of their own.
-    def awaiting_its_move?(message_id, folder_name)
-      @account.messages.where(message_id: message_id, uid: nil, updated_at: AWAITING_MOVE.ago..)
-        .where.not(folder: [ folder_name, "Sent", "Drafts" ]).exists?
+    def awaiting_its_move?(told, folder_name)
+      @account.messages.where(message_id: [ told.message_id, told.id_of_its_own ], uid: nil, updated_at: AWAITING_MOVE.ago..)
+        .where.not(folder: [ folder_name, "Sent", "Drafts" ]).any? { |message| message.same_mail?(told) }
+    end
+
+    # The row of this mail in the folder, or a new one. Another mail there can have the same
+    # Message-ID: that one stays what it is, and this one is known by an ID of its own.
+    def row_for(told, folder_name, uid, undated:)
+      in_folder = @account.messages.where(folder: folder_name)
+      own_id = told.id_of_its_own
+      rows = in_folder.where(message_id: [ told.message_id, own_id ]).to_a
+      named = rows.find { |row| row.message_id == told.message_id }
+      return named if named && (named.uid == uid || this_mail?(named, told, undated: undated))
+
+      found = rows.find { |row| row.message_id == own_id }
+      # Under its number, when what its ID was made of reads differently now
+      found ||= in_folder.where(uid: uid).find { |row| row.message_id.sub(Message::OWN_ID, "") == told.message_id } if named
+      found || @account.messages.new(message_id: named ? own_id : told.message_id, folder: folder_name)
+    end
+
+    # A row the server has under another number is this mail only when all is the same. In Sent
+    # it can be the mail as it was kept here when it went out, which the server dates itself.
+    # Mail without a date has the server's, which can be another in another folder.
+    def this_mail?(row, told, undated:)
+      return row.id_of_its_own == told.id_of_its_own if on_server?(row)
+
+      row.same_mail?(told) || (row.folder == "Sent" && row.uid.nil?) ||
+        (undated && %i[from_address subject body_plain].all? { |part| row[part] == told[part] })
+    end
+
+    # The folder has the mail twice, and the row is the other copy's
+    def second_copy?(row, uid) = row.uid != uid && on_server?(row)
+
+    # Its number is one the folder has: rows without it were let go of before (ImapSyncService#reconcile_local_messages)
+    def on_server?(row)
+      row.uid.present? && !row.archived? && (row.folder == Account::TRASH || !(row.trashed? || row.draft?))
     end
 
     def save_email(msg, folder_name)
@@ -89,27 +136,20 @@ module Mails
       # inbox, two rows without a sender, subject or date (2026-11-16).
       return unless envelope && uid && msg.attr["BODY[]"].present?
 
-      # A message without a Message-ID, or with an empty one ("<>"), is known by its UID
-      message_id = envelope.message_id.to_s.delete("<>").strip.presence || "#{msg.attr['UID']}@#{@account.imap_host}"
+      told = told_of(msg)
+      message_id = told.message_id
       flags = msg.attr["FLAGS"] || []
 
       from = envelope.from&.first
-      from_address = from ? "#{from.mailbox}@#{from.host}" : nil
       from_name = unquote(decode_rfc2047(from&.name))
 
       to_list = addresses_of(envelope.to)
       cc_list = addresses_of(envelope.cc)
       recipient_names = recipient_names_of(envelope.cc, envelope.to)
 
-      sent_at = begin
-        Time.parse(envelope.date.to_s)
-      rescue
-        msg.attr["INTERNALDATE"]
-      end
-
       # Parse the full message with the mail gem to extract text/html parts
       raw_message = msg.attr["BODY[]"]
-      parsed = if known_as_unreadable?(message_id, folder_name, uid, raw_message)
+      parsed = if known_as_unreadable?([ message_id, told.id_of_its_own ], folder_name, uid, raw_message)
         unreadable(raw_message, "as before")
       else
         parse_message_body(raw_message)
@@ -131,15 +171,21 @@ module Mails
 
       # A draft discarded here is in the server's trash as the mail it would go out as, quote
       # and all. It stays as it was written, to be a draft again when it's restored. Drafts
-      # written here keep their Message-ID in angle brackets.
-      if folder_name == Account::TRASH && (discarded = @account.messages.find_by(message_id: "<#{message_id}>", folder: folder_name, draft: true))
+      # written here keep their Message-ID in angle brackets, except one that was sent off and taken back.
+      if folder_name == Account::TRASH && (discarded = @account.messages.find_by(message_id: [ "<#{message_id}>", message_id ], folder: folder_name, draft: true))
         return discarded.update_columns(uid: uid)
       end
 
       # A message in several folders on the server has a copy here for each of them
-      email = @account.messages.find_or_initialize_by(message_id: message_id, folder: folder_name)
+      told.body_plain = safe_utf8(parsed[:plain])
+      email = row_for(told, folder_name, uid, undated: envelope.date.blank?)
+      return if email.persisted? && second_copy?(email, uid)
+
       is_new_email = email.new_record?
-      return if is_new_email && awaiting_its_move?(message_id, folder_name)
+      # It may have taken longer than a sync has for one mail (ImapSyncService#fetch_again)
+      unfinished = email.missing_since.present?
+      # Not left among the account's messages, or saving the account saves it, as an empty mail
+      return @account.messages.delete(email) if is_new_email && awaiting_its_move?(told, folder_name)
       # Mail archived here keeps its place in its folder, flagged archived, while the server has
       # it in the archive folder. In its folder again under a new UID, another mail program moved it back.
       # One without a UID may have been archived just now, with its move still to come.
@@ -150,21 +196,21 @@ module Mails
         folder: folder_name,
         uid: uid,
         missing_since: nil,
-        subject: decode_rfc2047(envelope.subject),
-        from_address: from_address,
+        subject: told.subject,
+        from_address: told.from_address,
         from_name: from_name,
         to_addresses: to_list.to_json,
         cc_addresses: cc_list.to_json,
         recipient_names: recipient_names.presence,
         read: flags.include?(:Seen),
         starred: flags.include?(:Flagged),
-        sent_at: sent_at,
+        sent_at: told.sent_at,
         thread_id: nil
       )
       # Mail that was read before stays as it was then
       if is_new_email || parsed_mail
         email.assign_attributes(
-          body_plain: safe_utf8(parsed[:plain]),
+          body_plain: told.body_plain,
           body_html: safe_utf8(parsed[:html]),
           in_reply_to: safe_utf8(in_reply_to),
           references: safe_utf8(references_str),
@@ -179,12 +225,12 @@ module Mails
       @events&.arrived(email, msg.attr["INTERNALDATE"]) if is_new_email
 
       # Save attachments for new emails, or existing ones missing attachments
-      if has_attachments && (is_new_email || email.attachments.empty?)
-        save_attachments(email, attachment_parts)
+      if has_attachments && (is_new_email || unfinished || email.attachments.empty?)
+        save_attachments(email, unfinished ? parts_without(email.attachments, attachment_parts) : attachment_parts)
       end
 
       # Detect and create calendar invites for new emails
-      detect_calendar_invite(email, calendar_data_of(parsed_mail)) if is_new_email
+      detect_calendar_invite(email, calendar_data_of(parsed_mail)) if is_new_email || (unfinished && email.calendar_invites.none?)
     end
 
     def import_keywords(email, flags, is_new_email: false)
@@ -290,8 +336,8 @@ module Mails
     end
 
     # A mail that couldn't be read costs the same every time, and each sync has the newest ones again
-    def known_as_unreadable?(message_id, folder_name, uid, raw_message)
-      plain = @account.messages.where(message_id: message_id, folder: folder_name, uid: uid, body_html: nil)
+    def known_as_unreadable?(message_ids, folder_name, uid, raw_message)
+      plain = @account.messages.where(message_id: message_ids, folder: folder_name, uid: uid, body_html: nil)
         .where(created_at: ...TRIED_AGAIN_FOR.ago).pick(:body_plain)
       plain.present? && plain == safe_utf8(raw_message.byteslice(0, MAX_RAW_BYTES))
     end
@@ -353,6 +399,15 @@ module Mails
       parts = mail.multipart? ? mail.all_parts : [ mail ]
       parts.select do |part|
         part.attachment? && part.header[:content_disposition]&.disposition_type.to_s.downcase.in?(%w[attachment inline])
+      end
+    end
+
+    # The mail's attachments that aren't saved yet: they are saved in the order they are in
+    def parts_without(saved, parts)
+      names = saved.map(&:filename)
+      parts.first(MAX_ATTACHMENTS).reject do |part|
+        index = names.index(safe_utf8(part.filename))
+        names.delete_at(index) if index
       end
     end
 

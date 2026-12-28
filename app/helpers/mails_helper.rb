@@ -189,7 +189,7 @@ module MailsHelper
 
   # Why a mailbox isn't updated, in a line above its list: since when, and why in words
   def mail_sync_problem(account)
-    "#{not_updated_since(account) || _("Couldn't get mail")}: #{Mails::ConnectionProblem.in_words(account.sync_error)}"
+    "#{not_updated_since(account) || _("Couldn't get mail")}: #{Mails::ConnectionProblem.in_words(account.behind_because)}"
   end
 
   def mail_target_files_tools

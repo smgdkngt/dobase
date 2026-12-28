@@ -67,7 +67,10 @@ class ImapSyncJob < ApplicationJob
       uids = Array(uid) - mail_account.messages.not_trashed.where(folder: folder, uid: uid).pluck(:uid)
       service.delete_message(uids, folder: folder) if uids.any?
     when "delete_message_by_message_id"
-      service.delete_message_by_message_id(args.first, folder: folder)
+      # So does mail that had no UID when it was trashed. In the archive folder it's the copy that goes.
+      restored = folder != mail_account.archive_folder &&
+        mail_account.messages.not_trashed.where(folder: folder, message_id: args.first).where.not(uid: nil).exists?
+      service.delete_message_by_message_id(args.first, folder: folder) unless restored
     when "delete_draft"
       service.delete_draft(uid, message_id: args.first)
     end

@@ -26,9 +26,8 @@ module Mails
   #   (SmtpSendService): the sync finds that row by its Message-ID. So is mail the
   #   account had before this run under that Message-ID: it isn't new.
   #
-  # Mail is told apart by its Message-ID, which its sender wrote. Mail that comes
-  # in under the Message-ID of mail the account already has reads as a copy of
-  # it, and gives no event. It is in the mailbox like any other.
+  # Mail is told apart by its Message-ID, and two mails that have the same one by
+  # their sender, subject and date (Message#same_mail?).
   class SyncEvents
     # The servers' clocks and this one's needn't agree
     CLOCK_SLACK = 1.hour
@@ -38,7 +37,7 @@ module Mails
 
     # What is kept of a message until the run is over: enough to tell it apart and to
     # say what it was, without what it says. A run can see thousands.
-    KEPT = %w[id mail_account_id message_id folder uid draft from_address from_name subject to_addresses in_reply_to].freeze
+    KEPT = %w[id mail_account_id message_id folder uid draft from_address from_name subject sent_at to_addresses in_reply_to].freeze
 
     Arrival = Struct.new(:message, :received_at, :new_number)
 
@@ -82,12 +81,14 @@ module Mails
 
     private
       def record_all(complete:)
-        departures = @left.reject(&:draft?).group_by(&:message_id)
+        departures = @left.reject(&:draft?).group_by(&:id_on_server)
 
         @arrived.sort_by { |arrival| arrival.received_at || Time.current }.each do |arrival|
           message = arrival.message
-          if (departure = departures.delete(message.message_id)&.first)
-            record_move(message, departure.folder)
+          departed = departures.fetch(message.id_on_server, []).select { |gone| gone.same_mail?(message) }
+          if departed.any?
+            departures[message.id_on_server] -= departed
+            record_move(message, departed.first.folder)
           elsif new_mail?(arrival) && !copy?(message)
             message.record_event(:received)
           elsif sent_elsewhere?(arrival)
@@ -97,8 +98,7 @@ module Mails
 
         return unless complete && !@unread
 
-        departures.each_value do |gone|
-          message = gone.first
+        departures.values.flatten.uniq(&:id_of_its_own).each do |message|
           # Out of the trash and nowhere else: the server emptied it, which was said when it went in
           next if message.folder == Account::TRASH || copy?(message)
 
@@ -140,8 +140,8 @@ module Mails
 
       # The same mail in another folder too. Mail to yourself is in Sent and comes in as well.
       def copy?(message)
-        @account.messages.where(message_id: message.message_id).where.not(id: message.id)
-          .where.not(folder: %w[Sent Drafts]).exists?
+        @account.messages.where(message_id: [ message.id_on_server, message.id_of_its_own ]).where.not(id: message.id)
+          .where.not(folder: %w[Sent Drafts]).any? { |other| other.same_mail?(message) }
       end
 
       def kept(message)
