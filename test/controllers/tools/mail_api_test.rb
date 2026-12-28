@@ -651,7 +651,7 @@ module Tools
       draft = mails_messages(:draft_message)
       draft.update!(uid: 9)
 
-      assert_enqueued_with(job: ImapSyncJob, args: [ @tool.mail_account.id, "delete_draft", 9, "Drafts" ]) do
+      assert_enqueued_with(job: ImapSyncJob, args: [ @tool.mail_account.id, "delete_draft", 9, "Drafts", "<draft-001@local>" ]) do
         post tool_mails_path(@tool), headers: @headers, as: :json, params: {
           to: "recipient@example.com", subject: "Draft email", body: "<p>This is a draft message.</p>", draft_id: draft.id
         }

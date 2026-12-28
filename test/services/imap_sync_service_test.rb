@@ -1146,6 +1146,53 @@ class ImapSyncServiceTest < ActiveSupport::TestCase
     assert @account.messages.find_by!(message_id: "sent@example.com").missing_since
   end
 
+  test "a missing draft that is restored and sent is mail in Sent like any other" do
+    draft = @account.new_draft(subject: "Restored", folder: "Trash", trashed: true).tap(&:save!)
+    draft.update_columns(missing_since: 2.days.ago)
+    @account.restore([ draft ])
+    assert_nil draft.reload.missing_since
+
+    draft.update_columns(missing_since: 2.days.ago)
+    draft.start_sending!
+    assert_nil draft.reload.missing_since
+  end
+
+  test "a search the server refuses costs no mail and doesn't keep new mail out" do
+    odd = save_in_projects(1, "odd")
+    @account.remember_uid_validity("Projects", 1)
+    server = renumbered_server("Projects" => { 7 => "new" })
+    server.define_singleton_method(:uid_fetch) { |uids, attrs| attrs.include?("BODY.PEEK[]") ? super(uids, attrs) : [] }
+    server.define_singleton_method(:uid_search) do |criteria|
+      next super(criteria) unless criteria.first == "HEADER"
+      raise Net::IMAP::NoResponseError, Net::IMAP::TaggedResponse.new("A1", "NO", Net::IMAP::ResponseText.new(nil, "Can't search"), "")
+    end
+
+    connect_to_imap(server) { @service.sync_folder("Projects") }
+    travel 25.hours
+    connect_to_imap(server) { ImapSyncService.new(@account.reload).sync_folder("Projects") }
+
+    assert odd.reload.missing_since
+    assert @account.messages.exists?(message_id: "new@example.com", uid: 7)
+  end
+
+  test "sent mail isn't filed while the server doesn't list what it has" do
+    @account.messages.where(folder: "Sent").destroy_all
+    save_in_projects(1, "sent").update_columns(folder: "Sent", uid: nil)
+    server = FakeImapServer.new(folders: [ "INBOX", [ "Sent", :Sent ] ], messages: { [ "Sent", 1 ] => mail_with_id("sent").to_s })
+    server.define_singleton_method(:uid_search) { |_criteria| [] }
+
+    connect_to_imap(server) { @service.sync_sent }
+    assert_empty server.appended
+  end
+
+  test "mail named after its number is fetched again and never missing" do
+    save_in_projects(1, "nameless").update_columns(message_id: "1@imap.example.com")
+    @account.remember_uid_validity("Projects", 1)
+
+    connect_to_imap(renumbered_server("Projects" => { 7 => "nameless" })) { @service.sync_folder("Projects") }
+    assert_equal [ [ 7, nil ] ], @account.messages.where(folder: "Projects").pluck(:uid, :missing_since)
+  end
+
   test "a folder with mail the server doesn't list loses nothing" do
     message = save_in_projects(1, "one")
     server = FakeImapServer.new(messages: { [ "Projects", 1 ] => mail_with_id("one").to_s })

@@ -472,7 +472,7 @@ module Tools
     def remove_sent_draft(draft)
       return unless draft
 
-      ImapSyncJob.perform_later(@mail_account.id, "delete_draft", draft.uid, "Drafts") if draft.uid
+      ImapSyncJob.perform_later(@mail_account.id, "delete_draft", draft.uid, "Drafts", draft.message_id) if draft.uid
       draft.destroy
     end
   end

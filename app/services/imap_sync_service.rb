@@ -86,8 +86,7 @@ class ImapSyncService
       return unless sent_folder
 
       imap.select(sent_folder)
-      fetch_recent_emails(imap, "Sent", limit)
-      file_sent_mail(imap, sent_folder)
+      file_sent_mail(imap, sent_folder) unless fetch_recent_emails(imap, "Sent", limit) == :not_listed
     end
   end
 
@@ -513,7 +512,8 @@ class ImapSyncService
     server_uids = (imap.uid_search([ "ALL" ]) || []).sort
     # A folder that has mail and finds none didn't answer: nothing is gone for that
     if server_uids.empty? && server_says(imap, "EXISTS").to_i.positive?
-      return Rails.logger.warn("#{folder_name} of mail account #{@account.id} has mail the server didn't list")
+      Rails.logger.warn("#{folder_name} of mail account #{@account.id} has mail the server didn't list")
+      return :not_listed
     end
 
     follow_numbering(imap, folder_name)
@@ -578,9 +578,17 @@ class ImapSyncService
     told = folder_name == "Drafts" ? [] : tell_message_ids(imap, server_uids) { |message_id, uid| numbers[message_id] = uid if ours.include?(message_id) }
 
     if (server_uids - told).any?
-      (ours - numbers.keys).each { |message_id| numbers[message_id] = find_by_message_id(imap, message_id).last }
+      (ours - numbers.keys).each { |message_id| numbers[message_id] = number_of(imap, message_id) }
     end
     numbers.compact
+  end
+
+  # The UID of the mail in the selected folder, nil when it isn't there, false when the server won't say
+  def number_of(imap, message_id)
+    find_by_message_id(imap, message_id).last
+  rescue Net::IMAP::NoResponseError, Net::IMAP::BadResponseError, Net::IMAP::DataFormatError => e
+    Rails.logger.warn("Couldn't search for #{message_id}: #{e.message}")
+    false
   end
 
   # Yields each message's Message-ID and UID, and answers the UIDs the server told of
@@ -612,14 +620,16 @@ class ImapSyncService
       @account.transaction do
         batch.each do |message|
           # Mail without a Message-ID was named after its number here (IncomingMessage), which is
-          # another mail's now. Its notes and labels go by that name too.
-          message.rename_apart! if message.message_id == "#{message.uid}@#{@account.imap_host}"
+          # another mail's now. Its notes and labels go by that name too. It is fetched again.
+          nameless = named_after_number?(message)
+          message.rename_apart! if nameless
 
           uid = numbers[message.message_id.delete("<>")]
+          missing = (missing_since && !nameless) || uid == false
           kept = kept_without_server?(message)
-          next message.destroy unless uid || kept || missing_since
+          next message.destroy unless uid || kept || missing
 
-          message.update_columns(uid: uid, missing_since: (missing_since unless uid || kept))
+          message.update_columns(uid: uid || nil, missing_since: (missing_since || Time.current unless uid || kept))
           still_there << uid if uid && message.archived? && !message.trashed?
         end
       end
@@ -629,10 +639,12 @@ class ImapSyncService
 
   def much_gone?(folder_name, numbers)
     expected = @account.messages.where(folder: folder_name).where.not(uid: nil)
-      .select(:id, :message_id, :folder, :archived, :trashed, :draft).reject { |message| kept_without_server?(message) }
+      .select(:id, :uid, :message_id, :folder, :archived, :trashed, :draft).reject { |message| kept_without_server?(message) || named_after_number?(message) }
     gone = expected.count { |message| numbers[message.message_id.delete("<>")].nil? }
     gone.positive? && (gone == expected.size || (gone > FEW_GONE && gone > expected.size * FEW_GONE_PART))
   end
+
+  def named_after_number?(message) = message.message_id == "#{message.uid}@#{@account.imap_host}"
 
   def kept_without_server?(message)
     message.archived? || (message.folder != Mails::Account::TRASH && (message.trashed? || message.draft?))
@@ -642,7 +654,9 @@ class ImapSyncService
   # very big folder only the last months are fetched, so older mail that is back wasn't seen.
   def settle_missing(imap, folder_name)
     @account.messages.where(folder: folder_name, missing_since: ..MISSING_FOR.ago).find_each do |message|
-      uid = find_by_message_id(imap, message.message_id).last
+      uid = number_of(imap, message.message_id)
+      next if uid == false
+
       if uid || kept_without_server?(message)
         message.update_columns(uid: uid, missing_since: nil)
       else
