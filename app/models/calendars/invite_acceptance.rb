@@ -27,6 +27,8 @@ module Calendars
       return unless payload.is_a?(Hash) && payload["invite"] == invite.id && payload["user"] == user.id
       # Added again since, or declined: that is what the person did last, and stays
       return unless invite.accepted? && invite.created_event_id == payload["event"]
+      # Someone who is no longer on the calendar changes nothing in it
+      return if invite.added_to_calendar && !invite.added_to_calendar.account.tool.accessible_by?(user)
 
       new(invite, created: payload["created"] == true)
     end

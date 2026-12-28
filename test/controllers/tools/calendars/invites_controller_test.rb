@@ -227,6 +227,20 @@ module Tools
         assert_equal "declined", @own_invite.reload.status
       end
 
+      test "someone no longer on the calendar can't undo into it by way of another calendar" do
+        post tool_calendar_invites_path(@calendar_tool), params: { invite_id: @own_invite.id, calendar_id: calendars_calendars(:personal).id }
+        event, undo = @own_invite.reload.created_event, flash[:undo]
+        @calendar_tool.collaborators.where(user: users(:one)).delete_all
+
+        tools(:other_calendar).collaborators.create!(user: users(:one), role: "collaborator")
+
+        delete tool_calendar_invite_acceptance_path(tools(:other_calendar), @own_invite), params: undo["params"]
+
+        assert_equal "That can't be undone any more.", flash[:alert]
+        assert ::Calendars::Event.exists?(event.id)
+        assert_equal "accepted", @own_invite.reload.status
+      end
+
       test "refuses non-REQUEST or cancelled invites without creating events or pushing to CalDAV" do
         calendar = calendars_calendars(:personal)
         reply = invite_for(mails_messages(:inbox_unread), summary: "Reply", method: "REPLY")
