@@ -189,6 +189,31 @@ class CaldavSyncServiceTest < ActiveSupport::TestCase
     assert_not_requested elsewhere
   end
 
+  test "a redirect from https to http isn't followed: the password would go unencrypted" do
+    @account.update_columns(caldav_url: "https://cloud.example.com/")
+    stub_request(:propfind, "https://cloud.example.com/").to_return(status: 307, headers: { "Location" => "http://cloud.example.com/dav/" })
+    stub_request(:propfind, "https://cloud.example.com/.well-known/caldav").to_return(status: 404)
+    unencrypted = stub_request(:propfind, "http://cloud.example.com/dav/").to_return(status: 404)
+
+    assert_raises(CaldavSyncService::SyncError) { CaldavSyncService.new(@account).discover_calendars }
+    assert_not_requested unencrypted
+  end
+
+  # The UID of an invitation is whatever its sender wrote
+  test "an event's UID never leads out of its calendar" do
+    calendar = calendars_calendars(:personal)
+    put = nil
+    stub_request(:put, /.*/).to_return { |request| put = request.uri.to_s; { status: 201, headers: { "ETag" => '"etag"' } } }
+    { "../work/a?b#c d" => "..%2Fwork%2Fa%3Fb%23c%20d", "%2e%2e/é" => "%252e%252e%2F%C3%A9", "plain-1_2.3~4@example.com" => "plain-1_2.3~4@example.com" }.each do |uid, name|
+      event = calendar.events.create!(uid: uid, summary: "Invited", starts_at: 1.hour.from_now, ends_at: 2.hours.from_now)
+
+      @service.create_event(event)
+
+      assert_equal "#{calendar.remote_url}#{name}.ics", event.reload.remote_href
+      assert put.present?
+    end
+  end
+
   test "a server on a port of its own is found, and its calendars and events are at that port" do
     @account.update!(caldav_url: "https://dav.example.com:5232/", password: "typed-again")
     stub_request(:propfind, "https://dav.example.com:5232/").to_return(status: 207, body: principal_response)
