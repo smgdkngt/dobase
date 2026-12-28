@@ -129,6 +129,8 @@ class FakeImapServer
       flags.nil? ? [] : [ flags ]
     elsif type.to_s.upcase == "UIDVALIDITY"
       [ @uid_validities[@selected.last] ].compact
+    elsif type.to_s.upcase == "EXISTS"
+      [ @messages.keys.count { |folder, _uid| folder == @selected.last } ]
     else
       type ? [] : {}
     end

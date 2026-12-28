@@ -1032,6 +1032,7 @@ class ImapSyncServiceTest < ActiveSupport::TestCase
     fetched.update_columns(message_id: "2@imap.example.com")
     @account.remember_uid_validity("Projects", 1)
 
+    save_in_projects(3, "other")
     connect_to_imap(renumbered_server("Projects" => { 7 => "other" })) { @service.sync_folder("Projects") }
 
     assert_nil kept.reload.uid
@@ -1080,7 +1081,7 @@ class ImapSyncServiceTest < ActiveSupport::TestCase
     connect_to_imap(server) { @service.sync_sent }
 
     assert_empty server.appended
-    assert_empty @account.messages.where(folder: "Sent")
+    assert_equal [ nil ], @account.messages.where(folder: "Sent").pluck(:uid).uniq
   end
 
   test "a draft thrown away after the drafts folder was numbered anew is found by its Message-ID" do
@@ -1093,6 +1094,65 @@ class ImapSyncServiceTest < ActiveSupport::TestCase
       @service.delete_draft(7)
     end
     assert_equal [ [ 9 ] ], server.expunged
+  end
+
+  test "a folder that is empty right after it was numbered anew keeps its mail until it is full again" do
+    messages = %w[one two].each_with_index.map { |id, index| save_in_projects(index + 1, id) }
+    note = @account.notes.create!(user: users(:one), thread_key: messages.first.thread_key, body: "Call back")
+    label = @account.labels.create!(thread_key: messages.first.thread_key, name: "Work")
+    @account.remember_uid_validity("Projects", 1)
+
+    connect_to_imap(renumbered_server("Projects" => {})) { @service.sync_folder("Projects") }
+    assert_equal [ nil, nil ], messages.map { |message| message.reload.uid }
+    assert messages.all?(&:missing_since)
+
+    # Missing for almost a day, and then there again
+    travel 23.hours
+    connect_to_imap(renumbered_server("Projects" => { 1 => "two", 2 => "one" })) { @service.sync_folder("Projects") }
+    travel 2.hours
+    connect_to_imap(renumbered_server("Projects" => { 1 => "two", 2 => "one" })) { @service.sync_folder("Projects") }
+
+    assert_equal [ [ 2, nil ], [ 1, nil ] ], messages.map { |message| message.reload.values_at(:uid, :missing_since) }
+    assert_equal [ note, label ], [ @account.notes.find_by(thread_key: messages.first.thread_key), @account.labels.active.find_by(thread_key: messages.first.thread_key) ]
+  end
+
+  test "much mail gone from a folder numbered anew goes after a day, unless it is found then" do
+    stub_const(ImapSyncService, :FEW_GONE, 1) do
+      stays, gone, back = save_in_projects(1, "stays"), save_in_projects(2, "gone"), save_in_projects(3, "back")
+      @account.remember_uid_validity("Projects", 1)
+      server = renumbered_server("Projects" => { 9 => "stays" })
+      connect_to_imap(server) { @service.sync_folder("Projects") }
+      assert_equal [ 9, nil, nil ], [ stays, gone, back ].map { |message| message.reload.uid }
+
+      travel 25.hours
+      # In a very big folder, mail of long ago is never fetched
+      server = renumbered_server("Projects" => { 9 => "stays" }, message_ids: { [ "Projects", "<back@example.com>" ] => [ 4 ] })
+      connect_to_imap(server) { @service.send(:connect) { |imap| imap.select("Projects"); @service.send(:settle_missing, imap, "Projects") } }
+
+      assert_not Mails::Message.exists?(gone.id)
+      assert_equal [ 4, nil ], back.reload.values_at(:uid, :missing_since)
+    end
+  end
+
+  test "sent mail that is missing isn't filed on the server again" do
+    @account.messages.where(folder: "Sent").destroy_all
+    save_in_projects(1, "sent").update_columns(folder: "Sent")
+    @account.remember_uid_validity("Sent", 1)
+    server = FakeImapServer.new(folders: [ "INBOX", [ "Sent", :Sent ] ], uid_validities: { "Sent" => 2 })
+
+    connect_to_imap(server) { 2.times { @service.sync_sent } }
+
+    assert_empty server.appended
+    assert @account.messages.find_by!(message_id: "sent@example.com").missing_since
+  end
+
+  test "a folder with mail the server doesn't list loses nothing" do
+    message = save_in_projects(1, "one")
+    server = FakeImapServer.new(messages: { [ "Projects", 1 ] => mail_with_id("one").to_s })
+    server.define_singleton_method(:uid_search) { |_criteria| [] }
+
+    connect_to_imap(server) { @service.sync_folder("Projects") }
+    assert_equal 1, message.reload.uid
   end
 
   test "numbering that stopped halfway is done again" do

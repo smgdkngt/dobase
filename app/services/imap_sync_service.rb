@@ -29,6 +29,11 @@ class ImapSyncService
   FETCH_SLICE = 50
   # And per FETCH of no more than which message has which number
   NUMBERS_SLICE = 500
+  # Mail gone from a folder that was numbered anew, when it is more than this many and more than
+  # this part of the folder, is given time to turn up again: the server may still be filling it
+  FEW_GONE = 20
+  FEW_GONE_PART = 0.1
+  MISSING_FOR = 1.day
   # A mail that takes longer to save is left for the next sync
   MAX_SECONDS_PER_MESSAGE = 60
 
@@ -505,10 +510,16 @@ class ImapSyncService
   # gone from the server are removed, new ones fetched, and the flags of the most
   # recent ones refreshed, so read and starred changes made in other clients show up.
   def fetch_recent_emails(imap, folder_name, limit)
-    follow_numbering(imap, folder_name)
     server_uids = (imap.uid_search([ "ALL" ]) || []).sort
+    # A folder that has mail and finds none didn't answer: nothing is gone for that
+    if server_uids.empty? && server_says(imap, "EXISTS").to_i.positive?
+      return Rails.logger.warn("#{folder_name} of mail account #{@account.id} has mail the server didn't list")
+    end
+
+    follow_numbering(imap, folder_name)
     sync_events.syncing(folder_name)
     reconcile_local_messages(folder_name, server_uids)
+    settle_missing(imap, folder_name)
     forget_empty_copies(folder_name)
 
     existing_uids = @account.messages.where(folder: folder_name).where.not(uid: nil).pluck(:uid)
@@ -590,9 +601,13 @@ class ImapSyncService
 
   # Mail that isn't in the folder anymore goes, except what is kept without the server having it
   # there (reconcile_local_messages): that is left without a number.
+  # A server that is putting a mailbox back can say the new UIDVALIDITY while the folder is empty
+  # or half full. When much is gone, it is left without a number and marked missing: it gets its
+  # number when it is fetched, and goes after a day (settle_missing).
   # Answers the numbers of the archived mail the folder still has.
   def number_anew(folder_name, numbers)
     still_there = []
+    missing_since = Time.current if much_gone?(folder_name, numbers)
     @account.messages.where(folder: folder_name).where.not(uid: nil).in_batches(of: NUMBERS_SLICE) do |batch|
       @account.transaction do
         batch.each do |message|
@@ -601,15 +616,39 @@ class ImapSyncService
           message.rename_apart! if message.message_id == "#{message.uid}@#{@account.imap_host}"
 
           uid = numbers[message.message_id.delete("<>")]
-          kept = message.archived? || (folder_name != Mails::Account::TRASH && (message.trashed? || message.draft?))
-          next message.destroy unless uid || kept
+          kept = kept_without_server?(message)
+          next message.destroy unless uid || kept || missing_since
 
-          message.update_columns(uid: uid)
+          message.update_columns(uid: uid, missing_since: (missing_since unless uid || kept))
           still_there << uid if uid && message.archived? && !message.trashed?
         end
       end
     end
     still_there
+  end
+
+  def much_gone?(folder_name, numbers)
+    expected = @account.messages.where(folder: folder_name).where.not(uid: nil)
+      .select(:id, :message_id, :folder, :archived, :trashed, :draft).reject { |message| kept_without_server?(message) }
+    gone = expected.count { |message| numbers[message.message_id.delete("<>")].nil? }
+    gone.positive? && (gone == expected.size || (gone > FEW_GONE && gone > expected.size * FEW_GONE_PART))
+  end
+
+  def kept_without_server?(message)
+    message.archived? || (message.folder != Mails::Account::TRASH && (message.trashed? || message.draft?))
+  end
+
+  # Mail that was missing for a day and still isn't there is gone. Searched for once more: of a
+  # very big folder only the last months are fetched, so older mail that is back wasn't seen.
+  def settle_missing(imap, folder_name)
+    @account.messages.where(folder: folder_name, missing_since: ..MISSING_FOR.ago).find_each do |message|
+      uid = find_by_message_id(imap, message.message_id).last
+      if uid || kept_without_server?(message)
+        message.update_columns(uid: uid, missing_since: nil)
+      else
+        sync_events.left(message.destroy)
+      end
+    end
   end
 
   # Whether the UIDs at hand are from before the selected folder was numbered anew: a change
@@ -623,8 +662,11 @@ class ImapSyncService
   end
 
   # The selected folder's, nil from a server that doesn't say
-  def uid_validity(imap)
-    Array(imap.responses("UIDVALIDITY")).last if imap.respond_to?(:responses)
+  def uid_validity(imap) = server_says(imap, "UIDVALIDITY")
+
+  # What it said of the folder when it was selected
+  def server_says(imap, what)
+    Array(imap.responses(what)).last if imap.respond_to?(:responses)
   end
 
   # A fetch that came back without the message once saved an empty row for it: no
@@ -670,9 +712,9 @@ class ImapSyncService
   # (Gmail and Office 365 do). Sent mail that has no copy on the server yet gets one, so
   # other mail programs show it too. A copy the server made itself is found by its
   # Message-ID and not added again. Either way the mail gets the UID of the copy. Mail that
-  # is still being sent waits until it has gone out.
+  # is still being sent waits until it has gone out. Missing mail had a copy (number_anew).
   def file_sent_mail(imap, sent_folder)
-    @account.messages.where(folder: "Sent", uid: nil, draft: false, sending: false, trashed: false, archived: false).find_each do |message|
+    @account.messages.where(folder: "Sent", uid: nil, missing_since: nil, draft: false, sending: false, trashed: false, archived: false).find_each do |message|
       uid = find_by_message_id(imap, message.message_id).last
       unless uid
         imap.append(sent_folder, build_raw_email(message), [ :Seen ], message.sent_at || Time.current)

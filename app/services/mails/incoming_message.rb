@@ -149,6 +149,7 @@ module Mails
       email.assign_attributes(
         folder: folder_name,
         uid: uid,
+        missing_since: nil,
         subject: decode_rfc2047(envelope.subject),
         from_address: from_address,
         from_name: from_name,
