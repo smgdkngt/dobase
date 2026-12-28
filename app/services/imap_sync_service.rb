@@ -27,11 +27,16 @@ class ImapSyncService
   FULL_SYNC_MAX = 10_000
   # Messages per FETCH, so a batch of full messages isn't held in memory at once
   FETCH_SLICE = 50
+  # And per FETCH of no more than which message has which number
+  NUMBERS_SLICE = 500
   # A mail that takes longer to save is left for the next sync
   MAX_SECONDS_PER_MESSAGE = 60
 
-  def initialize(email_account)
+  # `uid_validities`: the numbering the UIDs a change is about were given under, when that was
+  # asked for a while ago (ImapSyncJob)
+  def initialize(email_account, uid_validities: nil)
     @account = email_account
+    @uid_validities = uid_validities
   end
 
   def sync_folders
@@ -107,6 +112,8 @@ class ImapSyncService
   def mark_as_read(uid, folder: "INBOX")
     changing_server("mark email as read on IMAP") do |imap|
       select_folder(imap, folder)
+      next if renumbered?(imap, folder)
+
       imap.uid_store(uid, "+FLAGS", [ :Seen ])
     end
   end
@@ -114,6 +121,8 @@ class ImapSyncService
   def mark_as_unread(uid, folder: "INBOX")
     changing_server("mark email as unread on IMAP") do |imap|
       select_folder(imap, folder)
+      next if renumbered?(imap, folder)
+
       imap.uid_store(uid, "-FLAGS", [ :Seen ])
     end
   end
@@ -121,6 +130,8 @@ class ImapSyncService
   def set_starred(uid, starred, folder: "INBOX")
     changing_server("update starred flag on IMAP") do |imap|
       select_folder(imap, folder)
+      next if renumbered?(imap, folder)
+
       if starred
         imap.uid_store(uid, "+FLAGS", [ :Flagged ])
       else
@@ -167,6 +178,7 @@ class ImapSyncService
           record_permanent_flags(imap) if folder.to_s.casecmp?("INBOX")
           break if @account.keywords_local_only?
 
+          uids = [] if renumbered?(imap, folder)
           if message_ids.any?
             found_uids = message_ids.flat_map { |message_id| find_by_message_id(imap, message_id) }
             uids = (uids + found_uids).uniq
@@ -194,7 +206,7 @@ class ImapSyncService
 
     changing_server("update keywords on IMAP") do |imap|
       select_folder(imap, folder)
-      next if @account.keywords_local_only?
+      next if @account.keywords_local_only? || renumbered?(imap, folder)
 
       imap.uid_store(uid, "-FLAGS", remove_atoms) if remove_atoms.any?
       imap.uid_store(uid, "+FLAGS", add_atoms) if add_atoms.any?
@@ -249,9 +261,12 @@ class ImapSyncService
     end
 
     @account.messages.where(folder: old_name).update_all(folder: server_name)
+    @account.folder_renamed(old_name, server_name)
     if delimiter
       @account.messages.distinct.pluck(:folder).select { |folder| folder&.start_with?("#{old_name}#{delimiter}") }.each do |subfolder|
-        @account.messages.where(folder: subfolder).update_all(folder: "#{server_name}#{subfolder.delete_prefix(old_name)}")
+        renamed = "#{server_name}#{subfolder.delete_prefix(old_name)}"
+        @account.messages.where(folder: subfolder).update_all(folder: renamed)
+        @account.folder_renamed(subfolder, renamed)
       end
     end
     sync_folders
@@ -278,7 +293,9 @@ class ImapSyncService
       # UID in the drafts folder yet, and is found by its Message-ID.
       if drafts_folder
         imap.select(drafts_folder)
-        earlier = message.uid.presence || find_by_message_id(imap, message.message_id)
+        # The drafts folder is synced nowhere else, so its numbering is followed here
+        follow_numbering(imap, "Drafts")
+        earlier = Mails::Message.where(id: message.id).pick(:uid) || find_by_message_id(imap, message.message_id)
         remove_from_folder(imap, earlier) if earlier.present?
       end
 
@@ -304,17 +321,22 @@ class ImapSyncService
     end
   end
 
-  def delete_draft(uid)
+  # Found by its Message-ID when the folder was numbered anew since: only saving a draft follows that
+  def delete_draft(uid, message_id: nil)
     return if uid.blank?
 
-    delete_message(uid, folder: "Drafts")
+    changing_server("delete draft #{uid}") do |imap|
+      select_folder(imap, "Drafts")
+      uids = renumbered?(imap, "Drafts") ? (message_id ? find_by_message_id(imap, message_id) : []) : uid
+      remove_from_folder(imap, uids) if Array(uids).any?
+    end
   end
 
   # Takes one UID or several in the same folder
   def delete_message(uids, folder:)
     changing_server("delete email #{Array(uids).join(", ")} from #{folder}") do |imap|
       select_folder(imap, folder)
-      remove_from_folder(imap, uids)
+      remove_from_folder(imap, uids) unless renumbered?(imap, folder)
     end
   end
 
@@ -322,6 +344,8 @@ class ImapSyncService
     changing_server("move email #{Array(uid).join(", ")} from #{source_folder} to #{destination_folder}") do |imap|
       source, destination = server_folder_names(imap, source_folder, destination_folder)
       imap.select(source)
+      next if renumbered?(imap, source_folder)
+
       unrepeatable!
       imap.uid_copy(uid, destination)
       remove_from_folder(imap, uid)
@@ -362,6 +386,8 @@ class ImapSyncService
     connect do |imap|
       messages.group_by(&:folder).each do |folder, in_folder|
         select_folder(imap, folder)
+        next if renumbered?(imap, folder)
+
         in_folder.each_slice(FETCH_SLICE) do |slice|
           by_uid = slice.index_by(&:uid)
           Array(imap.uid_fetch(slice.map(&:uid), [ "UID", "BODY.PEEK[]" ])).each do |msg|
@@ -386,7 +412,7 @@ class ImapSyncService
       folder = @account.archived_on_server?(message) ? @account.archive_folder : (message.folder.presence || "INBOX")
       select_folder(imap, folder)
 
-      uid = message.uid unless @account.archived_on_server?(message)
+      uid = message.uid unless @account.archived_on_server?(message) || renumbered?(imap, folder)
       raw = fetch_body_by_uid(imap, uid) if uid.present?
       if raw.nil? && message.message_id.present?
         uids = find_by_message_id(imap, message.message_id)
@@ -479,6 +505,7 @@ class ImapSyncService
   # gone from the server are removed, new ones fetched, and the flags of the most
   # recent ones refreshed, so read and starred changes made in other clients show up.
   def fetch_recent_emails(imap, folder_name, limit)
+    follow_numbering(imap, folder_name)
     server_uids = (imap.uid_search([ "ALL" ]) || []).sort
     sync_events.syncing(folder_name)
     reconcile_local_messages(folder_name, server_uids)
@@ -503,6 +530,101 @@ class ImapSyncService
         Array(messages).each { |msg| save_message(msg, folder_name) }
       end
     end
+  end
+
+  # A UID only means something together with the UIDVALIDITY of its folder: a server that
+  # restored or rebuilt a mailbox gives its mail new numbers, and says so with another one.
+  # An old number is then no mail's, or another mail's. The mail here gets the numbers it has
+  # now, by its Message-ID, and stays what it was: read, labelled, with its attachments. What the
+  # account doesn't have yet is fetched after this, as ever. New numbers are no news (SyncEvents).
+  def follow_numbering(imap, folder_name)
+    validity = uid_validity(imap) or return
+    known = @account.uid_validities[folder_name]
+    return if known == validity
+    return @account.remember_uid_validity(folder_name, validity) if known.nil?
+
+    numbers = numbers_by_message_id(imap, folder_name)
+    # No number is good until all are: a run that stops halfway is done again by the next
+    @account.remember_uid_validity(folder_name, Mails::Account::NO_UID_VALIDITY)
+    still_there = number_anew(folder_name, numbers)
+    @account.remember_uid_validity(folder_name, validity)
+    Rails.logger.info("#{folder_name} of mail account #{@account.id} was numbered anew on the server")
+
+    # Mail archived here whose move there was still to be made, by a number it no longer has
+    if still_there.any? && @account.archive_folder.present? && folder_name != @account.archive_folder
+      ImapSyncJob.perform_later(@account.id, "move_to_folder", still_there, folder_name, @account.archive_folder)
+    end
+  end
+
+  # The new numbers of the mail this account has in the folder. A server passes over a message it
+  # can't read, or fails all that were asked for with it: what it didn't tell of is searched for,
+  # each by its Message-ID, before it counts as gone. Drafts only that way: they are few, and one
+  # that can't be read would keep the others from being saved.
+  def numbers_by_message_id(imap, folder_name)
+    ours = @account.messages.where(folder: folder_name).where.not(uid: nil).pluck(:message_id).to_set { |message_id| message_id.delete("<>") }
+    server_uids = imap.uid_search([ "ALL" ]) || []
+    numbers = {}
+    told = folder_name == "Drafts" ? [] : tell_message_ids(imap, server_uids) { |message_id, uid| numbers[message_id] = uid if ours.include?(message_id) }
+
+    if (server_uids - told).any?
+      (ours - numbers.keys).each { |message_id| numbers[message_id] = find_by_message_id(imap, message_id).last }
+    end
+    numbers.compact
+  end
+
+  # Yields each message's Message-ID and UID, and answers the UIDs the server told of
+  def tell_message_ids(imap, uids)
+    told = []
+    uids.each_slice(NUMBERS_SLICE) do |slice|
+      Array(imap.uid_fetch(slice, [ "UID", "ENVELOPE" ])).each do |msg|
+        next unless msg.attr["UID"] && msg.attr["ENVELOPE"]
+
+        told << msg.attr["UID"]
+        yield msg.attr["ENVELOPE"].message_id.to_s.delete("<>").strip, msg.attr["UID"]
+      end
+    rescue Net::IMAP::NoResponseError => e
+      Rails.logger.warn("Couldn't ask for the Message-IDs of #{slice.size} messages: #{e.message}")
+    end
+    told
+  end
+
+  # Mail that isn't in the folder anymore goes, except what is kept without the server having it
+  # there (reconcile_local_messages): that is left without a number.
+  # Answers the numbers of the archived mail the folder still has.
+  def number_anew(folder_name, numbers)
+    still_there = []
+    @account.messages.where(folder: folder_name).where.not(uid: nil).in_batches(of: NUMBERS_SLICE) do |batch|
+      @account.transaction do
+        batch.each do |message|
+          # Mail without a Message-ID was named after its number here (IncomingMessage), which is
+          # another mail's now. Its notes and labels go by that name too.
+          message.rename_apart! if message.message_id == "#{message.uid}@#{@account.imap_host}"
+
+          uid = numbers[message.message_id.delete("<>")]
+          kept = message.archived? || (folder_name != Mails::Account::TRASH && (message.trashed? || message.draft?))
+          next message.destroy unless uid || kept
+
+          message.update_columns(uid: uid)
+          still_there << uid if uid && message.archived? && !message.trashed?
+        end
+      end
+    end
+    still_there
+  end
+
+  # Whether the UIDs at hand are from before the selected folder was numbered anew: a change
+  # by such a number would be made to another mail. The next sync finds the new numbers.
+  def renumbered?(imap, folder)
+    known = (@uid_validities || @account.uid_validities)[folder]
+    return false if known.nil? || [ nil, known ].include?(uid_validity(imap))
+
+    Rails.logger.warn("#{folder} of mail account #{@account.id} was numbered anew on the server, so its earlier UIDs aren't used")
+    true
+  end
+
+  # The selected folder's, nil from a server that doesn't say
+  def uid_validity(imap)
+    Array(imap.responses("UIDVALIDITY")).last if imap.respond_to?(:responses)
   end
 
   # A fetch that came back without the message once saved an empty row for it: no
@@ -628,7 +750,11 @@ class ImapSyncService
     return unless earlier.exists?
 
     earlier.where(message_id: @account.messages.where(folder: folder).select(:message_id)).find_each { |message| message.make_way_in(folder) }
+    # Beside mail that has its numbers from another folder of the server, neither's are good
+    mixed = @account.messages.where(folder: folder).where.not(uid: nil).exists?
     earlier.update_all(folder: folder, **(folder == Mails::Account::TRASH ? { trashed: true, trashed_at: Time.current } : {}))
+    @account.folder_renamed(server_name, folder)
+    @account.remember_uid_validity(folder, Mails::Account::NO_UID_VALIDITY) if mixed
   end
 
   # An account without an archive folder of its own archives to the server's. Mail archived

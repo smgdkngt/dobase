@@ -1075,7 +1075,7 @@ module Tools
 
       assert_redirected_to tool_mail_path(@tool, draft, folder: "drafts")
       assert_enqueued_with(job: SendMailJob, args: [ draft, users(:one), { sending: draft.reload.message_id } ])
-      assert_enqueued_with(job: ImapSyncJob, args: [ @account.id, "delete_draft", 9, "Drafts" ])
+      assert_enqueued_with(job: ImapSyncJob, args: [ @account.id, "delete_draft", 9, "Drafts", "<draft-001@local>" ])
       assert_equal [ [ "friend@example.com" ], [ "me@example.com" ], "Plans" ], [ draft.reload.to_addresses_list, draft.bcc_addresses_list, draft.subject ]
       assert_equal [ "Sent", false, true, nil ], draft.values_at(:folder, :draft, :sending, :uid)
 

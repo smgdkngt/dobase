@@ -311,4 +311,19 @@ class ImapSyncJobTest < ActiveJob::TestCase
   ensure
     Net::IMAP.singleton_class.remove_method(:new)
   end
+
+  test "a job that waited while the server numbered the folder anew leaves the mail alone" do
+    account = mails_accounts(:primary)
+    account.remember_uid_validity("Projects", 1)
+    waited = ImapSyncJob.new(account.id, "mark_as_read", 1, "Projects").serialize
+    # A sync has followed the new numbering since
+    account.remember_uid_validity("Projects", 2)
+    server = FakeImapServer.new(uid_validities: { "Projects" => 2 })
+
+    connect_to_imap(server) { ActiveJob::Base.execute(waited) }
+    assert_empty server.stored
+
+    connect_to_imap(server) { ImapSyncJob.perform_now(account.id, "mark_as_read", 1, "Projects") }
+    assert_equal 1, server.stored.size
+  end
 end
