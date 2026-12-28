@@ -484,6 +484,30 @@ module Tools
       assert_equal [ "My Calendar - Personal", "My Calendar - Work" ], css_select("select[name=calendar_id] option").map(&:text)
     end
 
+    test "which calendar an invitation went to shows only to who can open that calendar" do
+      calendar, starts_at = calendars_calendars(:personal), Time.utc(2026, 10, 1, 9)
+      event = calendar.events.create!(uid: "standup@example.com", summary: "Standup", starts_at: starts_at, ends_at: starts_at + 1.hour)
+      invitation = { uid: event.uid, summary: "Standup", starts_at: starts_at, ends_at: starts_at + 1.hour }
+      accepted, cancelled = mails_messages(:inbox_read), mails_messages(:inbox_unread)
+      invite = accepted.calendar_invites.create!(**invitation, method: "REQUEST", status: "accepted", added_to_calendar: calendar, created_event: event)
+      cancelled.calendar_invites.create!(**invitation, method: "CANCEL", status: "cancelled")
+      @tool.collaborators.find_or_create_by!(user: users(:two)) { |collaborator| collaborator.role = "collaborator" }
+
+      assert_equal calendar, invite.calendar_for(users(:one))
+      assert_nil invite.calendar_for(users(:two))
+
+      sign_in_as users(:two)
+      get tool_mail_path(@tool, accepted)
+      assert_response :success
+      assert_select ".badge", text: "Accepted"
+      assert_select ".invite-added", count: 0
+
+      get tool_mail_path(@tool, cancelled)
+      assert_includes response.body, "This event has been cancelled."
+      assert_select "a", text: /View in Calendar/, count: 0
+      assert_not_includes response.body, tool_calendar_path(tools(:my_calendar))
+    end
+
     test "show marks a cancelled invitation and points to the event still in the calendar" do
       calendar = calendars_calendars(:personal)
       starts_at = Time.utc(2026, 10, 1, 9)
