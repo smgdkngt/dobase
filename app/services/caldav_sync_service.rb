@@ -443,7 +443,7 @@ class CaldavSyncService
     # Only an event the server had before it was asked can have been deleted there. One that never
     # reached it (refused when it was pushed, or made while this sync runs) isn't in its answer either.
     events = calendar.events
-    known_to_server = events.where.not(remote_href: [ nil, "" ]).or(events.where.not(etag: [ nil, "" ])).pluck(:id, :uid)
+    known_to_server = events.where.not(remote_href: [ nil, "" ]).or(events.where.not(etag: [ nil, "" ])).pluck(:id, :uid, :remote_href)
 
     response = report(calendar.remote_url, Caldav::Xml.calendar_query)
 
@@ -464,7 +464,7 @@ class CaldavSyncService
     end
 
     # Remove events that no longer exist on server
-    removed_ids = known_to_server.reject { |_id, uid| synced_uids.include?(uid) }.map(&:first)
+    removed_ids = known_to_server.reject { |_id, uid, href| synced_uids.include?(uid) || @unread_urls.include?(href) }.map(&:first)
     calendar.events.where(id: removed_ids).destroy_all if removed_ids.any?
 
     # Update sync token
@@ -534,6 +534,8 @@ class CaldavSyncService
 
   def parse_calendar_data_response(doc)
     events = []
+    # Still on the server, so what is here of them stays
+    @unread_urls = Set.new
 
     # Use local-name() to handle default namespaces without prefixes (e.g., iCloud)
     doc.xpath("//*[local-name()='response']").each do |resp|
@@ -544,7 +546,10 @@ class CaldavSyncService
       next unless calendar_data.present?
 
       parsed = parse_event(calendar_data)
-      next unless parsed[:uid].present?
+      unless parsed[:uid].present?
+        @unread_urls << resolve_url(href)
+        next
+      end
 
       events << parsed.merge(etag: etag, remote_url: resolve_url(href))
     end

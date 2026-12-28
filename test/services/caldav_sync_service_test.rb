@@ -348,6 +348,24 @@ class CaldavSyncServiceTest < ActiveSupport::TestCase
     assert calendar.events.exists?(uid: "server-event")
   end
 
+  test "an event on the server that can't be read stays as it was here, and isn't pushed without its exceptions" do
+    calendar = calendars_calendars(:personal)
+    calendar.update!(sync_token: nil, ctag: nil)
+    kept = calendar.events.create!(uid: "large", summary: "Large", starts_at: 1.hour.from_now, ends_at: 2.hours.from_now,
+      is_recurring: true, rrule: "FREQ=DAILY", etag: "etag-large", remote_href: @service.send(:resolve_url, "/calendars/large.ics"), raw_icalendar: "BEGIN:VCALENDAR")
+    most = IcalendarFile::MAX_BYTES
+    silence_warnings { IcalendarFile.const_set(:MAX_BYTES, 10) }
+    stub_request(:report, calendar.remote_url).to_return(status: 207, body: calendar_query_response([ { uid: "large" } ]))
+    stub_request(:propfind, calendar.remote_url).to_return(status: 207, body: sync_token_response)
+
+    @service.sync_calendar(calendar)
+
+    assert_equal "Large", kept.reload.summary
+    assert_raises(IcalendarFile::Unreadable) { Caldav::EventIcalendar.new(kept).to_ical }
+  ensure
+    silence_warnings { IcalendarFile.const_set(:MAX_BYTES, most) }
+  end
+
   test "full_sync keeps events that never reached the server" do
     calendar = calendars_calendars(:personal)
     calendar.update!(sync_token: nil, ctag: nil)

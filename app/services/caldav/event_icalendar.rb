@@ -6,7 +6,8 @@ require "icalendar/tzinfo"
 module Caldav
   # The iCalendar object for one event, as CalDAV servers store it: no METHOD (RFC 4791),
   # times in UTC, a series in the time zone it repeats in, and the exceptions of a synced
-  # series kept as they were.
+  # series kept as they were. When those can't be read (IcalendarFile::Unreadable) there is nothing
+  # to push: without them the server would lose them.
   class EventIcalendar
     def initialize(event)
       @event = event
@@ -76,7 +77,7 @@ module Caldav
     def original_alarms(event)
       return [] if event.raw_icalendar.blank?
 
-      original = Icalendar::Calendar.parse(event.raw_icalendar.to_s).first
+      original = IcalendarFile.parse(event.raw_icalendar.to_s).first
       series = original&.events&.find { |component| component.uid.to_s == event.uid && component.recurrence_id.nil? }
       series ? series.alarms : []
     rescue Icalendar::Parser::ParseError, ArgumentError => e
@@ -156,7 +157,7 @@ module Caldav
     def original_exceptions(cal, vevent, event)
       return [ [], [] ] if event.raw_icalendar.blank?
 
-      original = Icalendar::Calendar.parse(event.raw_icalendar.to_s).first
+      original = IcalendarFile.parse(event.raw_icalendar.to_s).first
       return [ [], [] ] unless original
 
       same_event = original.events.select { |component| component.uid.to_s == event.uid }

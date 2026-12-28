@@ -4,6 +4,12 @@ require "icalendar"
 require "ice_cube"
 
 class IcsParserService
+  # A COUNT is worked through from the first occurrence on. This many is every day for 27
+  # years; a series of more goes on without an end.
+  MAX_COUNT = 10_000
+  # With BYSETPOS they are worked through one by one: every last weekday of the month for 80 years
+  MAX_PICKED_COUNT = 1_000
+
   # time_zone: the zone of floating times ("DTSTART:20260905T110000") and of time zones
   # that can't be looked up
   def initialize(ics_data, time_zone: nil)
@@ -14,7 +20,16 @@ class IcsParserService
   def parse
     return empty_result if @ics_data.blank?
 
-    calendars = Icalendar::Calendar.parse(@ics_data)
+    IcalendarFile.within_time { read }
+  rescue Icalendar::Parser::ParseError, StandardError => e
+    Rails.logger.warn("Failed to parse ICS data: #{e.message}")
+    empty_result
+  end
+
+  private
+
+  def read
+    calendars = IcalendarFile.parse(@ics_data)
     return empty_result if calendars.empty?
 
     calendar = calendars.first
@@ -44,12 +59,7 @@ class IcsParserService
       reminders: parse_reminders(event),
       raw_icalendar: @ics_data
     }
-  rescue Icalendar::Parser::ParseError, StandardError => e
-    Rails.logger.warn("Failed to parse ICS data: #{e.message}")
-    empty_result
   end
-
-  private
 
   # The event's alerts (VALARM) as minutes before its start; one that is no alert to show
   # (ACTION:NONE, an e-mail) is left out here and kept on the server (Caldav::EventIcalendar)
@@ -296,7 +306,7 @@ class IcsParserService
 
     # IceCube counts per rule, so a COUNT becomes the time of the last occurrence of them together
     rules = picks.filter_map { |pick| parse_rrule_to_ice_cube(rrule, start_time, on: pick, count: false) }
-    if (count = extract_rrule_param(rrule, :count))
+    if (count = count_of(rrule, most: MAX_PICKED_COUNT))
       last = IceCube::Schedule.new(start_time) { |together| rules.each { |rule| together.add_recurrence_rule(rule) } }.first(count.to_i).last&.start_time
       return [] unless last
 
@@ -360,7 +370,7 @@ class IcsParserService
     rule = rule.interval(interval.to_i) if interval.to_i > 1
 
     # Count
-    count = extract_rrule_param(rrule, :count) if count
+    count = count_of(rrule) if count
     rule = rule.count(count.to_i) if count
 
     # Until
@@ -413,6 +423,11 @@ class IcsParserService
   rescue StandardError => e
     Rails.logger.warn("Failed to parse RRULE: #{e.message}")
     nil
+  end
+
+  def count_of(rrule, most: MAX_COUNT)
+    count = extract_rrule_param(rrule, :count)
+    count if count && count.to_i <= most
   end
 
   def extract_rrule_param(rrule, param)
