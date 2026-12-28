@@ -104,6 +104,15 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
     end
   end
 
+  # Listening, not only drawn: what is announced before that is not heard
+  def wait_until_listening(selector = "main")
+    wait_for_stimulus "live", selector
+    page.document.synchronize do
+      raise Capybara::ExpectationNotMet, "The page isn't listening to its tool yet" unless page.evaluate_script(
+        "Stimulus.getControllerForElementAndIdentifier(document.querySelector(#{selector.to_json}), 'presence')?.listening === true")
+    end
+  end
+
   # Wait for Turbo to finish navigating/submitting before proceeding.
   # Uses aria-busy (set by Turbo) and custom data attributes (set in application.js).
   # See: https://island94.org/2026/03/a-bulletproof-wait_for_turbo-test-helper

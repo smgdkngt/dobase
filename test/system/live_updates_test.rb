@@ -521,15 +521,6 @@ class LiveUpdatesTest < ApplicationSystemTestCase
       page.execute_script("window.sameWindow = true")
     end
 
-    # Listening, not only drawn: what is announced before that is not heard
-    def wait_until_listening(selector = "main")
-      wait_for_stimulus "live", selector
-      page.document.synchronize do
-        raise Capybara::ExpectationNotMet, "The page isn't listening to its tool yet" unless page.evaluate_script(
-          "Stimulus.getControllerForElementAndIdentifier(document.querySelector(#{selector.to_json}), 'presence').listening === true")
-      end
-    end
-
     # Nothing loaded the page again: what was put on its window is still there
     # A laptop that sleeps: the line is closed, and stays so until the_line_is_back
     def the_line_drops

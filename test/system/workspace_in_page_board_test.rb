@@ -306,6 +306,7 @@ class WorkspaceInPageBoardTest < ApplicationSystemTestCase
     find("#{BOARD} dialog.card-sheet[open] [aria-label='Close']").click
     assert_no_selector "dialog.card-sheet[open]"
     assert_no_selector "dialog.card-sheet[data-live-busy]"
+    wait_until_listening "#{BOARD} .tile-page"
 
     token = users(:one).access_tokens.create!(name: "Terminal", permission: "write").token
     uri = URI.join(page.server_url, column_cards_path(columns(:done)))
