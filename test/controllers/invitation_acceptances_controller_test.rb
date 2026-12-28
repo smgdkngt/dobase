@@ -18,6 +18,24 @@ class InvitationAcceptancesControllerTest < ActionDispatch::IntegrationTest
     assert_equal "accepted", invitation.reload.status
   end
 
+  test "someone who is on the tool already answers an invitation to their new address, and it holds up no other" do
+    @tool.collaborators.create!(user: users(:two), role: "owner")
+    declined = invite("new@example.com", tool: Tool.create!(name: "Budget", tool_type: tool_types(:board), owner: users(:one)))
+    declined.tool.collaborators.create!(user: users(:two), role: "collaborator")
+    accepted = invite("new@example.com")
+    users(:two).update!(email_address: "new@example.com")
+    sign_in_as users(:two)
+
+    delete invitation_acceptance_path(token: declined.token)
+    assert_redirected_to invitation_acceptance_path(token: accepted.token)
+    assert_equal "declined", declined.reload.status
+
+    post invitation_acceptance_path(token: accepted.token, all: 1)
+    assert_redirected_to tool_path(@tool)
+    assert_equal "accepted", accepted.reload.status
+    assert @tool.owned_by?(users(:two)), "They keep the role they had"
+  end
+
   test "another account can't use the invitation" do
     invitation = invite("someone@example.com")
     sign_in_as users(:two)
@@ -234,7 +252,7 @@ class InvitationAcceptancesControllerTest < ActionDispatch::IntegrationTest
     RegistrationsController.send(:private, :verify_altcha)
   end
 
-  def invite(email)
-    @tool.invitations.create!(email: email, invited_by: users(:one))
+  def invite(email, tool: @tool)
+    tool.invitations.create!(email: email, invited_by: users(:one))
   end
 end
