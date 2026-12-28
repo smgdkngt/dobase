@@ -21,6 +21,14 @@ class Mcp::TextTest < ActiveSupport::TestCase
       Mcp::Text.paragraphs("https://en.wikipedia.org/wiki/Rails_(software)")
   end
 
+  test "an address that goes on in brackets or that there are thousands of is read in one go" do
+    Timeout.timeout(2) do
+      assert_equal %(<p><a href="http://a.b/">http://a.b/</a>#{")" * 300_000}</p>), Mcp::Text.paragraphs("http://a.b/#{")" * 300_000}")
+      assert_equal 20_000, Mcp::Text.link("é http://a.b/c, " * 20_000).scan("<a href").size
+    end
+    assert_equal %(<a href="http://a.b/(c)">http://a.b/(c)</a>).then { |link| "<p>#{link}.). http:// x</p>" }, Mcp::Text.paragraphs("http://a.b/(c).). http:// x")
+  end
+
   test "a querystring goes along whole, up to the first space or <" do
     feed = "https://bo.example.com/feeds/feed-3ff8.csv?token=AbC123&x=1"
     assert_equal %(<p>So: <a href="#{feed.gsub("&", "&amp;")}">#{feed.gsub("&", "&amp;")}</a> done</p>), Mcp::Text.paragraphs("So: #{feed} done")

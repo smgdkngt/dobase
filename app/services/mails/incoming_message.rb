@@ -5,6 +5,17 @@ module Mails
   # Dobase stores for it.
   class IncomingMessage
     MAX_ATTACHMENT_SIZE = 25.megabytes
+    # More than anyone attaches, and few enough to save during a sync
+    MAX_ATTACHMENTS = 500
+    # Parts within parts: a few levels in practice. Each level is read again by the one around it.
+    MAX_DEPTH = 30
+    # Where a multipart says what stands between its parts, and a line that may be that
+    BOUNDARY = /^--([^\r\n]+)|boundary\*?\s*=\s*(?:[\w-]*'[^']*')?(?:"([^"\r\n]+)"|([^\s;"]+))/i
+    MAX_PARSE_SECONDS = 10
+    # How long a mail that couldn't be read is tried again: the server may have been busy
+    TRIED_AGAIN_FOR = 1.hour
+    # How much is shown of a mail that can't be read
+    MAX_RAW_BYTES = 200_000
     # Shown where a byte is no letter in the mail's charset
     REPLACEMENT = "\uFFFD"
     # Charsets that mail with other letters in it names anyway
@@ -42,8 +53,9 @@ module Mails
     # Attachments saved before their Content-IDs were kept get them from the message
     # as fetched again, matched on name and size
     def fill_in_content_ids(email, raw_message)
+      mail = parse_message_body(raw_message)[:mail] or return
       remaining = email.attachments.where(content_id: nil).to_a
-      attachment_parts_of(Mail.read_from_string(raw_message)).each do |part|
+      attachment_parts_of(mail).each do |part|
         content_id = content_id_of(part) or next
         attachment = remaining.find { |candidate| candidate.filename == safe_utf8(part.filename) && candidate.file_size == part.decoded.bytesize }
         next unless attachment
@@ -97,7 +109,11 @@ module Mails
 
       # Parse the full message with the mail gem to extract text/html parts
       raw_message = msg.attr["BODY[]"]
-      parsed = parse_message_body(raw_message)
+      parsed = if known_as_unreadable?(message_id, folder_name, uid, raw_message)
+        unreadable(raw_message, "as before")
+      else
+        parse_message_body(raw_message)
+      end
 
       # Extract threading headers from parsed message
       parsed_mail = parsed[:mail]
@@ -137,17 +153,22 @@ module Mails
         to_addresses: to_list.to_json,
         cc_addresses: cc_list.to_json,
         recipient_names: recipient_names.presence,
-        body_plain: safe_utf8(parsed[:plain]),
-        body_html: safe_utf8(parsed[:html]),
         read: flags.include?(:Seen),
         starred: flags.include?(:Flagged),
         sent_at: sent_at,
-        in_reply_to: safe_utf8(in_reply_to),
-        references: safe_utf8(references_str),
-        list_unsubscribe: list_unsubscribe_of(parsed_mail),
-        has_attachments: has_attachments,
         thread_id: nil
       )
+      # Mail that was read before stays as it was then
+      if is_new_email || parsed_mail
+        email.assign_attributes(
+          body_plain: safe_utf8(parsed[:plain]),
+          body_html: safe_utf8(parsed[:html]),
+          in_reply_to: safe_utf8(in_reply_to),
+          references: safe_utf8(references_str),
+          list_unsubscribe: list_unsubscribe_of(parsed_mail),
+          has_attachments: has_attachments
+        )
+      end
       # Mail in the server's trash shows in the trash here
       email.trashed = true if folder_name == Account::TRASH
       email.save!
@@ -236,6 +257,49 @@ module Mails
     def parse_message_body(raw_message)
       return { plain: nil, html: nil, mail: nil } if raw_message.blank?
 
+      return unreadable(raw_message, "too many parts within parts") if too_deep?(raw_message.b)
+
+      Timeout.timeout(MAX_PARSE_SECONDS) { read_message(raw_message) }
+    rescue StandardError, SystemStackError => e
+      unreadable(raw_message, e.message)
+    end
+
+    def too_deep?(raw)
+      return false if raw.scan(%r{multipart/}i).size <= MAX_DEPTH
+
+      named = Set.new
+      open = []
+      raw.scan(BOUNDARY) do |line, *name|
+        next named << name.compact.first unless line
+
+        line = line.rstrip
+        line = line.delete_suffix("--") if (closes = named.exclude?(line) && line.end_with?("--"))
+        next unless named.include?(line)
+
+        if (level = open.index(line))
+          open = open.first(closes ? level : level + 1)
+        elsif !closes
+          open << line
+          return true if open.size > MAX_DEPTH
+        end
+      end
+      false
+    end
+
+    # A mail that couldn't be read costs the same every time, and each sync has the newest ones again
+    def known_as_unreadable?(message_id, folder_name, uid, raw_message)
+      plain = @account.messages.where(message_id: message_id, folder: folder_name, uid: uid, body_html: nil)
+        .where(created_at: ...TRIED_AGAIN_FOR.ago).pick(:body_plain)
+      plain.present? && plain == safe_utf8(raw_message.byteslice(0, MAX_RAW_BYTES))
+    end
+
+    # The start of the mail as it was sent, so it is there and can be opened as it is
+    def unreadable(raw_message, reason)
+      Rails.logger.warn("Failed to parse email body: #{reason}")
+      { plain: raw_message.byteslice(0, MAX_RAW_BYTES), html: nil, mail: nil }
+    end
+
+    def read_message(raw_message)
       mail = Mail.read_from_string(raw_message)
 
       # A mail without a Content-Type is plain text (RFC 2045, 5.2)
@@ -257,10 +321,6 @@ module Mails
       plain ||= PlainText.from_html(safe_utf8(html)) if html.present?
 
       { plain: plain, html: html, mail: mail }
-    rescue StandardError => e
-      Rails.logger.warn("Failed to parse email body: #{e.message}")
-      # Fall back to raw body
-      { plain: raw_message, html: nil, mail: nil }
     end
 
     # The text of a part, in the charset its Content-Type names. Text that names none, or one
@@ -294,7 +354,8 @@ module Mails
     end
 
     def save_attachments(email, parts)
-      parts.each do |part|
+      Rails.logger.warn("Email #{email.id} has #{parts.size} attachments: the first #{MAX_ATTACHMENTS} are saved") if parts.size > MAX_ATTACHMENTS
+      parts.first(MAX_ATTACHMENTS).each do |part|
         content = part.decoded
         next if content.bytesize > MAX_ATTACHMENT_SIZE
 

@@ -27,6 +27,8 @@ class ImapSyncService
   FULL_SYNC_MAX = 10_000
   # Messages per FETCH, so a batch of full messages isn't held in memory at once
   FETCH_SLICE = 50
+  # A mail that takes longer to save is left for the next sync
+  MAX_SECONDS_PER_MESSAGE = 60
 
   def initialize(email_account)
     @account = email_account
@@ -514,10 +516,10 @@ class ImapSyncService
   end
 
   # A message that can't be saved shouldn't keep the rest of its folder, and after the inbox
-  # the rest of the account, from syncing. It's tried again on the next sync.
+  # the rest of the account, from syncing, nor one that takes forever. It's tried again on the next sync.
   def save_message(msg, folder_name)
-    incoming_message.save(msg, folder_name)
-  rescue StandardError => error
+    Timeout.timeout(MAX_SECONDS_PER_MESSAGE) { incoming_message.save(msg, folder_name) }
+  rescue StandardError, SystemStackError => error
     Rails.error.report(error, context: { mail_account_id: @account.id, folder: folder_name, uid: msg.attr["UID"] })
   end
 

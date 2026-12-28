@@ -19,7 +19,28 @@ module Mails
       folded(html).at_css("details.mail-quote")&.text.to_s.squish
     end
 
-    test "Gmail's quote, with the line that says who wrote it, is folded away" do
+    test "empty lines by the thousands after a quote are looked at once" do
+    html = "<div>hi#{"<blockquote></blockquote>" * 200}#{"<p></p>" * 5000}t</div>"
+
+    Timeout.timeout(5) { assert_equal html, Mails::TrailingQuote.fold_html(html) }
+  end
+
+  test "a chain of answers is folded from the first, and one as deep as is read is shown whole" do
+    chain = "New#{"<div class=\"gmail_quote\"><blockquote>old" * 90}#{"</blockquote></div>" * 90}"
+    deepest = "a<div>#{"<blockquote>" * 399}x"
+
+    assert Mails::TrailingQuote.fold_html(chain).start_with?("New<details")
+    assert_equal deepest, Mails::TrailingQuote.fold_html(deepest)
+    assert Mails::TrailingQuote.strip_html(deepest).start_with?(deepest)
+  end
+
+  test "a mail of thousands of quotes with text between them is read in one go" do
+    html = "<div>#{"<blockquote>q</blockquote>t" * 4000}</div><blockquote>last</blockquote>"
+
+    Timeout.timeout(5) { assert_includes Mails::TrailingQuote.fold_html(html), %(<blockquote>last</blockquote></details>) }
+  end
+
+  test "Gmail's quote, with the line that says who wrote it, is folded away" do
       html = %(<div dir="ltr">See you there.</div><br><div class="gmail_quote"><div dir="ltr" class="gmail_attr">On Mon, Ann wrote:<br></div><blockquote class="gmail_quote">Shall we meet?</blockquote></div>)
 
       assert_equal "See you there.", shown_text(html)
