@@ -119,6 +119,19 @@ class CaldavSyncServiceTest < ActiveSupport::TestCase
     assert_equal [ personal ], @account.calendars.enabled.writable.where(is_default: true).to_a
   end
 
+  test "an account without a default calendar gets one that takes events" do
+    personal, work = calendars_calendars(:personal), calendars_calendars(:work)
+    @account.calendars.update_all(is_default: false)
+    personal.update!(enabled: false)
+    listed = [ personal, work ].map { |calendar| calendars_list_response(remote_id: calendar.remote_id)[/<d:response>.*<\/d:response>/m] }
+    stub_discovery(calendars_list_response.sub(/<d:response>.*<\/d:response>/m, listed.join))
+
+    @service.discover_calendars
+
+    assert_equal [ work ], @account.calendars.where(is_default: true).to_a
+    assert_not personal.reload.enabled?
+  end
+
   test "a server that lists no calendars leaves the ones here writable" do
     @account.update!(username: "someone", password: "typed-again")
     stub_discovery(empty_multistatus_response)

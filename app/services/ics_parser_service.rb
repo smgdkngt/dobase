@@ -28,6 +28,7 @@ class IcsParserService
 
   # What an invitation is about, and how new it is. occurrence_ids is nil when it's about the
   # whole event; otherwise it only changes those occurrences of a series, to what occurrences says.
+  # moved_ids are the occurrences an invitation for the whole series says something else about.
   def revision
     return {} if @ics_data.blank?
 
@@ -45,13 +46,15 @@ class IcsParserService
     return {} unless event
 
     @timezones = calendar.timezones
-    changed = calendar.events.select { |component| component.recurrence_id && component.uid.to_s == event.uid.to_s } if event.recurrence_id
+    changed = calendar.events.select { |component| component.recurrence_id && component.uid.to_s == event.uid.to_s }
+    changed_ids = changed.filter_map { |component| parse_datetime(component.recurrence_id)&.to_i }
     {
       sequence: event.sequence.to_i,
       # icalendar fills in the current time where there is none
       written_at: (parse_datetime(event.dtstamp) if @ics_data.match?(/^DTSTAMP/i)),
-      occurrence_ids: changed&.filter_map { |component| parse_datetime(component.recurrence_id)&.to_i },
-      occurrences: parse_overrides(changed.to_a)
+      occurrence_ids: (changed_ids if event.recurrence_id),
+      moved_ids: event.recurrence_id ? [] : changed_ids,
+      occurrences: event.recurrence_id ? parse_overrides(changed) : []
     }
   end
 

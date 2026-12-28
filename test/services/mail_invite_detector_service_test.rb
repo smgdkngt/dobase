@@ -112,18 +112,29 @@ class MailInviteDetectorServiceTest < ActiveSupport::TestCase
     assert pending.reload.cancelled?
   end
 
-  test "a cancellation from another guest closes nothing" do
-    pending = mails_messages(:inbox_read).calendar_invites.create!(uid: "standup-9@example.com", method: "REQUEST", status: "pending", summary: "Standup",
-      organizer_email: "ann@example.com")
-    ics = [ "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Test//Test//EN", "METHOD:CANCEL", "BEGIN:VEVENT", "UID:standup-9@example.com",
-      "DTSTART:20261001T090000Z", "ORGANIZER:mailto:ann@example.com", "END:VEVENT", "END:VCALENDAR", "" ].join("\r\n")
+  test "a cancellation closes the invitation when it comes from the organizer's side, not from another guest" do
+    group = [ "ORGANIZER;CN=Team:mailto:c_1a2b@group.calendar.example.net" ]
+    { "boss@example.com" => true, "secretary@example.com" => true, "guest@elsewhere.example" => false }.each do |sender, closes|
+      Calendars::Invite.delete_all
+      invitation = detect(:inbox_unread, meeting_ics("REQUEST", *group), from: "boss@example.com")
+      detect(:inbox_read, meeting_ics("CANCEL", *group, sequence: 1), from: sender)
 
-    MailInviteDetectorService.new(@message, calendar_data: ics).detect_and_create_invite
-    assert pending.reload.pending?
+      assert_equal closes, invitation.reload.cancelled?, sender
+    end
+  end
 
-    @message.update!(from_address: pending.mail_message.from_address)
-    MailInviteDetectorService.new(@message, calendar_data: ics).detect_and_create_invite
-    assert pending.reload.cancelled?
+  test "whichever of an invitation and a cancellation is newer counts, in whatever order they are read" do
+    cancellation = meeting_ics("CANCEL", sequence: 1)
+    [ [ 0, "cancelled" ], [ 2, "pending" ] ].each do |sequence, status|
+      [ false, true ].each do |cancellation_first|
+        Calendars::Invite.delete_all
+        detect(:inbox_read, cancellation) if cancellation_first
+        invitation = detect(:inbox_unread, meeting_ics("REQUEST", sequence: sequence))
+        detect(:inbox_read, cancellation) unless cancellation_first
+
+        assert_equal status, invitation.reload.status, "SEQUENCE #{sequence}, cancellation first: #{cancellation_first}"
+      end
+    end
   end
 
   test "a cancellation of one occurrence leaves the invitation for the series open, and closes the one for that occurrence" do
@@ -219,6 +230,17 @@ class MailInviteDetectorServiceTest < ActiveSupport::TestCase
   end
 
   private
+
+  def detect(message, ics, from: "ann@example.com")
+    mails_messages(message).update!(from_address: from)
+    MailInviteDetectorService.new(mails_messages(message), calendar_data: ics).detect_and_create_invite
+  end
+
+  def meeting_ics(method, *lines, sequence: 0)
+    [ "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Test//Test//EN", "METHOD:#{method}", "BEGIN:VEVENT", "UID:meeting@example.com",
+      "DTSTAMP:203009#{sequence + 1}0T100000Z", "DTSTART:20301007T080000Z", "DTEND:20301007T083000Z", "SEQUENCE:#{sequence}", "SUMMARY:Review",
+      *lines, "END:VEVENT", "END:VCALENDAR", "" ].join("\r\n")
+  end
     def attach_ics(ics)
       attachment = @message.attachments.create!(filename: "invite.ics", content_type: "text/calendar", file_size: ics.bytesize)
       attachment.file.attach(io: StringIO.new(ics), filename: "invite.ics", content_type: "text/calendar")
