@@ -9,6 +9,9 @@ module Mcp
   class Server
     VERSION = "1.0.0"
 
+    # What writing to a stream says once the client is gone (the SDK's own time limit is an IOError)
+    STREAM_ENDED = [ Errno::EPIPE, Errno::ECONNRESET, IOError ].freeze
+
     INSTRUCTIONS = <<~TEXT.squish
       Dobase is a workspace of tools: boards with cards, todo lists, documents, chats, mail, calendars and files.
       Start with tool_list: every other tool takes the id of one of those tools. search looks through all of them.
@@ -56,7 +59,7 @@ module Mcp
           configuration: MCP::Configuration.new(
             validate_tool_call_arguments: true,
             instrumentation_callback: method(:log_refusal),
-            exception_reporter: ->(exception, context) { Rails.error.report(exception, handled: true, context: { mcp: context.class.name }) }
+            exception_reporter: method(:report)
           )
         ).tap { handle_resources(it) }
       end
@@ -88,6 +91,14 @@ module Mcp
             Mcp::Server.run(tool, arguments, server_context.auth_info)
           end
         end
+      end
+
+      # What went wrong in the SDK. A client that closed its stream is how a stream ends, not
+      # an error: the SDK finds out at its next write. What a tool raises is reported in #run.
+      def report(exception, context)
+        return if STREAM_ENDED.any? { exception.is_a?(it) }
+
+        Rails.error.report(exception, handled: true, context: { mcp: context.class.name })
       end
 
       # Refusals the SDK makes before a tool runs: an unknown tool, arguments that don't fit
