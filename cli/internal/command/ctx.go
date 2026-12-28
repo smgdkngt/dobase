@@ -267,9 +267,13 @@ func (c *Ctx) Table(rows [][]string, indent int) {
 	if len(rows) == 0 {
 		return
 	}
-	widths := make([]int, len(rows[0]))
+	// A row may have more cells than the first one: a file with an excerpt, below a folder
+	var widths []int
 	for _, row := range rows {
 		for column, cell := range row {
+			if column == len(widths) {
+				widths = append(widths, 0)
+			}
 			widths[column] = max(widths[column], Width(cell))
 		}
 	}
