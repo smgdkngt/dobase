@@ -371,24 +371,35 @@ module Mails
     def move_to_folder!(target_folder, on_server: true)
       source_folder, source_uid = folder || "INBOX", uid
       in_archive = account.archived_on_server?(self)
-      account.messages.where(folder: target_folder, message_id: message_id).where.not(id: id).destroy_all
+      id_on_server = message_id
+      make_room_in(target_folder)
       update!(folder: target_folder, archived: false, trashed: false, uid: nil)
       return unless on_server
 
       if source_uid
         ImapSyncJob.perform_later(account.id, "move_to_folder", source_uid, source_folder, target_folder)
-      elsif !in_archive && !draft? && message_id.present?
+      elsif !in_archive && !draft? && id_on_server.present?
         # Moved here a moment ago (an undo puts it back), before a sync gave it its UID in
         # that folder: there it's found by its Message-ID
-        ImapSyncJob.perform_later(account.id, "move_to_folder_by_message_id", nil, source_folder, target_folder, message_id)
+        ImapSyncJob.perform_later(account.id, "move_to_folder_by_message_id", nil, source_folder, target_folder, id_on_server)
       end
       # Archived here, the server has it in the archive folder, under another UID
-      ImapSyncJob.perform_later(account.id, "move_to_folder_by_message_id", nil, account.archive_folder, target_folder, message_id) if in_archive
+      ImapSyncJob.perform_later(account.id, "move_to_folder_by_message_id", nil, account.archive_folder, target_folder, id_on_server) if in_archive
+    end
+
+    # Whether a message with the same Message-ID is this mail in another folder. It isn't
+    # always: mail without one is known by its UID, which every folder counts for itself,
+    # and some senders use one twice. A draft has one of its own and changes while it's written.
+    def same_mail?(other)
+      return true if draft? || other.draft?
+
+      from_address == other.from_address && subject == other.subject &&
+        (sent_at == other.sent_at || (sent_at && other.sent_at && (sent_at - other.sent_at).abs < 1.minute))
     end
 
     # Into the server's trash, where Mails::Account#trash moves it on the server
     def move_to_trash!
-      account.messages.where(folder: Account::TRASH, message_id: message_id).where.not(id: id).destroy_all
+      make_room_in(Account::TRASH)
       update!(folder: Account::TRASH, trashed: true, archived: false, uid: nil)
     end
 
@@ -526,6 +537,14 @@ module Mails
       elsif uid.present?
         ImapSyncJob.perform_later(account.id, "set_starred", uid, folder || "INBOX", on)
       end
+    end
+
+    # A folder has one message with a given Message-ID. A copy of this mail makes way for it;
+    # for another mail this one goes on under an ID of its own, so that neither is lost.
+    def make_room_in(target_folder)
+      same, others = account.messages.where(folder: target_folder, message_id: message_id).where.not(id: id).partition { |other| same_mail?(other) }
+      same.each(&:destroy)
+      self.message_id = "#{SecureRandom.uuid}@#{account.imap_host}" if others.any?
     end
 
     def set_thread_id

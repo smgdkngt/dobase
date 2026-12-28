@@ -194,5 +194,42 @@ module Mails
         left.destroy_all
       end
     end
+
+    # Mail without a Message-ID is known by its UID, and every folder counts its own
+    test "different mails with the same Message-ID all stay when they are moved or trashed" do
+      %w[Clients Trash].each do |target|
+        [ [ "INBOX", target ], %w[INBOX Receipts] ].each do |folders|
+          mails = folders.map.with_index do |folder, n|
+            @account.messages.create!(message_id: "5@imap.example.com", folder: folder, uid: 5, subject: "Mail #{n}", trashed: folder == "Trash",
+              from_address: "a@example.com", sent_at: n.days.ago)
+          end
+
+          target == "Trash" ? mails.reject(&:trashed?).each(&:move_to_trash!) : @account.move(mails, target)
+
+          left = @account.messages.where(id: mails.map(&:id))
+          assert_equal [ [ "Mail 0", target ], [ "Mail 1", target ] ], left.order(:subject).pluck(:subject, :folder), [ target, folders ].inspect
+          assert_equal 2, left.distinct.count(:message_id)
+          left.destroy_all
+        end
+      end
+    end
+
+    test "a draft takes the place of its earlier self in the trash and keeps its Message-ID" do
+      @account.messages.create!(message_id: "<draft@example.com>", folder: "Trash", trashed: true, draft: true, subject: "Before", sent_at: 1.day.ago)
+      draft = @account.messages.create!(message_id: "<draft@example.com>", folder: "Drafts", draft: true, subject: "After", sent_at: Time.current)
+
+      draft.move_to_trash!
+
+      assert_equal [ [ draft.id, "Trash" ] ], @account.messages.where(message_id: "<draft@example.com>").pluck(:id, :folder)
+    end
+
+    test "mail that gets an ID of its own is moved on the server by the one it has there" do
+      @account.messages.create!(message_id: "twice@example.com", folder: "Clients", uid: 5, subject: "Another", from_address: "a@example.com", sent_at: 1.day.ago)
+      moved = @account.messages.create!(message_id: "twice@example.com", folder: "INBOX", subject: "This one", from_address: "a@example.com", sent_at: Time.current)
+
+      assert_enqueued_with(job: ImapSyncJob, args: [ @account.id, "move_to_folder_by_message_id", nil, "INBOX", "Clients", "twice@example.com" ]) do
+        @account.move([ moved ], "Clients")
+      end
+    end
   end
 end
