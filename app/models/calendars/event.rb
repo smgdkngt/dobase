@@ -635,8 +635,10 @@ module Calendars
       int = interval_value
       parts << "INTERVAL=#{int}" if int > 1
 
-      if recurrence_frequency == "weekly" && Array(recurrence_days_of_week).any?
-        parts << "BYDAY=#{Array(recurrence_days_of_week).join(',')}"
+      if recurrence_frequency == "weekly"
+        # What was sent, but only days: the rule goes to the calendar server as it is
+        days = Array(recurrence_days_of_week).map { |day| day.to_s.strip.upcase }.uniq & WDAY_TO_ABBR
+        parts << "BYDAY=#{days.join(',')}" if days.any?
       end
 
       if recurrence_frequency == "monthly"
