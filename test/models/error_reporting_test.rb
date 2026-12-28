@@ -98,6 +98,14 @@ class ErrorReportingTest < ActiveSupport::TestCase
     assert_no_match(/private/, said)
   end
 
+  test "an error about a form keeps the names of its fields, apostrophes and all" do
+    said = reports_of do
+      Rails.error.handle { raise ActiveRecord::StatementInvalid, "Email can't be blank, Name can't be blank, x'5ec2e7' and 'private'" }
+    end.sole.dig("exception", "values").sole["value"]
+
+    assert_equal "Email can't be blank, Name can't be blank, x'?' and '?' (ActiveRecord::StatementInvalid)", said
+  end
+
   test "an error around another one doesn't say what was left out of that one" do
     said = reports_of do
       [ -> { ActiveRecord::Base.connection.execute("SELECT 'private' FROM nowhere") }, -> { JSON.parse("private {") }, -> { {}.fetch("private") } ].each do |failing|

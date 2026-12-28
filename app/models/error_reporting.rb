@@ -28,7 +28,8 @@ module ErrorReporting
   # In an address of a page the @ is written %40
   ADDRESS = /[^\s<>"'(),;:|@]{1,64}(?:@|%40)[^\s<>"'(),;:|@]{1,255}/
   # Up to the end when the closing quote is cut off: the gem sends the first 8 KB
-  SQL_TEXT = /(?<name>"[^"]*")|'(?:[^']|'')*(?:'|\z)/
+  # (and not from the apostrophe in "can't be blank")
+  SQL_TEXT = /(?<name>"[^"]*")|(?<![A-Za-z]{2})'(?:[^']|'')*(?:'|\z)/
   # Ruby writes a quote within quotes as \"
   QUOTED = /"(?:\\.|[^"\\])*(?:"|\\?\z)/m
   # The page before, and the page of the tile that asked (workspace_controller.js): both say
