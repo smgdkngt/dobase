@@ -22,7 +22,10 @@ class ToolInvitationNotifier < Noticed::Event
       end
     end
 
+    # The link says the address is theirs, so in the app it's only for whom that is known of
     def url
+      return root_path unless recipient.address_known?
+
       invitation = active_invitations.first || event.params[:invitation]
       invitation ? invitation_acceptance_path(token: invitation.token) : root_path
     end
@@ -47,6 +50,8 @@ class ToolInvitationNotifier < Noticed::Event
     private
 
     def active_invitations
+      return [] unless recipient.address_known?
+
       tool_ids = Array(event.params[:tool_ids]).map(&:to_i)
       if tool_ids.any? && recipient.respond_to?(:email_address)
         Invitation.active.where(email: recipient.email_address, tool_id: tool_ids).includes(:tool).order(:created_at).to_a

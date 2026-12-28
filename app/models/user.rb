@@ -47,6 +47,24 @@ class User < ApplicationRecord
   validates :date_order, inclusion: { in: DateTimeFormat::DATE_ORDERS }, allow_nil: true
   normalizes :clock, :date_order, with: ->(value) { value.to_s.strip.presence }
 
+  # Anyone can type anyone's address, so an address counts as someone's own once they used a
+  # link that was mailed to it: an invitation is for whoever has the address. A new address
+  # starts over. Without a mail server there is no such link, and the address is taken as it is.
+  # Written also when it was empty here: another request can have confirmed the old one since.
+  before_update if: :will_save_change_to_email_address? do
+    self.email_confirmed_at = nil
+    email_confirmed_at_will_change!
+  end
+
+  def address_known? = email_confirmed_at.present? || !Installation.sends_mail?
+
+  # They used a link that was mailed to this address: only if it is theirs still
+  def confirm_address!(address)
+    return unless Installation.sends_mail?
+
+    self.class.where(id: id, email_address: address, email_confirmed_at: nil).update_all(email_confirmed_at: Time.current)
+  end
+
   def name = "#{first_name} #{last_name}".strip
 
   def active? = deactivated_at.nil?

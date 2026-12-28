@@ -5,6 +5,11 @@ class Installation < ApplicationRecord
     find_by(id: 1) || new(id: 1)
   end
 
+  # Without a mail server nobody gets a link by mail (config/environments/production.rb)
+  def self.sends_mail?
+    Rails.application.config.x.sends_mail != false
+  end
+
   def self.open_registration?
     stored = find_by(id: 1)&.open_registration
     stored.nil? ? ENV["OPEN_REGISTRATION"] == "true" : stored

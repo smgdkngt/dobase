@@ -1,6 +1,23 @@
 require "test_helper"
 
 class UserTest < ActiveSupport::TestCase
+  # Two requests at once: what one of them loaded says nothing of what the other did since
+  test "an address changed while the one before it is confirmed isn't confirmed with it" do
+    user = users(:two)
+    user.update_column(:email_confirmed_at, nil)
+    changing, confirming = User.find(user.id), User.find(user.id)
+
+    confirming.confirm_address!(user.email_address)
+    changing.update!(email_address: "victim@example.com")
+    assert_nil user.reload.email_confirmed_at
+
+    confirming.confirm_address!(confirming.email_address)
+    assert_nil user.reload.email_confirmed_at
+
+    user.confirm_address!("victim@example.com")
+    assert user.reload.email_confirmed_at
+  end
+
   test "downcases and strips email_address" do
     user = User.new(email_address: " DOWNCASED@EXAMPLE.COM ")
     assert_equal("downcased@example.com", user.email_address)

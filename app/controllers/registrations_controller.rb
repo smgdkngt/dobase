@@ -31,12 +31,15 @@ class RegistrationsController < ApplicationController
 
     @user = User.new(user_params)
     # An invitation is for its address, so signing up through one uses that address
-    @user.email_address = pending_invitation.email if pending_invitation
+    if pending_invitation
+      @user.email_address = pending_invitation.email
+      @user.email_confirmed_at = Time.current
+    end
     # The zone the browser is in (time_zone_controller.js), so times are right from the start
     @user.timezone = User.time_zone_for(params[:time_zone]) || @user.timezone
 
     saved = User.transaction do
-      @user.admin = true if User.none?
+      @user.assign_attributes(admin: true, email_confirmed_at: Time.current) if User.none?
       @user.save
     end
 

@@ -32,6 +32,7 @@ class InvitationAcceptancesController < ApplicationController
                     alert: _("This invitation is for %{email}. Sign in with that address to accept it.", email: @invitation.email)
       end
     elsif @invitation.for?(current_user)
+      current_user.confirm_address!(@invitation.email)
       if params[:all].present?
         accepted = Invitation.accept_all!(open_invitations_for(@invitation), current_user)
         redirect_to tool_path(@invitation.tool),

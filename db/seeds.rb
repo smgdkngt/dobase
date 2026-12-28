@@ -37,6 +37,7 @@ if ENV["SEED_DEMO"]
     u.last_name = "Chen"
     u.password = "password123"
     u.admin = true
+    u.email_confirmed_at = Time.current
   end
   marcus, priya, jake = Demo::Workspace.teammates(password: "password123")
 
