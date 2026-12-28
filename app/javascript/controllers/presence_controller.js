@@ -23,7 +23,8 @@ export default class extends Controller {
   static values = {
     toolId: Number,
     userId: Number,
-    context: String
+    context: String,
+    drawn: String
   }
 
   connect() {
@@ -64,7 +65,9 @@ export default class extends Controller {
         received: (data) => this.receive(data),
         connected: () => {
           this.listening = true
-          this.announce({ hello: true })
+          // The first time, what changed since the page was drawn was said to nobody
+          // here either: the server answers "changed" when something did
+          this.announce({ hello: true, drawn: this.hasDrawnValue && !this.lineWasDown ? this.drawnValue : undefined })
           // Back after the line was down (a laptop that slept): what changed in the
           // meantime was said to nobody here. Kept here and not taken from Action Cable's
           // "reconnected": of all the subscriptions on the line it tells only the first.
@@ -90,7 +93,7 @@ export default class extends Controller {
   }
 
   announce(options = {}) {
-    this.channel?.perform("announce", { context: this.contextValue, hello: options.hello ? "1" : "", at: Date.now() })
+    this.channel?.perform("announce", { context: this.contextValue, hello: options.hello ? "1" : "", at: Date.now(), drawn: options.drawn })
   }
 
   beat() {

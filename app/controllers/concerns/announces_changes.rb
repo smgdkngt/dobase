@@ -40,6 +40,11 @@ module AnnouncesChanges
 
     def announce_a_change
       @announce_a_change = true
+      # Marked at once: the page this request draws has this change, and shouldn't take it
+      # for one it missed. Unless another came before it.
+      up_to_date = @change_mark == @tool.change_mark
+      mark = @tool.mark_change
+      @change_mark = mark if up_to_date
     end
 
     def announce_change
@@ -48,6 +53,6 @@ module AnnouncesChanges
       return unless @tool&.persisted? && response.status < 400
 
       # The page that asked has drawn the change itself, and knows its own requests
-      @tool.announce_change(by: request.headers["X-Turbo-Request-Id"].presence)
+      @tool.announce_change(by: request.headers["X-Turbo-Request-Id"].presence, leave_mark: !@announce_a_change)
     end
 end

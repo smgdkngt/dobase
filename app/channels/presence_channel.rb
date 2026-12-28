@@ -65,6 +65,9 @@ class PresenceChannel < ApplicationCable::Channel
 
     data = with_indifferent_access(data)
     broadcast(type: "here", context: context_from(data), hello: data[:hello].present?, at: said_at(data))
+    # A page that has just begun to listen says what it was drawn with: what changed
+    # in between was said to nobody here
+    transmit({ type: "changed", tool_id: @tool.id }) if data[:drawn].is_a?(String) && @tool.changed_since?(data[:drawn])
   end
 
   # The answer to someone else's hello. Same payload, without the question.
