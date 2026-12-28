@@ -20,23 +20,23 @@ module Tools
       def create
         @mail_account = ::Mails::Account.new(mail_account_params.merge(tool: @tool))
 
-        if connects? && @mail_account.save
+        if connects? && save_as_owner
           SyncEmailsJob.perform_later(@mail_account.id)
           redirect_to tool_mails_path(@tool), notice: _("Mail account connected successfully.")
-        else
+        elsif !performed?
           render :new, status: :unprocessable_entity
         end
       end
 
       def update
         @mail_account.assign_attributes(mail_account_params)
-        if connects? && @mail_account.save
+        if connects? && save_as_owner
           if @mail_account.saved_changes.keys.intersect?(::Mails::Account::CONNECTION_SETTINGS)
             @mail_account.mark_syncing!
             SyncEmailsJob.perform_later(@mail_account.id)
           end
           redirect_to tool_mails_path(@tool), notice: _("Mail account updated successfully.")
-        else
+        elsif !performed?
           # The mail account is edited in the tool's settings
           render "tools/edit", status: :unprocessable_entity
         end
@@ -52,6 +52,15 @@ module Tools
         problem = ::Mails::ConnectionCheck.new(@mail_account).problem
         @mail_account.errors.add(:base, problem) if problem
         problem.nil?
+      end
+
+      # The mail servers can take seconds to answer, in which someone can stop being an owner
+      def save_as_owner
+        @mail_account.transaction do
+          # Asked again, and not answered from what this request read before
+          Collaborator.uncached { authorize_tool_owner!(@tool) }
+          !performed? && @mail_account.save
+        end
       end
 
       def set_tool
