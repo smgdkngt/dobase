@@ -140,7 +140,7 @@ class CaldavSyncServiceTest < ActiveSupport::TestCase
     @account.password
     Calendars::Account.find(@account.id).update!(caldav_url: "https://new.example.com/", password: "typed-again")
     @account.calendars.update_all(remote_url: "https://new.example.com/personal/")
-    new_server = stub_request(:any, /new.example.com/)
+    new_server = stub_request(:any, /new\.example\.com/)
 
     assert_raises(CaldavSyncService::SyncError) { @service.sync_all_calendars }
     @service.update_calendar(calendars_calendars(:personal).reload)
