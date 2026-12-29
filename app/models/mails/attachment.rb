@@ -9,6 +9,11 @@ module Mails
     belongs_to :message, class_name: "Mails::Message", foreign_key: "mail_message_id"
     has_one_attached :file
 
+    # A name with one of these in it reads from the other side: "invoice", then "exe.pdf" for
+    # what ends in "fdp.exe"
+    TURNS_AROUND = /[\u202A-\u202E\u2066-\u2069]/
+
+    normalizes :filename, with: ->(name) { name.gsub(TURNS_AROUND, "").presence || "file" }
     validates :filename, presence: true
 
     # Its name is found by a search for its message (Mails::SearchIndex)

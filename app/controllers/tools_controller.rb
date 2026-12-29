@@ -119,6 +119,8 @@ class ToolsController < ApplicationController
     params.require(:tool).permit(:name, :tool_type_id).tap do |permitted|
       if params[:tool][:tool_type].present?
         permitted[:tool_type_id] = ToolType.enabled.find_by(slug: params[:tool][:tool_type])&.id
+      elsif permitted[:tool_type_id].present?
+        permitted[:tool_type_id] = ToolType.enabled.find_by(id: permitted[:tool_type_id])&.id
       end
     end
   end

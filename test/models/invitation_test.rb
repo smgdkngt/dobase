@@ -115,5 +115,9 @@ class InvitationTest < ActiveSupport::TestCase
     assert_includes @owner.known_collaborators(excluding_tool: @board), @invitee
     assert_not_includes @owner.known_collaborators(excluding_tool: @board), @owner
     assert_not_includes @owner.known_collaborators(excluding_tool: tools(:shared_board)), @invitee
+
+    # A tool in the trash is nobody's to be known from
+    @owner.collaborations.includes(:tool).map(&:tool).select { |tool| tool.accessible_by?(@invitee) }.each(&:soft_delete!)
+    assert_not_includes @owner.known_collaborators(excluding_tool: @board), @invitee
   end
 end

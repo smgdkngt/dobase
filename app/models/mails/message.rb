@@ -11,6 +11,8 @@ module Mails
     # as it was written, or as quote_html has it once it was changed while writing
     belongs_to :quoted_message, class_name: "Mails::Message", optional: true
 
+    # The marks of a quote (TrailingQuote::STARTS) and the words above a forward, anywhere in the HTML
+    QUOTES_ANOTHER = /<blockquote|divRplyFwdMsg|gmail_quote|moz-cite-prefix|yahoo_quoted|forwarded message|doorgestuurd bericht|weitergeleitete nachricht|message transf[ée]r[ée]/i
     CONTENT_ID_URL = /\bcid:[^"'\s)>]+/i
     INLINE_IMAGE_MAX_SIZE = 5.megabytes
     IMAP_FLAGS = { read: "Seen", starred: "Flagged" }.freeze
@@ -214,7 +216,7 @@ module Mails
 
     # The attachments the HTML shows as pictures (<img src="cid:...">), by the ID it uses
     def inline_images
-      @inline_images ||= body_html.to_s.scan(CONTENT_ID_URL).map { |url| content_id_of(url) }.uniq.filter_map do |id|
+      @inline_images ||= shown_content_ids.filter_map do |id|
         image = attachments.find { |attachment| attachment.content_id?(id) }
         [ id, image ] if image&.file&.attached? && image.file_size.to_i <= INLINE_IMAGE_MAX_SIZE
       end.to_h
@@ -297,9 +299,15 @@ module Mails
 
     # Images load straight away from a trusted sender and in mail written here, never in junk: who
     # it says it is from is what spam lies about, and an image tells it the mail was read. For the
-    # same reason mail that came in under your own address isn't your own.
+    # same reason mail that came in under your own address isn't your own, and mail written here
+    # that carries another along waits with that one's images, unless it answers a trusted sender
+    # (a forward in Sent doesn't say whose mail it was).
     def shows_images?
-      !junk? && (draft? || folder == "Sent" || account.trusts?(from_address))
+      return false if junk?
+      return true if account.trusts?(from_address)
+      return false unless draft? || folder == "Sent"
+
+      !carries_another_mail? || account.trusts?((quoted_message || answered_message)&.from_address)
     end
 
     # Read and starred are the message's, whichever copy of it is changed: mail archived here
@@ -506,9 +514,19 @@ module Mails
       "#{base}.eml"
     end
 
+    # What a header has room for: a server may refuse a line of a thousand characters, and what
+    # stands in a mail that came in is whatever its sender wrote
+    MAX_REFERENCES = 20
+    MAX_REFERENCE_LENGTH = 900
+
+    def self.fits_a_header?(id) = id.ascii_only? && id.length <= MAX_REFERENCE_LENGTH
+
     # The References of a reply to this message: the messages before it, then this one (RFC 5322, 3.6.4)
     def reply_references
-      [ references.presence || in_reply_to, id_on_server ].compact_blank.join(" ")
+      before = (references.presence || in_reply_to).to_s.scan(/<[^<>\s]+>|[^<>\s]+/).select { |id| self.class.fits_a_header?(id) }
+      # Where the conversation began, and the last of it
+      before = [ before.first, *before.last(MAX_REFERENCES - 1) ] if before.size > MAX_REFERENCES
+      [ *before, (id_on_server if self.class.fits_a_header?(id_on_server)) ].compact.join(" ")
     end
 
     def unsubscribe_target
@@ -538,6 +556,19 @@ module Mails
 
     private
 
+    # The pictures of the text as it shows, not those a comment or a script in it names
+    def shown_content_ids
+      return [] unless body_html.to_s.match?(CONTENT_ID_URL) && attachments.any?
+
+      ReadableHtml.new(body_html).to_s.scan(CONTENT_ID_URL).map { |url| content_id_of(url) }.uniq
+    end
+
+    # What another mail program sent says it only by what is in it. A mail that answers one
+    # counts, since not every program marks what it quotes (Outlook doesn't).
+    def carries_another_mail?
+      quoted_message_id.present? || in_reply_to.present? || body_html.to_s.match?(QUOTES_ANOTHER)
+    end
+
     def parse_unsubscribe_mailto(uri)
       address = URI.decode_www_form_component(uri.to.to_s).strip
       return unless address.match?(URI::MailTo::EMAIL_REGEXP)
@@ -555,7 +586,7 @@ module Mails
     end
 
     def content_id_of(url)
-      CGI.unescapeURIComponent(url[4..]).downcase
+      CGI.unescapeURIComponent(CGI.unescapeHTML(url[4..])).downcase
     end
 
     def change_flag!(flag, on)

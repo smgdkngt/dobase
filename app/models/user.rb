@@ -320,7 +320,7 @@ class User < ApplicationRecord
   end
 
   def known_collaborators(excluding_tool: nil)
-    my_tool_ids = collaborations.select(:tool_id)
+    my_tool_ids = collaborations.joins(:tool).merge(Tool.active).select(:tool_id)
     scope = User.joins(:collaborations)
       .where(collaborations: { tool_id: my_tool_ids })
       .where.not(id: id)

@@ -11,7 +11,7 @@ class EventsChannel < ApplicationCable::Channel
   allow_access_tokens
 
   # A token that is deleted closes its connections itself (AccessToken). One that
-  # went another way (its owner's account deleted) is found out here.
+  # went another way (its owner's account deleted, its time up) is found out here.
   periodically :close_without_token, every: 1.minute
 
   def self.stream_name(user_id)
@@ -24,7 +24,7 @@ class EventsChannel < ApplicationCable::Channel
 
   private
     def close_without_token
-      return if access_token.nil? || AccessToken.exists?(access_token.id)
+      return if access_token.nil? || AccessToken.find_by(id: access_token.id)&.expired? == false
 
       connection.close(reason: ActionCable::INTERNAL[:disconnect_reasons][:unauthorized], reconnect: false)
     end

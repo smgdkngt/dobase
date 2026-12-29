@@ -52,6 +52,25 @@ class InvitationAcceptancesControllerTest < ActionDispatch::IntegrationTest
     assert_equal "pending", invitation.reload.status
   end
 
+  test "a link shows the other invitations for its address to that address only" do
+    invitation = invite("two@example.com")
+    invite("two@example.com", tool: Tool.create!(name: "Secret Budget", tool_type: tool_types(:board), owner: users(:one)))
+
+    get invitation_acceptance_path(token: invitation.token)
+    follow_redirect!
+    assert_select ".invitation-context", text: /Launch Plan/
+    assert_not_includes response.body, "Secret Budget"
+
+    sign_in_as User.create!(first_name: "Eve", last_name: "Lee", email_address: "eve@example.com", password: "password-of-eve")
+    get invitation_acceptance_path(token: invitation.token)
+    assert_includes response.body, "Launch Plan"
+    assert_not_includes response.body, "Secret Budget"
+
+    sign_in_as users(:two)
+    get invitation_acceptance_path(token: invitation.token)
+    assert_includes response.body, "Secret Budget"
+  end
+
   test "account invitation sends a new visitor to signup" do
     invitation = AccountInvitation.create!(email: "priya@example.com", invited_by: users(:one))
 

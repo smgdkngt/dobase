@@ -109,6 +109,17 @@ class EventsChannelTest < ActionCable::Channel::TestCase
     assert_equal({ reason: "unauthorized", reconnect: false }, closed)
   end
 
+  test "a connection whose time is up is closed too" do
+    stub_connection current_user: @user, access_token: @token
+    subscribe
+    closed = nil
+    connection.define_singleton_method(:close) { |**options| closed = options }
+
+    AccessToken.where(id: @token.id).update_all(expires_at: 1.minute.ago)
+    subscription.send(:close_without_token)
+    assert_equal({ reason: "unauthorized", reconnect: false }, closed)
+  end
+
   private
     # Every channel there is, the ones of gems too (and none that a test made)
     def every_channel

@@ -114,6 +114,15 @@ class ToolsControllerTest < ActionDispatch::IntegrationTest
     assert_select "#new-tool-modal input[type=radio][name='tool[tool_type_id]'][autofocus]", count: 1
   end
 
+  test "a kind of tool that is switched off can't be made by its number either" do
+    tool_types(:board).update!(enabled: false)
+
+    assert_no_difference -> { Tool.count } do
+      post tools_path, params: { tool: { tool_type_id: tool_types(:board).id, name: "Plans" } }
+    end
+    assert_response :unprocessable_entity
+  end
+
   test "creating a tool without a name in HTML defaults to the localized tool type name" do
     users(:one).update!(locale: "nl")
 

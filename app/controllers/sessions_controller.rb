@@ -55,13 +55,8 @@ class SessionsController < ApplicationController
     invitation = Invitation.includes(:invited_by, tool: :tool_type).find_by(token: match[1])
     return [] unless invitation&.acceptable?
 
-    others = Invitation.active
-      .where(email: invitation.email)
-      .where.not(id: invitation.id)
-      .includes(:invited_by, tool: :tool_type)
-      .order(:created_at)
-      .to_a
-    [ invitation, *others ]
+    # The others for its address show once whoever has the link has signed in with that address
+    [ invitation ]
   rescue URI::InvalidURIError
     []
   end

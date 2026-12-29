@@ -191,8 +191,9 @@ class SmtpSendService
     mail.message_id = "<#{message_id || "#{SecureRandom.uuid}@#{@account.smtp_host}"}>"
 
     if in_reply_to
-      mail.in_reply_to = @account.messages.find_by(message_id: in_reply_to)&.id_on_server || in_reply_to
-      mail.references = references
+      answered = @account.messages.find_by(message_id: in_reply_to)&.id_on_server || in_reply_to
+      mail.in_reply_to = answered if Mails::Message.fits_a_header?(answered)
+      mail.references = references if references.present?
     end
 
     if body_html.present? && (attachments.present? || inline_images.present?)

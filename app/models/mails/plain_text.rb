@@ -9,6 +9,11 @@ module Mails
       figure figcaption details summary dl dt dd table thead tbody tfoot tr td th caption form fieldset
     ].freeze
 
+    # A quote, a list and a block inside inline content are each written out as text and gone
+    # through again by what they are in. Nested deeper than anyone writes, they are plain
+    # paragraphs, so that the time a mail takes goes by its length.
+    MAX_REWRITES = 25
+
     # With `links: true` (mail that goes out) a link on words of its own is followed
     # by where it goes, as Mail.app writes it: "the feed <https://example.com/feed>"
     def self.from_html(html, links: false)
@@ -20,6 +25,7 @@ module Mails
       # What goes out is what someone wrote here, and goes whole
       @fragment = links ? Loofah.html5_fragment(html.to_s) : BoundedHtml.fragment(html)
       @fragment.css("style, script, title, head").each(&:remove)
+      @rewrites = 0
     end
 
     def to_s
@@ -52,17 +58,36 @@ module Mails
 
     def block(node)
       case node.name
-      when "blockquote"
-        quoted = blocks(node.children).join("\n\n")
-        [ quoted.lines(chomp: true).map { |line| line.empty? ? ">" : "> #{line}" }.join("\n") ]
-      when "ul", "ol"
-        [ list(node) ]
+      when "blockquote", "ul", "ol"
+        rewriting { rewritten_block(node) } || node.children.flat_map { |child| child.name == "li" ? blocks(child.children) : blocks([ child ]) }
       when "pre"
         [ node.text.rstrip ]
       when "hr"
         [ "---" ]
       else
         blocks(node.children)
+      end
+    end
+
+    # nil when what is in the block would be gone through once too often
+    def rewriting
+      return if @rewrites >= MAX_REWRITES
+
+      @rewrites += 1
+      begin
+        yield
+      ensure
+        @rewrites -= 1
+      end
+    end
+
+    def rewritten_block(node)
+      case node.name
+      when "blockquote"
+        quoted = blocks(node.children).join("\n\n")
+        [ quoted.lines(chomp: true).map { |line| line.empty? ? ">" : "> #{line}" }.join("\n") ]
+      else
+        [ list(node) ]
       end
     end
 
@@ -90,7 +115,10 @@ module Mails
 
     # A block inside inline content, like a <div> in a <span>, still starts a line
     def node_text(node)
-      node.element? && block?(node) ? "\n#{blocks(node.children).join("\n")}\n" : inline_text(node)
+      return inline_text(node) unless node.element? && block?(node)
+
+      text = rewriting { blocks(node.children).join("\n") } || node.xpath(".//text()").map(&:text).join(" ").squish
+      "\n#{text}\n"
     end
 
     def address_after(link, text)
