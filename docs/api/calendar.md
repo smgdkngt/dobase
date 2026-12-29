@@ -186,7 +186,9 @@ on the day (`-540` minutes). At most 10, and none more than 4 weeks before.
 `PATCH /tools/:tool_id/calendar/events/:id` with any of the fields above under
 `calendars_event` returns the event and sends the change to the server.
 `calendar_id` moves the event to another calendar, with the same rules as
-creating one.
+creating one. An event in a read-only calendar can't be changed or deleted here,
+since its server turns that down: `422` with
+`{"errors": ["Calendar is read-only"]}`.
 
 For a repeating event, passing `occurrence` (its `recurrence_id` or original
 start time) in the query string or request body changes only that occurrence:

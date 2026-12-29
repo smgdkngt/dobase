@@ -98,10 +98,23 @@ class CaldavSyncService
   # heard (Event) from the next sync on
   def sync_calendar(calendar)
     return if @account.local?
-    return sync_events_of(calendar) if calendar.synced_at
 
-    ::Event.suppress { sync_events_of(calendar) }
-    calendar.update!(synced_at: Time.current)
+    calendar.events.unsent.where(unsent_since: ..1.day.ago).each(&:take_back!)
+    calendar.reload
+    @written = Set.new
+
+    if calendar.synced_at
+      sync_events_of(calendar)
+    else
+      ::Event.suppress { sync_events_of(calendar) }
+      calendar.update!(synced_at: Time.current)
+    end
+    send_what_waits(calendar)
+  end
+
+  # Changes the server didn't get while it was away or turned down the password, now that it answers
+  def send_what_waits(calendar)
+    calendar.events.unsent.where(unsent_since: ...10.minutes.ago).ids.each { |id| PushEventJob.perform_later(id, :update) }
   end
 
   def sync_events_of(calendar)
@@ -158,7 +171,7 @@ class CaldavSyncService
     url = address_of(event) || url_for_new(event)
     ics_data = Caldav::EventIcalendar.new(event).to_ical
 
-    response = with_current_etag(url, event.etag) { |if_match| put(url, ics_data, if_match: if_match) }
+    response = with_current_etag(url, event.etag, insist: event.newest_here?) { |if_match| put(url, ics_data, if_match: if_match) }
 
     check_change!(response, "Failed to update event")
 
@@ -171,6 +184,8 @@ class CaldavSyncService
     return if event.calendar.local?
 
     old_href, old_etag = address_of(event), event.etag
+    raise SyncError, "Event was changed on the server since it was moved here" if old_href && !event.newest_here? && changed_at?(old_href, old_etag)
+
     create_event(event)
     return if old_href.blank? || old_href == event.remote_href
 
@@ -329,12 +344,20 @@ class CaldavSyncService
   # undo it at the next sync (a deleted event comes back), so it's sent once more for the version
   # the server has now. An event that is gone from the server isn't brought back: the answer is then
   # what the server said when asked for its version.
-  def with_current_etag(url, etag)
+  # A change that waited for the server for longer isn't the newest anymore, and is turned down (insist: false).
+  def with_current_etag(url, etag, insist: true)
     response = yield(etag.present? ? %("#{etag}") : nil)
-    return response unless response.status == 412
+    return response unless response.status == 412 && insist
 
     current = send_request(Net::HTTP::Head, url)
     current.success? ? yield(current.headers["etag"].presence) : current
+  end
+
+  def changed_at?(url, etag)
+    current = send_request(Net::HTTP::Head, url)
+    return false unless current.success? && etag.present? && current.headers["etag"].present?
+
+    current.headers["etag"].delete('"') != etag
   end
 
   # A server error may pass, so it counts as a connection error and the change is sent again later
@@ -484,13 +507,12 @@ class CaldavSyncService
       calendar = @account.calendars.find_or_initialize_by(remote_id: cal_data[:remote_id])
       is_new = calendar.new_record?
 
-      # For existing calendars, preserve ctag and sync_token so ctag_changed? works correctly
+      # Its ctag and sync-token are only kept once its events were read (full_sync): with the server's
+      # of now, a new calendar would look as if nothing in it changed, and stay empty
       calendar.assign_attributes(
         remote_url: cal_data[:remote_url],
         name: is_new ? cal_data[:name] : calendar.name,
         color: is_new ? cal_data[:color] : calendar.color,
-        ctag: is_new ? cal_data[:ctag] : calendar.ctag,
-        sync_token: is_new ? cal_data[:sync_token] : calendar.sync_token,
         position: is_new ? index : calendar.position,
         enabled: is_new ? true : calendar.enabled,
         is_default: default_listed && calendar.is_default,
@@ -509,8 +531,12 @@ class CaldavSyncService
   def full_sync(calendar)
     # Only an event the server had before it was asked can have been deleted there. One that never
     # reached it (refused when it was pushed, or made while this sync runs) isn't in its answer either.
-    events = calendar.events
+    # One with a change on its way, like a move to this calendar, isn't there yet.
+    events = calendar.events.where.not(id: Calendars::Event.unsent)
     known_to_server = events.where.not(remote_href: [ nil, "" ]).or(events.where.not(etag: [ nil, "" ])).pluck(:id, :uid, :remote_href)
+    # Asked before the events: what changes on the server while they are read then counts as new for the next sync
+    state = sync_state(calendar)
+    asked_at = Time.current
 
     response = report(calendar.remote_url, Caldav::Xml.calendar_query)
 
@@ -525,8 +551,9 @@ class CaldavSyncService
     doc = Caldav::Xml.parse(response.body)
     events_data = parse_calendar_data_response(doc)
 
+    kept = false
     synced_uids = events_data.map do |event_data|
-      save_event(calendar, event_data)
+      kept = true if save_event(calendar, event_data, asked_at: asked_at) == :kept
       event_data[:uid]
     end
 
@@ -535,13 +562,16 @@ class CaldavSyncService
     removed_ids = known_to_server.reject do |_id, uid, href|
       synced_uids.include?(uid) || @unread_urls.include?(href) || (href.blank? && @unread_urls.any?)
     end.map(&:first)
-    calendar.events.where(id: removed_ids).destroy_all if removed_ids.any?
+    # Not one that was changed here since the server was asked
+    calendar.events.where(id: removed_ids, unsent_since: nil).destroy_all if removed_ids.any?
 
-    # Update sync token
-    update_calendar_sync_token(calendar)
+    # With an event kept as it is here, the next sync reads the calendar whole again
+    kept ||= calendar.events.unsent.exists?
+    calendar.update!(kept ? { sync_token: nil, ctag: nil } : state) if state
   end
 
   def delta_sync(calendar)
+    asked_at = Time.current
     response = report(calendar.remote_url, Caldav::Xml.sync_collection(calendar.sync_token))
 
     # If sync-token is invalid, fall back to full sync
@@ -560,9 +590,10 @@ class CaldavSyncService
       status = resp.at_xpath(".//*[local-name()='status']")&.text
 
       if status&.include?("404")
-        # Event was deleted
+        # Event was deleted. One changed here waits for what the server says to that change (Event#take_back!),
+        # as in full_sync
         uid = extract_uid_from_href(href)
-        calendar.events.where(uid: uid).destroy_all if uid
+        calendar.events.where(uid: uid, unsent_since: nil).destroy_all if uid
       else
         # Event was created or updated
         calendar_data = resp.at_xpath(".//*[local-name()='calendar-data']")&.text
@@ -571,7 +602,7 @@ class CaldavSyncService
         if calendar_data.present?
           parsed = parse_event(calendar_data)
           if parsed[:uid].present?
-            save_event(calendar, parsed.merge(etag: etag, remote_url: resolve_url(href)))
+            save_event(calendar, parsed.merge(etag: etag, remote_url: resolve_url(href)), asked_at: asked_at)
           end
         end
       end
@@ -634,9 +665,14 @@ class CaldavSyncService
     IcsParserService.new(calendar_data, time_zone: @account.tool.owner.timezone).parse
   end
 
-  # An event Dobase can't take is skipped, so it doesn't hold up the rest of the calendar
-  def save_event(calendar, event_data)
-    event = calendar.events.find_or_initialize_by(uid: event_data[:uid])
+  # An event Dobase can't take is skipped, so it doesn't hold up the rest of the calendar,
+  # and one changed here that the server doesn't have yet, or got after it was asked (asked_at), is
+  # kept as it is here: its version would undo the change, and be sent back in its place.
+  def save_event(calendar, event_data, asked_at: Time.current)
+    event = calendar.events.find_by(uid: event_data[:uid])
+    return :kept if event ? changed_here?(event, asked_at) : moved_away?(event_data[:uid], calendar)
+
+    event ||= calendar.events.build(uid: event_data[:uid])
 
     event.syncing = true
     event.assign_attributes(
@@ -666,6 +702,7 @@ class CaldavSyncService
 
     saved = event.save
     event.syncing = false
+    (@written ||= Set.new) << event.id if saved
     return if saved
 
     Rails.logger.warn("Skipping event #{event.uid} in calendar #{calendar.id}: #{event.errors.full_messages.to_sentence}")
@@ -673,7 +710,17 @@ class CaldavSyncService
     calendar.events.reset
   end
 
-  def update_calendar_sync_token(calendar)
+  # A server can have an event twice: what this sync wrote itself isn't a change made here
+  def changed_here?(event, asked_at)
+    event.unsent? || (event.updated_at > asked_at && !@written&.include?(event.id))
+  end
+
+  # Moved to another calendar here, which the server didn't hear yet
+  def moved_away?(uid, calendar)
+    Calendars::Event.unsent.where(uid: uid, calendar_id: @account.calendars.select(:id)).any? { |moved| moved.calendar_left == calendar }
+  end
+
+  def sync_state(calendar)
     response = propfind(calendar.remote_url, depth: 0, body: Caldav::Xml.sync_token)
     return unless response.success?
 
@@ -681,8 +728,8 @@ class CaldavSyncService
     sync_token = doc.at_xpath("//*[local-name()='sync-token']")&.text
     ctag = doc.at_xpath("//*[local-name()='getctag']")&.text
 
-    calendar.update!(sync_token: sync_token, ctag: ctag)
     note_write_access(calendar, doc)
+    { sync_token: sync_token, ctag: ctag }
   end
 
   def note_write_access(calendar, doc)

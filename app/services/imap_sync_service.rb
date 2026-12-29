@@ -847,14 +847,21 @@ class ImapSyncService
   end
 
   # A plain EXPUNGE removes every message flagged \Deleted in the folder, also ones another
-  # mail client flagged without removing them. UID EXPUNGE removes only these messages.
+  # mail client flagged without removing them. UID EXPUNGE removes only these messages. On a
+  # server without it the others lose their flag for a moment (RFC 4549, 4.2.4).
   def remove_from_folder(imap, uids)
-    imap.uid_store(uids, "+FLAGS", [ :Deleted ])
-
     if imap.capable?("UIDPLUS") || imap.capable?("IMAP4rev2")
-      imap.uid_expunge(uids)
-    else
+      imap.uid_store(uids, "+FLAGS", [ :Deleted ])
+      return imap.uid_expunge(uids)
+    end
+
+    others = Array(imap.uid_search([ "DELETED" ])) - Array(uids)
+    imap.uid_store(others, "-FLAGS", [ :Deleted ]) if others.any?
+    begin
+      imap.uid_store(uids, "+FLAGS", [ :Deleted ])
       imap.expunge
+    ensure
+      imap.uid_store(others, "+FLAGS", [ :Deleted ]) if others.any?
     end
   end
 

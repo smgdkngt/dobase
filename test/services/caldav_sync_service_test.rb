@@ -4,6 +4,8 @@ require "test_helper"
 require "webmock/minitest"
 
 class CaldavSyncServiceTest < ActiveSupport::TestCase
+  include ActiveJob::TestHelper
+
   setup do
     @account = calendars_accounts(:icloud_account)
     @service = CaldavSyncService.new(@account)
@@ -465,6 +467,267 @@ class CaldavSyncServiceTest < ActiveSupport::TestCase
 
     assert_equal "Lunch, moved", mine.reload.summary
     assert_nil mine.updated_by_id
+  end
+
+  test "a change made here while the sync reads the calendar stays, and is what goes to the server" do
+    calendar, event = calendar_with_meeting
+    stub_request(:report, calendar.remote_url).to_return do
+      Calendars::Event.find(event.id).update!(summary: "Moved to room B", unsent_since: Time.current)
+      { status: 207, body: calendar_query_response([ { uid: event.uid, summary: "Team Meeting" } ]) }
+    end
+
+    # However many syncs come before it is sent
+    2.times { @service.sync_calendar(calendar) && @account.mark_synced! }
+    assert_equal "Moved to room B", event.reload.summary
+
+    sent = stub_request(:put, event.remote_href).with(body: /Moved to room B/).to_return(status: 204)
+    PushEventJob.perform_now(event.id, :update)
+    assert_requested sent
+    assert_nil event.reload.unsent_since
+  end
+
+  test "a change that reaches the server while the sync reads isn't undone by what was read" do
+    calendar, event = calendar_with_meeting
+    event.update!(summary: "Moved to room B", unsent_since: Time.current)
+    stub_request(:put, event.remote_href).to_return(status: 204, headers: { "ETag" => '"new"' })
+    stub_request(:report, calendar.remote_url).to_return do
+      PushEventJob.perform_now(event.id, :update)
+      { status: 207, body: calendar_query_response([ { uid: event.uid, summary: "Team Meeting" } ]) }
+    end
+
+    @service.sync_calendar(calendar)
+    assert_equal [ "Moved to room B", nil ], [ event.reload.summary, event.unsent_since ]
+    assert_nil calendar.reload.ctag, "the next sync reads the calendar whole again"
+  end
+
+  test "an event on its way to another calendar isn't taken for one that was deleted there" do
+    calendar, event = calendar_with_meeting
+    work = calendars_calendars(:work)
+    work.update!(sync_token: nil, ctag: nil)
+    stub_request(:propfind, work.remote_url).to_return(status: 207, body: sync_token_response)
+    stub_request(:report, work.remote_url).to_return(status: 207, body: calendar_query_response([]))
+    event.update!(calendar: work, unsent_since: Time.current)
+
+    @service.sync_calendar(work)
+    assert_equal work, event.reload.calendar
+  end
+
+  test "a change the server turned down makes way for what the server has" do
+    calendar, event = calendar_with_meeting
+    event.update!(summary: "Refused", unsent_since: Time.current)
+    calendar.update!(sync_token: "token", ctag: "ctag-updated")
+    stub_request(:put, event.remote_href).to_return(status: 409)
+    stub_request(:report, calendar.remote_url)
+      .to_return(status: 207, body: calendar_query_response([ { uid: event.uid, summary: "Team Meeting" } ]))
+
+    PushEventJob.perform_now(event.id, :update)
+    @service.sync_calendar(calendar.reload)
+    assert_equal "Team Meeting", event.reload.summary
+  end
+
+  [ 403, 409 ].each do |status|
+    test "a move the server turned down with #{status} goes back to the calendar it came from" do
+      calendar, event = calendar_with_meeting
+      work = calendars_calendars(:work)
+      stub_request(:propfind, work.remote_url).to_return(status: 207, body: sync_token_response)
+      stub_request(:report, work.remote_url).to_return(status: 207, body: calendar_query_response([]))
+      stub_request(:report, calendar.remote_url)
+        .to_return(status: 207, body: calendar_query_response([ { uid: event.uid, summary: "Team Meeting" } ]))
+      stub_request(:put, /work/).to_return(status: status)
+      event.update!(calendar: work, unsent_since: Time.current)
+
+      PushEventJob.perform_now(event.id, :move)
+      [ work, calendar ].each { |each| @service.sync_calendar(each.reload) }
+      assert_equal calendar, event.reload.calendar
+      assert_equal 1, Calendars::Event.where(uid: event.uid).count
+    end
+  end
+
+  test "an event on its way to another calendar isn't read a second time in the one it left, and is back there after a day" do
+    calendar, event = calendar_with_meeting
+    work = calendars_calendars(:work)
+    stub_request(:propfind, work.remote_url).to_return(status: 207, body: sync_token_response)
+    stub_request(:report, work.remote_url).to_return(status: 207, body: calendar_query_response([]))
+    stub_request(:report, calendar.remote_url)
+      .to_return(status: 207, body: calendar_query_response([ { uid: event.uid, summary: "Team Meeting" } ]))
+    event.update!(calendar: work, unsent_since: Time.current)
+
+    2.times { [ calendar, work ].each { |each| @service.sync_calendar(each.reload) } }
+    assert_equal [ [ event.id, work.id ] ], Calendars::Event.where(uid: event.uid).pluck(:id, :calendar_id)
+
+    travel 25.hours do
+      2.times { [ calendar, work ].each { |each| @service.sync_calendar(each.reload) } }
+      assert_equal [ [ event.id, calendar.id ] ], Calendars::Event.where(uid: event.uid).pluck(:id, :calendar_id)
+    end
+  end
+
+  test "an event changed here and deleted on the server goes once the server turned the change down, however it was read" do
+    calendar, event = calendar_with_meeting
+    calendar.update!(sync_token: "token", ctag: "ctag-updated")
+    event.update!(summary: "Moved to room B", unsent_since: Time.current)
+    stub_request(:report, calendar.remote_url).with(body: /sync-collection/).to_return(status: 207, body: delta_sync_response("token", [ event.uid ], []))
+    stub_request(:report, calendar.remote_url).with(body: /calendar-query/).to_return(status: 207, body: calendar_query_response([]))
+
+    @service.sync_calendar(calendar)
+    calendar.update!(ctag: nil)
+    @service.sync_calendar(calendar)
+    assert_equal "Moved to room B", event.reload.summary
+
+    stub_request(:put, event.remote_href).to_return(status: 412)
+    stub_request(:head, event.remote_href).to_return(status: 404)
+    PushEventJob.perform_now(event.id, :update)
+    @service.sync_calendar(calendar.reload)
+    assert_not Calendars::Event.exists?(event.id)
+  end
+
+  test "an event the server has twice doesn't make every sync read the calendar whole" do
+    calendar, event = calendar_with_meeting
+    twice = calendar_query_response([ { uid: event.uid, summary: "One" }, { uid: event.uid, summary: "Two" } ])
+    stub_request(:report, calendar.remote_url).to_return(status: 207, body: twice)
+
+    @service.sync_calendar(calendar)
+    assert_equal [ "Two", "ctag-updated" ], [ event.reload.summary, calendar.reload.ctag ]
+  end
+
+  test "an event deleted on the server and changed here while the sync reads stays until the server heard of it" do
+    calendar, event = calendar_with_meeting
+    stub_request(:report, calendar.remote_url).to_return do
+      Calendars::Event.find(event.id).update!(summary: "Moved to room B", unsent_since: Time.current)
+      { status: 207, body: calendar_query_response([]) }
+    end
+
+    @service.sync_calendar(calendar)
+    assert_equal "Moved to room B", event.reload.summary
+    assert_nil calendar.reload.ctag
+  end
+
+  test "a change made while the server turns down the one before it isn't taken back with it" do
+    _, event = calendar_with_meeting
+    work = calendars_calendars(:work)
+    event.update!(calendar: work, unsent_since: 1.minute.ago)
+    stub_request(:put, "#{work.remote_url}#{event.uid}.ics").to_return do
+      Calendars::Event.find(event.id).update!(summary: "Shorter", unsent_since: Time.current)
+      { status: 409 }
+    end
+
+    PushEventJob.perform_now(event.id, :move)
+    assert_equal [ work, "Shorter" ], [ event.reload.calendar, event.summary ]
+    assert event.unsent?
+  end
+
+  test "a move that waited for long leaves an event alone that was changed on the server since" do
+    calendar, event = calendar_with_meeting
+    event.update!(calendar: calendars_calendars(:work), unsent_since: 3.hours.ago)
+    stub_request(:head, event.remote_href).to_return(status: 200, headers: { "ETag" => '"changed-on-the-phone"' })
+
+    PushEventJob.perform_now(event.id, :move)
+    assert_equal [ calendar, nil ], [ event.reload.calendar, event.unsent_since ]
+    assert_not_requested :delete, event.remote_href
+  end
+
+  test "an event changed again before its move got to the server is still moved there" do
+    _, event = calendar_with_meeting
+    work = calendars_calendars(:work)
+    old_address = event.remote_href
+    event.update!(calendar: work, summary: "Moved and renamed", unsent_since: Time.current)
+    made = stub_request(:put, "#{work.remote_url}#{event.uid}.ics").with(body: /Moved and renamed/).to_return(status: 201)
+    gone = stub_request(:delete, old_address).to_return(status: 204)
+
+    PushEventJob.perform_now(event.id, :update)
+    assert_requested made
+    assert_requested gone
+    assert_equal "#{work.remote_url}#{event.uid}.ics", event.reload.remote_href
+  end
+
+  test "a change that waited for the server or a password goes with the first sync that gets through" do
+    calendar, event = calendar_with_meeting
+    event.update!(summary: "Moved to room B", unsent_since: Time.current)
+    refused = stub_request(:put, event.remote_href).to_return(status: 401)
+    PushEventJob.perform_now(event.id, :update)
+    assert event.reload.unsent?
+    remove_request_stub(refused)
+
+    stub_request(:report, calendar.remote_url)
+      .to_return(status: 207, body: calendar_query_response([ { uid: event.uid, summary: "Team Meeting" } ]))
+    travel 1.hour do
+      assert_enqueued_with(job: PushEventJob, args: [ event.id, :update ]) { @service.sync_calendar(calendar.reload) }
+      assert_equal "Moved to room B", event.reload.summary
+    end
+  end
+
+  test "a change that waited for long doesn't go over one made on the server since" do
+    calendar, event = calendar_with_meeting
+    event.update!(summary: "This morning", unsent_since: 3.hours.ago)
+    put = stub_request(:put, event.remote_href).to_return(status: 412)
+    stub_request(:report, calendar.remote_url)
+      .to_return(status: 207, body: calendar_query_response([ { uid: event.uid, summary: "On the phone, later" } ]))
+
+    PushEventJob.perform_now(event.id, :update)
+    @service.sync_calendar(calendar.reload)
+    assert_requested put, times: 1
+    assert_equal "On the phone, later", event.reload.summary
+  end
+
+  test "an event the server didn't let go of is read again" do
+    calendar, event = calendar_with_meeting
+    calendar.update!(ctag: "same")
+    stub_request(:delete, event.remote_href).to_return(status: 403)
+
+    DeleteCalendarEventJob.perform_now({ remote_href: event.remote_href, etag: event.etag, calendar_id: calendar.id, uid: event.uid })
+    assert_nil calendar.reload.ctag
+  end
+
+  test "a change that never got to the server is let go of after a day" do
+    calendar, event = calendar_with_meeting
+    calendar.update!(sync_token: "token", ctag: "ctag-updated")
+    event.update_columns(summary: "Never sent", unsent_since: 25.hours.ago)
+    stub_request(:report, calendar.remote_url)
+      .to_return(status: 207, body: calendar_query_response([ { uid: event.uid, summary: "Team Meeting" } ]))
+
+    @service.sync_calendar(calendar)
+    assert_equal "Team Meeting", event.reload.summary
+  end
+
+  test "a new calendar's events are all read, though the server says nothing changed since it was found" do
+    @account.calendars.destroy_all
+    stub_discovery(calendars_list_response.sub("ctag-personal-123", "ctag-updated"))
+    @service.discover_calendars
+    calendar = @account.calendars.reload.sole
+    stub_request(:propfind, calendar.remote_url).to_return(status: 207, body: sync_token_response)
+    stub_request(:report, calendar.remote_url).with(body: /calendar-query/).to_return(status: 207, body: calendar_query_response([ { uid: "birthday" } ]))
+    stub_request(:report, calendar.remote_url).with(body: /sync-collection/).to_return(status: 207, body: calendar_query_response([]))
+
+    @service.sync_calendar(calendar)
+    assert_equal [ "birthday" ], calendar.events.pluck(:uid)
+    assert_equal "ctag-updated", calendar.reload.ctag
+  end
+
+  test "a change on the server while the sync reads the calendar is found by the next one" do
+    calendar, event = calendar_with_meeting
+    ctag, summary, etag = "one", "Team Meeting", "etag-#{event.uid}"
+    stub_request(:propfind, calendar.remote_url).to_return { { status: 207, body: sync_token_response.sub("ctag-updated", ctag) } }
+    stub_request(:report, calendar.remote_url).with(body: /calendar-query/).to_return do
+      answer = calendar_query_response([ { uid: event.uid, summary: summary } ]).sub("etag-#{event.uid}", etag)
+      ctag, summary, etag = "two", "Moved on a phone", "etag-new"
+      { status: 207, body: answer }
+    end
+    stub_request(:report, calendar.remote_url).with(body: /sync-collection/).to_return(status: 207, body: calendar_query_response([]))
+
+    @service.sync_calendar(calendar)
+    @account.mark_synced!
+    @service.sync_calendar(calendar)
+
+    assert_equal "Moved on a phone", event.reload.summary
+  end
+
+  test "an event changed here and on the server since the last sync becomes the server's" do
+    calendar, event = calendar_with_meeting
+    event.update!(summary: "Changed here", etag: "from-before")
+    stub_request(:report, calendar.remote_url)
+      .to_return(status: 207, body: calendar_query_response([ { uid: event.uid, summary: "Changed there" } ]))
+
+    @service.sync_calendar(calendar)
+    assert_equal "Changed there", event.reload.summary
   end
 
   test "full_sync removes events deleted from server" do
@@ -1296,6 +1559,15 @@ class CaldavSyncServiceTest < ActiveSupport::TestCase
   end
 
   private
+
+  # The meeting as the last sync left it, in a calendar that is read whole
+  def calendar_with_meeting
+    calendar, event = calendars_calendars(:personal), calendars_events(:meeting)
+    calendar.update!(sync_token: nil, ctag: nil)
+    event.update_columns(etag: "etag-#{event.uid}", updated_at: 1.day.ago)
+    stub_request(:propfind, calendar.remote_url).to_return(status: 207, body: sync_token_response)
+    [ calendar, event ]
+  end
 
   def stub_discovery(calendars, at: "https://caldav.icloud.com")
     stub_request(:propfind, "#{at}/").to_return(status: 207, body: principal_response)

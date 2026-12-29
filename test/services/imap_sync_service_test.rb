@@ -592,6 +592,35 @@ class ImapSyncServiceTest < ActiveSupport::TestCase
     assert_equal [ :all ], server.expunged
   end
 
+  test "without UIDPLUS, mail another program flagged as deleted stays, with its flag" do
+    server = FakeImapServer.new(capabilities: %w[IMAP4REV1], folders: [ "INBOX", "Receipts" ], message_ids: { [ "INBOX", "DELETED" ] => [ 7, 8, 101 ] },
+      flags: { [ "INBOX", 7 ] => [ :Deleted ], [ "INBOX", 8 ] => [ :Seen, :Deleted ], [ "INBOX", 101 ] => [], [ "INBOX", 102 ] => [] })
+    gone = []
+    server.define_singleton_method(:expunge) { gone << @flags.select { |_, flags| flags.include?(:Deleted) }.keys.map(&:last) }
+
+    connect_to_imap(server) do
+      @service.delete_message(101, folder: "INBOX")
+      server.instance_variable_get(:@flags).delete([ "INBOX", 101 ])
+      @service.move_to_folder(102, source_folder: "INBOX", destination_folder: "Receipts")
+    end
+
+    assert_equal [ [ 101 ], [ 102 ] ], gone
+    assert_equal [ [ :Deleted ], [ :Seen, :Deleted ] ], [ 7, 8 ].map { |uid| server.instance_variable_get(:@flags)[[ "INBOX", uid ]] }
+  end
+
+  test "without UIDPLUS, the others get their flag back when the server refuses to remove" do
+    server = FakeImapServer.new(capabilities: %w[IMAP4REV1], message_ids: { [ "INBOX", "DELETED" ] => [ 7 ] }, flags: { [ "INBOX", 7 ] => [ :Deleted ] })
+    server.define_singleton_method(:expunge) { raise Net::IMAP::NoResponseError, Net::IMAP::TaggedResponse.new("A1", "NO", Net::IMAP::ResponseText.new(nil, "No"), "") }
+
+    connect_to_imap(server) do
+      @service.delete_message(101, folder: "INBOX")
+    rescue StandardError
+      nil
+    end
+
+    assert_equal [ [ [ 7 ], "-FLAGS", [ :Deleted ] ], [ 101, "+FLAGS", [ :Deleted ] ], [ [ 7 ], "+FLAGS", [ :Deleted ] ] ], server.stored
+  end
+
   test "IMAP4rev2 servers remove only the deleted message too" do
     server = FakeImapServer.new(capabilities: %w[IMAP4REV2])
 

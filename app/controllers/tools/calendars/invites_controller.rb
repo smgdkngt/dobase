@@ -67,6 +67,7 @@ module Tools
         moved = moved_before if push && !occurrences
         @event.assign_attributes(invite_attributes) if push && !occurrences
 
+        @event.unsent_since = Time.current if push
         created = @event.new_record?
         if occurrences ? change_occurrences(occurrences) : save_with(moved)
           @invite.update!(

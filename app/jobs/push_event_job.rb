@@ -4,6 +4,10 @@ class PushEventJob < ApplicationJob
   queue_as :default
   skip_in_demo
 
+  # Two changes to one event go one after the other, or the first could end up over the second
+  limits_concurrency to: 1, key: ->(event_id, *) { event_id }
+
+  # A few minutes. What the server didn't get by then goes with a sync that reaches it (CaldavSyncService#send_what_waits)
   retry_on CaldavSyncService::ConnectionError, wait: :polynomially_longer, attempts: 5
 
   def perform(event_id, action)
@@ -17,6 +21,9 @@ class PushEventJob < ApplicationJob
     account = event.calendar.account
     service = CaldavSyncService.new(account)
 
+    # Changed again before its move got to the server
+    action = :move if action.to_sym == :update && event.calendar_left
+
     case action.to_sym
     when :create
       service.create_event(event)
@@ -29,11 +36,14 @@ class PushEventJob < ApplicationJob
     else
       Rails.logger.warn("PushEventJob: Unknown action #{action} for event #{event_id}")
     end
+    event.no_longer_unsent!
   rescue CaldavSyncService::SyncError => e
     Rails.logger.error("Failed to push event #{event_id} (#{action}): #{e.message}")
     note_refusal(service, event) if e.is_a?(CaldavSyncService::ForbiddenError)
+    event.take_back!
   rescue CaldavSyncService::AuthenticationError => e
-    # Trying again gets the same answer, so it shows on the account instead
+    # Trying again gets the same answer, so it shows on the account instead. The change stays, and goes
+    # with the first sync after the password is right
     Rails.logger.error("Failed to push event #{event_id} (#{action}): #{e.message}")
     event.calendar.account.mark_sync_error!(e.message)
   rescue CaldavSyncService::ConnectionError => e
