@@ -79,6 +79,56 @@ module Mails
       assert_match "hunter2", draft.outgoing_html
     end
 
+    test "a picture is part of the text when the text shows it, not when a comment names it" do
+      @message.attachments.create!(filename: "shown.png", content_type: "image/png", file_size: 3, content_id: "shown")
+      @message.attachments.create!(filename: "unseen.png", content_type: "image/png", file_size: 3, content_id: "unseen")
+      @message.attachments.each { |attachment| attachment.file.attach(io: StringIO.new("png"), filename: attachment.filename, content_type: "image/png") }
+      @message.update!(body_html: %(<p>Hi</p><img src="cid:shown"><!-- cid:unseen --><script>"cid:unseen"</script>))
+
+      message = Mails::Message.find(@message.id)
+      assert_equal [ "shown.png" ], message.inline_images.values.map(&:filename)
+      assert_equal [ "unseen.png" ], message.listed_attachments.map(&:filename)
+      assert_equal [ "shown.png" ], Mails::Quote.new(message).inline_images.map { |image| image[:filename] }
+    end
+
+    test "a picture is found by its ID however the HTML writes the signs in it" do
+      attachment = @message.attachments.create!(filename: "photo.png", content_type: "image/png", file_size: 3, content_id: "a&b@x")
+      attachment.file.attach(io: StringIO.new("png"), filename: "photo.png", content_type: "image/png")
+
+      %w[a&b@x a&amp;b@x a&amp;b&#64;x a%26b@x].each do |id|
+        @message.update!(body_html: %(<p>Hi</p><img src="cid:#{id}">))
+        quote = Mails::Quote.new(Mails::Message.find(@message.id))
+
+        assert_equal [ "photo.png" ], quote.inline_images.map { |image| image[:filename] }, id
+        assert_includes quote.to_html, %(src="cid:quote-#{attachment.id}@dobase"), id
+      end
+    end
+
+    test "a reply names the messages a header has room for" do
+      ids = (1..3_000).map { |number| "<id-#{number}@example.com>" }
+      @message.update!(references: [ *ids, "<#{"a" * 3_000}@example.com>", "<caf\u00e9@example.com>" ].join(" "))
+
+      references = @message.reply_references.split
+      assert_equal ids.first, references.first
+      assert_equal @message.id_on_server, references.last
+      assert_equal ids.last(19), references[1..-2]
+      assert @message.reply_references.ascii_only?
+
+      long = "<#{"b" * 600}@example.com>"
+      @message.update!(references: nil, in_reply_to: long)
+      assert_equal long, @message.reply_references.split.first
+
+      @message.update!(references: "one@example.com <two@example.com>")
+      assert_equal [ "one@example.com", "<two@example.com>", @message.id_on_server ], @message.reply_references.split
+    end
+
+    test "a file's name can't be turned around to look like another kind of file" do
+      attachment = @message.attachments.create!(filename: "invoice\u202Efdp.exe", content_type: "application/octet-stream", file_size: 3)
+
+      assert_equal "invoicefdp.exe", attachment.filename
+      assert_equal "file", @message.attachments.create!(filename: "\u202E", content_type: "application/octet-stream", file_size: 3).filename
+    end
+
     test "a quote that was changed is nothing without the mail it quotes" do
       draft = mails_messages(:draft_message)
       draft.update!(quote_html: "<p>Lunch?</p>")

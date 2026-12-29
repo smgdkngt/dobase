@@ -75,6 +75,36 @@ class DocumentSyncChannelTest < ActionCable::Channel::TestCase
     assert @document.updates.exists?(seed: true)
   end
 
+  test "who is taken off the tool writes nothing more, also on a line that is still open" do
+    document, person = shared_document
+    stub_connection current_user: person
+    subscribe_to document
+    perform :apply_update, update: Base64.strict_encode64("\x01\x02"), origin: "abc"
+    assert_equal 1, document.updates.where("length(data) > 0").count
+
+    document.tool.collaborators.where(user: person).delete_all
+    assert_nothing_written_to document
+  end
+
+  test "a document in the trash is not written in by a page that still has it open" do
+    subscribe_to @document
+    perform :apply_update, update: Base64.strict_encode64("\x01\x02"), origin: "abc"
+    @document.trash!
+
+    assert_nothing_written_to @document
+  end
+
+  test "what a page calls itself is passed on, not whatever it sends along" do
+    subscribe_to @document
+
+    [ "a" * 10_000, { "a" => "b" } ].each do |origin|
+      perform :apply_update, update: Base64.strict_encode64("\x01\x02"), origin: origin
+      passed_on = JSON.parse(broadcasts(DocumentSyncChannel.broadcasting_for(@document)).last)["origin"]
+      assert_kind_of String, passed_on
+      assert_operator passed_on.length, :<=, DocumentSyncChannel::MAX_ORIGIN_LENGTH
+    end
+  end
+
   test "a change to a copy that has been thrown away is not kept, and its page is told to start over" do
     subscribe_to @document
     @document.reset_shared_copy!
@@ -344,6 +374,22 @@ class DocumentSyncChannelTest < ActionCable::Channel::TestCase
   end
 
   private
+
+  def shared_document
+    tool = Tool.create!(name: "Plans", tool_type: tool_types(:docs), owner: users(:one))
+    tool.collaborators.create!(user: users(:two), role: "collaborator")
+    [ tool.documents.create!(title: "Plan", content: "<p>Plan</p>", created_by: users(:one)), users(:two) ]
+  end
+
+  def assert_nothing_written_to(document)
+    assert_no_changes -> { document.updates.reload.order(:id).pluck(:id, :data, :seed) } do
+      assert_no_broadcasts(DocumentSyncChannel.broadcasting_for(document)) do
+        perform :apply_update, update: Base64.strict_encode64("\x03\x04"), origin: "abc"
+        perform :merge_updates, snapshot: Base64.strict_encode64("\x05\x06"), upto: document.updates.maximum(:id)
+      end
+    end
+    assert_equal({ "type" => "replaced" }, transmissions.last)
+  end
 
   def subscribe_to(document)
     subscribe document_id: document.id, schema_version: DocumentSyncChannel::SCHEMA_VERSION

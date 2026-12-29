@@ -30,6 +30,8 @@ class DocumentSyncChannel < ApplicationCable::Channel
   MAX_UPDATE_SIZE = 5.megabytes
   MAX_DOCUMENT_SIZE = 50.megabytes
   MAX_CARET_SIZE = 64.kilobytes
+  # What a page calls itself, to know its own changes by
+  MAX_ORIGIN_LENGTH = 64
   # People leave one at a time, so that who is left is still there when the
   # "is editing" sign is passed on to them
   LEAVING = Mutex.new
@@ -74,7 +76,7 @@ class DocumentSyncChannel < ApplicationCable::Channel
     return start_over unless in_this_copy { @document.updates.create!(data: payload) }
 
     keep_editing_open
-    broadcast(type: "update", update: data["update"], origin: data["origin"])
+    broadcast(type: "update", update: data["update"], origin: data["origin"].to_s.first(MAX_ORIGIN_LENGTH))
   end
 
   # Where someone's caret is. Passed on, never kept. A page that just arrived
@@ -84,7 +86,7 @@ class DocumentSyncChannel < ApplicationCable::Channel
     return if data["awareness"].to_s.empty? || data["awareness"].to_s.bytesize > MAX_CARET_SIZE
 
     keep_editing_open
-    broadcast(type: "awareness", awareness: data["awareness"], origin: data["origin"], hello: data["hello"].present?)
+    broadcast(type: "awareness", awareness: data["awareness"], origin: data["origin"].to_s.first(MAX_ORIGIN_LENGTH), hello: data["hello"].present?)
   end
 
   # Someone reading along, or thinking, types nothing and moves no caret, and
@@ -181,12 +183,13 @@ class DocumentSyncChannel < ApplicationCable::Channel
     @document.reset_shared_copy!
   end
 
-  # Runs the block when this page still writes in the document's copy, and says
+  # Runs the block when this page still writes in the document's copy, and its person
+  # may (a line can be open a moment longer than their place on the tool), and says
   # whether it did. One transaction, and SQLite takes the write lock when one
   # starts, so the copy can't be thrown away between the check and the write.
   def in_this_copy
     Docs::Update.transaction do
-      next false unless current_copy?
+      next false unless current_copy? && writable?
 
       yield
       true
@@ -195,6 +198,10 @@ class DocumentSyncChannel < ApplicationCable::Channel
 
   def current_copy?
     Docs::Document.where(id: @document.id).pick(:shared_copy_generation) == @generation
+  end
+
+  def writable?
+    Docs::Document.where(id: @document.id, trashed_at: nil).exists? && @document.tool.accessible_by?(current_user)
   end
 
   # Only the page that sent it hears: the copy it writes in is gone, and it is

@@ -57,7 +57,7 @@ module Mails
       remaining = email.attachments.where(content_id: nil).to_a
       attachment_parts_of(mail).each do |part|
         content_id = content_id_of(part) or next
-        attachment = remaining.find { |candidate| candidate.filename == safe_utf8(part.filename) && candidate.file_size == part.decoded.bytesize }
+        attachment = remaining.find { |candidate| name_of(candidate.filename) == name_of(part.filename) && candidate.file_size == part.decoded.bytesize }
         next unless attachment
 
         attachment.update!(content_id: content_id)
@@ -404,9 +404,9 @@ module Mails
 
     # The mail's attachments that aren't saved yet: they are saved in the order they are in
     def parts_without(saved, parts)
-      names = saved.map(&:filename)
+      names = saved.map { |attachment| name_of(attachment.filename) }
       parts.first(MAX_ATTACHMENTS).reject do |part|
-        index = names.index(safe_utf8(part.filename))
+        index = names.index(name_of(part.filename))
         names.delete_at(index) if index
       end
     end
@@ -417,7 +417,7 @@ module Mails
         content = part.decoded
         next if content.bytesize > MAX_ATTACHMENT_SIZE
 
-        filename = safe_utf8(part.filename)
+        filename = name_of(part.filename)
         content_type = part.mime_type || "application/octet-stream"
         attachment = email.attachments.create!(filename: filename, content_type: content_type, file_size: content.bytesize, content_id: content_id_of(part))
         attachment.file.attach(io: StringIO.new(content), filename: filename, content_type: content_type)
@@ -425,6 +425,9 @@ module Mails
         Rails.logger.error("Failed to save attachment #{part.filename} for email #{email.id}: #{e.message}")
       end
     end
+
+    # As an attachment keeps it, also for one saved before names were cleaned
+    def name_of(filename) = Attachment.normalize_value_for(:filename, safe_utf8(filename))
 
     def content_id_of(part)
       safe_utf8(part.content_id)&.delete("<>").presence

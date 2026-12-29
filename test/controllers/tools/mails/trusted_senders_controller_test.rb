@@ -96,6 +96,37 @@ module Tools
         assert @message.reload.shows_images?
       end
 
+      test "your own mail waits with the images of the mail it carries along, until that sender is trusted" do
+        sent = mails_messages(:sent_message)
+        sent.update!(quoted_message: @message, in_reply_to: @message.message_id, body_html: ::Mails::Quote.new(@message).to_html)
+
+        get tool_mail_path(@tool, sent)
+        assert_select "iframe[srcdoc*='src=\"https://tracker.example.com']", count: 0
+        assert_select "iframe[srcdoc*='data-blocked-src']"
+
+        @account.trusted_senders.create!(email_address: "sender@example.com")
+        assert sent.reload.shows_images?
+      end
+
+      test "so does mail sent from another program, by what is in it" do
+        sent = mails_messages(:sent_message)
+        picture = %(<img src="https://tracker.example.com/logo.png">)
+        {
+          %(<p>Hi</p>#{picture}) => true,
+          %(<p>Hi</p><blockquote type="cite">#{picture}</blockquote>) => false,
+          %(<p>Hi</p><div class="gmail_quote">#{picture}</div>) => false,
+          %(<p>---------- Forwarded message ----------</p>#{picture}) => false,
+          %(<p>Begin forwarded message:</p>#{picture}) => false
+        }.each do |html, shown|
+          sent.update!(body_html: html)
+          assert_equal shown, sent.shows_images?, html
+        end
+
+        # Outlook marks its quote with nothing, but says what it answers
+        sent.update!(body_html: "<p>Hi</p>#{picture}", in_reply_to: @message.message_id)
+        assert_not sent.shows_images?
+      end
+
       test "a message from another account's mail trusts nobody" do
         post tool_mail_trusted_sender_path(@tool, mails_messages(:other_inbox))
 

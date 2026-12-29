@@ -14,7 +14,8 @@ class InvitationAcceptancesController < ApplicationController
 
       @tool = @invitation.tool if @invitation.respond_to?(:tool)
       @inviter = @invitation.invited_by
-      @invitations = @tool ? open_invitations_for(@invitation) : [ @invitation ]
+      # A link can be in anyone's hands: what else its address is invited to is for that address
+      @invitations = @tool && @invitation.for?(current_user) ? open_invitations_for(@invitation) : [ @invitation ]
     else
       redirect_to_authentication
     end

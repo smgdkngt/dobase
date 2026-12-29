@@ -22,6 +22,25 @@ module Mails
       assert_equal "Sounds good.\n\nOn Thu, Ann wrote:\n\n> Lunch?\n>\n> Or dinner\n> at 7\n>\n> > First", PlainText.from_html(html)
     end
 
+    test "text deep in blocks within inline elements is gone through once, not at every level" do
+      deep = ->(levels) { ("<span><div>" * levels) + ("word " * 120_000) + "<p>end</p>" + ("</div></span>" * levels) }
+      started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+      assert_match(/\Aword word.*word\s+end\z/m, PlainText.from_html(deep.(190)))
+      # Six seconds when every level goes through it again
+      assert_operator Process.clock_gettime(Process::CLOCK_MONOTONIC) - started, :<, 2.5
+
+      quotes = PlainText.from_html(("<blockquote>" * 150) + "<p>first</p><p>second</p>" + ("</blockquote>" * 150))
+      assert_match(/\A(> )+first\n(>\s?)+\n(> )+second\z/, quotes)
+      assert_operator quotes.length, :<, 300
+    end
+
+    test "words stay apart however deep they are" do
+      [ "<ul><li>one</li><li>two</li></ul>", "<span><div>one<br>two</div></span>", "<span><div><p>one</p><p>two</p></div></span>" ].each do |html|
+        text = PlainText.from_html(("<blockquote>" * 40) + html + ("</blockquote>" * 40))
+        assert_match(/\bone\b.*\btwo\b/m, text, html)
+      end
+    end
+
     test "styles, scripts and inline markup leave only the text" do
       html = "<html><head><title>T</title><style>p { color: red }</style></head><body>" \
         "<div>Fish &amp; <b>chips</b> <a href='https://example.com'>here</a></div><script>alert(1)</script></body></html>"
