@@ -32,6 +32,8 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
   # first sign-in in a new browser, that warning takes the keyboard and keys never reach the page.
   driven_by :selenium, using: :headless_chrome, screen_size: [ 1400, 1400 ] do |options|
     options.add_preference("profile.password_manager_leak_detection", false)
+    # A Linux that restricts user namespaces doesn't let Chrome make its sandbox
+    options.add_argument("--no-sandbox") if ENV["NO_SANDBOX"]
   end
 
   # The browser is in UTC, as the fixtures' people are, wherever the machine is: a
