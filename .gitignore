@@ -8,7 +8,10 @@
 /.bundle
 
 # Local Claude Code workspace
-/.claude/
+/.claude/*
+!/.claude/skills/
+/.claude/skills/*
+!/.claude/skills/verify/
 
 # Ignore all environment files.
 /.env*

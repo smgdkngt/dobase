@@ -53,6 +53,7 @@ class ScreenshotScenes < ApplicationSystemTestCase
   # graphics card rounds the edge of a letter one way now and another way then
   driven_by :selenium, using: :headless_chrome, screen_size: WIDE do |options|
     options.add_preference("profile.password_manager_leak_detection", false)
+    options.add_argument("--no-sandbox") if ENV["NO_SANDBOX"]
     options.add_argument("--disable-gpu")
     options.add_argument("--disable-gpu-rasterization")
     options.add_argument("--force-color-profile=srgb")
