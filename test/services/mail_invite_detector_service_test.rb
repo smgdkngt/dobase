@@ -123,6 +123,18 @@ class MailInviteDetectorServiceTest < ActiveSupport::TestCase
     end
   end
 
+  test "at a mail service anyone can join, only the organizer's own address calls a meeting off" do
+    { "Boss@gmail.com" => true, "someone@gmail.com" => false, "boss@googlemail.com" => false }.merge("a@yahoo.co.uk" => false).each do |sender, closes|
+      Calendars::Invite.delete_all
+      organizer = sender.end_with?("yahoo.co.uk") ? "b@yahoo.co.uk" : "boss@gmail.com"
+      group = [ "ORGANIZER;CN=Boss:mailto:#{organizer}" ]
+      invitation = detect(:inbox_unread, meeting_ics("REQUEST", *group), from: organizer)
+      detect(:inbox_read, meeting_ics("CANCEL", *group, sequence: 1), from: sender)
+
+      assert_equal closes, invitation.reload.cancelled?, sender
+    end
+  end
+
   test "whichever of an invitation and a cancellation is newer counts, in whatever order they are read" do
     cancellation = meeting_ics("CANCEL", sequence: 1)
     [ [ 0, "cancelled" ], [ 2, "pending" ] ].each do |sequence, status|

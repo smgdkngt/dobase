@@ -38,6 +38,30 @@ module Mails
       "other" => { name: "Other" }
     }.freeze
 
+    # Other mail services where anyone can have an address, by the name before the country
+    # (yahoo.com, yahoo.co.uk) and in full. Two people there have nothing to do with each other.
+    OPEN_NAMES = %w[yahoo ymail rocketmail hotmail live outlook gmx aol yandex].freeze
+    OPEN_DOMAINS = %w[
+      proton.me protonmail.com protonmail.ch pm.me tutanota.com tutanota.de tuta.com tuta.io tutamail.com
+      passport.com mail.com email.com mail.ru bk.ru inbox.ru list.ru rambler.ru zoho.com zohomail.com zohomail.eu
+      hey.com duck.com mailbox.org posteo.de posteo.net hushmail.com startmail.com runbox.com disroot.org riseup.net
+      web.de freenet.de t-online.de arcor.de orange.fr wanadoo.fr free.fr laposte.net sfr.fr neuf.fr
+      libero.it virgilio.it tiscali.it alice.it tin.it seznam.cz email.cz centrum.cz wp.pl o2.pl onet.pl interia.pl
+      ziggo.nl kpnmail.nl kpnplanet.nl planet.nl hetnet.nl home.nl casema.nl chello.nl upcmail.nl quicknet.nl xs4all.nl
+      telfort.nl tele2.nl zonnet.nl solcon.nl telenet.be skynet.be proximus.be
+      btinternet.com sky.com virginmedia.com ntlworld.com talktalk.net
+      comcast.net verizon.net att.net sbcglobal.net bellsouth.net cox.net charter.net
+      uol.com.br bol.com.br terra.com.br ukr.net i.ua walla.co.il
+      naver.com daum.net hanmail.net qq.com 163.com 126.com sina.com foxmail.com rediffmail.com
+      docomo.ne.jp ezweb.ne.jp softbank.ne.jp
+    ].to_set.merge(ALL.values.flat_map { |provider| provider[:domains].to_a }).freeze
+
+    def self.open_to_anyone?(domain)
+      domain = domain.to_s.downcase
+      name, country = domain.split(".", 2)
+      OPEN_DOMAINS.include?(domain) || (OPEN_NAMES.include?(name) && country.to_s.match?(/\A(com|net|[a-z]{2})(\.[a-z]{2})?\z/))
+    end
+
     # What the form's script needs: the servers to fill in and where the app password is made
     def self.presets
       ALL.transform_values do |provider|

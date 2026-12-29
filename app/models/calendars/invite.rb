@@ -108,11 +108,11 @@ module Calendars
     end
 
     # Whether a cancellation is of what an invitation is for. Every guest knows an event's UID, so it has to
-    # come from who sent the invitation, its organizer, or someone at the same address as they are: a
-    # colleague who keeps the calendar.
+    # come from who sent the invitation, its organizer, or someone at the same domain as they are: a
+    # colleague who keeps the calendar. At a mail service anyone can join, a domain says nothing.
     def cancels?(invitation)
-      senders = [ invitation.mail_message.from_address, invitation.organizer_email ].filter_map { |address| domain_of(address) }
-      senders.include?(domain_of(mail_message.from_address)) && !older_than?(invitation) &&
+      senders = [ invitation.mail_message.from_address, invitation.organizer_email ]
+      senders.any? { |address| same_sender?(address, mail_message.from_address) } && !older_than?(invitation) &&
         (revision[:occurrence_ids].nil? || about_the_same?(invitation))
     end
 
@@ -133,6 +133,14 @@ module Calendars
 
     private
 
+    def same_sender?(one, other)
+      domain = domain_of(one)
+      return false if domain.nil? || domain != domain_of(other)
+
+      !Mails::Provider.open_to_anyone?(domain) || address_in(one) == address_in(other)
+    end
+
+    def address_in(text) = text.to_s[/[^<\s:]+@[^@\s>]+/]&.downcase
     def domain_of(address) = address.to_s[/@([^@\s>]+)/, 1]&.downcase
   end
 end

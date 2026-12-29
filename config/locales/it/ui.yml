@@ -120,7 +120,7 @@ it:
     "%{time} before": "%{time} prima"
     "%{time} by %{name}": "%{time} da %{name}"
     "%{what} hasn't synced since %{since}": "%{what} non si sincronizza da %{since}"
-    "%{who} sent %{count} messages in %{chat}": "%{who} hanno inviato %{count} messaggi in %{chat}"
+    "%{who} sent %{count} messages in %{chat}": "%{count} messaggi di %{who} in %{chat}"
     "(No subject)": "(Nessun oggetto)"
     "(No title)": "(Senza titolo)"
     "(all day)": "(tutto il giorno)"

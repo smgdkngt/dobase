@@ -26,6 +26,14 @@ class NotificationFeedTest < ActiveSupport::TestCase
     assert_equal "Message 2", entry.excerpt
   end
 
+  test "in Dutch the line is right for one sender and for one more than it names" do
+    2.times { |i| deliver_chat_message("Message #{i}") }
+    assert_equal "2 berichten van User in Team Chat", I18n.with_locale(:nl) { feed.entries.sole.message }
+
+    3.times { |i| @chat_tool.chat.messages.create!(user: User.create!(first_name: "Guest#{i}", last_name: "Lee", email_address: "guest#{i}@example.com", password: "password-of-guest"), body: "<p>Hi</p>") }
+    assert_equal "5 berichten van Guest2, Guest1 en nog 2 in Team Chat", I18n.with_locale(:nl) { feed.entries.sole.message }
+  end
+
   test "a single message is its own line, quoting what was said" do
     deliver_chat_message("Can you look at the label?")
 
