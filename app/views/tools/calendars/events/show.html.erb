@@ -115,8 +115,10 @@
   <% end %>
 
   <!-- Actions -->
+  <% changeable = @calendar.takes_change_of?(@event) %>
   <div class="flex items-center justify-between gap-3 mt-6 pt-4 border-t border-border-light">
-    <% if @event.is_recurring? && @occurrence.present? %>
+    <% if !changeable %>
+    <% elsif @event.is_recurring? && @occurrence.present? %>
       <% delete_menu_id = "event-delete-menu-#{@tool.id}-#{@event.id}" %>
       <% delete_anchor = "--event-delete-btn-#{@tool.id}-#{@event.id}" %>
       <div class="relative">
@@ -159,7 +161,7 @@
           data: { turbo_frame: "_top", turbo_confirm_button: _("Delete"), sound: "trash" } %>
     <% end %>
 
-    <div class="flex items-center gap-2">
+    <div class="flex items-center gap-2 ms-auto">
       <% if in_event_dialog? %>
         <%= render "components/button",
             text: _("Close"),
@@ -173,7 +175,8 @@
             href: tool_calendar_path(@tool, week_start: @event.first_day),
             data: { turbo_frame: "_top" } %>
       <% end %>
-      <% if @event.is_recurring? && @occurrence.present? %>
+      <% if !changeable %>
+      <% elsif @event.is_recurring? && @occurrence.present? %>
         <% edit_menu_id = "event-edit-menu-#{@tool.id}-#{@event.id}" %>
         <% edit_anchor = "--event-edit-btn-#{@tool.id}-#{@event.id}" %>
         <div class="relative">

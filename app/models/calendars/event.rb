@@ -70,6 +70,8 @@ module Calendars
       where(all_day: [ false, nil ]).in_range(first_day.beginning_of_day, last_day.end_of_day)
         .or(where(all_day: true).in_range(first_day.to_time(:utc), (last_day + 1).to_time(:utc)))
     }
+    # Changed here, and not at the server yet
+    scope :unsent, -> { where.not(unsent_since: nil) }
     scope :recurring, -> { where(is_recurring: true) }
     scope :non_recurring, -> { where(is_recurring: false) }
     scope :by_start, -> { order(starts_at: :asc) }
@@ -77,6 +79,42 @@ module Calendars
     STATUSES = %w[tentative confirmed cancelled].freeze
 
     validates :status, inclusion: { in: STATUSES }, allow_nil: true
+
+    def unsent? = unsent_since.present?
+
+    # Whether what someone did here is still the newest there is, for an event that turns out to be changed
+    # on the server too. After waiting for the server for a while it isn't.
+    def newest_here? = unsent_since.nil? || unsent_since > 30.minutes.ago
+
+    # The calendar the server still has it in, while a move to this one hasn't got there. Nil otherwise
+    def calendar_left
+      return if remote_href.blank?
+
+      path = ->(address) { CGI.unescape(URI(address.to_s).path.to_s) }
+      calendar.account.calendars.where.not(id: calendar_id).with_address.find { |other| path[remote_href].start_with?("#{path[other.remote_url].chomp("/")}/") }
+    rescue URI::InvalidURIError
+      nil
+    end
+
+    # A change the server turned down, or that waited for a day, doesn't stay here as if the server had it: the
+    # next sync reads the calendar whole and puts back what is there. After a move that is the calendar it came from.
+    # Changed again meanwhile, it is on its way anew, and stays.
+    def take_back!
+      turned_down = unsent_since
+      with_lock do
+        next if unsent_since != turned_down
+
+        calendars = [ calendar, calendar_left ].compact
+        update!(calendar: calendars.last) if calendars.many?
+        no_longer_unsent!
+        calendars.each { |each| each.update_columns(ctag: nil) }
+      end
+    end
+
+    # The server has this change, or won't have it. One made since is still on its way
+    def no_longer_unsent!
+      self.class.where(id: id, unsent_since: unsent_since).update_all(unsent_since: nil, updated_at: Time.current) if unsent_since
+    end
 
     # Nil until they were read or set: an event synced before Dobase kept alerts has them only in
     # what the server sent, and is changed here with those, not without them.

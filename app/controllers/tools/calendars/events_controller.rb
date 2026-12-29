@@ -16,6 +16,7 @@ module Tools
       allow_access_tokens only: %i[show create update destroy]
       before_action :set_calendar_account
       before_action :set_event, only: %i[show edit update destroy]
+      before_action :refuse_change_that_does_not_last, only: %i[edit update destroy]
 
       def show
         if params[:occurrence].present? && @event.is_recurring?
@@ -55,6 +56,7 @@ module Tools
         @event = @calendar.events.build(event_params.except(:calendar_id))
         @event.uid = generate_uid
         @event.created_by = current_user
+        @event.unsent_since = Time.current
         @event.updated_by = current_user
 
         if calendar_accepts_event? && @event.save
@@ -90,7 +92,7 @@ module Tools
 
         @calendars = writable_calendars
         @event.load_recurrence_for_form if partial_recurrence_update?
-        @event.assign_attributes(event_params.except(:calendar_id).merge(updated_by: current_user))
+        @event.assign_attributes(event_params.except(:calendar_id).merge(updated_by: current_user, unsent_since: Time.current))
         @event.calendar = find_calendar(event_params[:calendar_id]) if event_params[:calendar_id].present?
 
         if calendar_accepts_event? && @event.save
@@ -149,6 +151,16 @@ module Tools
         @calendar = @event.calendar
       end
 
+      def refuse_change_that_does_not_last
+        return if @calendar.takes_change_of?(@event)
+
+        @event.errors.add(:calendar, _("is read-only"))
+        respond_to do |format|
+          format.html { redirect_to tool_calendar_event_path(@tool, @event), alert: @event.errors.full_messages.to_sentence, status: :see_other }
+          format.json { render json: { errors: @event.errors.full_messages }, status: :unprocessable_entity }
+        end
+      end
+
       # Back to the calendar on a week that shows the change: the week the request came
       # from when the event is in it (or is gone, or is a series, which runs through many
       # weeks), and otherwise the event's own week. It used to be the week on the page every
@@ -169,6 +181,7 @@ module Tools
         end
 
         permitted = occurrence_params(occurrence_time)
+        @event.unsent_since = Time.current
         if @event.update_occurrence(occurrence_time, permitted, updated_by: current_user)
           PushEventJob.perform_later(@event.id, :update)
           @saved_occurrence = @event.occurrence_at(occurrence_time)
@@ -195,6 +208,7 @@ module Tools
         occurrence_time = valid_occurrence_time(occurrence_param)
         return unless occurrence_time
 
+        @event.unsent_since = Time.current
         if @event.exclude_occurrence(occurrence_time, updated_by: current_user)
           PushEventJob.perform_later(@event.id, :update)
           @occurrence_deleted = true

@@ -30,6 +30,30 @@ module Tools
         assert_enqueued_with job: PushEventJob, args: [ @meeting.id, :update ]
       end
 
+      test "an event in a read-only calendar offers no way to change it, in the week, on its page or by its address" do
+        edit, page = edit_tool_calendar_event_path(@tool, @meeting), tool_calendar_event_path(@tool, @meeting)
+        offered = -> do
+          [ tool_calendar_path(@tool, week_start: @meeting.first_day), page ].map do |path|
+            get path
+            assert_response :success
+            [ response.body.include?(edit), response.body.match?(/data-turbo-method="delete"[^>]*href="#{page}"|href="#{page}"[^>]*data-turbo-method="delete"/) ]
+          end
+        end
+        assert_equal [ [ true, true ], [ true, true ] ], offered.call
+
+        @meeting.calendar.update!(read_only: true)
+        assert_equal [ [ false, false ], [ false, false ] ], offered.call
+
+        get edit
+        assert_redirected_to page
+        assert_no_difference -> { ::Calendars::Event.count } do
+          delete page
+        end
+        assert_redirected_to page
+        follow_redirect!
+        assert_match "Calendar is read-only", response.body
+      end
+
       test "a failed update offers only calendars that take events" do
         calendars_calendars(:work).update!(read_only: true)
 

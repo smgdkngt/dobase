@@ -346,6 +346,7 @@ module Tools
       assert_equal [ "Dentist (moved)", "2030-01-09T10:00:00.000+01:00", "2030-01-09T11:30:00.000+01:00" ], body.values_at("summary", "starts_at", "ends_at")
       assert_equal "Work", body.dig("calendar", "name")
       assert_equal @work, event.reload.calendar
+      assert event.unsent?
       assert_enqueued_with job: PushEventJob, args: [ event.id, :move ]
     end
 
@@ -359,6 +360,45 @@ module Tools
       assert_response :unprocessable_entity
       assert_equal [ "Calendar is read-only" ], response.parsed_body["errors"]
       assert_equal [ @personal, "Dentist" ], [ event.reload.calendar, event.summary ]
+    end
+
+    test "an event in a read-only calendar isn't changed or deleted, since that wouldn't last" do
+      event = create_event(@personal, "Dentist", "2030-01-08 14:00", "2030-01-08 15:00", recurrence_frequency: "daily", recurrence_end_type: "never")
+      event.update!(remote_href: "#{@personal.remote_url}dentist.ics", etag: "1")
+      @personal.update!(read_only: true)
+      clear_enqueued_jobs
+
+      [ {}, { occurrence: "2030-01-09T14:00:00+01:00" } ].each do |which|
+        patch tool_calendar_event_path(@tool, event, **which), headers: @headers, as: :json, params: { calendars_event: { summary: "Moved" } }
+        assert_response :unprocessable_entity
+        assert_equal [ "Calendar is read-only" ], response.parsed_body["errors"]
+
+        delete tool_calendar_event_path(@tool, event, **which), headers: @headers, as: :json
+        assert_response :unprocessable_entity
+      end
+
+      assert_equal "Dentist", event.reload.summary
+      assert_no_enqueued_jobs only: [ PushEventJob, DeleteCalendarEventJob ]
+    end
+
+    test "an event that is only here can still be changed and deleted in a read-only calendar" do
+      event = create_event(@personal, "Refused", "2030-01-08 14:00", "2030-01-08 15:00")
+      former = create_event(@work, "From before", "2030-01-08 14:00", "2030-01-08 15:00")
+      former.update!(remote_href: "https://old.example.com/a.ics", etag: "1")
+      # A calendar that is gone from its server is switched off (CaldavSyncService#full_sync)
+      gone = calendars_calendars(:disabled_calendar)
+      left = create_event(@work, "Left behind", "2030-01-08 14:00", "2030-01-08 15:00")
+      left.update!(calendar: gone, remote_href: "#{gone.remote_url}a.ics", etag: "1")
+      gone.update!(read_only: true)
+      @personal.update!(read_only: true)
+      @work.update!(read_only: true, remote_url: nil)
+
+      [ event, former, left ].each do |kept|
+        patch tool_calendar_event_path(@tool, kept), headers: @headers, as: :json, params: { calendars_event: { summary: "Changed" } }
+        assert_response :success
+        delete tool_calendar_event_path(@tool, kept), headers: @headers, as: :json
+        assert_response :no_content
+      end
     end
 
     test "updating the start of a recurring event moves the whole series" do

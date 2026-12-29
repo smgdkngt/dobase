@@ -31,6 +31,13 @@ module Calendars
       account&.local?
     end
 
+    # Whether changing or deleting this event here lasts. In a read-only calendar the server turns it
+    # down, and the next sync puts back what it has. An event the server doesn't have, or a calendar
+    # that isn't synced (gone from the server, or of one the account was at before), is only here.
+    def takes_change_of?(event)
+      !read_only? || !enabled? || remote_url.blank? || (event.remote_href.blank? && event.etag.blank?)
+    end
+
     private
 
     def ensure_single_default
