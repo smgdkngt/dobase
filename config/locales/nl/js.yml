@@ -150,7 +150,7 @@ nl:
     "Couldn't access your microphone. You can still join without audio.": "Geen toegang tot je microfoon. Je kunt nog steeds deelnemen zonder geluid."
     "%{name} is in the call": "%{name} zit in het gesprek"
     "%{names} are in the call": "%{names} zitten in het gesprek"
-    "%{names} and %{count} more": "%{names} en %{count} anderen"
+    "%{names} and %{count} more": "%{names} en nog %{count}"
     "%{count} participants":
       one: "%{count} deelnemer"
       other: "%{count} deelnemers"
