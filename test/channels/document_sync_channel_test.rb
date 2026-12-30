@@ -301,6 +301,23 @@ class DocumentSyncChannelTest < ActionCable::Channel::TestCase
     assert_nil document.reload.locked_by
   end
 
+  test "what a page sent just before it left doesn't open the document again" do
+    document = docs_documents(:shared_notes)
+    subscribe_to document
+    first = subscription
+    stub_connection current_user: users(:two)
+    subscribe_to document
+    first.unsubscribe_from_channel
+    left = subscription
+    unsubscribe
+
+    # Messages are handled beside each other, so the caret a page takes along can come after its leaving
+    left.move_caret("awareness" => "AQI=", "origin" => "abc")
+    left.still_here
+
+    assert_nil document.reload.locked_by
+  end
+
   test "someone who only reads along keeps the document open" do
     subscribe_to @document
 
