@@ -43,6 +43,7 @@ class DocumentSyncChannel < ApplicationCable::Channel
     reject and return unless document&.tool&.active? && document.tool.accessible_by?(current_user)
 
     @document = document
+    @holding_or_leaving = Mutex.new
     stream_for @document
     DocumentPresence.connect(@document.id, current_user.id)
     hold_editing_open
@@ -53,6 +54,8 @@ class DocumentSyncChannel < ApplicationCable::Channel
   def unsubscribed
     return unless @document
 
+    # Waits for a message of this page that is taking the sign right now
+    @holding_or_leaving.synchronize { @left = true }
     give_up_seeding
     LEAVING.synchronize do
       release_editing if DocumentPresence.disconnect(@document.id, current_user.id)
@@ -233,7 +236,13 @@ class DocumentSyncChannel < ApplicationCable::Channel
   # The documents list and the API ask whether anyone has this open. Taking it
   # doesn't keep anyone else out — it's a sign, not a lock. One name is on it;
   # anyone else in the document takes it when it is free or has gone stale.
+  # Messages of one page are handled beside each other, its leaving too: one that
+  # comes after that would put up a sign nobody takes down.
   def hold_editing_open
+    @holding_or_leaving.synchronize { take_editing_sign unless @left }
+  end
+
+  def take_editing_sign
     taken = Docs::Document.where(id: @document.id)
       .where("locked_by_id IS NULL OR locked_at < ? OR locked_by_id = ?", Docs::Document::LOCK_TIMEOUT.ago, current_user.id)
       .update_all(locked_by_id: current_user.id, locked_at: Time.current)
