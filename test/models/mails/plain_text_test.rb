@@ -24,10 +24,13 @@ module Mails
 
     test "text deep in blocks within inline elements is gone through once, not at every level" do
       deep = ->(levels) { ("<span><div>" * levels) + ("word " * 120_000) + "<p>end</p>" + ("</div></span>" * levels) }
-      started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
-      assert_match(/\Aword word.*word\s+end\z/m, PlainText.from_html(deep.(190)))
-      # Six seconds when every level goes through it again
-      assert_operator Process.clock_gettime(Process::CLOCK_MONOTONIC) - started, :<, 2.5
+      time = lambda do |levels|
+        started = Process.clock_gettime(Process::CLOCK_PROCESS_CPUTIME_ID)
+        assert_match(/\Aword word.*word\s+end\z/m, PlainText.from_html(deep.(levels)))
+        Process.clock_gettime(Process::CLOCK_PROCESS_CPUTIME_ID) - started
+      end
+      # As long as a mail a few levels deep, on a slow machine too. Six times that when every level goes through it again
+      assert_operator time.(190), :<, 3 * time.(PlainText::MAX_REWRITES)
 
       quotes = PlainText.from_html(("<blockquote>" * 150) + "<p>first</p><p>second</p>" + ("</blockquote>" * 150))
       assert_match(/\A(> )+first\n(>\s?)+\n(> )+second\z/, quotes)

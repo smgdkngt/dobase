@@ -124,9 +124,9 @@ class MailInviteDetectorServiceTest < ActiveSupport::TestCase
   end
 
   test "at a mail service anyone can join, only the organizer's own address calls a meeting off" do
-    { "Boss@gmail.com" => true, "someone@gmail.com" => false, "boss@googlemail.com" => false }.merge("a@yahoo.co.uk" => false).each do |sender, closes|
+    [ [ "boss@gmail.com", "Boss@gmail.com", true ], [ "boss@gmail.com", "someone@gmail.com", false ],
+      [ "boss@gmail.com", "boss@googlemail.com", false ], [ "b@yahoo.co.uk", "a@yahoo.co.uk", false ] ].each do |organizer, sender, closes|
       Calendars::Invite.delete_all
-      organizer = sender.end_with?("yahoo.co.uk") ? "b@yahoo.co.uk" : "boss@gmail.com"
       group = [ "ORGANIZER;CN=Boss:mailto:#{organizer}" ]
       invitation = detect(:inbox_unread, meeting_ics("REQUEST", *group), from: organizer)
       detect(:inbox_read, meeting_ics("CANCEL", *group, sequence: 1), from: sender)
