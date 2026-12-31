@@ -150,7 +150,7 @@ it:
     "Couldn't access your microphone. You can still join without audio.": "Impossibile accedere al microfono. Puoi comunque partecipare senza audio."
     "%{name} is in the call": "%{name} è in chiamata"
     "%{names} are in the call": "%{names} sono in chiamata"
-    "%{names} and %{count} more": "%{names} e altri %{count}"
+    "%{names} and %{count} more": "%{names} e %{count} in più"
     "%{count} participants":
       one: "%{count} partecipante"
       other: "%{count} partecipanti"
