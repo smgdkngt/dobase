@@ -72,12 +72,16 @@ class NotifierMessagesTest < ActiveSupport::TestCase
     assert_equal "/tools/#{@tool.id}/docs/documents/#{document.id}", notification.url
   end
 
-  test "calendar event formats start_time as month and day" do
-    notification = deliver CalendarEventCreatedNotifier, event: @calendar_event, creator: @actor, tool: @tool
+  test "calendar event says its month and day, and its year when that is another one" do
+    travel_to Time.zone.local(2026, 12, 31, 12) do
+      { Time.zone.local(2026, 12, 31, 15) => "Dec 31", Time.zone.local(2027, 1, 1, 15) => "Jan 1, 2027" }.each do |start, date|
+        @calendar_event.update!(start_time: start, end_time: start + 1.hour)
+        notification = deliver CalendarEventCreatedNotifier, event: @calendar_event, creator: @actor, tool: @tool
 
-    expected_date = @calendar_event.start_time.strftime("%b %-d")
-    assert_equal "#{@actor.name} created #{@calendar_event.summary} on #{expected_date}", notification.message
-    assert_equal "/tools/#{@tool.id}/calendar", notification.url
+        assert_equal "#{@actor.name} created #{@calendar_event.summary} on #{date}", notification.message
+        assert_equal "/tools/#{@tool.id}/calendar", notification.url
+      end
+    end
   end
 
   test "todo assignment renders message and links to item" do
