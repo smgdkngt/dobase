@@ -93,7 +93,7 @@ fr:
     "%{inviter} invited you to collaborate on %{tool} in %{app_name}.": "%{inviter} vous a invité à collaborer sur %{tool} dans %{app_name}."
     "%{link} changed it": "%{link} l'a modifié"
     "%{locked_by_name} is editing": "%{locked_by_name} est en train de modifier"
-    "%{names} and %{count} more": "%{names} et %{count} autres"
+    "%{names} and %{count} more": "%{names} et %{count} de plus"
     "%{names} reacted with %{emoji}": "%{names} ont réagi avec %{emoji}"
     "%{name} - Shared": "%{name} - Partagé"
     "%{name} - Shared File": "%{name} - Fichier partagé"
